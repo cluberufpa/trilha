@@ -45,6 +45,9 @@ async function checkZoom(zoom) {
       await page.locator('.trilha-flyout-item').filter({ hasText: module }).click();
     }
     async function capture(name) {
+      await page.waitForFunction(()=>!Array.from(document.querySelectorAll(
+        '.obs-estudio-impacto .recalculating, .obs-estudio-impacto .recalculating *'
+      )).some(el=>el.getClientRects().length));
       const size = await page.evaluate(() => ({
         width: Math.round(innerWidth * devicePixelRatio), height: Math.round(innerHeight * devicePixelRatio)
       }));
@@ -179,7 +182,7 @@ async function checkZoom(zoom) {
     await defs.getByRole('tab',{name:'Protocolo e calendário'}).click();
     await studio.getByText('Ver todas as datas previstas',{exact:true}).click();
     await page.locator('#obs_impacto-calendario_metodologia_impacto tbody tr').first().waitFor();
-    assert.equal(await page.locator('#obs_impacto-calendario_metodologia_impacto tbody tr').count(),5);
+    await page.waitForFunction(()=>document.querySelectorAll('#obs_impacto-calendario_metodologia_impacto tbody tr').length===5);
     await defs.getByRole('tab',{name:'Modelo e cuidados'}).click();
     await page.waitForFunction(()=>document.querySelector('#obs_impacto-card_modelo_estatistico').textContent.includes('dados$ponto'));
     await main.locator('a').filter({hasText:'Desenho'}).click();
@@ -193,7 +196,7 @@ async function checkZoom(zoom) {
     await capture('tabelas');
     await main.locator('a').filter({hasText:'Resumo'}).click();
     await page.locator('#obs_impacto-resumo_observacional_tabela table').waitFor({state:'visible'});
-    assert.ok((await page.locator('#obs_impacto-resumo_observacional_tabela').innerText()).includes('120'));
+    await page.waitForFunction(()=>document.querySelector('#obs_impacto-resumo_observacional_tabela tbody tr:last-child td:last-child')?.textContent.trim()==='120');
     await studio.getByRole('tab',{name:'Definições'}).click();
     await defs.getByRole('tab',{name:'Pergunta, sítios e respostas'}).click();
     for(const [id,value] of Object.entries(values)) assert.equal(await page.locator('#obs_impacto-'+id).inputValue(),value);
@@ -222,6 +225,7 @@ async function checkZoom(zoom) {
       await page.waitForFunction(n=>document.querySelector('#obs_impacto-badge_total_uas').textContent.includes(n+' linhas'),lines);
       await studio.getByRole('tab',{name:'Resumo'}).click();
       await page.locator('#obs_impacto-resumo_observacional_tabela table').waitFor();
+      await page.waitForFunction(n=>Number(document.querySelector('#obs_impacto-resumo_observacional_tabela tbody tr:last-child td:last-child')?.textContent.trim())===n,lines);
       if(zoom===.75) {
         for(const [id,ext] of [['baixar_planilha','xlsx'],['baixar_relatorio','docx']]) {
           const [download]=await Promise.all([page.waitForEvent('download'), page.locator('#obs_impacto-'+id).click()]);
@@ -241,6 +245,7 @@ async function checkZoom(zoom) {
       await session.send('Browser.setWindowBounds',{windowId,bounds:{width:width+22,height:898}});
       for(const [name,shot] of [['Escalas de amostragem','escalas'],['Metodologia','metodologia']]) {
         await defs.getByRole('tab',{name}).click();
+        if(name==='Metodologia') await page.waitForFunction(()=>document.querySelector('#obs_impacto-texto_metodologia_artigo').textContent.includes('Delineamento: BACI'));
         const layout=await studio.locator('.obs-planejamento-grade:visible').evaluate(el=>{
           const boxes=Array.from(el.children).map(child=>child.getBoundingClientRect());
           return {separate:boxes[0].right<=boxes[1].left || boxes[0].bottom<=boxes[1].top,
@@ -279,6 +284,10 @@ async function checkZoom(zoom) {
 
 (async () => {
   const reports = [];
-  for (const zoom of [.75, 1]) reports.push(await checkZoom(zoom));
+  for (const zoom of (process.argv.includes('--100') ? [1] : [.75, 1])) {
+    const report=await checkZoom(zoom);
+    reports.push(report);
+    fs.writeFileSync(path.join(destination,'medidas-'+report.zoom+'.json'),JSON.stringify(report,null,2));
+  }
   fs.writeFileSync(path.join(destination, 'medidas.json'), JSON.stringify(reports, null, 2));
 })().catch(error => { console.error(error); process.exitCode = 1; });

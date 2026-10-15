@@ -115,7 +115,7 @@ cuidados_gradiente_variante <- function(variante) {
       "Inclua duas ou mais estações de referência fora do gradiente.",
       "Subamostras dentro da estação (arrastos, réplicas) ficam bem separadas e na mesma maré; não são réplicas da estação."),
     analise = c(
-      "Dez estações é um mínimo razoável para uma regressão simples; 12 a 15 dá mais segurança.",
+      "Seis estações é o mínimo para ajustar uma reta; 10 ou mais permite ver curvatura e dá mais segurança. O poder depende do número de estações, não de arrastos.",
       "Gradientes que andam juntos (salinidade, exposição) se confundem com o eixo: meça-os e use como covariáveis.",
       "Examine a forma da relação e a autocorrelação espacial dos resíduos (Moran, semivariograma).",
       "Com várias campanhas, use a estação como efeito aleatório. Associação com o gradiente não prova causa."))
@@ -298,9 +298,9 @@ desenhar_plano_transversal <- function(resumo, fator = "Grupo", respostas = char
   texto(14.9, topo + 0.42, "tempo", 2.8)
   caixa(0.45, 2.65, topo - 0.35, topo + 0.35, "#CBDCE9")
   texto(1.55, topo, if (variante == "tempo_fator") "NOVAS UAs EM\nCADA OCASIÃO" else "COLETA EM UMA\nÚNICA JANELA", 3.1, TRUE)
-  texto(5.0, topo, quebra(paste0(if (grepl("×", fator, fixed = TRUE)) "FATORES: " else "FATOR: ", fator)), 3.5, TRUE)
-  texto(8.0, topo, "UNIDADES AMOSTRAIS", 3.3, TRUE)
-  texto(12.25, topo, "COMPOSIÇÃO DE CADA UA", 3.3, TRUE)
+  texto(5.0, topo, "GRUPOS", 3.5, TRUE)
+  texto(8.0, topo, "UAs", 3.3, TRUE)
+  texto(12.25, topo, "COMPOSIÇÃO", 3.3, TRUE)
 
   # Um ponto de coleta se abre para grupos já existentes; não há tratamentos.
   p <- p + ggplot2::annotate("point", x = 1.65, y = origem, size = 6.5,
@@ -314,9 +314,9 @@ desenhar_plano_transversal <- function(resumo, fator = "Grupo", respostas = char
     # A primeira seta é a seleção dos grupos de comparação.
     seta(2.0, 3.15, origem, y, cor = cores[i])
     caixa(3.25, 6.35, y - 0.70, y + 0.70, if (i %% 2) "#F1F7F8" else "#E6F3F1")
-    texto(4.8, y + 0.20, quebra(resumo$Grupo[i]), 3.35, TRUE)
-    texto(4.8, y - 0.42, quebra(sprintf("%d %s · %d %s/UA (%s)", n,
-      if (n == 1) "UA" else "UAs", k, if (k == 1) "item" else "itens", item), 42), 2.55)
+    texto(4.8, y + 0.20, quebra(resumo$Grupo[i], 16), 3.35, TRUE)
+    texto(4.8, y - 0.42, quebra(sprintf("%d %s · %d %s/UA", n,
+      if (n == 1) "UA" else "UAs", k, if (k == 1) "item" else "itens"), 24), 2.55)
 
     # As setas seguintes são as unidades que pertencem a cada grupo.
     exibidas <- min(n, 5L)
@@ -356,9 +356,10 @@ desenhar_plano_transversal <- function(resumo, fator = "Grupo", respostas = char
     itens, sprintf("unidades físicas previstas (%s)", item)), 2.65)
   p + ggplot2::coord_cartesian(xlim = c(0, 16), ylim = c(0, topo + 1.25), expand = FALSE, clip = "off") +
     ggplot2::labs(title = "Delineamento transversal comparativo",
-      subtitle = if (variante == "tempo_fator") "Cortes transversais sucessivos: UAs diferentes em cada ocasião; grupos × tempo." else if (variante == "sitios_categorias") "Sítios vinculados às categorias; cada sítio corresponde a uma UA." else "Comparação entre grupos preexistentes em um único recorte temporal. As setas mostram a hierarquia da coleta.",
-      caption = paste0("Cada seta que sai de um grupo representa uma UA. Mostram-se até 5 UAs por grupo; a ficha preserva os totais.\n",
-        "Cada bolinha é a unidade física declarada acima; várias bolinhas indicam pool físico. O esquema não tem escala espacial e não comprova independência nem causalidade.")) +
+      subtitle = paste(strwrap(paste0(if (variante == "tempo_fator") "Cortes transversais sucessivos: UAs diferentes em cada ocasião. " else if (variante == "sitios_categorias") "Sítios vinculados às categorias; cada sítio corresponde a uma UA. " else "Grupos preexistentes em um único recorte temporal. ",
+        if (grepl("×", fator, fixed = TRUE)) "Fatores: " else "Fator: ", fator), width = 74), collapse = "\n"),
+      caption = paste(strwrap(paste0("Cada seta que sai de um grupo representa uma unidade amostral (UA). Mostram-se até 5 UAs por grupo; a ficha preserva os totais. ",
+        "Cada bolinha é a unidade física declarada acima; várias bolinhas indicam pool físico. O esquema não tem escala espacial e não comprova independência nem causalidade."), width = 74), collapse = "\n")) +
     ggplot2::theme_void(base_size = 12) + ggplot2::theme(
       plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F", size = 15, hjust = 0),
       plot.subtitle = ggplot2::element_text(size = 10, margin = ggplot2::margin(b = 12)),
@@ -1804,7 +1805,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
               shiny::tags$tbody(
                 shiny::tags$tr(shiny::tags$td("Pergunta"), shiny::tags$td("As categorias diferem?"), shiny::tags$td("Como a resposta muda ao longo de X?")),
                 shiny::tags$tr(shiny::tags$td("Unidade"), shiny::tags$td("Praia ou sítio dentro da faixa"), shiny::tags$td("Estação, com seu valor de X")),
-                shiny::tags$tr(shiny::tags$td("Mínimo"), shiny::tags$td("3 unidades por faixa"), shiny::tags$td("10 estações ou mais")),
+                shiny::tags$tr(shiny::tags$td("Mínimo"), shiny::tags$td("3 unidades por faixa"), shiny::tags$td("6 estações (10 ou mais é melhor)")),
                 shiny::tags$tr(shiny::tags$td("Análise"), shiny::tags$td("ANOVA ou modelo misto"), shiny::tags$td("Regressão")),
                 shiny::tags$tr(shiny::tags$td("Risco"), shiny::tags$td("Faixas agrupadas no espaço"), shiny::tags$td("Eixos correlacionados; estações só nos extremos"))))),
             obs_apresentacao_ui(tipo_resolvido, definicao))
@@ -2506,8 +2507,8 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         length(valores), min(valores), max(valores), gradiente_unidade()),
         "Confira extremos, valores intermediários e distância física entre estações. O espaçamento escolhido não comprova independência.")
       if (gradiente_dois_eixos()) avisos <- c(avisos, "Confira se os dois eixos variam de forma independente (sem correlação forte entre eles); a interação só é estimável com combinações bem distribuídas.")
-      if (length(valores) < 10L && !gradiente_dois_eixos()) avisos <- c(avisos, "Dez estações é um mínimo razoável para regressão simples; 12 a 15 dá mais segurança.")
-      if (length(valores) < 5L) avisos <- c(avisos, "Poucas estações podem dificultar descrever a forma da relação; justifique o esforço com literatura e estudo piloto.")
+      if (length(valores) < 6L) avisos <- c(avisos, "Menos de 6 estações dificulta ajustar até uma reta; justifique o esforço com literatura e estudo piloto.")
+      else if (length(valores) < 10L && !gradiente_dois_eixos()) avisos <- c(avisos, "6 estações permitem uma reta; 10 ou mais permite ver curvatura e dá mais segurança.")
       if (anyDuplicated(valores)) avisos <- c(avisos, "Há valores repetidos no eixo: só conte como réplicas estações distintas cuja independência seja defensável.")
       if (identical(input$gradiente_fontes, "Uma fonte identificada")) avisos <- c(avisos,
         "Uma fonte limita o alcance da conclusão a esse sistema. Estações de referência ajudam a contextualizar, mas não demonstram causalidade.")
@@ -2536,7 +2537,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     # Marca do aviso de poucas estações: com menos de 5 pontos fica difícil
     # enxergar a forma da relação ao longo do gradiente (aviso não bloqueia).
     poucas_estacoes <- shiny::reactive({
-      identical(tipo_resolvido, "gradiente") && !gradiente_em_faixas() && length(estacoes_valores()) < 5L
+      identical(tipo_resolvido, "gradiente") && !gradiente_em_faixas() && length(estacoes_valores()) < 6L
     })
 
     # Vetor de momentos limpos (longitudinal e impacto BA/BACI; vem do campo de texto).
@@ -2635,7 +2636,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     orientacoes_contexto <- shiny::reactive({
       data.frame(secao = "Planejamento", campo = c("Tipo de unidade", "Alcance da comparação", "Terminologia"),
         orientacao = c(if (identical(input$tipo_unidade, "instaladas")) obs_instaladas else
-          if (identical(input$tipo_unidade, "naturais")) "Unidades naturais." else "Tipo de unidade não informado.",
+          if (identical(input$tipo_unidade, "naturais")) "Unidades naturais." else if (identical(input$tipo_unidade, "estacao")) "Estação ou ponto de coleta: uma UA por linha; os itens físicos compõem a amostra dessa estação." else "Tipo de unidade não informado.",
           alcance_comparacao(), obs_termos))
     })
     cuidados_longitudinal <- c(
@@ -2907,6 +2908,12 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
 
     # Campos de variáveis de resposta
     respostas_memoria <- new.env(parent = emptyenv())
+    resposta_editada <- function(campo, padrao) {
+      valor <- shiny::isolate(input[[campo]])
+      if (is.null(valor)) valor <- respostas_memoria[[campo]]
+      # Campo apagado é uma edição: só NULL admite o valor inicial de exemplo.
+      if (is.null(valor)) padrao else valor
+    }
     shiny::observe({
       n <- max(1L, min(10L, as.integer(ou_vazio(input$n_vars_resposta, 2))))
       for (i in seq_len(n)) for (prefixo in c("var_nome_", "var_unidade_")) {
@@ -2941,9 +2948,9 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         shiny::div(class = "obs-var-linha border rounded bg-light",
           shiny::tags$span(class = "obs-var-rotulo", i),
           shiny::textInput(ns(paste0("var_nome_", i)), NULL,
-            value = if (tipo_resolvido == "transversal_comparativo") shiny::isolate(ou_vazio(input[[paste0("var_nome_", i)]], ou_vazio(respostas_memoria[[paste0("var_nome_", i)]], nome_sug))) else nome_sug, placeholder = "Nome da variável", width = "100%"),
+            value = if (tipo_resolvido == "transversal_comparativo") resposta_editada(paste0("var_nome_", i), nome_sug) else nome_sug, placeholder = "Nome da variável", width = "100%"),
           shiny::textInput(ns(paste0("var_unidade_", i)), NULL,
-            value = if (tipo_resolvido == "transversal_comparativo") shiny::isolate(ou_vazio(input[[paste0("var_unidade_", i)]], ou_vazio(respostas_memoria[[paste0("var_unidade_", i)]], unid_sug))) else unid_sug, placeholder = "Unidade", width = "100%")
+            value = if (tipo_resolvido == "transversal_comparativo") resposta_editada(paste0("var_unidade_", i), unid_sug) else unid_sug, placeholder = "Unidade", width = "100%")
         )
       })
       # Rótulos das colunas aparecem uma única vez, no topo da lista compacta.
@@ -4393,7 +4400,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
 
     if (identical(tipo_resolvido, "transversal_comparativo")) {
       # As saídas devem refletir os campos iniciais mesmo antes da visita à subaba.
-      for (id in c("ui_vars_resposta_campos", "ui_amostra_categorias", "sitios_transversal_campos"))
+      for (id in c("ui_vars_resposta_campos", "ui_amostra_categorias", "sitios_transversal_campos", "aviso_tempo_transversal"))
         shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
     }
     invisible(list(

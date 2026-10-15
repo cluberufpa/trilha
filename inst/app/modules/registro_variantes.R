@@ -187,7 +187,7 @@ variantes_gradiente <- function() {
   list(
     continuo = list(
       rotulo = "Gradiente contínuo (regressão)",
-      guia = "Como a resposta muda ao longo do gradiente? Muitas estações (10 ou mais), cada uma com seu valor medido do eixo.",
+      guia = "Como a resposta muda ao longo do gradiente? Várias estações (6 no mínimo, 10 ou mais é melhor), cada uma com seu valor medido do eixo.",
       campos = c("estacoes"),
       esquema = esquema_gradiente_svg("continuo"),
       analises = list(

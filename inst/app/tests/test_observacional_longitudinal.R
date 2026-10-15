@@ -15,7 +15,7 @@ compartilhada <- reactiveVal(ficha_nova())
 testServer(mod_planejamento_observacional_server,
            args = list(tipo = "longitudinal", ficha_destino_rv = compartilhada), {
   session$setInputs(
-    fator_nome = "sexo", fator_niveis = "Fêmeas, Machos", n_uas = 4,
+    fator_nome = "sexo", fator_niveis = "Fêmeas, Machos", n_uas = 4, perda_pct = 0,
     tipo_pool = "igual", pool_unico = 1,
     momentos = "0, 30, 60 dias", coluna_unidade = "peixe",
     n_vars_resposta = 1, var_nome_1 = "peso", var_unidade_1 = "g"
@@ -61,18 +61,18 @@ testServer(mod_planejamento_observacional_server,
   )
 })
 
-# 6. O transversal segue igual ao que era: mesma origem, eixo grupos, unidade
-#    ua, sem momentos, ANOVA de um fator e planilha sem coluna de momento.
+# 6. O transversal conserva origem, eixo grupos e uma linha por UA.
+#    A análise depende de declaração explícita, sem sugestão automática.
 testServer(mod_planejamento_observacional_server,
            args = list(tipo = "transversal_comparativo", ficha_destino_rv = NULL), {
-  session$setInputs(fator_niveis = "A, B", n_uas = 2, tipo_pool = "igual", pool_unico = 1)
+  session$setInputs(fator_niveis = "A, B", uas_grupo_1 = 2, uas_grupo_2 = 2, amostras_compostas = FALSE)
   session$flushReact()
   f <- ficha()
   stopifnot(
     identical(f$origem, "Planejamento observacional — Transversal comparativo"),
-    identical(names(f$eixos), "grupos"),
+    !is.null(f$eixos$grupos), is.null(f$eixos$segundo_fator),
     identical(f$unidade_coluna, "ua"),
-    identical(f$analise_sugerida, "anova_um_fator"),
+    is.null(f$analise_sugerida),
     is.null(f$hierarquia$momentos)
   )
   tab <- tabela_coleta_dados()

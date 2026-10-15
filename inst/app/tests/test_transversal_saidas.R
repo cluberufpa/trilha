@@ -108,8 +108,8 @@ testServer(mod_planejamento_observacional_server,
       width = 10, height = 6.1, dpi = 150, bg = "white")
     # A variante grava o desenho e as análises previstas na ficha.
     stopifnot(identical(ficha()$variante, "dois_fatores"),
-      identical(ficha()$analises_previstas, "anova_dois_fatores"),
-      identical(ficha()$analise_sugerida, "anova_dois_fatores"))
+      length(ficha()$analises_previstas) == 0L,
+      is.null(ficha()$analise_sugerida))
     session$setInputs(tipo_transversal = "um_fator")
     session$flushReact()
     stopifnot(!"sexo" %in% names(tabela_coleta_dados()))
@@ -122,7 +122,7 @@ testServer(mod_planejamento_observacional_server,
       uas_grupo_1 = 5, uas_grupo_2 = 5, uas_grupo_3 = 5,
       pool_grupo_1 = 1, pool_grupo_2 = 1, pool_grupo_3 = 1,
       unidade_item = "garrafa de água (1 L)",
-      registrar_coordenadas = TRUE, precisao_gps_m = 5,
+      tipo_unidade = "estacao", registrar_coordenadas = TRUE, precisao_gps_m = 5,
       espacamento_minimo_m = "", justificativa_espacamento = "Piloto com maré e hidrodinâmica.",
       n_vars_resposta = 1, var_nome_1 = "salinidade", var_unidade_1 = "psu")
     session$flushReact()
@@ -144,6 +144,7 @@ testServer(mod_planejamento_observacional_server,
       any(grepl("Hidrodinâmica e estudo-piloto", orientacoes_transversal()$campo, fixed = TRUE)),
       any(grepl("Item ou porção física", orientacoes_transversal()$campo, fixed = TRUE)),
       identical(ficha()$hierarquia$localizacao_planejada$precisao_horizontal_m, 5L))
+    stopifnot(any(grepl("Estação ou ponto de coleta", orientacoes_contexto()$orientacao, fixed = TRUE)))
     excel_estacoes <- file.path(destino, "coleta_estacoes_ambientais.xlsx")
     escrever_excel_transversal(coleta_estacoes, orientacoes_transversal(), excel_estacoes)
     stopifnot(all(c("latitude_wgs84", "longitude_wgs84", "precisao_gps_m") %in%
@@ -166,14 +167,14 @@ testServer(mod_planejamento_observacional_server,
            args = list(tipo = "transversal_comparativo", ficha_destino_rv = NULL), {
   session$flushReact()
   f <- ficha()
-  # Padrão: um fator, com a ANOVA de um fator como análise principal.
-  stopifnot(identical(f$variante, "um_fator"), identical(f$analises_previstas, "anova_um_fator"),
+  # Nenhum teste é assumido pelo formulário.
+  stopifnot(identical(f$variante, "um_fator"), length(f$analises_previstas) == 0L,
             is.null(f$eixos$segundo_fator))
   # Tempo como fator: o segundo fator vira o tempo (UAs diferentes em cada tempo).
-  session$setInputs(tipo_transversal = "tempo_fator", fator2_nome = "tempo", fator2_niveis = "T1, T2, T3")
+  session$setInputs(tipo_transversal = "tempo_fator", fator2_nome = "sexo", ocasioes_transversal = "T1, T2, T3", unidades_tempo = "novas")
   session$flushReact()
   f <- ficha()
-  stopifnot(identical(f$variante, "tempo_fator"), identical(f$analises_previstas, "anova_dois_fatores"),
+  stopifnot(identical(f$variante, "tempo_fator"), length(f$analises_previstas) == 0L,
             identical(f$eixos$segundo_fator$coluna, "tempo"),
             identical(f$eixos$segundo_fator$nomes, c("T1", "T2", "T3")))
   # Sítios dentro de categorias: a comparação ambiental é a das categorias.
@@ -181,13 +182,55 @@ testServer(mod_planejamento_observacional_server,
   session$flushReact()
   f <- ficha()
   stopifnot(identical(f$variante, "sitios_categorias"), is.null(f$eixos$segundo_fator),
-            identical(f$analises_previstas, "anova_um_fator"),
+            length(f$analises_previstas) == 0L,
             any(grepl("réplica é o ambiente", as.character(output$aviso_comparacao_ambiental), fixed = TRUE)))
   # Mexer nas caixas vale: a sugerida passa a ser a primeira marcada.
   session$setInputs(tipo_transversal = "um_fator")
   session$setInputs(analises_previstas = c("kruskal_wallis", "anova_um_fator"))
   f <- ficha()
   stopifnot(identical(f$analises_previstas, c("kruskal_wallis", "anova_um_fator")),
-            identical(f$analise_sugerida, "kruskal_wallis"))
+            is.null(f$analise_sugerida))
+})
+testServer(mod_planejamento_observacional_server,
+           args = list(tipo = "transversal_comparativo", ficha_destino_rv = NULL), {
+  session$setInputs(fator_nome = "habitat", fator_niveis = "Manguezal, Praia", tipo_unidade = "estacao",
+    tipo_transversal = "sitios_categorias", uas_grupo_1 = 2, uas_grupo_2 = 3,
+    sitios_categoria_1 = "M1, M2", sitios_categoria_2 = "P1, P2, P3", amostras_compostas = FALSE,
+    n_vars_resposta = 1, var_nome_1 = "salinidade", var_unidade_1 = "PSU")
+  session$flushReact()
+  stopifnot(nrow(tabela_coleta_dados()) == 5L,
+    identical(tabela_coleta_dados()$sitio, c("M1", "M2", "P1", "P2", "P3")),
+    "sitio" %in% dicionario_dados()$coluna,
+    identical(ficha()$hierarquia$sitios_por_categoria$Manguezal, c("M1", "M2")),
+    grepl("M1, M2", texto_metodologia_artigo_str(), fixed = TRUE))
+  session$setInputs(sitios_categoria_2 = "M1, P2, P3")
+  stopifnot(inherits(try(tabela_coleta_dados(), silent = TRUE), "try-error"))
+  session$setInputs(sitios_categoria_2 = "P1, P2, P3", tipo_transversal = "um_fator",
+    amostras_compostas = TRUE, pool_grupo_1 = 2, pool_grupo_2 = 3)
+  stopifnot(sum(resumo_transversal()[["Itens previstos"]]) == 13L,
+    !grepl("contribuirá com a mesma", texto_metodologia_artigo_str()),
+    any(grepl("Formação do pool", pendencias_transversal())))
+  session$setInputs(protocolo_pool = "Cada item contribuirá com 2 g; não compartilhar itens entre UAs.",
+    repeticoes_bancada = TRUE, origem_lotes = TRUE)
+  stopifnot(grepl("2 g", texto_metodologia_artigo_str(), fixed = TRUE),
+    any(grepl("bancada", cuidados_transversal_plano())), any(grepl("lote", cuidados_transversal_plano())))
+  session$setInputs(amostras_compostas = FALSE)
+  stopifnot(sum(resumo_transversal()[["Itens previstos"]]) == 5L)
+  session$setInputs(amostras_compostas = TRUE)
+  stopifnot(sum(resumo_transversal()[["Itens previstos"]]) == 13L)
+  session$setInputs(tipo_transversal = "tempo_fator", ocasioes_transversal = "Seca, Chuva", unidades_tempo = "novas")
+  stopifnot(nrow(tabela_coleta_dados()) == 20L, "tempo" %in% names(tabela_coleta_dados()),
+    grepl("unidades diferentes", texto_metodologia_artigo_str()),
+    grepl("UAs diferentes em cada ocasião", esquema_transversal()$labels$subtitle, fixed = TRUE))
+  session$setInputs(unidades_tempo = "repetidas")
+  stopifnot(inherits(try(tabela_coleta_dados(), silent = TRUE), "try-error"),
+    inherits(try(esquema_transversal(), silent = TRUE), "try-error"),
+    grepl("reenquadramento", texto_metodologia_artigo_str()))
+  session$setInputs(var_nome_1 = "", var_unidade_1 = "", n_vars_resposta = 3)
+  campos <- xml2::read_html(paste(as.character(output$ui_vars_resposta_campos), collapse = "\n"))
+  for (sufixo in c("var_nome_1", "var_unidade_1")) {
+    campo <- xml2::xml_find_first(campos, paste0("//input[contains(@id, '", sufixo, "')]"))
+    stopifnot(identical(xml2::xml_attr(campo, "value"), ""))
+  }
 })
 cat("Transversal: planilha e Word verificados. Prévia em", destino, "\n")
