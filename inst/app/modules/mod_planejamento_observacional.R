@@ -20,10 +20,10 @@ catalogo_delineamentos_observacionais <- function() {
     ),
     gradiente = list(
       titulo = "Estudo de gradiente",
-      definicao = "Estuda como uma resposta varia ao longo de uma faixa contínua (distância de uma fonte, salinidade, contaminação, altura na maré). As estações são os locais de observação; a análise relaciona a resposta ao gradiente medido, considerando possíveis dependências espaciais e temporais.",
-      quando = "Quando a pergunta é como a resposta muda ao longo de uma variação contínua, como a abundância do caranguejo com a distância do manguezal, e não comparar grupos.",
-      eixo = "Valor contínuo medido em cada estação independente",
-      alerta = "Arrastos ou subamostras da mesma estação não aumentam o n. Distribua as estações por toda a faixa do gradiente, não apenas nos extremos."
+      definicao = "Estuda como uma resposta varia ao longo de um gradiente (distância de uma fonte, salinidade, contaminação, altura na maré). O gradiente pode ser medido de forma contínua, em várias estações, ou dividido em poucas faixas ordenadas (baixo, médio, alto).",
+      quando = "Quando a pergunta é como a resposta muda ao longo de uma variação, como a abundância do caranguejo com a distância do manguezal, e não comparar grupos sem ordem.",
+      eixo = "Valor contínuo medido em cada unidade, ou faixas ordenadas",
+      alerta = "Subamostras da mesma estação ou UA não aumentam o n. Distribua as unidades por toda a faixa do gradiente, não apenas nos extremos."
     ),
     longitudinal = list(
       titulo = "Longitudinal Comparativo",
@@ -71,10 +71,10 @@ obs_apresentacao_ui <- function(tipo, definicao) {
       if (tipo == "transversal_comparativo") shiny::tags$li("Escolha o tipo de estudo no seletor acima."),
       shiny::tags$li("Na aba ", shiny::strong("Definições"), ", ajuste as características do delineamento."),
       shiny::tags$li("Na aba ", shiny::strong("Desenho"), ", visualize o esboço gerado a partir dessas escolhas."),
-      shiny::tags$li("Na aba ", shiny::strong(if (tipo %in% c("impacto", "transversal_comparativo", "longitudinal")) "Tabelas de coleta" else "Ficha do delineamento"), ", consulte a estrutura da planilha para registrar os dados das coletas.")),
+      shiny::tags$li("Na aba ", shiny::strong(if (tipo %in% c("impacto", "transversal_comparativo", "longitudinal", "gradiente")) "Tabelas de coleta" else "Ficha do delineamento"), ", consulte a estrutura da planilha para registrar os dados das coletas.")),
     shiny::p(class = "obs-apresentacao-revisao", "Esses delineamentos servem como guias de planejamento e podem precisar de adaptações à sua pesquisa. Revise as escolhas com base na literatura específica antes da coleta."),
     if (tipo != "impacto") shiny::p(class = "small text-muted", definicao$alerta))
-  if (tipo %in% c("transversal_comparativo", "longitudinal")) {
+  if (tipo %in% c("transversal_comparativo", "longitudinal", "gradiente")) {
     obs_planejamento_colunas_ui(
       shiny::div(class = "obs-apresentacao", apresentacao,
         if (tipo == "transversal_comparativo") shiny::p("Os grupos ou condições são observados em um recorte temporal, sem atribuição experimental dos grupos.")),
@@ -105,7 +105,7 @@ obs_medidas <- "Cada linha representa uma UA em um momento. Peixes do mesmo tanq
 obs_termos <- "Hurlbert (1984) chama essa comparação de condições preexistentes de experimento mensurativo, sem atribuição por sorteio. Quando organismos padronizados são instalados como indicadores nos ambientes, também se usam os termos transplante ativo ou bioensaio in situ (Oikari, 2006)."
 
 cuidados_gradiente <- c(
-  "Cada estação ocupa uma linha por campanha. Resuma medidas internas conforme a resposta; pool conta somente itens misturados fisicamente, com contribuição equitativa.",
+  "Cada estação (ou UA, nas faixas) ocupa uma linha por campanha. Resuma medidas internas conforme a resposta; pool conta somente itens misturados fisicamente, com contribuição equitativa.",
   "Cubra extremos e valores intermediários. O valor planejado orienta a coleta; registre o valor medido e preserve a previsão separadamente.",
   obs_espacamento,
   "Padronize esforço, horário e maré quando cabível; registre coordenadas, sistema e fatores que possam variar junto com o gradiente.",
@@ -189,10 +189,11 @@ desenhar_plano_impacto <- function(sitios, campanhas, n_sub = NULL, tipo = "baci
       plot.background = ggplot2::element_rect(fill = "white", colour = NA))
 }
 
-obs_tipo_unidade_ui <- function(ns) {
+obs_tipo_unidade_ui <- function(ns, transversal = FALSE) {
   shiny::tagList(
     shiny::selectInput(ns("tipo_unidade"), "Tipo de unidade (opcional):",
       choices = c("Não informado" = "na",
+        if (transversal) c("Estação ou ponto de coleta" = "estacao"),
         "Unidades naturais (ostras de banco, peixes capturados, plâncton)" = "naturais",
         "Unidades instaladas pelo pesquisador (tanques-rede, gaiolas, mesas de cultivo)" = "instaladas"), selected = "na", width = "100%"),
     shiny::conditionalPanel(sprintf("input['%s'] === 'instaladas'", ns("tipo_unidade")),
@@ -240,7 +241,7 @@ escrever_excel_transversal <- function(coleta, orientacoes, arquivo,
 # Esquema do plano: uma coleta, grupos e UAs com seus pools.
 # O desenho usa o plano em memória, tanto na tela como no Word.
 # As setas são a estrutura do delineamento: coleta -> grupo -> UA.
-desenhar_plano_transversal <- function(resumo, fator = "Grupo", respostas = character(), item = "item a definir") {
+desenhar_plano_transversal <- function(resumo, fator = "Grupo", respostas = character(), item = "item a definir", variante = "um_fator", sitios = NULL) {
   item <- trimws(item)
   if (!nzchar(item)) item <- "item a definir"
   n_grupos <- nrow(resumo)
@@ -269,7 +270,7 @@ desenhar_plano_transversal <- function(resumo, fator = "Grupo", respostas = char
   seta(0.45, 15.4, topo + 0.85, cor = "#2E7D8F")
   texto(14.9, topo + 0.42, "tempo", 2.8)
   caixa(0.45, 2.65, topo - 0.35, topo + 0.35, "#CBDCE9")
-  texto(1.55, topo, "COLETA EM UMA\nÚNICA JANELA", 3.1, TRUE)
+  texto(1.55, topo, if (variante == "tempo_fator") "NOVAS UAs EM\nCADA OCASIÃO" else "COLETA EM UMA\nÚNICA JANELA", 3.1, TRUE)
   texto(5.0, topo, quebra(paste0(if (grepl("×", fator, fixed = TRUE)) "FATORES: " else "FATOR: ", fator)), 3.5, TRUE)
   texto(8.0, topo, "UNIDADES AMOSTRAIS", 3.3, TRUE)
   texto(12.25, topo, "COMPOSIÇÃO DE CADA UA", 3.3, TRUE)
@@ -277,7 +278,7 @@ desenhar_plano_transversal <- function(resumo, fator = "Grupo", respostas = char
   # Um ponto de coleta se abre para grupos já existentes; não há tratamentos.
   p <- p + ggplot2::annotate("point", x = 1.65, y = origem, size = 6.5,
     shape = 21, fill = "#2E7D8F", colour = "white", stroke = 0.7)
-  texto(1.65, origem - 0.62, "recorte\nda coleta", 2.8, FALSE)
+  texto(1.65, origem - 0.62, if (variante == "tempo_fator") "ocasiões\nda coleta" else "recorte\nda coleta", 2.8, FALSE)
   for (i in seq_len(n_grupos)) {
     y <- centros[i]
     n <- resumo$UAs[i]
@@ -296,6 +297,7 @@ desenhar_plano_transversal <- function(resumo, fator = "Grupo", respostas = char
     for (j in seq_along(y_uas)) {
       seta(6.45, 7.65, y, y_uas[j], cor = cores[i])
       caixa(7.78, 8.12, y_uas[j] - 0.16, y_uas[j] + 0.16, cores[i])
+      if (!is.null(sitios) && nzchar(sitios[[i]][j])) texto(8.65, y_uas[j], quebra(sitios[[i]][j], 9), 2.3)
     }
     texto(8.0, y - 1.18, if (n > exibidas)
       sprintf("%d UAs desenhadas; + %d na ficha", exibidas, n - exibidas) else
@@ -327,7 +329,7 @@ desenhar_plano_transversal <- function(resumo, fator = "Grupo", respostas = char
     itens, sprintf("unidades físicas previstas (%s)", item)), 2.65)
   p + ggplot2::coord_cartesian(xlim = c(0, 16), ylim = c(0, topo + 1.25), expand = FALSE, clip = "off") +
     ggplot2::labs(title = "Delineamento transversal comparativo",
-      subtitle = "Comparação entre grupos preexistentes em um único recorte temporal. As setas mostram a hierarquia da coleta.",
+      subtitle = if (variante == "tempo_fator") "Cortes transversais sucessivos: UAs diferentes em cada ocasião; grupos × tempo." else if (variante == "sitios_categorias") "Sítios vinculados às categorias; cada sítio corresponde a uma UA." else "Comparação entre grupos preexistentes em um único recorte temporal. As setas mostram a hierarquia da coleta.",
       caption = paste0("Cada seta que sai de um grupo representa uma UA. Mostram-se até 5 UAs por grupo; a ficha preserva os totais.\n",
         "Cada bolinha é a unidade física declarada acima; várias bolinhas indicam pool físico. O esquema não tem escala espacial e não comprova independência nem causalidade.")) +
     ggplot2::theme_void(base_size = 12) + ggplot2::theme(
@@ -408,6 +410,55 @@ desenhar_plano_gradiente <- function(coleta, coluna, unidade) {
         "A escala representa a variável informada; é espacial quando o eixo é distância. Não representa um mapa de coordenadas.\n",
         "Valores previstos: substitua pelos medidos na coleta e preserve a previsão na aba estacoes.\n",
         "O desenho não comprova independência nem causalidade. Revisitas não aumentam o número de estações.")) +
+    ggplot2::theme_void(base_size = 12) + ggplot2::theme(
+      plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F", size = 15),
+      plot.subtitle = ggplot2::element_text(size = 10, margin = ggplot2::margin(b = 12)),
+      plot.caption = ggplot2::element_text(hjust = 0, size = 10, margin = ggplot2::margin(t = 12)),
+      plot.background = ggplot2::element_rect(fill = "white", colour = NA),
+      plot.margin = ggplot2::margin(12, 12, 12, 12))
+}
+
+# Infográfico das faixas do gradiente: blocos ordenados, cada um com suas UAs.
+desenhar_plano_faixas <- function(coleta, coluna, unidade, faixas, limites = character()) {
+  k <- length(faixas)
+  n_por <- nrow(coleta) / k
+  largura <- 15 / k
+  topo <- 9
+  p <- ggplot2::ggplot()
+  texto <- function(x, y, rotulo, tamanho = 3.3, negrito = FALSE) {
+    p <<- p + ggplot2::annotate("text", x = x, y = y, label = rotulo, size = tamanho,
+      colour = "#0F3B5F", fontface = if (negrito) "bold" else "plain", lineheight = 1.1)
+  }
+  caixa <- function(xmin, xmax, ymin, ymax, fundo) {
+    p <<- p + ggplot2::annotate("rect", xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = fundo, colour = "#2E7D8F")
+  }
+  texto(8, topo, paste(gsub("_", " ", coluna), paste0("(", unidade, ")"), "em faixas"), 4, TRUE)
+  p <- p + ggplot2::annotate("segment", x = 0.4, xend = 15.6, y = 6.2, yend = 6.2, colour = "#2E7D8F", linewidth = 1,
+    arrow = grid::arrow(length = grid::unit(0.12, "inches"), type = "closed"))
+  for (i in seq_len(k)) {
+    x0 <- 0.5 + (i - 1) * largura
+    caixa(x0 + 0.1, x0 + largura - 0.1, 6.5, 8.2, "#E6F3F1")
+    texto(x0 + largura / 2, 7.65, faixas[i], 3.8, TRUE)
+    if (i <= length(limites) && nzchar(limites[i])) texto(x0 + largura / 2, 7.0, limites[i], 3.1)
+    xs <- x0 + largura * (seq_len(min(n_por, 8)) - 0.5) / min(n_por, 8)
+    p <- p + ggplot2::annotate("point", x = xs, y = rep(6.2, length(xs)), shape = 21, size = 4, fill = "#2E7D8F", colour = "white")
+    texto(x0 + largura / 2, 5.6, sprintf("%d UAs", n_por), 3.2)
+  }
+  texto(8, 4.3, "DA UA AO REGISTRO DA COLETA", 3.7, TRUE)
+  cores <- c("#CBDCE9", "#E6F3F1", "#FBEAD1")
+  for (i in 1:3) p <- p + ggplot2::annotate("rect", xmin = (i - 1) * 5.4, xmax = (i - 1) * 5.4 + 5.1, ymin = 1.65, ymax = 3.9, fill = cores[i], colour = NA)
+  texto(2.55, 3.48, "Identificar a UA e a faixa", 3.6, TRUE)
+  texto(2.55, 2.62, "Código e faixa previstos\nMedir o valor do gradiente\nRegistrar local, data e esforço", 3.1)
+  texto(7.95, 3.48, "Medir a resposta", 3.6, TRUE)
+  texto(7.95, 2.62, "Resumo de medidas ≠ pool\nPool é mistura física de itens\nMedidas internas não são novas UAs", 3.1)
+  texto(13.35, 3.48, "1 linha por UA", 3.6, TRUE)
+  respostas <- setdiff(names(coleta), c("ua", "faixa", coluna, "pool", "observacoes"))
+  texto(13.35, 2.65, paste(strwrap(paste("Respostas:", paste(gsub("_", " ", utils::head(respostas, 3)), collapse = ", ")), 30), collapse = "\n"), 3.1)
+  texto(8, 1.0, sprintf("%d faixas × %d UAs = %d linhas por campanha", k, n_por, nrow(coleta)), 3.5, TRUE)
+  p + ggplot2::coord_cartesian(xlim = c(-0.1, 16.3), ylim = c(0, topo + 0.5), expand = FALSE, clip = "off") +
+    ggplot2::labs(title = "Delineamento observacional de gradiente em faixas",
+      subtitle = "A resposta muda de uma faixa para a outra, da menor para a maior?",
+      caption = "A UA é a réplica; UAs da mesma faixa devem estar espalhadas. O desenho não comprova independência nem causalidade.") +
     ggplot2::theme_void(base_size = 12) + ggplot2::theme(
       plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F", size = 15),
       plot.subtitle = ggplot2::element_text(size = 10, margin = ggplot2::margin(b = 12)),
@@ -606,6 +657,25 @@ obs_abas_ui <- function(..., id, principal = FALSE) {
     class = if (principal) "obs-abas-principais" else "obs-abas-secundarias")
 }
 
+obs_transversal_tipo_ui <- function(ns) {
+  shiny::div(class = "obs-variante",
+    shiny::div(class = "obs-variante-modulo", "Delineamento observacional · Transversal comparativo"),
+    shiny::selectInput(ns("tipo_transversal"), "Qual é o seu desenho?",
+      choices = stats::setNames(names(variantes_transversal()),
+        vapply(variantes_transversal(), function(v) v$rotulo, character(1))),
+      selected = "um_fator", selectize = FALSE, width = "100%"),
+    shiny::div(class = "obs-transversal-intro",
+      shiny::uiOutput(ns("variante_esquema")),
+      shiny::div(shiny::p(shiny::strong("O que compara")),
+        shiny::uiOutput(ns("transversal_compara")),
+        shiny::p(shiny::strong("Exemplo")), shiny::uiOutput(ns("transversal_exemplo")),
+        shiny::p(shiny::strong("Como começar")),
+        shiny::p("Preencha Definições, confira o Desenho e gere as Tabelas de coleta."))),
+    obs_ajuda_ui("Entenda a unidade amostral e o pool",
+      shiny::p("Uma linha da planilha representa uma unidade amostral (UA). Uma amostra composta, ou pool, reúne fisicamente vários itens em uma única UA; uma média de medidas não é um pool."),
+      shiny::p(class = "mb-0", "Exemplo: para medir lipídios em um tecido de pequena massa, pode ser necessário reunir tecidos de vários peixes. A composição e as contribuições de massa ou volume precisam ser definidas no protocolo.")))
+}
+
 obs_impacto_tipo_ui <- function(ns) {
   variantes <- variantes_impacto()
   shiny::tagList(
@@ -676,6 +746,26 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
     .obs-texto-metodo {
       font-family: Georgia, serif; line-height: 1.45; font-size: 0.95rem; color: #212529;
     }
+    .obs-transversal-intro { display: grid; grid-template-columns: 150px minmax(0,1fr); gap: 24px; align-items: start; margin-top: 16px; }
+    .obs-transversal-intro svg { max-width: 100%; }
+    .obs-transversal-intro p { margin-bottom: 6px; }
+    .obs-transversal-intro p:has(strong) { margin-top: 12px; color: #0F3B5F; }
+    .obs-transversal-intro p:first-child { margin-top: 0; }
+    .obs-transversal-metodo { max-width: 95ch; font-family: inherit; line-height: 1.55; }
+    .obs-transversal-metodo p { margin: 14px 0; }
+    .obs-transversal-metodo strong { display: block; color: #0F3B5F; margin-bottom: 3px; }
+    .obs-transversal-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .obs-transversal .obs-amostra-tabela { table-layout: auto; }
+    .obs-transversal .obs-amostra-tabela td { vertical-align: middle; }
+    .obs-transversal .obs-amostra-tabela .shiny-input-container { margin-bottom: 0; }
+    .obs-transversal .obs-var-linha { background: transparent !important; }
+    .obs-transversal .obs-nota { color: #617586; font-size: .88rem; margin: 10px 0 0; }
+    .obs-transversal .obs-metodo-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .obs-transversal .obs-modelo-cuidados li { margin-bottom: 10px; }
+    .obs-transversal .obs-tabela-local { max-width: 100%; overflow-x: auto; }
+    .obs-transversal { container-type: inline-size; }
+    @container (max-width: 760px) { .obs-transversal .obs-planejamento-grade { grid-template-columns: minmax(0,1fr); } }
+    @media (max-width: 600px) { .obs-transversal-intro { grid-template-columns: 1fr; gap: 10px; } }
     @media (max-width: 767px) {
       .obs-planejamento-grade { grid-template-columns: minmax(0, 1fr); }
       .obs-metodologia-duas-colunas { column-count: 1; }
@@ -904,7 +994,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
     # No transversal, "categorias de ambientes" é uma variante própria (aba Tipo);
     # aqui ficam só as comparações em que a UA é medida dentro do próprio nível.
     comparativo_ambiente_ui <- if (tipo_resolvido == "transversal_comparativo") shiny::conditionalPanel(
-      condition = variante_condicao_js(ns, "tipo_transversal", variantes_transversal(), "ambiente"),
+      condition = sprintf("input['%s'] && input['%s'] != 'sitios_categorias'", ns("contexto_ambiental"), ns("tipo_transversal")),
       shiny::selectInput(ns("comparacao_ambiental"), "Comparação ambiental (opcional):",
         choices = c("Não se aplica" = "na",
           "Faixas de um mesmo sistema (ex.: estuário interno, externo e costa)" = "faixas",
@@ -921,9 +1011,9 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
     comparativo_procedimentos_ui <- shiny::textAreaInput(ns("procedimentos_coleta"), "Procedimentos de coleta e medição:",
       placeholder = if (tipo_resolvido == "longitudinal") "Descreva identificação permanente, biometria, horário, maré e protocolo entre visitas." else "Descreva identificação, conservação, preparo, ensaios e unidades de medida.", rows = 3, width = "100%")
     comparativo_grupos_ui <- shiny::div(class = if (tipo_resolvido == "transversal_comparativo") "obs-fator-niveis" else NULL,
-      if (tipo_resolvido == "transversal_comparativo") shiny::h5(shiny::icon("tags"), " 2. Fator (variável independente) e seus níveis ou grupos"),
+      if (tipo_resolvido == "transversal_comparativo") shiny::h5(shiny::icon("tags"), " 2. Fatores e grupos"),
       shiny::textInput(
-        ns("fator_nome"), if (tipo_resolvido == "transversal_comparativo") "Fator (variável em estudo):" else "Nome do fator ou categoria:",
+        ns("fator_nome"), if (tipo_resolvido == "transversal_comparativo") "Fator de comparação:" else "Nome do fator ou categoria:",
         value = if (tipo_resolvido == "longitudinal") "estuario" else "especie",
         placeholder = "Ex.: especie, sexo, local, estagio",
         width = "100%"
@@ -936,9 +1026,19 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       ),
       # O segundo fator aparece nas variantes "Dois fatores" e "Tempo como fator".
       if (tipo_resolvido == "transversal_comparativo") shiny::conditionalPanel(
-        condition = variante_condicao_js(ns, "tipo_transversal", variantes_transversal(), "fator2"),
-        shiny::textInput(ns("fator2_nome"), "Segundo fator:", value = "sexo", width = "100%"),
-        shiny::textInput(ns("fator2_niveis"), "Categorias ou níveis do segundo fator:", value = "Fêmea, Macho", width = "100%"))
+        condition = sprintf("input['%s'] == 'dois_fatores'", ns("tipo_transversal")),
+        shiny::textInput(ns("fator2_nome"), "Segundo fator de comparação:", value = "sexo", width = "100%"),
+        shiny::textInput(ns("fator2_niveis"), "Grupos do segundo fator (separados por vírgula):", value = "Fêmea, Macho", width = "100%"),
+        shiny::p(class = "small text-muted", "Serão cruzados todos os grupos dos dois fatores. Informe o número de UAs em cada combinação em Protocolo e amostragem.")),
+      if (tipo_resolvido == "transversal_comparativo") shiny::conditionalPanel(
+        condition = sprintf("input['%s'] == 'tempo_fator'", ns("tipo_transversal")),
+        shiny::textInput(ns("ocasioes_transversal"), "Ocasiões ou períodos (separados por vírgula):", value = "T1, T2", width = "100%"),
+        shiny::selectInput(ns("unidades_tempo"), "Quais unidades serão coletadas em cada ocasião?",
+          choices = c("A definir" = "na", "Unidades diferentes em cada ocasião" = "novas", "As mesmas unidades serão acompanhadas" = "repetidas"), width = "100%"),
+        shiny::uiOutput(ns("aviso_tempo_transversal"))),
+      if (tipo_resolvido == "transversal_comparativo") shiny::conditionalPanel(
+        condition = sprintf("input['%s'] == 'sitios_categorias'", ns("tipo_transversal")),
+        shiny::p(class = "small text-muted", "Cada sítio será uma UA vinculada à sua categoria. Identifique os sítios e suas quantidades em Protocolo e amostragem."))
     )
   }
 
@@ -1252,74 +1352,186 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
 
   if (tipo_resolvido == "transversal_comparativo") {
     pergunta_transversal <- bslib::card_body(fillable = FALSE,
+      shiny::p(class = "obs-nota", "Os valores iniciais são exemplos ilustrativos. Substitua-os pelas decisões do seu estudo."),
       obs_planejamento_colunas_ui(
         shiny::div(class = "obs-coluna-bloco",
           shiny::div(class = "obs-card-interno",
-            shiny::h5(shiny::icon("sliders"), " 1. Pergunta e alcance do estudo"),
-            comparativo_pergunta_ui, comparativo_ambiente_ui),
+            shiny::h5(shiny::icon("sliders"), " 1. Pergunta do estudo"),
+            comparativo_pergunta_ui),
           shiny::div(class = "obs-card-interno", comparativo_grupos_ui)),
-        shiny::div(class = "obs-coluna-bloco", definicoes_colunas[[3]],
-          shiny::div(class = "obs-card-interno",
-            shiny::h5("Unidade observada"), obs_tipo_unidade_ui(ns)))))
+        shiny::div(class = "obs-coluna-bloco",
+          obs_bloco_ui("3. Unidade amostral",
+            shiny::p(class = "small text-muted", "Cada linha da planilha representa uma unidade amostral (UA), individual ou composta por itens misturados em um pool."),
+            obs_tipo_unidade_ui(ns, transversal = TRUE),
+            shiny::textInput(ns("unidade_item"), "Item ou porção física que compõe a UA:", value = "peixe individual", width = "100%"),
+            shiny::checkboxInput(ns("contexto_ambiental"), "A comparação envolve ambientes ou locais", FALSE),
+            comparativo_ambiente_ui),
+          obs_bloco_ui("4. Variáveis de resposta",
+            shiny::p(class = "small text-muted", "Cada variável vira uma coluna vazia na coleta."),
+            shiny::div(style = "display:none", shiny::numericInput(ns("n_vars_resposta"), NULL, 2, min = 1, max = 10)),
+            shiny::uiOutput(ns("ui_vars_resposta_campos")),
+            shiny::div(class = "obs-transversal-acoes",
+              shiny::actionButton(ns("adicionar_resposta"), "Adicionar variável", icon = shiny::icon("plus"), class = "btn-outline-primary btn-sm"),
+              shiny::actionButton(ns("remover_resposta"), "Remover última", icon = shiny::icon("minus"), class = "btn-outline-secondary btn-sm")),
+            shiny::p(class = "obs-nota", "Repetições de bancada não aumentam o número de UAs; registre-as conforme o protocolo.")))))
     protocolo_transversal <- bslib::card_body(fillable = FALSE,
       obs_planejamento_colunas_ui(
         shiny::div(class = "obs-coluna-bloco",
-          shiny::div(class = "obs-card-interno",
-            shiny::h5(shiny::icon("clipboard-list"), " Procedimentos de coleta e medição"),
-            comparativo_local_ui, comparativo_criterios_ui, comparativo_procedimentos_ui),
-          shiny::div(class = "obs-card-interno",
+          obs_bloco_ui("Onde e quando", comparativo_local_ui),
+          obs_bloco_ui("Seleção das unidades",
+            shiny::textAreaInput(ns("criterios_coleta"), "Critérios, origem e seleção:", rows = 2,
+              placeholder = "Quem pode entrar no estudo e como as UAs serão selecionadas?", width = "100%"),
+            shiny::checkboxInput(ns("origem_lotes"), "Há unidades de uma mesma origem ou lote", FALSE)),
+          obs_bloco_ui("Coleta e medição",
+            shiny::textAreaInput(ns("procedimentos_coleta"), "Procedimentos:", rows = 2,
+              placeholder = "Conservação, preparo, métodos e registro das medições.", width = "100%"),
+            shiny::checkboxInput(ns("repeticoes_bancada"), "O protocolo prevê repetições de bancada", FALSE)),
+          shiny::conditionalPanel(condition = sprintf("input['%s'] == 'estacao' || input['%s'] == 'sitios_categorias'", ns("tipo_unidade"), ns("tipo_transversal")),
+            shiny::div(class = "obs-card-interno",
             shiny::div(class = "obs-localizacao-transversal",
-              shiny::h5(shiny::icon("location-dot"), " Espaçamento e localização das estações"),
-              shiny::p(class = "small text-muted", "Use estes campos quando a UA for uma estação ou ponto de coleta. A distância mínima é uma decisão do protocolo; ela não é provada pelo desenho."),
+              shiny::h5(shiny::icon("location-dot"), " Espaçamento e localização"),
+              shiny::p(class = "small text-muted", "O espaçamento depende do contexto e do piloto; o esquema não comprova independência."),
               shiny::textInput(ns("espacamento_minimo_m"), "Distância mínima planejada entre estações (m):",
-                placeholder = "Deixe em branco até concluir o piloto e a avaliação hidrodinâmica.", width = "100%"),
+                placeholder = "A definir após o piloto", width = "100%"),
+              obs_ajuda_ui("Hidrodinâmica e justificativa do espaçamento",
               shiny::textAreaInput(ns("justificativa_espacamento"), "Hidrodinâmica, estudo-piloto e justificativa do espaçamento:",
-                placeholder = "Descreva circulação, maré, conectividade, alcance espacial e como o piloto orientará a distância mínima.", rows = 3, width = "100%"),
+                placeholder = "Circulação, maré, conectividade e decisão a partir do piloto.", rows = 2, width = "100%")),
               shiny::checkboxInput(ns("registrar_coordenadas"), "Incluir coordenadas previstas de cada estação na ficha de coleta", FALSE),
               shiny::conditionalPanel(condition = sprintf("input['%s']", ns("registrar_coordenadas")),
                 bslib::layout_columns(col_widths = c(7, 5), gap = "10px",
                   shiny::selectInput(ns("referencia_coordenadas"), "Sistema de referência:",
                     choices = c("WGS 84 — latitude / longitude decimal" = "WGS84"), width = "100%"),
-                  shiny::numericInput(ns("precisao_gps_m"), "Precisão horizontal máxima (m):", 5, min = 1, step = 1, width = "100%")))))),
-        definicoes_colunas[[2]]))
+                  shiny::numericInput(ns("precisao_gps_m"), "Precisão horizontal máxima (m):", 5, min = 1, step = 1, width = "100%"))))))),
+        shiny::div(class = "obs-coluna-bloco",
+          obs_bloco_ui("Quantidade e composição",
+            shiny::p(class = "small text-muted", "Informe as unidades amostrais (UAs) por grupo. Cada UA gera uma linha."),
+            shiny::checkboxInput(ns("amostras_compostas"), "Há amostras compostas (pool físico)", FALSE),
+            shiny::div(class = "obs-tabela-local", shiny::uiOutput(ns("ui_amostra_categorias"))),
+            shiny::uiOutput(ns("alerta_pool_diagnostico")),
+            shiny::conditionalPanel(condition = sprintf("input['%s']", ns("amostras_compostas")),
+              shiny::textAreaInput(ns("protocolo_pool"), "Como o pool será formado?", rows = 2, width = "100%",
+                placeholder = "Itens elegíveis, contribuição de massa ou volume e destino de cada item.")),
+            obs_ajuda_ui("Entenda a composição", shiny::p("Itens/UA = 1 representa uma unidade física; valores maiores representam itens misturados em um pool. Uma média de medições individuais não é pool. Registre separadamente tamanhos diferentes entre grupos."))),
+          shiny::conditionalPanel(condition = sprintf("input['%s'] == 'sitios_categorias'", ns("tipo_transversal")),
+            obs_bloco_ui("Sítios por categoria", shiny::p(class = "small text-muted", "Identifique um sítio por UA, separados por vírgula. Os vínculos acompanham a coleta."),
+              shiny::uiOutput(ns("sitios_transversal_campos")))))))
     metodologia_transversal <- bslib::card_body(fillable = FALSE,
       shiny::div(class = "obs-card-interno",
-        shiny::h5(shiny::icon("paragraph"), " Seção de Metodologia para Artigo / Relatório"),
-        shiny::p(class = "small text-muted", "Texto pré-formatado gerado dinamicamente com base nas decisões declaradas. Pronto para copiar diretamente para a seção de Material e Métodos da sua pesquisa:"),
-        shiny::div(class = "obs-metodologia-duas-colunas obs-texto-metodo",
-          shiny::uiOutput(ns("texto_metodologia_artigo")))))
+        shiny::div(class = "obs-metodo-topo", shiny::h5("Metodologia"),
+          shiny::tags$button(type = "button", class = "btn btn-outline-primary btn-sm",
+            onclick = sprintf("const b=this,t=document.getElementById('%s').innerText,a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity=0;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();b.textContent=ok?'Metodologia copiada':'Selecione o texto para copiar';", ns("texto_metodologia_artigo")), "Copiar metodologia")),
+        shiny::p(class = "small text-muted", "Minuta gerada a partir do plano. Revise e complete antes de usar."),
+        shiny::uiOutput(ns("pendencias_transversal_compacto")),
+        shiny::div(class = "obs-transversal-metodo", shiny::uiOutput(ns("texto_metodologia_artigo")))))
     modelos_transversal <- bslib::card_body(fillable = FALSE,
+      obs_planejamento_colunas_ui(
+        obs_bloco_ui("Planejamento da análise",
+          shiny::uiOutput(ns("card_modelo_estatistico")),
+          shiny::textAreaInput(ns("analise_planejada_transversal"), "Análise planejada (opcional):", rows = 2, width = "100%", placeholder = "Resposta, contraste de interesse, modelo e estrutura das unidades."),
+          obs_ajuda_ui("Análises possíveis · orientações condicionais",
+            shiny::p(class = "small", "Para respostas contínuas, comparações de médias podem ser pertinentes se a estrutura e os pressupostos forem adequados. A seleção abaixo registra possibilidades para revisão; o desenho e o pool não determinam o teste."),
+            shiny::uiOutput(ns("variante_analises")))),
+        obs_bloco_ui("Cuidados deste plano", shiny::uiOutput(ns("cuidados_transversal_ui")))))
+  }
+
+  # Gradiente: mesmas subabas dos outros observacionais. A aba Tipo escolhe
+  # entre eixo contínuo (estações, regressão) e faixas (ANOVA de tendência).
+  if (tipo_resolvido == "gradiente") {
+    cond_faixas <- sprintf("input['%s'] == 'faixas'", ns("tipo_gradiente"))
+    cond_continuo <- sprintf("input['%s'] != 'faixas'", ns("tipo_gradiente"))
+    pergunta_gradiente <- bslib::card_body(fillable = FALSE,
       obs_planejamento_colunas_ui(
         shiny::div(class = "obs-coluna-bloco",
           shiny::div(class = "obs-card-interno",
-            shiny::h5(shiny::icon("calculator"), " Modelo Estatístico Recomendado"),
-            shiny::uiOutput(ns("card_modelo_estatistico"))
-          ),
+            shiny::h5(shiny::icon("water"), " 1. Pergunta e variável do gradiente"),
+            shiny::textInput(ns("pergunta"), "Pergunta do estudo:",
+              value = "A abundância do caranguejo diminui com a distância do manguezal?", width = "100%"),
+            bslib::layout_columns(col_widths = c(8, 4), gap = "10px",
+              shiny::textInput(ns("gradiente_nome"), "Variável do gradiente (coluna):", value = "distancia_fonte",
+                placeholder = "Ex.: distancia_fonte, salinidade", width = "100%"),
+              shiny::textInput(ns("gradiente_unidade"), "Unidade:", value = "m", placeholder = "m, ‰", width = "100%"))),
+          shiny::conditionalPanel(cond_continuo,
+            shiny::div(class = "obs-card-interno",
+              shiny::h5(shiny::icon("signs-post"), " 2. Estações ao longo da faixa"),
+              shiny::radioButtons(ns("modo_estacoes"), "Valores das estações:",
+                choices = c("Equidistantes" = "igual", "Progressão geométrica" = "geometrico", "Digitar valores" = "livre"),
+                selected = "igual", inline = TRUE),
+              shiny::conditionalPanel(sprintf("input['%s'] != 'livre'", ns("modo_estacoes")),
+                bslib::layout_columns(col_widths = c(4, 4, 4), gap = "10px",
+                  shiny::numericInput(ns("estacao_inicio"), "Início:", value = 50, step = 1, width = "100%"),
+                  shiny::numericInput(ns("estacao_fim"), "Fim:", value = 400, step = 1, width = "100%"),
+                  shiny::numericInput(ns("n_estacoes"), "Nº de estações:", value = 8, min = 2, step = 1, width = "100%"))),
+              shiny::conditionalPanel(sprintf("input['%s'] == 'livre'", ns("modo_estacoes")),
+                shiny::textInput(ns("valores_livres"), "Valores (separados por vírgula):",
+                  value = "50, 100, 150, 200, 250, 300, 350, 400", width = "100%")),
+              shiny::p(class = "small text-muted mb-0", "Cubra a faixa toda, não só os extremos. Cada estação é uma réplica."))),
+          shiny::conditionalPanel(cond_faixas,
+            shiny::div(class = "obs-card-interno",
+              shiny::h5(shiny::icon("layer-group"), " 2. Faixas do gradiente"),
+              shiny::textInput(ns("faixas_nomes"), "Faixas, da menor para a maior (vírgula):",
+                value = "Baixa, Média, Alta", width = "100%"),
+              shiny::textInput(ns("faixas_limites"), "Limites de cada faixa (opcional):",
+                placeholder = "Ex.: 0–100, 100–300, 300–600", width = "100%"),
+              shiny::numericInput(ns("uas_por_faixa"), "UAs por faixa:", value = 5, min = 1, step = 1, width = "100%"),
+              shiny::p(class = "small text-muted mb-0", "A UA é a réplica; medidas dentro dela não contam. Registre também o valor medido do gradiente em cada UA.")))),
+        shiny::div(class = "obs-coluna-bloco",
           shiny::div(class = "obs-card-interno",
-            shiny::h5("Cuidados na análise"), shiny::tags$ul(class = "ps-3 mb-0",
-              shiny::tags$li(class = "mb-0",
-                shiny::tags$b("Interpretação de variâncias sob pools desiguais: "),
-                "As médias podem ser comparadas entre grupos, mas a variabilidade entre UAs não é diretamente comparável quando o pool difere, porque em alguns grupos ela reflete a variação entre itens individuais e em outros a variação entre misturas (Var = σ²/k)."
-          ))),
-          shiny::uiOutput(ns("aviso_comparacao_ambiental"))),
-        shiny::div(class = if (tipo_resolvido == "longitudinal") "obs-card-interno obs-apertado" else "obs-card-interno",
-          shiny::h5(shiny::icon("triangle-exclamation"), " Cuidados Metodológicos para o Pesquisador"),
-          shiny::tags$ul(class = "mb-0 ps-3",
-            shiny::tags$li(class = "mb-2",
-              shiny::tags$b("Massa ou volume equitativo: "),
-              "Cada item deve contribuir com a mesma quantidade (massa ou volume) para a amostra composta, para que nenhum item domine a mistura."
-            ),
-            shiny::tags$li(class = "mb-2",
-              shiny::tags$b("Indivíduo único: "),
-              "Nenhum item pode participar de mais de uma unidade amostral (evita dependência física entre UAs)."
-            ),
-            shiny::tags$li(class = "mb-2",
-              shiny::tags$b("Réplicas analíticas de bancada: "),
-              "Réplicas analíticas medem apenas a precisão da bancada e não aumentam o número de unidades amostrais independentes."
-            ),
-            shiny::tags$li(class = "mb-2", obs_espacamento)
-          )
-    )))
+            shiny::h5(shiny::icon("list-check"), " 3. Variáveis de resposta"),
+            shiny::numericInput(ns("n_vars_resposta"), "Número de variáveis:", value = 2, min = 1, max = 10, step = 1, width = "150px"),
+            shiny::uiOutput(ns("ui_vars_resposta_campos")),
+            shiny::p(class = "small text-muted mt-2 mb-0", "Duplicatas de bancada: registre a média, não linhas novas.")),
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("flask"), " 4. Itens por UA (pool)"),
+            shiny::p(class = "small text-muted", "1 = um item por UA. Use mais só se itens forem misturados fisicamente."),
+            shiny::uiOutput(ns("ui_pools_grupos")),
+            shiny::div(class = "mt-2", shiny::uiOutput(ns("alerta_pool_diagnostico")))))))
+    protocolo_gradiente <- bslib::card_body(fillable = FALSE,
+      obs_planejamento_colunas_ui(
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("clipboard-list"), " Contexto e coleta"),
+            bslib::layout_columns(col_widths = c(6, 6), gap = "10px",
+              shiny::selectInput(ns("gradiente_ambiente"), "Ambiente:",
+                c("A definir", "Rio / canal", "Praia / costa", "Estuário", "Outro"), width = "100%"),
+              shiny::selectInput(ns("gradiente_fontes"), "Origem do gradiente:",
+                c("Gradiente ambiental sem fonte pontual", "Uma fonte identificada", "Várias fontes / sistemas"), width = "100%")),
+            bslib::layout_columns(col_widths = c(6, 6), gap = "10px",
+              shiny::selectInput(ns("gradiente_subamostras"), "Registro em cada unidade:",
+                c("Uma medida por estação", "Subamostras resumidas por estação", "Amostra composta física (pool)"), width = "100%"),
+              shiny::selectInput(ns("gradiente_campanhas"), "Campanhas:",
+                c("Uma campanha", "Revisitas às mesmas estações"), width = "100%")),
+            shiny::textAreaInput(ns("gradiente_protocolo"), "Procedimento e esforço:",
+              placeholder = "Apetrecho, esforço, posição das subamostras, preservação.", rows = 3, width = "100%"),
+            shiny::textAreaInput(ns("gradiente_referencia"), "Referências espaciais (se couber):",
+              placeholder = "Locais e justificativa.", rows = 2, width = "100%"))),
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("clipboard-check"), " Antes de ir a campo"),
+            shiny::textAreaInput(ns("gradiente_covariaveis"), "Outros fatores a medir:",
+              placeholder = "Ex.: granulometria, salinidade.", rows = 2, width = "100%"),
+            shiny::textAreaInput(ns("gradiente_janela"), "Período, maré e ordem de visita:",
+              placeholder = "Janela comparável e ordem justificada.", rows = 2, width = "100%"),
+            shiny::textAreaInput(ns("gradiente_literatura"), "Referências e pendências:",
+              placeholder = "O que sustenta o esforço e o que falta confirmar?", rows = 2, width = "100%"),
+            shiny::uiOutput(ns("avaliacao_gradiente"))))))
+    metodologia_gradiente <- bslib::card_body(fillable = FALSE,
+      shiny::div(class = "obs-card-interno",
+        shiny::h5(shiny::icon("paragraph"), " Metodologia para artigo ou relatório"),
+        shiny::p(class = "small text-muted", "Texto gerado das decisões acima, para copiar na seção de Material e Métodos. Revise antes de usar."),
+        shiny::div(class = "obs-metodologia-duas-colunas obs-texto-metodo",
+          shiny::uiOutput(ns("texto_metodologia_artigo")))))
+    modelos_gradiente <- bslib::card_body(fillable = FALSE,
+      obs_planejamento_colunas_ui(
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("calculator"), " Modelo estatístico recomendado"),
+            shiny::uiOutput(ns("card_modelo_estatistico")))),
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("triangle-exclamation"), " Cuidados"),
+            shiny::h6("Na coleta"), shiny::tags$ul(class = "ps-3 small", lapply(cuidados_gradiente[1:4], shiny::tags$li)),
+            shiny::h6("Na análise"), shiny::tags$ul(class = "ps-3 small", lapply(cuidados_gradiente[5:7], shiny::tags$li)),
+            obs_ajuda_ui("Entender as pseudorréplicas", shiny::p(class = "small", obs_pseudorreplicas))))))
   }
 
   # Longitudinal: as mesmas subabas do transversal. Cada campo aparece uma só
@@ -1515,7 +1727,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
               shiny::p(class = "mb-0", obs_pseudorreplicas))))))
   }
 
-  shiny::div(class = if (tipo_resolvido == "impacto") "obs-estudio obs-estudio-impacto" else if (tipo_resolvido %in% c("transversal_comparativo", "longitudinal")) "obs-estudio obs-estudio-transversal" else "obs-estudio",
+  shiny::div(class = if (tipo_resolvido == "impacto") "obs-estudio obs-estudio-impacto" else if (tipo_resolvido == "transversal_comparativo") "obs-estudio obs-estudio-transversal obs-transversal" else if (tipo_resolvido %in% c("longitudinal", "gradiente")) "obs-estudio obs-estudio-transversal" else "obs-estudio",
     estilo,
     (if (tipo_resolvido == "impacto") function(...) obs_abas_ui(..., principal = TRUE) else bslib::navset_card_tab)(
       id = ns("etapas"),
@@ -1528,8 +1740,11 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
             obs_impacto_tipo_ui(ns))
           else if (identical(tipo_resolvido, "transversal_comparativo")) shiny::tagList(
             shiny::tags$style(shiny::HTML(variante_css())),
-            variante_seletor_ui(ns, "tipo_transversal", "Delineamento observacional · Transversal comparativo",
-              variantes_transversal(), selecionada = "um_fator"),
+            obs_transversal_tipo_ui(ns))
+          else if (identical(tipo_resolvido, "gradiente")) shiny::tagList(
+            shiny::tags$style(shiny::HTML(variante_css())),
+            variante_seletor_ui(ns, "tipo_gradiente", "Delineamento observacional · Estudo de gradiente",
+              variantes_gradiente(), selecionada = "continuo"),
             obs_apresentacao_ui(tipo_resolvido, definicao))
           else obs_apresentacao_ui(tipo_resolvido, definicao),
           shiny::uiOutput(ns("planejamento_atual")))),
@@ -1537,36 +1752,10 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       # Definições: subabas próprias no impacto, transversal e gradiente.
       bslib::nav_panel("Definições", icon = shiny::icon("compass-drafting"),
         if (tipo_resolvido == "gradiente") bslib::navset_tab(id = ns("definicoes_gradiente"),
-          bslib::nav_panel("Pergunta, eixo e respostas", definicoes_conteudo),
-          bslib::nav_panel(
-        "Organizar e avaliar", icon = shiny::icon("clipboard-check"),
-        bslib::card_body(fillable = FALSE,
-          shiny::p("Plano indicativo para revisão com a literatura. As escolhas abaixo registram decisões; não demonstram independência, poder amostral ou efeito causal."),
-          bslib::layout_columns(col_widths = c(5, 7), gap = "20px",
-            shiny::div(class = if (tipo_resolvido == "longitudinal") "obs-card-interno obs-apertado" else "obs-card-interno",
-              shiny::h5("Contexto e organização da coleta"),
-              shiny::selectInput(ns("gradiente_ambiente"), "Ambiente:",
-                c("A definir", "Rio / canal", "Praia / costa", "Estuário", "Outro"), width = "100%"),
-              shiny::selectInput(ns("gradiente_fontes"), "Fonte ou origem do gradiente:",
-                c("Gradiente ambiental sem fonte pontual", "Uma fonte identificada", "Várias fontes / sistemas"), width = "100%"),
-              shiny::textAreaInput(ns("gradiente_referencia"), "Estações de referência (quando cabíveis):",
-                placeholder = "Informe locais e justificativa; no rio, considere montante e possíveis diferenças naturais.", rows = 3, width = "100%"),
-              bslib::layout_columns(col_widths = c(7, 5), gap = "12px",
-              shiny::selectInput(ns("gradiente_subamostras"), "Registro dentro de cada estação:",
-                c("Uma medida por estação", "Subamostras resumidas por estação", "Amostra composta física (pool)"), width = "100%"),
-              shiny::selectInput(ns("gradiente_campanhas"), "Campanhas previstas:",
-                c("Uma campanha", "Revisitas às mesmas estações"), width = "100%")),
-              shiny::textAreaInput(ns("gradiente_protocolo"), "Procedimento e distribuição das subamostras:",
-                placeholder = "Descreva esforço, posição, preservação e resumo das medidas; média e mistura física são procedimentos diferentes.", rows = 4, width = "100%")),
-            shiny::div(class = if (tipo_resolvido == "longitudinal") "obs-card-interno obs-apertado" else "obs-card-interno",
-              shiny::h5("O que conferir antes de ir a campo"),
-              shiny::textAreaInput(ns("gradiente_covariaveis"), "Segundo gradiente e outros fatores a medir:",
-                placeholder = "Ex.: granulometria, matéria orgânica, salinidade; registre possíveis fatores de confusão.", rows = 3, width = "100%"),
-              shiny::textAreaInput(ns("gradiente_janela"), "Período, maré / hidrologia e ordem de visita:",
-                placeholder = "Defina uma janela comparável e justifique a ordem de visita conforme acesso e segurança.", rows = 3, width = "100%"),
-              shiny::textAreaInput(ns("gradiente_literatura"), "Referências e decisões ainda pendentes:",
-                placeholder = "Quais estudos sustentam o espaçamento, o esforço e o protocolo? O que falta confirmar?", rows = 4, width = "100%"),
-              shiny::uiOutput(ns("avaliacao_gradiente"))))))) else if (tipo_resolvido == "impacto") obs_abas_ui(id = ns("definicoes_impacto"),
+          bslib::nav_panel("Pergunta, eixo e respostas", pergunta_gradiente),
+          bslib::nav_panel("Protocolo de coleta", protocolo_gradiente),
+          bslib::nav_panel("Metodologia", metodologia_gradiente),
+          bslib::nav_panel("Modelo e cuidados", modelos_gradiente)) else if (tipo_resolvido == "impacto") obs_abas_ui(id = ns("definicoes_impacto"),
           bslib::nav_panel("Pergunta, sítios e respostas", definicoes_conteudo),
           bslib::nav_panel("Escalas de amostragem", escalas_impacto),
           bslib::nav_panel("Protocolo e calendário", protocolo_impacto),
@@ -1589,10 +1778,10 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       if (tipo_resolvido != "transversal_comparativo") bslib::nav_panel(
         "Desenho", icon = shiny::icon("diagram-project"),
         bslib::card_body(fillable = FALSE,
-          shiny::p(if (tipo_resolvido == "longitudinal") "Leia da esquerda para a direita: os grupos mantêm as mesmas UAs nas visitas. A parte inferior mostra como as medidas dentro da UA viram um registro na coleta." else if (tipo_resolvido == "gradiente") "Leia o eixo e os cartões das estações em ordem crescente. A parte inferior mostra como medir o eixo e a resposta e registrar uma linha por estação." else if (tipo_resolvido == "impacto") "Cada linha mantém o mesmo sítio nas campanhas. A mudança começa na divisão antes/depois; as subamostras estão dentro de cada visita." else definicao$eixo),
+          shiny::p(if (tipo_resolvido == "longitudinal") "Leia da esquerda para a direita: os grupos mantêm as mesmas UAs nas visitas. A parte inferior mostra como as medidas dentro da UA viram um registro na coleta." else if (tipo_resolvido == "gradiente") "Leia da menor para a maior posição do gradiente. A parte inferior mostra como medir o eixo e a resposta e registrar uma linha por unidade." else if (tipo_resolvido == "impacto") "Cada linha mantém o mesmo sítio nas campanhas. A mudança começa na divisão antes/depois; as subamostras estão dentro de cada visita." else definicao$eixo),
           if (tipo_resolvido != "longitudinal") shiny::p(class = "small text-muted", definicao$alerta),
-          if (tipo_resolvido == "gradiente") shiny::p(class = "small text-muted",
-            "Os pontos respeitam os intervalos dos valores planejados. Para distância, isso representa escala espacial; para salinidade ou concentração, representa a escala da variável. Os cartões são deslocados para continuar legíveis."),
+          if (tipo_resolvido == "gradiente") shiny::conditionalPanel(sprintf("input['%s'] != 'faixas'", ns("tipo_gradiente")), shiny::p(class = "small text-muted",
+            "Os pontos respeitam os intervalos dos valores planejados. Para distância, isso representa escala espacial; para salinidade ou concentração, representa a escala da variável. Os cartões são deslocados para continuar legíveis.")),
           shiny::plotOutput(ns("desenho_observacional"), height = if (tipo_resolvido %in% c("longitudinal", "gradiente", "impacto")) "620px" else "520px"),
           if (tipo_resolvido == "longitudinal") shiny::div(class = "alert alert-light border small mt-2",
             shiny::tags$b("Qual nível está sendo replicado? "),
@@ -1600,7 +1789,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       # ABA 2: FICHA DO DELINEAMENTO (TABELA TIDY COMPLETA + BOTÕES DE EXPORTAÇÃO ABAIXO)
       # Sem botão de vínculo com as análises: os dados serão importados depois da
       # coleta e a estrutura da tabela pode mudar até lá.
-      bslib::nav_panel(if (tipo_resolvido %in% c("impacto", "transversal_comparativo", "longitudinal")) "Tabelas de coleta" else "Ficha do delineamento",
+      bslib::nav_panel(if (tipo_resolvido %in% c("impacto", "transversal_comparativo", "longitudinal", "gradiente")) "Tabelas de coleta" else "Ficha do delineamento",
         value = "Ficha do delineamento", icon = shiny::icon("table"),
         bslib::card_body(fillable = FALSE,
           shiny::div(class = "d-flex justify-content-between align-items-center mb-2",
@@ -1636,9 +1825,9 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
           } else if (tipo_resolvido == "gradiente") {
             bslib::navset_tab(id = ns("planilhas_gradiente"),
               bslib::nav_panel("Coleta",
-                shiny::p(class = "small text-muted mt-3", "Uma linha por estação em uma campanha. Substitua o valor previsto do eixo pelo medido em campo; preserve a previsão na aba estacoes. Respostas não obtidas ficam vazias, com motivo em observacoes."),
+                shiny::p(class = "small text-muted mt-3", "Uma linha por unidade (estação ou UA) em uma campanha. Nas estações, substitua o valor previsto pelo medido e preserve a previsão na aba de unidades. Respostas não obtidas ficam vazias, com motivo em observacoes."),
                 DT::DTOutput(ns("tabela_tidy_coleta"))),
-              bslib::nav_panel("Estações e localização",
+              bslib::nav_panel("Unidades e localização",
                 shiny::p(class = "small text-muted mt-3", "Guarde o valor planejado e preencha sistema, local e coordenadas no Excel. Esta tabela organiza a localização; não comprova independência."),
                 DT::DTOutput(ns("estacoes_gradiente"))),
               bslib::nav_panel("Orientações",
@@ -1654,7 +1843,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       ),
 
       # ABA 3: METODOLOGIA PARA ARTIGO / RELATÓRIO
-      if (!tipo_resolvido %in% c("impacto", "transversal_comparativo", "longitudinal")) bslib::nav_panel("Metodologia para artigo", icon = shiny::icon("paragraph"),
+      if (!tipo_resolvido %in% c("impacto", "transversal_comparativo", "longitudinal", "gradiente")) bslib::nav_panel("Metodologia para artigo", icon = shiny::icon("paragraph"),
         bslib::card_body(fillable = FALSE,
           shiny::div(class = "obs-card-interno mb-3",
             shiny::h5(shiny::icon("paragraph"), " Seção de Metodologia para Artigo / Relatório"),
@@ -1676,7 +1865,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       ),
 
       # ABA 4: MODELO ESTATÍSTICO E CUIDADOS
-      if (!tipo_resolvido %in% c("impacto", "transversal_comparativo", "longitudinal")) bslib::nav_panel("Modelo e cuidados", icon = shiny::icon("calculator"),
+      if (!tipo_resolvido %in% c("impacto", "transversal_comparativo", "longitudinal", "gradiente")) bslib::nav_panel("Modelo e cuidados", icon = shiny::icon("calculator"),
         bslib::card_body(fillable = FALSE,
           # No gradiente a aba fica dividida em duas colunas: à esquerda o
           # modelo estatístico e quando usar; à direita os cuidados de coleta
@@ -1767,6 +1956,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
         bslib::card_body(fillable = FALSE,
           shiny::h5("Resumo do planejamento"),
           shiny::uiOutput(ns("resumo_transversal_intro")),
+          obs_bloco_ui("Pendências para revisão", shiny::uiOutput(ns("pendencias_transversal_resumo"))),
           shiny::div(class = "obs-resumo-grade",
             shiny::tableOutput(ns("resumo_transversal_tabela")),
             shiny::div(class = "obs-resumo-downloads",
@@ -1814,24 +2004,43 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     # de categorias ou tempo como fator. Decide o segundo fator, a comparação
     # ambiental e as análises previstas na ficha.
     seletor_transversal <- if (identical(tipo_resolvido, "transversal_comparativo")) {
-      variante_seletor_server(input, output, ns, variantes_transversal(), "tipo_transversal", "um_fator")
+      variante_seletor_server(input, output, ns, variantes_transversal(), "tipo_transversal", "um_fator", selecionar_principais = FALSE)
     }
     tipo_transversal <- shiny::reactive({
       if (!identical(tipo_resolvido, "transversal_comparativo")) return("um_fator")
       seletor_transversal$escolhida()
     })
-    # Ao entrar em "Tempo como fator", o segundo fator vira o tempo; ao sair,
-    # volta ao exemplo de sexo (só se o pesquisador não tinha escrito outra coisa).
+    output$transversal_compara <- shiny::renderUI(shiny::p(switch(tipo_transversal(),
+      um_fator = "Compara grupos preexistentes de um fator, em um recorte de coleta. Cada UA é medida uma vez.",
+      dois_fatores = "Compara as combinações de dois fatores cruzados, com UAs próprias em cada combinação.",
+      sitios_categorias = "Compara categorias com vários sítios em cada uma. O sítio é a UA; medidas internas não criam novos sítios.",
+      tempo_fator = "Compara grupos entre ocasiões, coletando UAs diferentes em cada ocasião. Acompanhar as mesmas UAs exige um delineamento longitudinal.")))
+    output$transversal_exemplo <- shiny::renderUI(shiny::p(switch(tipo_transversal(),
+      um_fator = "Comparar o comprimento de peixes entre espécies.",
+      dois_fatores = "Comparar a composição de peixes por espécie e sexo.",
+      sitios_categorias = "Comparar a qualidade da água em sítios de duas categorias de habitat.",
+      tempo_fator = "Comparar espécies na seca e na chuva, com novos peixes em cada ocasião.")))
+    estacao_transversal <- shiny::reactive({
+      identical(input$tipo_unidade, "estacao") || identical(tipo_transversal(), "sitios_categorias")
+    })
+    validar_tempo_transversal <- function() {
+      if (identical(tipo_resolvido, "transversal_comparativo") && identical(tipo_transversal(), "tempo_fator"))
+        shiny::validate(shiny::need(identical(input$unidades_tempo, "novas"),
+          if (identical(input$unidades_tempo, "repetidas")) "Mesmas UAs ao longo do tempo: use Longitudinal comparativo e revise o plano. A coleta independente não será gerada para este caso." else "Defina se serão coletadas unidades diferentes em cada ocasião."))
+    }
+    output$aviso_tempo_transversal <- shiny::renderUI({
+      if (identical(input$unidades_tempo, "repetidas"))
+        obs_sintese_ui("Este acompanhamento exige Longitudinal comparativo. Revise o enquadramento antes de gerar desenho e coleta.")
+      else shiny::p(class = "small text-muted", "UAs novas em cada ocasião são cortes transversais sucessivos. As ocasiões não são réplicas das mesmas UAs.")
+    })
+    # O tempo tem campos próprios: alternar variantes não sobrescreve o segundo fator.
     if (identical(tipo_resolvido, "transversal_comparativo")) {
-      shiny::observeEvent(tipo_transversal(), {
-        if (identical(tipo_transversal(), "tempo_fator") && ou_vazio(input$fator2_nome, "sexo") == "sexo") {
-          shiny::updateTextInput(session, "fator2_nome", value = "tempo")
-          shiny::updateTextInput(session, "fator2_niveis", value = "T1, T2, T3")
-        } else if (identical(tipo_transversal(), "dois_fatores") && ou_vazio(input$fator2_nome, "") == "tempo") {
-          shiny::updateTextInput(session, "fator2_nome", value = "sexo")
-          shiny::updateTextInput(session, "fator2_niveis", value = "Fêmea, Macho")
-        }
-      }, ignoreInit = TRUE)
+      shiny::observeEvent(input$adicionar_resposta, {
+        shiny::updateNumericInput(session, "n_vars_resposta", value = min(10L, ou_vazio(input$n_vars_resposta, 2L) + 1L))
+      })
+      shiny::observeEvent(input$remover_resposta, {
+        shiny::updateNumericInput(session, "n_vars_resposta", value = max(1L, ou_vazio(input$n_vars_resposta, 2L) - 1L))
+      })
     }
     # Comparação ambiental efetiva: "categorias" vem da variante, não do seletor.
     comparacao_ambiental_efetiva <- shiny::reactive({
@@ -2108,7 +2317,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         tipo_transversal() %in% c("dois_fatores", "tempo_fator")
     })
     fator2_coluna <- shiny::reactive({
-      nome <- gerar_nome_reduzido(ou_vazio(input$fator2_nome, "sexo"))
+      nome <- if (identical(tipo_transversal(), "tempo_fator")) "tempo" else gerar_nome_reduzido(ou_vazio(input$fator2_nome, "sexo"))
       shiny::validate(shiny::need(nzchar(nome) && !nome %in% c(fator_nome_limpo(), "ua", "replica", "pool", "lote_origem", "data_coleta", "observacoes"), "Use um nome distinto para o segundo fator."))
       nome
     })
@@ -2116,7 +2325,8 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       primeiro <- unique(niveis_primeiro_fator())
       if (!segundo_fator()) return(data.frame(primeiro = primeiro, segundo = "", rotulo = primeiro))
       fator2_coluna()
-      niveis <- unique(trimws(strsplit(ou_vazio(input$fator2_niveis, "Fêmea, Macho"), ",")[[1]]))
+      txt <- if (identical(tipo_transversal(), "tempo_fator")) ou_vazio(input$ocasioes_transversal, ou_vazio(input$fator2_niveis, "T1, T2")) else ou_vazio(input$fator2_niveis, "Fêmea, Macho")
+      niveis <- unique(trimws(strsplit(txt, ",")[[1]]))
       niveis <- niveis[nzchar(niveis)]
       shiny::validate(shiny::need(length(niveis) >= 2, "Informe pelo menos dois níveis para o segundo fator."))
       cruzamento <- expand.grid(segundo = niveis, primeiro = primeiro, stringsAsFactors = FALSE)
@@ -2135,6 +2345,26 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       gerar_nome_reduzido(txt)
     })
 
+    # Variante do gradiente: eixo contínuo (estações, regressão) ou faixas
+    # ordenadas (baixo, médio, alto; ANOVA com contraste de tendência).
+    seletor_gradiente <- if (identical(tipo_resolvido, "gradiente")) {
+      variante_seletor_server(input, output, ns, variantes_gradiente(), "tipo_gradiente", "continuo")
+    }
+    tipo_gradiente <- shiny::reactive({
+      if (!identical(tipo_resolvido, "gradiente")) return("continuo")
+      seletor_gradiente$escolhida()
+    })
+    gradiente_em_faixas <- shiny::reactive(identical(tipo_gradiente(), "faixas"))
+    faixas_nomes <- shiny::reactive({
+      nomes <- trimws(unlist(strsplit(ou_vazio(input$faixas_nomes, "Baixa, Média, Alta"), ",")))
+      nomes <- unique(nomes[nzchar(nomes)])
+      if (length(nomes) < 2L) c("Baixa", "Média", "Alta") else nomes
+    })
+    uas_por_faixa_n <- shiny::reactive({
+      n <- suppressWarnings(as.integer(ou_vazio(input$uas_por_faixa, 5)))
+      if (!is.finite(n) || n < 1L) 5L else n
+    })
+
     # No gradiente o eixo é uma variável contínua: nome da coluna e unidade.
     gradiente_coluna <- shiny::reactive({
       gerar_nome_reduzido(ou_vazio(input$gradiente_nome, "distancia_fonte"))
@@ -2147,6 +2377,8 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     # padrão) ou lista digitada; a planilha segue a ordem crescente dos valores.
     estacoes_valores <- shiny::reactive({
       if (!identical(tipo_resolvido, "gradiente")) return(numeric())
+      # Em faixas, cada UA recebe a ordem da sua faixa (1, 2, 3...).
+      if (gradiente_em_faixas()) return(rep(seq_along(faixas_nomes()), each = uas_por_faixa_n()))
       modo <- ou_vazio(input$modo_estacoes, "igual")
       if (identical(modo, "livre")) {
         txt <- ou_vazio(input$valores_livres, "50, 100, 150, 200, 250, 300, 350, 400")
@@ -2178,6 +2410,15 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     output$avaliacao_gradiente <- shiny::renderUI({
       shiny::req(identical(tipo_resolvido, "gradiente"))
       valores <- estacoes_valores()
+      if (gradiente_em_faixas()) {
+        avisos <- c(sprintf("%d faixas × %d UAs = %d UAs. O total não é um cálculo de tamanho amostral.",
+          length(faixas_nomes()), uas_por_faixa_n(), length(valores)),
+          "Meça o valor do gradiente em cada UA e confira se as faixas não se sobrepõem.",
+          "Mantenha as UAs de uma faixa espalhadas, não vizinhas; UAs próximas se parecem só pela proximidade.")
+        if (length(faixas_nomes()) > 4L) avisos <- c(avisos, "Mais de quatro faixas: considere tratar o gradiente como contínuo.")
+        if (uas_por_faixa_n() < 3L) avisos <- c(avisos, "Com menos de 3 UAs por faixa, a variação dentro da faixa fica mal estimada.")
+        return(shiny::tags$ul(class = "small", lapply(avisos, shiny::tags$li)))
+      }
       avisos <- c(sprintf("%d estações planejadas; faixa de %g a %g %s. O total informado não é um cálculo de tamanho amostral.",
         length(valores), min(valores), max(valores), gradiente_unidade()),
         "Confira extremos, valores intermediários e distância física entre estações. O espaçamento escolhido não comprova independência.")
@@ -2198,7 +2439,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
 
     # Códigos sequenciais das estações (E01, E02, ...), na ordem do gradiente.
     estacoes_codigos <- shiny::reactive({
-      sprintf("E%02d", seq_along(estacoes_valores()))
+      sprintf(if (gradiente_em_faixas()) "UA%02d" else "E%02d", seq_along(estacoes_valores()))
     })
 
     # Unidades que recebem pool: os grupos nos delineamentos por comparação;
@@ -2210,7 +2451,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     # Marca do aviso de poucas estações: com menos de 5 pontos fica difícil
     # enxergar a forma da relação ao longo do gradiente (aviso não bloqueia).
     poucas_estacoes <- shiny::reactive({
-      identical(tipo_resolvido, "gradiente") && length(estacoes_valores()) < 5L
+      identical(tipo_resolvido, "gradiente") && !gradiente_em_faixas() && length(estacoes_valores()) < 5L
     })
 
     # Vetor de momentos limpos (longitudinal e impacto BA/BACI; vem do campo de texto).
@@ -2386,23 +2627,22 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     output$ui_amostra_categorias <- shiny::renderUI({
       grupos <- grupos_lista()
       combinacoes <- combinacoes_transversal()
-      exemplo <- c(Tambaqui = 2, Gurijuba = 1, `Pescada-amarela` = 1, `Pescada-corvina` = 3, Uritinga = 3)
       linhas <- lapply(seq_along(grupos), function(i) {
         categoria <- combinacoes$primeiro[i]
-        padrao <- if (categoria %in% names(exemplo)) exemplo[[categoria]] else 1
+        padrao <- 1L
         shiny::tags$tr(
           shiny::tags$td(categoria),
           if (segundo_fator()) shiny::tags$td(combinacoes$segundo[i]),
           shiny::tags$td(shiny::numericInput(ns(id_amostra(i)), NULL,
             value = shiny::isolate(ou_vazio(input[[id_amostra(i)]], 5)), min = 1, step = 1, width = "100%")),
-          shiny::tags$td(shiny::numericInput(ns(id_amostra(i, TRUE)), NULL,
+          shiny::tags$td(style = if (!isTRUE(input$amostras_compostas)) "display:none", shiny::numericInput(ns(id_amostra(i, TRUE)), NULL,
             value = shiny::isolate(ou_vazio(input[[id_amostra(i, TRUE)]], padrao)), min = 1, max = 50, step = 1, width = "100%"))
         )
       })
       shiny::tags$table(class = "obs-amostra-tabela",
         shiny::tags$thead(shiny::tags$tr(shiny::tags$th(ou_vazio(input$fator_nome, "Categoria")),
-          if (segundo_fator()) shiny::tags$th(ou_vazio(input$fator2_nome, "Segundo fator")),
-          shiny::tags$th("UAs"), shiny::tags$th(paste0("Unidades físicas por UA (", ou_vazio(input$unidade_item, "item a definir"), ")")))),
+          if (segundo_fator()) shiny::tags$th(if (identical(tipo_transversal(), "tempo_fator")) "Ocasião" else ou_vazio(input$fator2_nome, "Segundo fator")),
+          shiny::tags$th("UAs"), shiny::tags$th(style = if (!isTRUE(input$amostras_compostas)) "display:none", "Itens/UA"))),
         shiny::tags$tbody(linhas))
     })
 
@@ -2412,6 +2652,10 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       gradiente <- identical(tipo_resolvido, "gradiente")
       impacto <- identical(tipo_resolvido, "impacto")
       valores <- if (gradiente) estacoes_valores() else NULL
+      if (gradiente && gradiente_em_faixas()) {
+        return(shiny::numericInput(ns("pool_faixas"), "Itens em cada UA (todas as faixas):",
+          value = shiny::isolate(ou_vazio(input$pool_faixas, 1)), min = 1, max = 50, step = 1, width = "180px"))
+      }
       if (gradiente) {
         # Uma estação por linha, como as categorias do transversal. Arredondar
         # aqui melhora a leitura sem alterar os valores usados na planilha.
@@ -2456,6 +2700,11 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     pools_por_grupo <- shiny::reactive({
       if (tipo_resolvido == "longitudinal") return(stats::setNames(rep(1L, length(grupos_lista())), grupos_lista()))
       unidades <- unidades_pool()
+      if (identical(tipo_resolvido, "gradiente") && gradiente_em_faixas()) {
+        val <- as.numeric(ou_vazio(input$pool_faixas, 1))
+        shiny::validate(shiny::need(is.finite(val) && val >= 1 && val == floor(val), "Informe um número inteiro positivo de itens por UA."))
+        return(stats::setNames(rep(as.integer(val), length(unidades)), unidades))
+      }
       if (!tipo_resolvido %in% c("transversal_comparativo", "gradiente") && (is.null(input$tipo_pool) || identical(input$tipo_pool, "igual"))) {
         val <- as.integer(ou_vazio(input$pool_unico, 1))
         return(stats::setNames(rep(val, length(unidades)), unidades))
@@ -2465,9 +2714,8 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       vals <- vapply(seq_along(unidades), function(i) {
         padrao <- if (!gradiente && !impacto && i == 2) 3 else 1
         if (tipo_resolvido == "transversal_comparativo") {
-          exemplo <- c(Tambaqui = 2, Gurijuba = 1, `Pescada-amarela` = 1, `Pescada-corvina` = 3, Uritinga = 3)
-          categoria <- combinacoes_transversal()$primeiro[i]
-          padrao <- if (categoria %in% names(exemplo)) exemplo[[categoria]] else 1
+          padrao <- 1L
+          if (identical(input$amostras_compostas, FALSE)) return(1L)
         }
         campo <- if (tipo_resolvido == "transversal_comparativo") id_amostra(i, TRUE) else paste0("pool_grupo_", i)
         valor <- as.numeric(ou_vazio(input[[campo]], padrao))
@@ -2487,19 +2735,19 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     output$alerta_pool_diagnostico <- shiny::renderUI({
       if (identical(tipo_resolvido, "transversal_comparativo")) {
         resumo <- resumo_transversal()
-        return(shiny::div(class = "alert alert-light border py-2 px-3 small mb-0",
-          style = "border-left: 4px solid #2E7D8F !important;",
-          shiny::tags$b("Confira a composição das UAs. "),
-          sprintf("%d %s: %d UAs e %d unidades físicas previstas (%s). ", nrow(resumo), if (segundo_fator()) "combinações de níveis" else "categorias", sum(resumo$UAs), sum(resumo[["Itens previstos"]]), ou_vazio(input$unidade_item, "item a definir")),
-          if (segundo_fator()) "A quantidade de UAs vale para cada combinação, por exemplo, para cada espécie e sexo. Cada pool deve reunir itens da mesma combinação; não misture categorias dos fatores estudados. ",
-          sprintf("Pool = 1 indica uma unidade física (%s); pool maior que 1 indica uma amostra composta. ", ou_vazio(input$unidade_item, "item a definir")),
-          "O número de UAs não inclui repetições de bancada. Pools diferentes podem alterar a variabilidade; confirme a massa disponível para todos os ensaios."))
+        return(shiny::p(class = "obs-nota", sprintf("Total: %d UAs · %d linhas · %d unidades físicas (%s).",
+          sum(resumo$UAs), sum(resumo$UAs), sum(resumo[["Itens previstos"]]), ou_vazio(input$unidade_item, "item a definir"))))
       }
       # No gradiente este espaço é o resumo do plano: estações, linhas e a
       # análise indicada (regressão), com aviso quando há poucas estações.
       if (identical(tipo_resolvido, "gradiente")) {
         n <- length(estacoes_valores())
         coluna <- gradiente_coluna()
+        if (gradiente_em_faixas()) {
+          return(shiny::div(class = "alert alert-success py-2 px-3 small mb-0",
+            shiny::tags$b(sprintf("✓ %d faixas × %d UAs = %d linhas. ", length(faixas_nomes()), uas_por_faixa_n(), n)),
+            "Análise indicada: ", shiny::tags$b("ANOVA de um fator com contraste de tendência"), "."))
+        }
         if (poucas_estacoes()) {
           return(shiny::div(class = "alert alert-warning py-2 px-3 small mb-0",
             style = "border-left: 4px solid #E89B3C !important;",
@@ -2557,6 +2805,15 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     })
 
     # Campos de variáveis de resposta
+    respostas_memoria <- new.env(parent = emptyenv())
+    shiny::observe({
+      n <- max(1L, min(10L, as.integer(ou_vazio(input$n_vars_resposta, 2))))
+      for (i in seq_len(n)) for (prefixo in c("var_nome_", "var_unidade_")) {
+        campo <- paste0(prefixo, i)
+        valor <- input[[campo]]
+        if (!is.null(valor)) respostas_memoria[[campo]] <- valor
+      }
+    })
     output$ui_vars_resposta_campos <- shiny::renderUI({
       n_vars <- max(1L, min(10L, as.integer(ou_vazio(input$n_vars_resposta, 2))))
       # No delineamento de impacto a resposta é uma condição do ambiente medida
@@ -2583,15 +2840,15 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         shiny::div(class = "obs-var-linha border rounded bg-light",
           shiny::tags$span(class = "obs-var-rotulo", i),
           shiny::textInput(ns(paste0("var_nome_", i)), NULL,
-            value = nome_sug, placeholder = "Nome da coluna", width = "100%"),
+            value = if (tipo_resolvido == "transversal_comparativo") shiny::isolate(ou_vazio(input[[paste0("var_nome_", i)]], ou_vazio(respostas_memoria[[paste0("var_nome_", i)]], nome_sug))) else nome_sug, placeholder = "Nome da variável", width = "100%"),
           shiny::textInput(ns(paste0("var_unidade_", i)), NULL,
-            value = unid_sug, placeholder = "Unidade", width = "100%")
+            value = if (tipo_resolvido == "transversal_comparativo") shiny::isolate(ou_vazio(input[[paste0("var_unidade_", i)]], ou_vazio(respostas_memoria[[paste0("var_unidade_", i)]], unid_sug))) else unid_sug, placeholder = "Unidade", width = "100%")
         )
       })
       # Rótulos das colunas aparecem uma única vez, no topo da lista compacta.
       cabecalho <- shiny::div(class = "obs-var-cab",
         shiny::tags$span(class = "obs-var-rotulo", ""),
-        shiny::tags$span(class = "small text-muted", style = "width: 100%;", "Nome da coluna"),
+        shiny::tags$span(class = "small text-muted", style = "width: 100%;", "Nome da variável"),
         shiny::tags$span(class = "small text-muted", style = "width: 100%;", "Unidade de medida")
       )
       do.call(shiny::tagList, c(list(cabecalho), itens))
@@ -2599,6 +2856,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
 
     # Tabela Tidy Completa
     tabela_coleta_dados <- shiny::reactive({
+      validar_tempo_transversal()
       # No gradiente há uma linha por estação, na ordem crescente dos valores,
       # com a coluna do gradiente preenchida e as respostas vazias.
       if (tipo_resolvido == "impacto") {
@@ -2615,6 +2873,17 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         df$esforco_real <- ""
         df$observacoes <- ""
         shiny::validate(shiny::need(!anyDuplicated(names(df)), "Use nomes distintos para sítio, condição e colunas de coleta."))
+      } else if (identical(tipo_resolvido, "gradiente") && gradiente_em_faixas()) {
+        codigos <- estacoes_codigos()
+        pools <- pools_por_grupo()
+        df <- data.frame(
+          ua = codigos,
+          faixa = rep(faixas_nomes(), each = uas_por_faixa_n()),
+          valor_gradiente = "",
+          pool = unname(pools[codigos]),
+          stringsAsFactors = FALSE
+        )
+        names(df)[names(df) == "valor_gradiente"] <- gradiente_coluna()
       } else if (identical(tipo_resolvido, "gradiente")) {
         valores <- estacoes_valores()
         codigos <- estacoes_codigos()
@@ -2659,11 +2928,13 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         stringsAsFactors = FALSE
       )
       names(df)[names(df) == "fator"] <- fator_col
+      if (identical(tipo_resolvido, "transversal_comparativo") && identical(tipo_transversal(), "sitios_categorias"))
+        df$sitio <- unlist(sitios_transversal(), use.names = FALSE)
       # Quando o plano pede localização, cada UA recebe as coordenadas previstas
       # e a precisão exigida. Os valores ficam em branco até a definição em mapa
       # ou em campo; não são coordenadas inventadas pela Trilha.
       if (identical(tipo_resolvido, "transversal_comparativo") &&
-          isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) {
+          estacao_transversal() && isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) {
         df$latitude_wgs84 <- ""
         df$longitude_wgs84 <- ""
         df$precisao_gps_m <- as.integer(ou_vazio(input$precisao_gps_m, 5))
@@ -2673,7 +2944,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         df[[fator_col]] <- rep(combinacoes$primeiro, times = quantidades)
         df[[fator2_coluna()]] <- rep(combinacoes$segundo, times = quantidades)
         colunas <- c("ua", fator_col, fator2_coluna(), "replica", "pool")
-        if (isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) {
+        if (estacao_transversal() && isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) {
           colunas <- c(colunas, "latitude_wgs84", "longitude_wgs84", "precisao_gps_m")
         }
         df <- df[colunas]
@@ -2749,7 +3020,19 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         return(data.frame(coluna = nomes, tipo = ifelse(nomes %in% respostas, "Resposta a medir", "Identificação / campo"), papel = ifelse(nomes %in% respostas, "Resposta", "Delineamento e protocolo"), unidade = ifelse(nomes %in% respostas, unidades[match(nomes, respostas)], ""), descricao = unname(descricao[nomes])))
       }
       # No gradiente o eixo é quantitativo contínuo e a unidade é a estação.
-      if (identical(tipo_resolvido, "gradiente")) {
+      if (identical(tipo_resolvido, "gradiente") && gradiente_em_faixas()) {
+        df_dict <- data.frame(
+          coluna = c("ua", "faixa", gradiente_coluna(), "pool"),
+          tipo = c("Identificador", "Qualitativa ordinal", "Quantitativa contínua", "Contagem (itens por UA)"),
+          papel = c("Identificador da UA", "Faixa do gradiente (fator ordenado)", "Valor medido do gradiente na UA", "Amostra composta (pool)"),
+          unidade = c("", "", gradiente_unidade(), "indivíduos/porções"),
+          descricao = c(
+            "Código da unidade amostral",
+            paste("Faixa a que a UA pertence, da menor para a maior:", paste(faixas_nomes(), collapse = ", ")),
+            "Valor do gradiente medido em campo; preencha para conferir se a UA caiu na faixa prevista",
+            "Itens misturados fisicamente numa amostra composta (pool = 1 indica item único)"),
+          stringsAsFactors = FALSE)
+      } else if (identical(tipo_resolvido, "gradiente")) {
         valores <- estacoes_valores()
         df_dict <- data.frame(
           coluna = c("estacao", gradiente_coluna(), "pool"),
@@ -2810,8 +3093,11 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         coluna = fator2_coluna(), tipo = "Qualitativa nominal", papel = "Segundo fator observado",
         unidade = "", descricao = paste("Níveis:", paste(unique(combinacoes_transversal()$segundo), collapse = ", ")),
         stringsAsFactors = FALSE))
+      if (identical(tipo_resolvido, "transversal_comparativo") && identical(tipo_transversal(), "sitios_categorias"))
+        df_dict <- rbind(df_dict, data.frame(coluna = "sitio", tipo = "Qualitativa nominal", papel = "Sítio dentro da categoria",
+          unidade = "", descricao = "Identificador declarado do sítio vinculado à categoria; cada sítio é uma UA. Campo vazio indica identificação pendente.", stringsAsFactors = FALSE))
       if (identical(tipo_resolvido, "transversal_comparativo") &&
-          isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) {
+          estacao_transversal() && isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) {
         precisao <- as.integer(ou_vazio(input$precisao_gps_m, 5))
         df_dict <- rbind(df_dict, data.frame(
           coluna = c("latitude_wgs84", "longitude_wgs84", "precisao_gps_m"),
@@ -2875,6 +3161,8 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       # No gradiente o total é o número de estações, que é o número de linhas.
       if (identical(tipo_resolvido, "gradiente")) {
         n <- length(estacoes_valores())
+        if (gradiente_em_faixas()) return(shiny::tags$span(class = "badge bg-primary fs-6 px-3 py-2",
+          sprintf("%d faixas × %d UAs = %d linhas", length(faixas_nomes()), uas_por_faixa_n(), n)))
         return(shiny::tags$span(class = "badge bg-primary fs-6 px-3 py-2",
           sprintf("%d estações = %d linhas", n, n)
         ))
@@ -2962,7 +3250,125 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       if (nzchar(valor("impacto_registro"))) topicos <- c(topicos, `Registro do plano` = valor("impacto_registro"))
       topicos
     })
+    output$sitios_transversal_campos <- shiny::renderUI({
+      grupos <- grupos_lista()
+      shiny::tagList(lapply(seq_along(grupos), function(i) shiny::textInput(ns(paste0("sitios_categoria_", i)),
+        grupos[i], value = shiny::isolate(ou_vazio(input[[paste0("sitios_categoria_", i)]], "")),
+        placeholder = "Ex.: S01, S02, S03", width = "100%")))
+    })
+    sitios_transversal <- shiny::reactive({
+      grupos <- grupos_lista()
+      n <- uas_por_grupo()
+      valores <- lapply(seq_along(grupos), function(i) {
+        texto <- trimws(ou_vazio(input[[paste0("sitios_categoria_", i)]], ""))
+        if (!nzchar(texto)) return(rep("", n[i]))
+        nomes <- trimws(strsplit(texto, ",", fixed = TRUE)[[1]])
+        shiny::validate(shiny::need(length(nomes) == n[i] && all(nzchar(nomes)),
+          paste("Informe", n[i], "sítios para", grupos[i], "ou deixe o campo vazio para completar depois.")))
+        nomes
+      })
+      informados <- unlist(valores, use.names = FALSE)
+      shiny::validate(shiny::need(!anyDuplicated(informados[nzchar(informados)]), "Use identificadores de sítio distintos entre todas as categorias."))
+      stats::setNames(valores, grupos)
+    })
+    pendencias_transversal <- shiny::reactive({
+      campos <- c(pergunta = "Pergunta do estudo", local_periodo = "Local e período",
+        fator_nome = "Fator de comparação", fator_niveis = "Grupos do fator",
+        criterios_coleta = "Seleção das unidades", procedimentos_coleta = "Coleta e medição",
+        unidade_item = "Item ou porção física", analise_planejada_transversal = "Análise planejada")
+      faltam <- unname(campos[vapply(names(campos), function(id) !nzchar(trimws(ou_vazio(input[[id]], ""))), logical(1))])
+      if (identical(input$tipo_unidade, "na") || is.null(input$tipo_unidade)) faltam <- c(faltam, "Tipo de unidade amostral")
+      if (identical(tipo_transversal(), "dois_fatores")) for (id in c("fator2_nome", "fator2_niveis"))
+        if (!nzchar(trimws(ou_vazio(input[[id]], "")))) faltam <- c(faltam, if (id == "fator2_nome") "Segundo fator" else "Grupos do segundo fator")
+      if (identical(tipo_transversal(), "tempo_fator") && !nzchar(trimws(ou_vazio(input$ocasioes_transversal, "")))) faltam <- c(faltam, "Ocasiões ou períodos")
+      if (any(pools_por_grupo() > 1) && !nzchar(trimws(ou_vazio(input$protocolo_pool, "")))) faltam <- c(faltam, "Formação do pool")
+      if (identical(tipo_transversal(), "tempo_fator") && !identical(input$unidades_tempo, "novas")) faltam <- c(faltam, "Enquadramento das unidades no tempo")
+      if (identical(tipo_transversal(), "sitios_categorias")) {
+        for (i in seq_along(grupos_lista())) if (!nzchar(trimws(ou_vazio(input[[paste0("sitios_categoria_", i)]], ""))))
+          faltam <- c(faltam, paste("Identificar sítios de", grupos_lista()[i]))
+      }
+      n <- max(1L, min(10L, as.integer(ou_vazio(input$n_vars_resposta, 2))))
+      for (i in seq_len(n)) for (prefixo in c("var_nome_", "var_unidade_"))
+        if (!nzchar(trimws(ou_vazio(input[[paste0(prefixo, i)]], ""))))
+          faltam <- c(faltam, paste(if (prefixo == "var_nome_") "Nome da resposta" else "Unidade da resposta", i))
+      if (estacao_transversal()) for (id in c("espacamento_minimo_m", "justificativa_espacamento"))
+        if (!nzchar(trimws(ou_vazio(input[[id]], "")))) faltam <- c(faltam, if (id == "espacamento_minimo_m") "Espaçamento das estações" else "Justificativa espacial")
+      faltam
+    })
+    output$pendencias_transversal_compacto <- shiny::renderUI(shiny::p(class = "small text-muted",
+      sprintf("%d campos a completar. Confira a lista no Resumo.", length(pendencias_transversal()))))
+    output$pendencias_transversal_resumo <- shiny::renderUI({
+      faltam <- pendencias_transversal()
+      if (!length(faltam)) return(shiny::p("Campos preenchidos. Revise a coerência científica do plano antes da coleta."))
+      shiny::tags$ul(class = "obs-pendencias", lapply(faltam, shiny::tags$li))
+    })
+    cuidados_transversal_plano <- shiny::reactive({
+      cuidados <- c("Seleção e independência: a contagem de UAs não comprova independência. Considere a origem e os possíveis fatores de confusão.")
+      pools <- pools_por_grupo()
+      if (any(pools > 1)) cuidados <- c(cuidados,
+        "Pool físico: defina os itens, as contribuições de massa ou volume e o consumo dos ensaios. Evite compartilhar itens entre UAs ou misturar grupos do estudo.")
+      if (length(unique(pools)) > 1) cuidados <- c(cuidados,
+        "Pools de tamanhos diferentes podem alterar a variabilidade. Considere a composição e as contribuições de cada item na análise; o pool não determina o teste.")
+      if (isTRUE(input$repeticoes_bancada)) cuidados <- c(cuidados,
+        "Repetições de bancada avaliam a precisão da medição, sem aumentar o n. Preserve as leituras e defina o tratamento conforme a resposta e o protocolo; a média não é obrigatória para todos os ensaios.")
+      if (isTRUE(input$origem_lotes)) cuidados <- c(cuidados,
+        "Origem por lote: registre lote_origem e avalie a dependência entre UAs de um mesmo lote. Vários indivíduos do lote não replicam sua origem.")
+      if (identical(tipo_transversal(), "sitios_categorias")) cuidados <- c(cuidados,
+        "Sítios agrupados: o sítio é a réplica da categoria. Pontos ou medidas no mesmo sítio não aumentam o número de sítios; a análise deve representar esse agrupamento.")
+      if (identical(tipo_transversal(), "tempo_fator")) cuidados <- c(cuidados,
+        if (identical(input$unidades_tempo, "repetidas")) "As mesmas UAs são acompanhadas: revise o plano no Longitudinal comparativo. Não as trate como grupos independentes."
+        else "Ocasiões diferentes: use UAs novas em cada ocasião e registre as datas reais. Avalie sazonalidade e condições de coleta ao comparar grupo × tempo.")
+      if (estacao_transversal()) cuidados <- c(cuidados,
+        "Estações: hidrodinâmica, conectividade e estudo-piloto devem orientar o espaçamento. Não existe distância universal que garanta independência.")
+      cuidados
+    })
+    output$cuidados_transversal_ui <- shiny::renderUI(shiny::tags$ul(class = "obs-modelo-cuidados ps-3 mb-0",
+      lapply(cuidados_transversal_plano(), shiny::tags$li)))
+    metodologia_transversal_topicos <- shiny::reactive({
+      resumo <- resumo_transversal()
+      tempo <- identical(tipo_transversal(), "tempo_fator")
+      comparacao <- paste(ou_vazio(input$fator_nome, "fator a definir"),
+        if (segundo_fator()) paste("e", if (tempo) "tempo" else ou_vazio(input$fator2_nome, "segundo fator a definir")))
+      descricao <- if (tempo) switch(ou_vazio(input$unidades_tempo, "na"),
+        novas = "Serão coletadas unidades diferentes em cada ocasião.",
+        repetidas = "Foi informado acompanhamento das mesmas UAs. O plano exige reenquadramento como longitudinal antes da geração de coleta independente.",
+        "A definição das unidades em cada ocasião está pendente.") else "Cada UA será registrada uma vez no recorte de coleta."
+      n <- max(1L, min(10L, as.integer(ou_vazio(input$n_vars_resposta, 2))))
+      respostas <- vapply(seq_len(n), function(i) paste0(ou_vazio(input[[paste0("var_nome_", i)]], "Resposta a definir"),
+        " (", ou_vazio(input[[paste0("var_unidade_", i)]], "unidade a definir"), ")"), character(1))
+      selecao <- ou_vazio(input$criterios_coleta, "A definir.")
+      procedimentos <- ou_vazio(input$procedimentos_coleta, "A definir.")
+      grupos <- paste(sprintf("%s: %d UAs", resumo$Grupo, resumo$UAs), collapse = "; ")
+      composicao <- if (all(resumo[["Itens por UA"]] == 1L)) "Não haverá amostra composta; cada UA terá um item físico."
+        else paste0("Itens por UA: ", paste(sprintf("%s = %d", resumo$Grupo, resumo[["Itens por UA"]]), collapse = "; "),
+          ". Formação do pool: ", ou_vazio(input$protocolo_pool, "A definir."))
+      if (identical(tipo_transversal(), "sitios_categorias")) {
+        sitios <- sitios_transversal()
+        grupos <- paste(grupos, paste(vapply(names(sitios), function(g) paste0(g, " — sítios: ",
+          if (all(nzchar(sitios[[g]]))) paste(sitios[[g]], collapse = ", ") else "A definir"), character(1)), collapse = "; "), sep = ". ")
+      }
+      espacial <- character()
+      if (estacao_transversal()) {
+        if (nzchar(trimws(ou_vazio(input$espacamento_minimo_m, "")))) espacial <- c(espacial, paste("Espaçamento declarado:", input$espacamento_minimo_m, "m."))
+        if (nzchar(trimws(ou_vazio(input$justificativa_espacamento, "")))) espacial <- c(espacial, paste("Justificativa espacial:", input$justificativa_espacamento))
+        if (isTRUE(input$registrar_coordenadas)) espacial <- c(espacial, sprintf("Coordenadas previstas em WGS 84; precisão horizontal planejada de até %d m.", as.integer(ou_vazio(input$precisao_gps_m, 5))))
+      }
+      topicos <- c(`Delineamento e comparação` = paste("Será realizado um estudo observacional transversal comparativo de", comparacao,
+        paste0("(", paste(resumo$Grupo, collapse = ", "), ")."), descricao),
+        `Local e período` = ou_vazio(input$local_periodo, "A definir."),
+        `Grupos e unidades amostrais` = paste(sprintf("Estão previstas %d unidades amostrais, uma por linha da planilha.", sum(resumo$UAs)),
+          grupos, paste0(". Item físico: ", ou_vazio(input$unidade_item, "A definir"), "."), composicao),
+        `Seleção e coleta` = paste("Seleção:", selecao, paste(espacial, collapse = " ")),
+        `Variáveis e medição` = paste(paste(respostas, collapse = "; "), "— Procedimentos:", procedimentos))
+      if (nzchar(trimws(ou_vazio(input$analise_planejada_transversal, "")))) topicos <- c(topicos,
+        `Análise planejada` = input$analise_planejada_transversal)
+      topicos
+    })
     texto_metodologia_artigo_str <- shiny::reactive({
+      if (identical(tipo_resolvido, "transversal_comparativo")) {
+        topicos <- metodologia_transversal_topicos()
+        return(paste(c(paste0(names(topicos), ": ", unname(topicos)), alcance_comparacao()), collapse = "\n\n"))
+      }
       # No gradiente o texto descreve as estações ao longo da faixa, o pool por
       # estação e a análise por regressão.
       if (identical(tipo_resolvido, "gradiente")) {
@@ -2975,10 +3381,17 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         modo <- ou_vazio(input$modo_estacoes, "igual")
         espacamento <- switch(modo, igual = "equidistante no eixo informado",
           geometrico = "em progressão geométrica", livre = "com valores definidos pelo pesquisador")
+        limites <- trimws(ou_vazio(input$faixas_limites, ""))
+        abertura <- if (gradiente_em_faixas()) sprintf("Prevê-se um estudo observacional com o gradiente de %s (%s) dividido em %d faixas ordenadas (%s)%s, com %d UAs por faixa (%d no total). A UA é a réplica; medidas internas não são réplicas. O valor do gradiente será medido em cada UA, e a independência das UAs deverá ser justificada pelo contexto espacial.",
+          nome_extenso, unidade, length(faixas_nomes()), paste(faixas_nomes(), collapse = ", "),
+          if (nzchar(limites)) paste0(", com limites ", limites) else "", uas_por_faixa_n(), n)
+        else sprintf("Prevê-se um estudo observacional com %d estações ao longo de %s (%g a %g %s), com distribuição %s. Cada estação será identificada como unidade de registro; sua independência deverá ser justificada pelo contexto espacial e pelo processo estudado.",
+            n, nome_extenso, min(valores), max(valores), unidade, espacamento)
+        analise_txt <- if (gradiente_em_faixas()) "A resposta será comparada entre as faixas, que são ordenadas, com ANOVA de um fator e contraste de tendência (ou Kruskal-Wallis, se os pressupostos não forem atendidos), considerando a distribuição da resposta e possíveis dependências espaciais ou temporais. Uma fonte isolada limita a generalização; revisitas não aumentam o número de UAs independentes."
+          else "A análise deverá relacionar a resposta ao gradiente medido, considerando a forma da relação, a distribuição da resposta e possíveis dependências espaciais ou temporais. Uma fonte isolada limita a generalização; revisitas não aumentam o número de estações independentes. A ficha atual representa uma campanha e um sistema; vários sistemas ou revisitas exigem adaptação da estrutura de registro."
         paragrafos <- c(
           "ORIENTAÇÃO INICIAL — Minuta de planejamento, sujeita à revisão na literatura específica. Não constitui um delineamento validado nem um relato de coleta realizada.",
-          sprintf("Prevê-se um estudo observacional com %d estações ao longo de %s (%g a %g %s), com distribuição %s. Cada estação será identificada como unidade de registro; sua independência deverá ser justificada pelo contexto espacial e pelo processo estudado.",
-            n, nome_extenso, min(valores), max(valores), unidade, espacamento),
+          abertura,
           paste("Ambiente:", ou_vazio(input$gradiente_ambiente, "A definir"),
             "— Origem:", ou_vazio(input$gradiente_fontes, "Gradiente ambiental sem fonte pontual")),
           paste("Referências espaciais previstas:", ou_vazio(input$gradiente_referencia, "A definir e justificar quando cabíveis.")),
@@ -2988,7 +3401,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
             "— Janela e ordem de visita:", ou_vazio(input$gradiente_janela, "A definir.")),
           paste("Covariáveis e segundo gradiente:", ou_vazio(input$gradiente_covariaveis, "A avaliar conforme a pergunta.")),
           "As subamostras deverão ser distinguidas de estações independentes. Mistura física e resumo de medidas não são equivalentes. O campo pool da ficha deverá ser usado apenas quando houver amostra composta física; o protocolo deverá explicitar o tratamento das demais subamostras.",
-          "A análise deverá relacionar a resposta ao gradiente medido, considerando a forma da relação, a distribuição da resposta e possíveis dependências espaciais ou temporais. Uma fonte isolada limita a generalização; revisitas não aumentam o número de estações independentes. A ficha atual representa uma campanha e um sistema; vários sistemas ou revisitas exigem adaptação da estrutura de registro.",
+          analise_txt,
           "A resposta será interpretada como associada ao gradiente medido, nos ambientes, na região e no período definidos no protocolo; a associação não identifica sozinha um mecanismo causal.",
           paste("Literatura e pendências:", ou_vazio(input$gradiente_literatura, "Buscar referências específicas para esforço, espaçamento, protocolo e análise.")))
         return(paste(paragrafos, collapse = "\n\n"))
@@ -3009,36 +3422,6 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       pools <- pools_por_grupo()
       iguais <- pools_iguais()
       longitudinal <- identical(tipo_resolvido, "longitudinal")
-
-      if (identical(tipo_resolvido, "transversal_comparativo")) {
-        quantidades <- unname(uas_por_grupo()[grupos])
-        if (segundo_fator()) fator_extenso <- paste(fator_extenso, "e", ou_vazio(input$fator2_nome, "sexo"))
-        total <- sum(quantidades)
-        sem_pool <- all(unname(pools[grupos]) == 1L)
-        item <- ou_vazio(input$unidade_item, "item a definir")
-        composicao <- if (sem_pool) {
-          paste0("Não haverá amostra composta: cada UA será formada por 1 item (", item, "). A coluna pool terá valor 1 apenas para registrar que a UA não foi formada pela mistura de unidades físicas.")
-        } else {
-          paste0(paste(sprintf("%s: %d UAs, com %d itens (%s) por UA", grupos, quantidades, unname(pools[grupos]), item), collapse = "; "), ". Quando houver pool, cada unidade física contribuirá com a mesma massa ou volume e integrará somente uma UA.")
-        }
-        espacamento <- trimws(ou_vazio(input$espacamento_minimo_m, ""))
-        plano_espacial <- if (isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) c(
-          sprintf("Serão registradas para cada estação latitude e longitude previstas no sistema WGS 84, com precisão horizontal planejada de até %d m.", as.integer(ou_vazio(input$precisao_gps_m, 5))),
-          if (nzchar(espacamento)) paste("Distância mínima declarada entre estações:", espacamento, "m. Ela deverá ser justificada pelo estudo-piloto e pelo contexto hidrodinâmico.") else "A distância mínima entre estações ainda será definida após o estudo-piloto e a avaliação de hidrodinâmica, maré e conectividade.",
-          paste("Justificativa espacial:", ou_vazio(input$justificativa_espacamento, "A completar antes da coleta; as coordenadas e a contagem de estações não demonstram independência por si só."))
-        ) else character()
-        return(paste(c(
-          sprintf("Será realizado um estudo observacional transversal comparativo entre as categorias de %s (%s), em um único recorte temporal. Serão previstas %d unidades amostrais, distribuídas por categoria conforme o plano de coleta. A independência dessas unidades deverá ser assegurada pelo plano de seleção e pela consideração da origem das amostras.", fator_extenso, paste(grupos, collapse = ", "), total),
-          paste("Local e período previstos:", ou_vazio(input$local_periodo, "A definir antes da coleta.")),
-          paste("Unidade física declarada:", item),
-          paste("Composição prevista das unidades:", composicao),
-          paste("Critérios de seleção e formação das UAs:", ou_vazio(input$criterios_coleta, "A definir: população, elegibilidade, janela biométrica quando pertinente, lotes e seleção dentro de cada grupo.")),
-          paste("Procedimentos de coleta e medição:", ou_vazio(input$procedimentos_coleta, "A definir: identificação, conservação, preparo e métodos de medição.")),
-          plano_espacial,
-          "Cada UA ocupará uma linha da planilha. As respostas serão registradas nas unidades indicadas no dicionário de colunas; lote, data e ocorrências acompanharão os registros. A análise será definida considerando a natureza da resposta, a independência e os pressupostos. As diferenças entre grupos serão interpretadas como associações, considerando possíveis fatores de confusão.",
-          alcance_comparacao()
-        ), collapse = "\n\n"))
-      }
 
       if (longitudinal) {
         return(paste(c(
@@ -3111,6 +3494,12 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     })
 
     output$texto_metodologia_artigo <- shiny::renderUI({
+      if (identical(tipo_resolvido, "transversal_comparativo")) {
+        topicos <- metodologia_transversal_topicos()
+        return(shiny::tagList(lapply(seq_along(topicos), function(i)
+          shiny::p(shiny::strong(names(topicos)[i]), unname(topicos[i]))),
+          shiny::p(class = "small text-muted", alcance_comparacao())))
+      }
       if (identical(tipo_resolvido, "impacto")) {
         topicos <- metodologia_impacto_topicos()
         return(shiny::tagList(lapply(seq_along(topicos), function(i)
@@ -3126,10 +3515,27 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     # Card do Modelo Estatístico
     output$card_modelo_estatistico <- shiny::renderUI({
       if (identical(tipo_resolvido, "transversal_comparativo")) {
+        return(shiny::tagList(
+          shiny::p("Defina a resposta, a comparação de interesse e a estrutura das unidades antes da coleta."),
+          shiny::p(class = "small text-muted", switch(tipo_transversal(),
+            um_fator = "Um fator: considere os grupos, a distribuição da resposta e a independência das UAs.",
+            dois_fatores = "Dois fatores: avalie os efeitos e a interação conforme a pergunta; preserve as combinações no modelo.",
+            sitios_categorias = "Sítios dentro das categorias: considere o agrupamento por sítio e as medidas internas.",
+            tempo_fator = "Grupo × ocasião: confirme UAs novas a cada coleta e considere as condições temporais."))))
+      }
+      # Em faixas, a análise é uma ANOVA de um fator com contraste de tendência.
+      if (identical(tipo_resolvido, "gradiente") && gradiente_em_faixas()) {
         return(shiny::div(class = "alert alert-info border mb-0",
-          shiny::h6(class = "fw-bold", "Planejar a análise antes da coleta"),
-          shiny::p(class = "small mb-0",
-            "Defina a resposta e a comparação de interesse. Para respostas quantitativas, testes de comparação de médias podem ser pertinentes, mas a escolha depende do número de grupos, da independência, das variâncias e dos demais pressupostos. Pools diferentes e dependência por lote exigem atenção; não escolha o teste somente pelo pool.")))
+          style = "border-left: 4px solid #2E7D8F !important;",
+          shiny::h6(class = "alert-heading fw-bold mb-1", shiny::icon("chart-simple"), " ANOVA de um fator com contraste de tendência"),
+          shiny::p(class = "small mb-1", "Compara a resposta entre as faixas e testa se ela sobe ou desce de forma ordenada, da menor para a maior faixa."),
+          shiny::tags$ul(class = "small ps-3",
+            shiny::tags$li("A faixa é um fator ordenado; a UA é a réplica."),
+            shiny::tags$li("Com resposta não normal, use Kruskal-Wallis."),
+            shiny::tags$li("Se o valor medido do gradiente variar dentro da faixa, a regressão com esse valor usa melhor a informação.")),
+          shiny::p(class = "small mb-0", shiny::tags$b("Exemplo no R: "),
+            shiny::tags$code(sprintf("dados$faixa <- factor(dados$faixa, levels = c(%s), ordered = TRUE)\nsummary(aov(resposta ~ faixa, data = dados))\nsummary(lm(resposta ~ faixa, data = dados))  # .L = tendência linear",
+              paste0('"', faixas_nomes(), '"', collapse = ", "))))))
       }
       # No gradiente a análise é uma regressão da resposta contra o eixo contínuo.
       if (identical(tipo_resolvido, "gradiente")) {
@@ -3257,6 +3663,36 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
 
       # O gradiente grava o eixo contínuo com os valores das estações e já
       # declara o n planejado (número de estações) e a regressão sugerida.
+      if (identical(tipo_resolvido, "gradiente") && gradiente_em_faixas()) {
+        codigos <- estacoes_codigos()
+        n_ua <- length(codigos)
+        pools <- pools_por_grupo()
+        return(ficha_mesclar(NULL, list(
+          origem = paste("Planejamento observacional —", definicao$titulo),
+          tipo = tipo_resolvido,
+          pergunta = input$pergunta,
+          resposta_coluna = NULL,
+          eixos = list(grupos = list(coluna = "faixa", niveis = length(faixas_nomes()), nomes = faixas_nomes())),
+          unidade_coluna = "ua",
+          hierarquia = list(
+            niveis = length(faixas_nomes()),
+            pool_por_estacao = stats::setNames(as.integer(pools[codigos]), codigos),
+            subamostra_coluna = "",
+            subamostras_por_sitio = NULL
+          ),
+          n_planejado = list(
+            valor = uas_por_faixa_n(),
+            total = n_ua,
+            unidade = "UAs por faixa do gradiente",
+            metodo = "declarado no delineamento de gradiente em faixas",
+            premissas = NULL
+          ),
+          sorteio = NULL,
+          analise_sugerida = "anova_um_fator",
+          variante = tipo_gradiente(),
+          analises_previstas = seletor_gradiente$previstas()
+        )))
+      }
       if (identical(tipo_resolvido, "gradiente")) {
         valores <- estacoes_valores()
         codigos <- estacoes_codigos()
@@ -3291,7 +3727,9 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
             premissas = NULL
           ),
           sorteio = NULL,
-          analise_sugerida = "regressao_linear_simples"
+          analise_sugerida = "regressao_linear_simples",
+          variante = tipo_gradiente(),
+          analises_previstas = seletor_gradiente$previstas()
         )))
       }
 
@@ -3397,11 +3835,13 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           } else n_uas,
           uas_por_grupo = if (tipo_resolvido == "transversal_comparativo") uas_por_grupo() else NULL,
           item_por_ua = if (tipo_resolvido == "transversal_comparativo") ou_vazio(input$unidade_item, "item a definir") else NULL,
+          sitios_por_categoria = if (identical(tipo_resolvido, "transversal_comparativo") && identical(tipo_transversal(), "sitios_categorias")) sitios_transversal() else NULL,
+          unidades_por_ocasiao = if (identical(tipo_resolvido, "transversal_comparativo") && identical(tipo_transversal(), "tempo_fator")) ou_vazio(input$unidades_tempo, "na") else NULL,
           niveis = length(grupos),
           subamostra_coluna = col_subamostra,
           subamostras_por_sitio = if (tem_subamostras) subamostras else NULL,
           localizacao_planejada = if (identical(tipo_resolvido, "transversal_comparativo") &&
-              isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) list(
+              estacao_transversal() && isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) list(
             sistema_referencia = ou_vazio(input$referencia_coordenadas, "WGS84"),
             precisao_horizontal_m = as.integer(ou_vazio(input$precisao_gps_m, 5)),
             espacamento_minimo_m = ou_vazio(input$espacamento_minimo_m, NULL),
@@ -3411,12 +3851,10 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         n_planejado = NULL,
         sorteio = NULL,
         analise_sugerida = if (identical(tipo_resolvido, "transversal_comparativo")) {
-          # Com as caixas da variante intactas vale a regra de sempre (que olha
-          # pools e subamostras); se o pesquisador mexeu, vale a primeira marcada.
+          # As possibilidades marcadas são orientações; não validam uma passagem
+          # automática que ignore pool, sítios, origem ou ocasiões.
           previstas <- seletor_transversal$previstas()
-          if (!length(previstas)) NULL
-          else if (identical(previstas, variante_analises_principais(variantes_transversal(), tipo_transversal())) && !segundo_fator()) analise
-          else previstas[1]
+          NULL
         } else if (segundo_fator()) NULL else analise,
         variante = if (identical(tipo_resolvido, "transversal_comparativo")) tipo_transversal(),
         analises_previstas = if (identical(tipo_resolvido, "transversal_comparativo")) seletor_transversal$previstas()
@@ -3433,13 +3871,15 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         `Itens previstos` = n * pools, check.names = FALSE)
     })
     esquema_transversal <- shiny::reactive({
+      validar_tempo_transversal()
       fator <- ou_vazio(input$fator_nome, "Grupo")
-      if (segundo_fator()) fator <- paste(fator, "×", ou_vazio(input$fator2_nome, "sexo"))
+      if (segundo_fator()) fator <- paste(fator, "×", if (identical(tipo_transversal(), "tempo_fator")) "tempo" else ou_vazio(input$fator2_nome, "sexo"))
       n_respostas <- max(1L, min(10L, as.integer(ou_vazio(input$n_vars_resposta, 2))))
       respostas <- vapply(seq_len(n_respostas), function(i)
         ou_vazio(input[[paste0("var_nome_", i)]], paste0("resposta_", i)), character(1))
       desenhar_plano_transversal(resumo_transversal(), fator, respostas,
-        ou_vazio(input$unidade_item, "item a definir"))
+        ou_vazio(input$unidade_item, "item a definir"), variante = tipo_transversal(),
+        sitios = if (identical(tipo_transversal(), "sitios_categorias")) sitios_transversal() else NULL)
     })
     output$resumo_transversal_intro <- shiny::renderUI({
       resumo <- resumo_transversal()
@@ -3461,6 +3901,9 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       esquema_transversal()
     }, res = 110)
     estacoes_gradiente <- shiny::reactive({
+      if (gradiente_em_faixas()) return(data.frame(ua = estacoes_codigos(),
+        faixa = rep(faixas_nomes(), each = uas_por_faixa_n()), unidade_gradiente = gradiente_unidade(),
+        sistema = "", local = "", latitude = "", longitude = "", observacoes = "", stringsAsFactors = FALSE))
       data.frame(estacao = estacoes_codigos(), valor_previsto = estacoes_valores(),
         unidade_gradiente = gradiente_unidade(), sistema = "", local = "",
         latitude = "", longitude = "", observacoes = "", stringsAsFactors = FALSE)
@@ -3477,7 +3920,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         data.frame(secao = "Coleta", campo = dic$coluna,
           orientacao = paste(dic$descricao, dic$unidade)),
         data.frame(secao = "Estações", campo = names(estacoes_gradiente()),
-          orientacao = c("Código da mesma estação na coleta.", "Previsão do eixo: preserve para comparar com o valor real.",
+          orientacao = c("Código da mesma unidade na coleta.", if (gradiente_em_faixas()) "Faixa prevista da UA." else "Previsão do eixo: preserve para comparar com o valor real.",
             "Unidade do eixo informado.", "Identifique a fonte ou o sistema estudado.", "Nome do local de coleta.",
             "Latitude em graus decimais; informe o referencial nas observações.", "Longitude em graus decimais.", "Motivos de alterações, referencial das coordenadas e notas de campo.")),
         data.frame(secao = "Cuidados", campo = paste("Cuidado", seq_along(cuidados_gradiente)), orientacao = cuidados_gradiente))
@@ -3492,6 +3935,10 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     esquema_observacional <- shiny::reactive({
       tab <- tabela_coleta_dados()
       if (tipo_resolvido == "impacto") return(desenhar_plano_impacto(sitios_impacto(), campanhas_impacto(), tipo = tipo_impacto(), calendario = calendario_areas_impacto()))
+      if (identical(tipo_resolvido, "gradiente") && gradiente_em_faixas()) {
+        return(desenhar_plano_faixas(tab, gradiente_coluna(), gradiente_unidade(), faixas_nomes(),
+          trimws(strsplit(ou_vazio(input$faixas_limites, ""), ",")[[1]])))
+      }
       if (identical(tipo_resolvido, "gradiente")) {
         return(desenhar_plano_gradiente(tab, gradiente_coluna(), gradiente_unidade()))
       }
@@ -3539,6 +3986,10 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       }
       tab <- tabela_coleta_dados()
       unidade <- if (identical(tipo_resolvido, "gradiente")) "estacao" else unidade_coluna_nome()
+      if (tipo_resolvido == "gradiente" && gradiente_em_faixas()) return(data.frame(
+        Item = c("Variável do gradiente", "Faixas", "UAs por faixa", "Linhas por campanha", "Variáveis de resposta", "Itens previstos nos pools"),
+        Quantidade = c(gradiente_coluna(), paste(faixas_nomes(), collapse = " · "), uas_por_faixa_n(),
+          nrow(tab), ou_vazio(input$n_vars_resposta, 2), sum(tab$pool))))
       if (tipo_resolvido == "gradiente") return(data.frame(
         Item = c("Variável do gradiente", "Faixa prevista", "Estações / UAs", "Linhas por campanha", "Variáveis de resposta", "Itens previstos nos pools"),
         Quantidade = c(gradiente_coluna(), sprintf("%g a %g %s", min(estacoes_valores()), max(estacoes_valores()), gradiente_unidade()),
@@ -3553,15 +4004,8 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           nrow(tab), ou_vazio(input$n_vars_resposta, 2)))
     }, striped = TRUE, bordered = TRUE, spacing = "s", rownames = FALSE)
     cuidados_transversal <- c(
-      "Uma linha da coleta representa uma UA: uma unidade física declarada (pool = 1) ou uma amostra composta. O número de UAs é o n do planejamento; sua independência depende da seleção e da origem das amostras.",
-      "Especifique a unidade física que forma cada UA, por exemplo, 1 peixe, 1 garrafa de água (1 L) ou 1 kg de sedimento. Se houver pool, cada unidade deve contribuir com a mesma massa ou volume e integrar uma única UA.",
-      "Com dois fatores, cada UA recebe uma categoria de cada fator. Um pool não deve misturar categorias dos fatores em comparação. O n é contado por combinação e não duplicado por haver dois fatores.",
-      "Medidas internas e réplicas de bancada não aumentam o n. Guarde as leituras individuais e registre o resumo adequado por UA. A ficha transversal não tem n_medidas; documente a contagem nos registros de campo. Pool indica mistura física, não média.",
-      "Defina a população, a elegibilidade e a seleção dentro de cada grupo antes da coleta. Registre lote, local e data; indivíduos do mesmo lote podem apresentar dependência.",
-      "Quando a UA for uma estação, delimite primeiro o quadro amostral e registre as coordenadas. Não existe distância universal que garanta independência: hidrodinâmica, maré, conectividade, heterogeneidade do habitat e estudo-piloto orientam o espaçamento mínimo. Estações no mesmo sistema descrevem esse sistema; não replicam automaticamente outros sistemas.",
-      "No exemplo de bexigas, confira a massa no pior caso e o consumo de todos os ensaios. Os pools e as metas da curadoria ainda precisam dessa conferência; não são uma recomendação universal.",
-      "O estudo compara grupos preexistentes e descreve associações. Se espécie e origem estiverem confundidas (por exemplo, cultivo e captura), a diferença não pode ser atribuída somente à espécie.",
-      "Pools diferentes podem alterar a variabilidade. A escolha da análise depende da resposta, da independência e dos pressupostos; o tamanho do pool, sozinho, não determina o teste."
+      "Uma linha representa uma UA; a contagem não comprova independência.",
+      "Defina a seleção, a composição e a medição no protocolo antes da coleta."
     )
     orientacoes_transversal <- shiny::reactive({
       dic <- dicionario_dados()
@@ -3571,16 +4015,20 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           orientacao = c(ou_vazio(input$pergunta, "A definir"), ou_vazio(input$local_periodo, "A definir"),
             ou_vazio(input$criterios_coleta, "A definir"), ou_vazio(input$procedimentos_coleta, "A definir"),
             ou_vazio(input$unidade_item, "item a definir"),
-            ou_vazio(input$espacamento_minimo_m, "A definir após piloto e avaliação hidrodinâmica"),
-            ou_vazio(input$justificativa_espacamento, "A definir antes da coleta"),
-            if (isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) sprintf("Latitude e longitude WGS 84 por estação; precisão horizontal máxima: %d m.", as.integer(ou_vazio(input$precisao_gps_m, 5))) else "Não solicitadas nesta ficha")),
+            if (estacao_transversal()) ou_vazio(input$espacamento_minimo_m, "A definir após piloto e avaliação hidrodinâmica") else "Não se aplica à unidade atual",
+            if (estacao_transversal()) ou_vazio(input$justificativa_espacamento, "A definir antes da coleta") else "Não se aplica à unidade atual",
+            if (estacao_transversal() && isTRUE(ou_vazio(input$registrar_coordenadas, FALSE))) sprintf("Latitude e longitude WGS 84 por estação; precisão horizontal máxima: %d m.", as.integer(ou_vazio(input$precisao_gps_m, 5))) else "Não solicitadas nesta ficha")),
         data.frame(secao = "Preenchimento", campo = c("Como preencher", "Exemplo ilustrativo", "Ausências"),
           orientacao = c("Preserve ua, grupo, replica e pool previstos. Preencha as respostas, lote_origem, data_coleta e observacoes. O cabeçalho está na primeira linha; não acrescente títulos acima dele.",
             "Exemplo fictício: lote_origem = barco_01; data_coleta = 2026-10-15. Para uma resposta em %, digite 12,5 (sem o símbolo). Este exemplo não é um dado coletado.",
             obs_ausencias)),
         data.frame(secao = "Colunas", campo = dic$coluna,
           orientacao = paste0(dic$descricao, ifelse(nzchar(dic$unidade), paste0(" [", dic$unidade, "]"), ""))),
-        data.frame(secao = "Cuidados", campo = paste("Cuidado", seq_along(cuidados_transversal)), orientacao = cuidados_transversal)
+        data.frame(secao = "Cuidados", campo = paste("Cuidado", seq_along(cuidados_transversal_plano())), orientacao = cuidados_transversal_plano()),
+        data.frame(secao = "Planejamento", campo = c("Variante", "Formação do pool", "Análise planejada"),
+          orientacao = c(variantes_transversal()[[tipo_transversal()]]$rotulo,
+            if (any(pools_por_grupo() > 1)) ou_vazio(input$protocolo_pool, "A definir") else "Sem pool físico",
+            ou_vazio(input$analise_planejada_transversal, "A definir")))
       )
     })
     output$baixar_planilha <- shiny::downloadHandler(
@@ -3635,7 +4083,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         if (identical(tipo_resolvido, "transversal_comparativo")) {
           escrever_word_transversal(file, ou_vazio(input$pergunta, "A definir"),
             texto_metodologia_artigo_str(), resumo_transversal(), dicionario_dados(),
-            cuidados_transversal, tabela_coleta_dados(), esquema_transversal(),
+            cuidados_transversal_plano(), tabela_coleta_dados(), esquema_transversal(),
             item = ou_vazio(input$unidade_item, "item a definir"))
           return(invisible(NULL))
         }
@@ -3652,7 +4100,8 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         }
         if (tipo_resolvido == "gradiente") {
           tab <- tabela_coleta_dados()
-          resumo <- data.frame(Estação = tab$estacao, Valor_previsto = tab[[gradiente_coluna()]],
+          resumo <- if (gradiente_em_faixas()) data.frame(UA = tab$ua, Faixa = tab$faixa, UAs = 1L, check.names = FALSE)
+          else data.frame(Estação = tab$estacao, Valor_previsto = tab[[gradiente_coluna()]],
             UAs = 1L, check.names = FALSE)
           resumo[["Itens previstos"]] <- tab$pool
           escrever_word_transversal(file, ou_vazio(input$pergunta, "A definir"),
@@ -3791,6 +4240,11 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       }
     )
 
+    if (identical(tipo_resolvido, "transversal_comparativo")) {
+      # As saídas devem refletir os campos iniciais mesmo antes da visita à subaba.
+      for (id in c("ui_vars_resposta_campos", "ui_amostra_categorias", "sitios_transversal_campos"))
+        shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
+    }
     invisible(list(
       pergunta = shiny::reactive(input$pergunta),
       fator_nome = fator_nome_limpo,

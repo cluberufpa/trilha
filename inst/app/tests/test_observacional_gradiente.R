@@ -17,7 +17,8 @@ testServer(mod_planejamento_observacional_server,
     pergunta = "A abundância do caranguejo diminui com a distância do manguezal?",
     gradiente_nome = "distancia_fonte", gradiente_unidade = "m",
     modo_estacoes = "igual", estacao_inicio = 50, estacao_fim = 400, n_estacoes = 8,
-    tipo_pool = "igual", pool_unico = 3,
+    pool_grupo_1 = 3, pool_grupo_2 = 3, pool_grupo_3 = 3, pool_grupo_4 = 3,
+    pool_grupo_5 = 3, pool_grupo_6 = 3, pool_grupo_7 = 3, pool_grupo_8 = 3,
     n_vars_resposta = 1, var_nome_1 = "abundancia", var_unidade_1 = "ind"
   )
   session$flushReact()
@@ -60,9 +61,8 @@ testServer(mod_planejamento_observacional_server,
   # O texto de metodologia descreve o gradiente e a regressão.
   txt <- texto_metodologia_artigo_str()
   stopifnot(
-    grepl("estudo de gradiente observacional", txt, fixed = TRUE),
-    grepl("regressão linear simples", txt, fixed = TRUE),
-    grepl("8 estações", txt, fixed = TRUE)
+    grepl("estudo observacional com 8 estações", txt, fixed = TRUE),
+    grepl("relacionar a resposta ao gradiente", txt, fixed = TRUE)
   )
   # O dicionário registra o eixo como quantitativa contínua.
   dic <- dicionario_dados()
@@ -112,20 +112,36 @@ testServer(mod_planejamento_observacional_server,
   stopifnot(identical(tabela_coleta_dados()$pool, c(2L, 2L, 4L, 4L, 1L, 1L, 3L, 3L)))
 })
 
-# 5. O transversal segue idêntico: eixo grupos, unidade ua, ANOVA de um fator.
+# 6. Gradiente em faixas: 3 faixas x 4 UAs, planilha com faixa e valor medido
+#    vazio, ficha como fator ordenado e ANOVA de um fator sugerida.
 testServer(mod_planejamento_observacional_server,
-           args = list(tipo = "transversal_comparativo", ficha_destino_rv = NULL), {
-  session$setInputs(fator_niveis = "A, B", n_uas = 2, tipo_pool = "igual", pool_unico = 1)
+           args = list(tipo = "gradiente", ficha_destino_rv = NULL), {
+  session$setInputs(
+    tipo_gradiente = "faixas", faixas_nomes = "Baixa, Média, Alta",
+    uas_por_faixa = 4, pool_faixas = 1, gradiente_nome = "distancia_fonte", gradiente_unidade = "m",
+    n_vars_resposta = 1, var_nome_1 = "abundancia", var_unidade_1 = "ind"
+  )
   session$flushReact()
-  f <- ficha()
   tab <- tabela_coleta_dados()
   stopifnot(
-    identical(f$origem, "Planejamento observacional — Transversal comparativo"),
-    identical(names(f$eixos), "grupos"),
+    nrow(tab) == 12L,
+    identical(names(tab)[1:4], c("ua", "faixa", "distancia_fonte", "pool")),
+    identical(unique(tab$faixa), c("Baixa", "Média", "Alta")),
+    all(tab$distancia_fonte == ""),
+    "abundancia" %in% names(tab)
+  )
+  f <- ficha()
+  stopifnot(
+    identical(f$variante, "faixas"),
+    identical(f$eixos$grupos$nomes, c("Baixa", "Média", "Alta")),
     identical(f$unidade_coluna, "ua"),
     identical(f$analise_sugerida, "anova_um_fator"),
-    nrow(tab) == 4L
+    identical(f$n_planejado$total, 12L),
+    identical(f$analises_previstas, "anova_um_fator")
   )
+  stopifnot(grepl("3 faixas ordenadas", texto_metodologia_artigo_str(), fixed = TRUE))
+  stopifnot(inherits(esquema_observacional(), "ggplot"))
+  stopifnot(identical(dicionario_dados()$coluna[1:2], c("ua", "faixa")))
 })
 
 cat("OK: estudo de gradiente — estações, planilha, ficha contínua e regressão\n")

@@ -157,6 +157,52 @@ variantes_transversal <- function() {
   )
 }
 
+# ---- Estudo de gradiente --------------------------------------------------------
+
+# Mini-desenhos: contínuo = pontos ao longo de um eixo; faixas = blocos
+# ordenados (baixo, médio, alto), cada um com várias UAs.
+esquema_gradiente_svg <- function(forma = c("continuo", "faixas")) {
+  forma <- match.arg(forma)
+  azul <- c("#DDEFF0", "#2E7D8F")
+  eixo <- sprintf('<line x1="4" y1="64" x2="146" y2="64" stroke="%s" stroke-width="2"/><polygon points="146,60 150,64 146,68" fill="%s"/>', azul[2], azul[2])
+  corpo <- if (forma == "continuo") paste0(
+    eixo,
+    paste0(vapply(seq(14, 134, length.out = 8), function(x) sprintf('<circle cx="%g" cy="%g" r="4" fill="%s"/>', x, 60 - (x - 14) / 120 * 36, azul[2]), character(1)), collapse = ""),
+    '<text x="75" y="84" font-size="11" text-anchor="middle" fill="#5f6b73">estações no eixo</text>')
+  else paste0(
+    eixo,
+    paste0(vapply(0:2, function(i) paste0(
+      sprintf('<rect x="%g" y="%g" width="40" height="%g" rx="4" fill="%s" stroke="%s"/>', 6 + i * 46, 56 - (i + 1) * 12, (i + 1) * 12, azul[1], azul[2]),
+      sprintf('<circle cx="%g" cy="%g" r="3" fill="%s"/>', 18 + i * 46, 52, azul[2]),
+      sprintf('<circle cx="%g" cy="%g" r="3" fill="%s"/>', 32 + i * 46, 52, azul[2]),
+      sprintf('<text x="%g" y="82" font-size="11" text-anchor="middle" fill="#5f6b73">%s</text>', 26 + i * 46, c("baixo", "médio", "alto")[i + 1])), character(1)), collapse = ""))
+  paste0('<svg viewBox="0 0 150 90" width="150" height="90" role="img" aria-label="Esquema do desenho">', corpo, "</svg>")
+}
+
+variantes_gradiente <- function() {
+  list(
+    continuo = list(
+      rotulo = "Gradiente contínuo (regressão)",
+      guia = "Várias estações ao longo de um eixo medido (distância, salinidade). A resposta é relacionada ao valor do eixo.",
+      campos = c("estacoes"),
+      esquema = esquema_gradiente_svg("continuo"),
+      analises = list(
+        analise_prevista("regressao_linear_simples", "regressão linear simples (reta como ponto de partida)", TRUE),
+        analise_prevista("regressao_nao_linear", "regressão não linear, se a relação não for reta"))
+    ),
+    faixas = list(
+      rotulo = "Gradiente em faixas (baixo, médio, alto)",
+      guia = "O gradiente é dividido em poucas faixas ordenadas, com várias UAs em cada uma.",
+      campos = c("faixas"),
+      esquema = esquema_gradiente_svg("faixas"),
+      analises = list(
+        analise_prevista("anova_um_fator", "ANOVA de um fator com contraste de tendência", TRUE),
+        analise_prevista("kruskal_wallis", "Kruskal-Wallis (resposta não normal)"),
+        analise_prevista("regressao_linear_simples", "regressão com o valor medido do gradiente"))
+    )
+  )
+}
+
 # ---- Leitura do registro ----------------------------------------------------
 
 # Ids das análises marcadas de saída (as principais) de uma variante.
@@ -224,7 +270,7 @@ variante_css <- function() "
 # Servidor do componente. Define as saídas do cartão e devolve duas funções
 # reativas: a variante escolhida e as análises previstas (marcadas).
 # Ao trocar de variante, as caixas voltam às análises principais.
-variante_seletor_server <- function(input, output, ns, variantes, id_input, padrao) {
+variante_seletor_server <- function(input, output, ns, variantes, id_input, padrao, selecionar_principais = TRUE) {
   escolhida <- shiny::reactive({
     v <- input[[id_input]]
     if (is.null(v) || !length(v) || !v %in% names(variantes)) padrao else v
@@ -237,7 +283,7 @@ variante_seletor_server <- function(input, output, ns, variantes, id_input, padr
   previstas <- shiny::reactive({
     m <- manual()
     v <- escolhida()
-    if (!is.null(m) && identical(m$variante, v)) m$valores else variante_analises_principais(variantes, v)
+    if (!is.null(m) && identical(m$variante, v)) m$valores else if (selecionar_principais) variante_analises_principais(variantes, v) else character()
   })
 
   output$variante_guia <- shiny::renderUI(shiny::p(class = "obs-variante-guia", variantes[[escolhida()]]$guia))
@@ -246,11 +292,11 @@ variante_seletor_server <- function(input, output, ns, variantes, id_input, padr
     v <- variantes[[escolhida()]]
     ids <- vapply(v$analises, function(a) a$id, character(1))
     nomes <- lapply(v$analises, function(a) shiny::tagList(a$rotulo,
-      if (isTRUE(a$principal)) shiny::span(class = "obs-variante-principal", "principal")))
+      if (selecionar_principais && isTRUE(a$principal)) shiny::span(class = "obs-variante-principal", "principal")))
     shiny::div(class = "obs-variante-analises",
       shiny::checkboxGroupInput(ns("analises_previstas"), NULL,
         choiceNames = nomes, choiceValues = ids,
-        selected = variante_analises_principais(variantes, escolhida())))
+        selected = if (selecionar_principais) variante_analises_principais(variantes, escolhida()) else character()))
   })
   list(escolhida = escolhida, previstas = previstas)
 }
