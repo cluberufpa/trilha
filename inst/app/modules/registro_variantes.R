@@ -161,11 +161,15 @@ variantes_transversal <- function() {
 
 # Mini-desenhos: contínuo = pontos ao longo de um eixo; faixas = blocos
 # ordenados (baixo, médio, alto), cada um com várias UAs.
-esquema_gradiente_svg <- function(forma = c("continuo", "faixas")) {
+esquema_gradiente_svg <- function(forma = c("continuo", "faixas", "dois_eixos")) {
   forma <- match.arg(forma)
   azul <- c("#DDEFF0", "#2E7D8F")
   eixo <- sprintf('<line x1="4" y1="64" x2="146" y2="64" stroke="%s" stroke-width="2"/><polygon points="146,60 150,64 146,68" fill="%s"/>', azul[2], azul[2])
-  corpo <- if (forma == "continuo") paste0(
+  corpo <- if (forma == "dois_eixos") paste0(
+    '<line x1="14" y1="70" x2="146" y2="70" stroke="#2E7D8F" stroke-width="2"/><line x1="14" y1="70" x2="14" y2="6" stroke="#2E7D8F" stroke-width="2"/>',
+    paste0(sprintf('<circle cx="%g" cy="%g" r="4" fill="#2E7D8F"/>', rep(c(40, 80, 120), 3), rep(c(58, 38, 18), each = 3)), collapse = ""),
+    '<text x="80" y="86" font-size="11" text-anchor="middle" fill="#5f6b73">eixo 1 × eixo 2</text>')
+  else if (forma == "continuo") paste0(
     eixo,
     paste0(vapply(seq(14, 134, length.out = 8), function(x) sprintf('<circle cx="%g" cy="%g" r="4" fill="%s"/>', x, 60 - (x - 14) / 120 * 36, azul[2]), character(1)), collapse = ""),
     '<text x="75" y="84" font-size="11" text-anchor="middle" fill="#5f6b73">estações no eixo</text>')
@@ -183,20 +187,30 @@ variantes_gradiente <- function() {
   list(
     continuo = list(
       rotulo = "Gradiente contínuo (regressão)",
-      guia = "Várias estações ao longo de um eixo medido (distância, salinidade). A resposta é relacionada ao valor do eixo.",
+      guia = "Como a resposta muda ao longo do gradiente? Muitas estações (10 ou mais), cada uma com seu valor medido do eixo.",
       campos = c("estacoes"),
       esquema = esquema_gradiente_svg("continuo"),
       analises = list(
         analise_prevista("regressao_linear_simples", "regressão linear simples (reta como ponto de partida)", TRUE),
         analise_prevista("regressao_nao_linear", "regressão não linear, se a relação não for reta"))
     ),
+    dois_eixos = list(
+      rotulo = "Dois gradientes cruzados",
+      guia = "Dois eixos medidos ao mesmo tempo (por exemplo, distância e profundidade). Cada estação combina um valor de cada eixo.",
+      campos = c("estacoes", "eixo2"),
+      esquema = esquema_gradiente_svg("dois_eixos"),
+      analises = list(
+        analise_prevista("regressao_multipla", "regressão linear múltipla (dois eixos e interação)", TRUE),
+        analise_prevista("anova_dois_fatores", "ANOVA de dois fatores, se os dois eixos virarem faixas"))
+    ),
     faixas = list(
       rotulo = "Gradiente em faixas (baixo, médio, alto)",
-      guia = "O gradiente é dividido em poucas faixas ordenadas, com várias UAs em cada uma.",
+      guia = "As categorias do gradiente (baixa, média, alta) diferem? A unidade é a praia ou o sítio dentro da faixa (3 ou mais por faixa); arrastos são subamostras.",
       campos = c("faixas"),
       esquema = esquema_gradiente_svg("faixas"),
       analises = list(
-        analise_prevista("anova_um_fator", "ANOVA de um fator com contraste de tendência", TRUE),
+        analise_prevista("anova_um_fator", "ANOVA de um fator com contraste de tendência (uma medida por unidade)", TRUE),
+        analise_prevista("modelo_misto_sitio", "modelo misto, com a unidade dentro da faixa (várias campanhas ou subamostras)"),
         analise_prevista("kruskal_wallis", "Kruskal-Wallis (resposta não normal)"),
         analise_prevista("regressao_linear_simples", "regressão com o valor medido do gradiente"))
     )
