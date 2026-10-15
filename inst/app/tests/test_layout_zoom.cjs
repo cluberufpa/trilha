@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const destination = path.resolve(__dirname, '../../../outputs/sidebar-preparacao-exploracao');
+const destination = path.resolve(__dirname, '../../../outputs/sidebar-icones');
 const url = process.argv[2] || 'http://127.0.0.1:4625';
 fs.mkdirSync(destination, { recursive: true });
 
@@ -37,8 +37,8 @@ async function checkZoom(zoom) {
   const report = { zoom: percent, menus: [], windows: [] };
   page.setDefaultTimeout(30000);
   try {
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.locator('#main_navbar.shiny-bound-input').waitFor();
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await page.locator('#main_navbar.shiny-bound-input').waitFor({timeout:90000});
     await page.evaluate(() => document.fonts.ready);
     async function checkSidebar() {
       const result = await page.locator('.trilha-sidebar').evaluate(rail => {
@@ -66,6 +66,10 @@ async function checkZoom(zoom) {
           groups.at(-1).menus.push(label.textContent);
           rows.push({name:label.textContent,indent:icon.getBoundingClientRect().left-heading.getBoundingClientRect().left,
             left:rect.left,right:rect.right,arrowRight:rect.right-parseFloat(style.paddingRight),
+            textColor:getComputedStyle(label).color,iconColor:getComputedStyle(icon).color,
+            iconWeight:getComputedStyle(icon).fontWeight,
+            iconWidth:icon.getBoundingClientRect().width,iconHeight:icon.getBoundingClientRect().height,
+            selected:item.classList.contains('trilha-active-menu') || link.classList.contains('active'),
             textWidth:textRect.width,scrollWidth:label.scrollWidth,
             lines:textRect.height/parseFloat(getComputedStyle(label).lineHeight)});
         }
@@ -73,9 +77,11 @@ async function checkZoom(zoom) {
           overflow:viewport.scrollWidth-viewport.clientWidth};
       });
       assert.deepEqual(result.groups.map(group=>group.title),
-        ['PESQUISA','PREPARAÇÃO E EXPLORAÇÃO','ANÁLISES','APRENDER E COMUNICAR']);
+        ['PESQUISA','PREPARAÇÃO E EXPLORAÇÃO','ANÁLISES','COMUNICAR','APRENDER']);
       assert.deepEqual(result.groups[0].menus,['Planejando sua Pesquisa']);
       assert.deepEqual(result.groups[1].menus,['Preparar Dados','Explorar e Visualizar']);
+      assert.deepEqual(result.groups[3].menus,['Comunicação de Resultados']);
+      assert.deepEqual(result.groups[4].menus,['Laboratório de Conceitos','Ajuda']);
       assert.deepEqual(result.headings[1],result.headings[2],'O novo título usa o mesmo estilo dos grupos.');
       assert.ok(result.overflow<=1,'Sem rolagem horizontal na sidebar.');
       for (const row of result.rows) {
@@ -83,10 +89,24 @@ async function checkZoom(zoom) {
         assert.ok(row.lines<=1.05 && row.scrollWidth<=row.textWidth+1,'Nome completo em uma linha: '+row.name);
         assert.ok(row.left>=result.rail.left && row.right<=result.rail.right,'Seleção dentro da coluna.');
         assert.ok(Math.abs(row.arrowRight-result.rows[0].arrowRight)<1,'Setas alinhadas à direita.');
+        assert.equal(row.iconWidth,22,'Largura uniforme dos ícones.');
+        assert.equal(row.iconWeight,'900','Mesma face sólida dos ícones.');
+        for(const bg of ['rgb(6, 43, 76)','rgb(15, 59, 95)','rgb(36, 78, 109)'])
+          assert.ok(contrast(row.iconColor,bg)>=3,'Contraste do ícone: '+row.name);
+        if(row.selected) assert.ok(contrast(row.iconColor,'rgb(8, 103, 134)')>=3);
       }
+      // Hover e seleção já usavam branco mais claro, com transição. Nenhum
+      // módulo recebe matiz própria no texto, inclusive durante esses estados.
+      for(const row of result.rows) {
+        const rgb=row.textColor.match(/[\d.]+/g).slice(0,3).map(Number);
+        assert.ok(Math.min(...rgb)>=230 && Math.max(...rgb)-Math.min(...rgb)<=14,
+          'Texto claro uniforme: '+row.name+' '+row.textColor);
+      }
+      assert.ok(new Set(result.rows.filter(r=>!r.selected).map(r=>r.iconColor)).size>=10,'Identidades de cor dos módulos.');
       return result;
     }
     report.sidebar = await checkSidebar();
+    assert.equal(await page.locator('#main_navbar > li > a > i > svg').count(),2,'Dois glifos de regressão com geometria específica.');
     const session = await browser.newCDPSession(page);
     const { windowId } = await session.send('Browser.getWindowForTarget');
     const dimensions = () => page.evaluate(() => ({
@@ -118,9 +138,11 @@ async function checkZoom(zoom) {
     await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Definições'}).click();
     const question = page.locator('#obs_transversal_comparativo-pergunta');
     const units = page.locator('#obs_transversal_comparativo-uas_grupo_1');
-    await units.waitFor({ state: 'visible', timeout: 120000 });
     await question.fill('Verificação do estado no zoom ' + percent);
+    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Protocolo e amostragem'}).click();
+    await units.waitFor({ state: 'visible', timeout: 120000 });
     await units.fill('7');
+    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Pergunta, grupos e respostas'}).click();
     await question.evaluate(el => { window.trilhaZoomField = el; });
 
     async function checkGeometry() {
@@ -177,7 +199,7 @@ async function checkZoom(zoom) {
       await page.keyboard.press('Escape');
       assert.ok(await origin.evaluate(el => document.activeElement === el));
     }
-    for (const [width, height] of [[1440, 900], [1280, 720], [1024, 640]]) {
+    for (const [width, height] of [[1440, 900], [1280, 720], [1024, 640], [1024, 480]]) {
       await session.send('Browser.setWindowBounds', { windowId, bounds: { width: width + 22, height: height + 98 } });
       await page.waitForTimeout(200);
       await regression.click();
@@ -197,6 +219,22 @@ async function checkZoom(zoom) {
       if (width === 1280) await capture('regressoes-' + percent + '.png');
       await page.keyboard.press('Escape');
     }
+    // A última linha pode ser alcançada por rolagem, inclusive na janela baixa.
+    const about=page.locator('.trilha-apoio .trilha-sobre-link');
+    await about.scrollIntoViewIfNeeded();
+    const last=await about.evaluate(el=>{
+      const box=el.getBoundingClientRect(),viewport=el.closest('.navbar-collapse').getBoundingClientRect();
+      return {top:box.top,bottom:box.bottom,viewportTop:viewport.top,viewportBottom:viewport.bottom,
+        scrollTop:el.closest('.navbar-collapse').scrollTop};
+    });
+    assert.ok(last.top>=last.viewportTop && last.bottom<=last.viewportBottom-2,'Sobre inteiramente acessível.');
+    report.aboutInShortWindow=last;
+    await about.click();
+    assert.equal(await about.getAttribute('aria-current'),'page');
+    await capture('sobre-janela-baixa-'+percent+'.png');
+    await page.locator('#main_navbar > li > a').filter({hasText:'Ajuda'}).click();
+    await session.send('Browser.setWindowBounds',{windowId,bounds:{width:1462,height:998}});
+    await page.waitForTimeout(200);
     await planning.click();
     await page.locator('.trilha-flyout-search').fill('transversal');
     assert.equal(await buttons.filter({ visible: true }).count(), 1);
@@ -221,7 +259,7 @@ async function checkZoom(zoom) {
     assert.equal(await units.inputValue(), '7');
     assert.ok(await question.evaluate(el => el === window.trilhaZoomField));
     assert.deepEqual(errors, []);
-    console.log('OK: Chrome ' + percent + '%, 13 menus, contraste, hierarquia, ponta e estado.');
+    console.log('OK: Chrome ' + percent + '%, grupos, ícones, contraste, Sobre acessível, submenus e estado.');
     return report;
   } catch (error) {
     await page.screenshot({ path: path.join(destination, 'falha-zoom-' + percent + '.png') }).catch(() => {});

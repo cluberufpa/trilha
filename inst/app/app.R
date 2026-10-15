@@ -16,6 +16,8 @@ options(shiny.maxRequestSize = 50 * 1024^2)
 if (file.exists(file.path("..", "..", "R", "descrevendo_dados.R"))) {
   # Modo desenvolvimento: runApp("inst/app") a partir da raiz do pacote.
   source(file.path("..", "..", "R", "descrevendo_dados.R"), encoding = "UTF-8")
+  source(file.path("..", "..", "R", "escalas_amostrais.R"), encoding = "UTF-8")
+  source(file.path("..", "..", "R", "impacto_areas.R"), encoding = "UTF-8")
 } else {
   # Modo pacote instalado: traz as funcoes internas direto do namespace trilha.
   funcoes_motor <- c(
@@ -24,7 +26,14 @@ if (file.exists(file.path("..", "..", "R", "descrevendo_dados.R"))) {
     "aplicar_faceta_ocean", "desenhar_distribuicao", "desenhar_barras_ocean",
     "desenhar_caixa_ocean", "desenhar_dispersao_ocean", "resumir_continuas",
     "tabela_frequencia_exploratoria", "exploracao_tipos", "exploracao_base_visual",
-    "exploracao_cores", "exploracao_grupo", "exploracao_retratos", "exploracao_mapa_ausentes", "exploracao_saude", "exploracao_normalidade_grupos"
+    "exploracao_cores", "exploracao_grupo", "exploracao_retratos", "exploracao_mapa_ausentes", "exploracao_saude", "exploracao_normalidade_grupos",
+    "escalas_amostrais", "nota_escalas_amostrais", "escala_do_grupo", "escala_grupo_movel",
+    "escala_n_controles", "escala_aviso_controle", "escalas_linhas_ficha", "escalas_texto_metodo",
+    "escalas_tabela_html", "desenhar_escalas_impacto",
+    "impacto_inteiro", "impacto_ajustar_sitios", "impacto_plano_novo", "impacto_plano_legado", "impacto_plano_da_ficha",
+    "impacto_editar_area", "impacto_adicionar_area", "impacto_remover_area", "impacto_areas_ativas",
+    "impacto_sitios_ativos", "impacto_calendario_areas", "impacto_registros_coleta", "impacto_resumo_areas",
+    "desenhar_areas_impacto_svg"
   )
   ns_catalyser <- asNamespace("trilha")
   ausentes_motor <- funcoes_motor[!vapply(
@@ -242,14 +251,45 @@ mapas_em_preparacao <- function(titulo, pergunta, texto) {
 # O mesmo cartão serve a qualquer item de menu ainda em preparação.
 em_preparacao <- mapas_em_preparacao
 
+# A Font Awesome Free 6.5.2 não tem dispersão com reta nem curva sem alças.
+# Dois glifos sólidos complementam a família, com o mesmo espaço e peso visual.
+# O invólucro <i> mantém o contrato da navbar e da cópia de ícones do flyout.
+icone_regressao_menu <- function(curva = FALSE) {
+  tags$i(class = paste("trilha-icone-grafico", if (curva) "cor-menu-naolineares" else "cor-menu-lineares"),
+    `aria-hidden` = "true",
+    tags$svg(viewBox = "0 0 24 24", xmlns = "http://www.w3.org/2000/svg", focusable = "false",
+      fill = "currentColor",
+      tags$path(d = "M2 3h2v17h18v2H2z"),
+      if (curva) tags$path(d = "M5 17.9C11 17.9 11.5 6.9 21 6.1L20.8 3.9C9.5 4.9 9 15.7 5 15.7Z")
+      else tagList(
+        tags$path(d = "M5.3 15.1 18.3 5.1 19.7 6.9 6.7 16.9Z"),
+        tags$circle(cx = 6, cy = 16, r = 1.8),
+        tags$circle(cx = 10.3, cy = 12.7, r = 1.8),
+        tags$circle(cx = 14.7, cy = 9.3, r = 1.8),
+        tags$circle(cx = 19, cy = 6, r = 1.8))))
+}
+
 # Interface do Usuário (UI)
 ui <- page_navbar(
   id = "main_navbar",
   window_title = "Trilha",
   title = div(
     class = "trilha-marca",
-    tags$img(src = "logo_trilha_transparente.png", alt = "Trilha", class = "trilha-marca-logo"),
-    span(class = "trilha-marca-slogan", "Da pesquisa ao relatório, ", tags$br(), "uma só trilha em R.")
+    # Enquadra só as margens transparentes; os pixels da marca são preservados.
+    tags$svg(
+      class = "trilha-marca-logo", viewBox = "175 128 1726 670",
+      role = "img", `aria-label` = "Trilha — Da pesquisa ao relatório, uma só trilha em R.",
+      xmlns = "http://www.w3.org/2000/svg",
+      tags$image(href = "logo_trilha_sidebar_transparente.png", width = "2078", height = "757"),
+      tags$defs(tags$path(
+        id = "trilha-slogan-caminho",
+        d = "M 255 714 C 400 664 475 650 560 657 C 760 668 915 747 1120 748 C 1370 750 1530 673 1770 652 C 1815 648 1850 649 1900 652"
+      )),
+      tags$text(class = "trilha-marca-slogan", `aria-hidden` = "true",
+        tags$textPath(href = "#trilha-slogan-caminho", startOffset = "25", `text-anchor` = "start",
+                      "Da pesquisa ao relatório, uma só trilha em R."))
+    ),
+    tags$hr(class = "trilha-marca-divisor", `aria-hidden` = "true")
   ),
   theme = bs_theme(
     version = 5,
@@ -271,8 +311,8 @@ ui <- page_navbar(
       )
     ),
     tags$head(
-    tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=7"),
-    tags$script(src = "layout-sidebar.js?v=6", defer = NA),
+    tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=13"),
+    tags$script(src = "layout-sidebar.js?v=10", defer = NA),
     tags$link(rel = "stylesheet", href = "https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap"),
     tags$style(HTML("
       body {
@@ -844,7 +884,7 @@ ui <- page_navbar(
   # 5. Testes Paramétricos
   nav_menu(
     title = HTML("Testes<br>Paramétricos"),
-    icon = icon("calculator", class = "cor-menu-parametricos"),
+    icon = icon("chart-column", class = "cor-menu-parametricos"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Comparação de médias")),
     nav_panel(
       title = "Teste t de Student",
@@ -921,7 +961,7 @@ ui <- page_navbar(
   # 6. Testes Não Paramétricos
   nav_menu(
     title = HTML("Testes Não<br>Paramétricos"),
-    icon = icon("percent", class = "cor-menu-naoparametricos"),
+    icon = icon("arrow-down-1-9", class = "cor-menu-naoparametricos"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Duas amostras")),
     nav_panel(
       title = "Mann-Whitney (2 grupos)",
@@ -963,7 +1003,7 @@ ui <- page_navbar(
   # 7. Modelos de Regressão
   nav_menu(
     title = HTML("Regressões<br>Lineares e MLG"),
-    icon = icon("chart-line", class = "cor-menu-lineares"),
+    icon = icone_regressao_menu(),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Associação")),
     nav_panel(
       title = "Correlação",
@@ -1029,7 +1069,7 @@ ui <- page_navbar(
   # 7.1. Regressão Não Linear
   nav_menu(
     title = HTML("Regressão<br>Não Linear"),
-    icon = icon("bezier-curve", class = "cor-menu-naolineares"),
+    icon = icone_regressao_menu(curva = TRUE),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Escolher a curva")),
     nav_panel(
       title = "Descobrindo o Modelo",
@@ -1072,7 +1112,7 @@ ui <- page_navbar(
   # 8. Séries Temporais: uma família própria, marcada pela ordem das observações.
   nav_menu(
     title = HTML("Séries<br>Temporais"),
-    icon = icon("clock", class = "cor-menu-temporais"),
+    icon = icon("chart-line", class = "cor-menu-temporais"),
     nav_panel(
       title = "Visualizar e suavizar",
       icon = icon("chart-line"),
@@ -1203,16 +1243,8 @@ ui <- page_navbar(
     )
   ),
 
-  nav_item(tags$div(class = "trilha-menu-section", role = "heading", `aria-level` = "2", "Aprender e comunicar")),
+  nav_item(tags$div(class = "trilha-menu-section", role = "heading", `aria-level` = "2", "Comunicar")),
 
-  # O Laboratório transversal aparece antes da etapa final de Comunicação.
-  # Os itens ficam em grupos por pergunta; alguns reúnem variações em abas (segunda faixa).
-  do.call(nav_menu, c(
-    list(title = HTML("Laboratório<br>de Conceitos"), icon = icon("flask", class = "cor-menu-laboratorio")),
-    laboratorio_paineis()
-  )),
-
-  # Comunicação encerra o percurso; Ajuda e Sobre ficam nos ícones à direita.
   nav_menu(
     title = HTML("Comunicação<br>de Resultados"),
     icon = icon("file-export", class = "cor-menu-comunicacao"),
@@ -1223,13 +1255,21 @@ ui <- page_navbar(
     )
   ),
 
+  nav_item(tags$div(class = "trilha-menu-section", role = "heading", `aria-level` = "2", "Aprender")),
+
+  # O laboratório e os links de apoio compartilham o grupo de aprendizagem.
+  do.call(nav_menu, c(
+    list(title = HTML("Laboratório<br>de Conceitos"), icon = icon("flask", class = "cor-menu-laboratorio")),
+    laboratorio_paineis()
+  )),
+
   # Ajuda e Sobre seguem como links diretos na barra lateral.
   nav_spacer(),
   
   # 13. Ajuda de Uso
   nav_panel(
     title = "Ajuda",
-    icon = icon("circle-info"),
+    icon = icon("circle-question", class = "cor-menu-ajuda"),
     layout_sidebar(
       sidebar = sidebar(
         title = "Navegação da Ajuda",
@@ -1244,7 +1284,7 @@ ui <- page_navbar(
   # 14. Sobre a IDE
   nav_panel(
     title = "Sobre",
-    icon = icon("university"),
+    icon = icon("circle-info", class = "cor-menu-sobre"),
     layout_sidebar(
       sidebar = sidebar(
         title = "Navegação Sobre a IDE",
@@ -1253,6 +1293,31 @@ ui <- page_navbar(
         uiOutput("about_topics_list_ui")
       ),
       uiOutput("about_content_display")
+    )
+  ),
+  nav_item(
+    tags$footer(
+      class = "trilha-creditos", `aria-label` = "Tecnologias utilizadas",
+      tags$div(class = "trilha-creditos-tecnologias",
+        tags$span(class = "trilha-creditos-titulo", "Desenvolvido com:"),
+        tags$div(
+        class = "trilha-creditos-logos",
+        tags$span(
+          class = "trilha-credito", tabindex = "0", role = "img",
+          `aria-label` = "R", `aria-describedby` = "trilha-credito-r",
+          tags$img(src = "logo_r_credito_transparente.png", alt = "", `aria-hidden` = "true", class = "trilha-credito-r"),
+          tags$span(id = "trilha-credito-r", class = "trilha-credito-dica", role = "tooltip",
+                    "R — linguagem utilizada nas análises e no processamento dos dados.")
+        ),
+        tags$span(
+          class = "trilha-credito", tabindex = "0", role = "img",
+          `aria-label` = "Shiny", `aria-describedby` = "trilha-credito-shiny",
+          tags$img(src = "shiny_logo.png", alt = "", `aria-hidden` = "true", class = "trilha-credito-shiny"),
+          tags$span(id = "trilha-credito-shiny", class = "trilha-credito-dica", role = "tooltip",
+                    "Shiny — pacote R utilizado para construir a aplicação web interativa.")
+        )
+        )
+      )
     )
   )
 )

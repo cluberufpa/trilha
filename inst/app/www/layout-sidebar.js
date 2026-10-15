@@ -92,7 +92,13 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
     set("menu-font", 14.5); set("menu-icon", 20); set("menu-pad", 4);
     set("group-space", 4); set("group-pad", 5);
     const viewport = rail.querySelector(".navbar-collapse");
-    const spare = () => Math.max(0, viewport.clientHeight - nav.getBoundingClientRect().height - 10);
+    const spare = () => {
+      // A margem automática do rodapé ocupa a sobra, sem entrar na medida dos menus.
+      const items = Array.from(nav.children).filter(item => item.getBoundingClientRect().height > 0);
+      const content = items.reduce((height, item) => height + item.getBoundingClientRect().height, 0);
+      const gap = parseFloat(getComputedStyle(nav).rowGap) || 0;
+      return Math.max(0, viewport.clientHeight - content - gap * Math.max(0, items.length - 1) - 10);
+    };
     if (spare() > 100) {
       set("menu-font", 15);
       const labels = Array.from(nav.querySelectorAll(".trilha-menu-label"));
@@ -247,8 +253,7 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
   });
   close.addEventListener("click", () => closePanel(true));
 
-  menus.forEach(function (menu) {
-    const heading = menu.querySelector(":scope > .dropdown-toggle");
+  function labelMainLink(heading) {
     heading.querySelectorAll("br").forEach(br => br.replaceWith(" "));
     heading.dataset.trilhaLabel = label(heading);
     heading.setAttribute("aria-label", heading.dataset.trilhaLabel);
@@ -258,6 +263,24 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
     menuLabel.textContent = heading.dataset.trilhaLabel;
     Array.from(heading.childNodes).filter(node => node.nodeType === 3).forEach(node => node.remove());
     heading.appendChild(menuLabel);
+  }
+  // Links diretos também usam a coluna de texto e entram na medição da largura.
+  nav.querySelectorAll(":scope > li:not(.dropdown) > a[data-bs-toggle='tab']").forEach(labelMainLink);
+  // Move o próprio link do bslib: preserva alvo, binding Shiny e seleção da aba.
+  const about = nav.querySelector(".cor-menu-sobre")?.closest("a[data-bs-toggle='tab']");
+  const help = nav.querySelector(".cor-menu-ajuda")?.closest("a[data-bs-toggle='tab']");
+  if (about && help) {
+    const originalItem = about.parentElement;
+    about.classList.add("trilha-sobre-link");
+    about.setAttribute("aria-label", "Sobre a Trilha");
+    about.setAttribute("title", "Sobre a Trilha");
+    help.parentElement.classList.add("trilha-apoio");
+    help.parentElement.appendChild(about);
+    originalItem.remove();
+  }
+  menus.forEach(function (menu) {
+    const heading = menu.querySelector(":scope > .dropdown-toggle");
+    labelMainLink(heading);
     heading.setAttribute("role", "button");
     heading.setAttribute("tabindex", "0");
     heading.setAttribute("aria-expanded", "false");

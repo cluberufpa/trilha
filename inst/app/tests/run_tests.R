@@ -357,6 +357,8 @@ testes <- c(
   "test_sortear_amostra.R",
   "test_sortear_marco.R",
   "test_ficha_planejamento.R",
+  "test_observacional_impacto.R",
+  "test_impacto_areas.R",
   "test_descrevendo_dados.R",
   "test_descrevendo_interface.R",
   "test_descrevendo_exportacao.R",

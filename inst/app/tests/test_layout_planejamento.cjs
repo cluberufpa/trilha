@@ -70,29 +70,28 @@ async function checkZoom(zoom) {
 
     await open('Planejando sua Pesquisa', 'Estudos de impacto');
     const variant = page.locator('#obs_impacto-tipo_impacto');
-    await page.locator('#obs_impacto-analises_previstas input[value="anova_dois_fatores"]').waitFor({ state: 'visible' });
-    assert.ok(await page.locator('#obs_impacto-analises_previstas input[value="anova_dois_fatores"]').isChecked());
-    await page.locator('#obs_impacto-variante_esquema svg').waitFor({ state: 'visible' });
-    const columns = await page.locator('.obs-estudio:visible .obs-tipo-colunas').evaluate(el => {
-      const [left, right] = Array.from(el.children).map(c => c.getBoundingClientRect());
-      return { left: left.toJSON(), right: right.toJSON() };
-    });
-    assert.ok(Math.abs(columns.left.top - columns.right.top) < 1);
-    assert.ok(columns.left.right < columns.right.left);
+    assert.equal(await variant.count(),1);
+    assert.equal(await page.locator('.obs-impacto-alternativas svg').count(),3);
     await geometry('Impacto · Tipo');
     await capture('impacto-tipo');
 
     for (const [value, analysis] of [['ci', 'teste_t_independente'], ['ba', 'teste_t_pareado'], ['baci', 'anova_dois_fatores']]) {
       console.log(percent + '% · variante ' + value);
       await variant.selectOption(value);
+      await page.locator('.obs-estudio:visible').getByRole('tab', { name: 'Definições' }).click();
+      await page.locator('.obs-estudio:visible').getByRole('tab', { name: 'Modelo e cuidados' }).click();
+      const analysisDetails = page.locator('#obs_impacto-variante_analises').locator('xpath=ancestor::details');
+      await analysisDetails.evaluate(el => el.open = true);
       await page.locator('#obs_impacto-analises_previstas input[value="' + analysis + '"]').waitFor({ state: 'visible' });
       assert.ok(await page.locator('#obs_impacto-analises_previstas input[value="' + analysis + '"]').isChecked());
+      await page.locator('.obs-estudio:visible').getByRole('tab', { name: 'Tipo' }).click();
     }
     const studio = page.locator('.obs-estudio:visible');
     console.log(percent + '% · conferir definições');
     await studio.getByRole('tab', { name: 'Definições' }).click();
-    await page.locator('#obs_impacto-n_uas').fill('4');
-    await page.locator('#obs_impacto-n_referencia').waitFor({ state: 'visible' });
+    await studio.getByRole('tab', { name: 'Escalas de amostragem' }).click();
+    await page.locator('#obs_impacto-area_A001_sitios').fill('4');
+    await page.locator('#obs_impacto-area_A002_sitios').waitFor({ state: 'visible' });
     await studio.getByRole('tab', { name: 'Protocolo e calendário' }).click();
     await page.locator('#obs_impacto-impacto_antes').waitFor({ state: 'visible' });
     await geometry('Impacto · Definições e subabas');
@@ -115,7 +114,7 @@ async function checkZoom(zoom) {
     await open('Planejando sua Pesquisa', 'Estudos de impacto');
     await studio.getByRole('tab', { name: 'Definições' }).click();
     await studio.getByRole('tab', { name: 'Pergunta, sítios e respostas' }).click();
-    assert.equal(await page.locator('#obs_impacto-n_uas').inputValue(), '4');
+    assert.equal(await page.locator('#obs_impacto-area_A001_sitios').inputValue(), '4');
     await studio.getByRole('tab', { name: 'Tipo' }).click();
     assert.equal(await variant.inputValue(), 'baci');
     await capture('impacto-tipo');

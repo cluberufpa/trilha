@@ -33,35 +33,61 @@ body.bslib-page-navbar {
 .trilha-sidebar .navbar-brand {
   display: block; flex-shrink: 0;
   width: 100%; min-width: 0;
-  padding: 8px 12px; margin: 0; height: auto;
+  padding: 5px 8px 4px; margin: 0; height: auto;
 }
-.trilha-marca { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.trilha-marca { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .trilha-marca-logo {
   display: block;
-  width: 192px; max-width: 100%; height: auto;
-  object-fit: contain;
-  background: #f1f6fa; border-radius: 7px;
+  width: calc(100% - 8px); max-width: 100%; height: auto; aspect-ratio: 1726 / 670;
 }
 .trilha-marca-slogan {
-  display: block; max-width: 100%;
-  font-size: 12.5px; line-height: 1.25;
-  color: #e2eff7; white-space: normal; text-align: center;
+  /* O recuo adicional exige apenas 0,3 px a menos no tamanho final da frase. */
+  font-size: 77px; font-weight: 500; letter-spacing: .1px;
+  fill: #e2eff7;
+}
+.trilha-marca-divisor {
+  width: calc(100% - 8px); height: 0;
+  margin: 5px 4px 0; border: 0; border-top: 1px solid #50738d; opacity: 1;
 }
 .trilha-sidebar .navbar-toggler { display: none; }
 .trilha-sidebar .navbar-collapse:has(> #main_navbar) {
   display: block !important;
   flex-grow: 1; flex-basis: auto;
   width: 100%; min-width: 0; min-height: 0;
-  overflow: auto;
+  overflow-x: auto; overflow-y: auto; overscroll-behavior-y: contain;
   scrollbar-width: thin; scrollbar-color: #7dabbf transparent;
-  padding: 0 5px 6px;
+  padding: 0 5px max(10px, env(safe-area-inset-bottom));
+  scroll-padding-block: 6px 10px;
 }
 #main_navbar {
   flex-direction: column; gap: 1px;
-  width: 100%; min-width: calc(var(--trilha-rail-content-width) - 20px);
+  width: 100%; min-height: 100%; min-width: calc(var(--trilha-rail-content-width) - 20px);
 }
 #main_navbar > li { flex-grow: 0 !important; width: 100%; }
 #main_navbar > .bslib-nav-spacer { display: none; }
+#main_navbar > li:has(> .trilha-creditos) { margin-top: auto; padding-top: 6px; }
+.trilha-creditos {
+  position: relative; margin: 0 7px; padding-top: 5px;
+  border-top: 1px solid #50738d; color: #c4d9ea; text-align: left;
+}
+.trilha-creditos-tecnologias { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.trilha-creditos-titulo { font-size: 11px; line-height: 1.25; font-weight: 400; }
+.trilha-creditos-logos { display: flex; align-items: center; gap: 6px; }
+#main_navbar > .trilha-apoio { display: grid; grid-template-columns: 1fr 1fr; }
+#main_navbar .trilha-sobre-link:focus-visible { outline: 2px solid #8ce0e1; outline-offset: -2px; }
+.trilha-credito { display: inline-flex; align-items: center; justify-content: center; }
+.trilha-credito img { display: block; width: auto; object-fit: contain; }
+.trilha-credito-r { height: 20px; }
+.trilha-credito-shiny { height: 22px; }
+.trilha-credito:focus-visible { outline: 2px solid #8ce0e1; outline-offset: 3px; border-radius: 2px; }
+.trilha-credito-dica {
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  width: 260px; max-width: 100%; padding: 7px 9px; border-radius: 4px;
+  background: #173e59; color: #f2f7fb; font-size: 12px; line-height: 1.4;
+  white-space: normal; pointer-events: none; visibility: hidden; z-index: 2;
+}
+.trilha-credito:hover .trilha-credito-dica,
+.trilha-credito:focus .trilha-credito-dica { visibility: visible; }
 .navbar:has(#main_navbar) .trilha-menu-section {
   display: block; margin: var(--trilha-group-space) 7px 2px; padding-top: var(--trilha-group-pad);
   border-top: 1px solid #50738d;
@@ -82,7 +108,33 @@ body.bslib-page-navbar {
   font-size: var(--trilha-menu-font); font-weight: 500; line-height: 1.35;
   white-space: nowrap; color: #f2f7fb;
 }
-#main_navbar > li > a > i { font-size: var(--trilha-menu-icon); color: #d5edf5; text-align: center; }
+#main_navbar > li > a > i {
+  width: 22px; height: var(--trilha-menu-icon); line-height: 1;
+  /* O helper do Shiny prefere "regular" em alguns nomes. Usa-se a face
+     sólida da mesma família também nesses casos, para manter o peso. */
+  font-weight: 900;
+  font-size: var(--trilha-menu-icon); color: var(--trilha-icone-cor, #d5edf5); text-align: center;
+}
+#main_navbar > li > a > i > svg { display: block; width: 1em; height: 1em; margin-inline: auto; }
+/* Tons coordenados para o fundo azul: apenas o glifo recebe a cor.
+   Classes sem dependência da posição mantêm a identidade ao mover os menus. */
+#main_navbar .cor-menu-planejar { --trilha-icone-cor: #b9acdb; }
+#main_navbar .cor-menu-preparar { --trilha-icone-cor: #8cb8dd; }
+#main_navbar .cor-menu-explorar { --trilha-icone-cor: #81c4b6; }
+#main_navbar .cor-menu-frequencias { --trilha-icone-cor: #dfb676; }
+#main_navbar .cor-menu-parametricos { --trilha-icone-cor: #e09c88; }
+#main_navbar .cor-menu-naoparametricos { --trilha-icone-cor: #bdcf88; }
+#main_navbar .cor-menu-lineares { --trilha-icone-cor: #b7ade6; }
+#main_navbar .cor-menu-naolineares { --trilha-icone-cor: #d59ec1; }
+#main_navbar .cor-menu-temporais { --trilha-icone-cor: #85c7d7; }
+#main_navbar .cor-menu-multivariada { --trilha-icone-cor: #a7b9dd; }
+#main_navbar .cor-menu-mapas { --trilha-icone-cor: #a9c89f; }
+#main_navbar .cor-menu-comunicacao { --trilha-icone-cor: #87bbd1; }
+#main_navbar .cor-menu-laboratorio { --trilha-icone-cor: #8ec6b0; }
+#main_navbar .cor-menu-ajuda { --trilha-icone-cor: #a5c3d6; }
+#main_navbar .cor-menu-sobre { --trilha-icone-cor: #b6c0ce; }
+#main_navbar > li.trilha-active-menu > a > i,
+#main_navbar > li > a.active > i { color: #f2f7fb; }
 #main_navbar .caret { display: none; }
 #main_navbar .trilha-menu-label { grid-column: 2; grid-row: 1; white-space: nowrap; }
 #main_navbar > li > a:hover, #main_navbar > li > a:focus-visible { background: #244e6d; color: white; }

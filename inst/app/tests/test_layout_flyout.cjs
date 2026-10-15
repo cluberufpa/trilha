@@ -47,8 +47,8 @@ async function main() {
     const measurements = { viewport: await page.evaluate(() => ({ width: innerWidth, height: innerHeight, scale: visualViewport.scale, devicePixelRatio })), menus: [] };
     assert.equal(measurements.viewport.scale, 1, 'Zoom de 100%.');
     const branding = await page.locator('.trilha-marca').evaluate(el => {
-      const image=el.querySelector('img'); const rect=image.getBoundingClientRect();
-      return { slogan:el.querySelector('.trilha-marca-slogan').textContent.replace(/\s+/g,' ').trim(),naturalWidth:image.naturalWidth,naturalHeight:image.naturalHeight,width:rect.width,height:rect.height,headerHeight:el.closest('.navbar-brand').getBoundingClientRect().height };
+      const image=el.querySelector('.trilha-marca-logo'); const rect=image.getBoundingClientRect();
+      return { slogan:el.querySelector('.trilha-marca-slogan').textContent.replace(/\s+/g,' ').trim(),naturalWidth:image.viewBox.baseVal.width,naturalHeight:image.viewBox.baseVal.height,width:rect.width,height:rect.height,headerHeight:el.closest('.navbar-brand').getBoundingClientRect().height };
     });
     assert.equal(branding.slogan,'Da pesquisa ao relatório, uma só trilha em R.');
     measurements.icons=await page.locator('#main_navbar > li > a > i').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
@@ -82,12 +82,15 @@ async function main() {
     await page.locator('.trilha-flyout-search').fill('transversal');
     await buttons.filter({ hasText: 'Transversal comparativo' }).click();
     await panel.waitFor({ state: 'hidden' });
+    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Definições'}).click();
     await page.locator('#obs_transversal_comparativo-pergunta').waitFor({ state: 'visible' });
+    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Protocolo e amostragem'}).click();
     await page.locator('#obs_transversal_comparativo-uas_grupo_1').waitFor({ state: 'visible', timeout: 120000 });
     const question = page.locator('#obs_transversal_comparativo-pergunta');
     const units = page.locator('#obs_transversal_comparativo-uas_grupo_1');
-    await question.fill('Como os lipídios variam entre espécies?');
     await units.fill('7');
+    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Pergunta, grupos e respostas'}).click();
+    await question.fill('Como os lipídios variam entre espécies?');
     await page.waitForTimeout(500);
     await question.evaluate(el => { window.trilhaTestField = el; });
     const filledPositions = await positions();

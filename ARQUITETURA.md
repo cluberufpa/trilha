@@ -18,6 +18,50 @@ Publicação completa em 04/10/2026, versão 0.1.20: reunidas as revisões locai
 
 ## Onde fica cada responsabilidade
 
+### Barra lateral — grupos e ícones (15/10/2026)
+
+`inst/app/app.R` mantém Pesquisa, Preparação e exploração e Análises, seguidos
+de Comunicar (Comunicação de Resultados) e Aprender (Laboratório de Conceitos e
+Ajuda). Ajuda e Sobre compartilham a última linha de links, acima dos créditos. Os links e submenus
+conservam seus valores e seus servidores.
+`www/layout-sidebar.css` aplica cores suaves apenas aos ícones, por classes
+`cor-menu-*`, sem depender da posição; os textos continuam claros e uniformes.
+A seleção usa ícones claros sobre o mesmo fundo petróleo já existente.
+
+Font Awesome Free continua como família principal: setores, barras comparativas,
+ordenação numérica, evolução temporal, relações e mapa. Dois glifos sólidos em
+SVG complementam as regressões (reta com pontos e curva sem alças de edição),
+com o mesmo espaço de 22 px dos demais ícones. `layout-sidebar.js` mede também
+os rótulos de Ajuda/Sobre e distribui somente o espaço vertical disponível.
+A lista tem rolagem própria e margem inferior para alcançar o último item em
+janelas baixas. Conferência em 75%/100%, incluindo contraste, grupos, alinhamento,
+submenus e acesso a Sobre: `inst/app/tests/test_layout_zoom.cjs`.
+
+O cabeçalho usa `www/logo_trilha_sidebar_transparente.png`, com canal alfa real,
+copiado sem alterar os pixels de `docs/identidade_visual/Trilha/propostas/logo_trilha_compacto_caminho_transparente.png`.
+O SVG enquadra apenas as margens transparentes, sem filtros ou mistura de cores
+no CSS. O slogan permanece texto SVG em `textPath`, paralelo ao caminho
+pontilhado, com recuo inicial para separar a frase do ponto âmbar e sem
+repetição horizontal nem deformação da imagem. A marca
+e o slogan são seguidos pela divisória com o mesmo cinza e as mesmas margens
+dos grupos. Abaixo da última divisória, o rodapé reúne “Desenvolvido com:” e os
+PNGs transparentes de R e Shiny em uma linha compacta, com descrições e dicas
+disponíveis por mouse e teclado.
+O conjunto dos créditos é centralizado como um bloco. Os oito ícones de
+Análises receberam um aumento discreto de saturação e luminosidade dentro das
+mesmas famílias, mantendo o ícone selecionado claro. A comparação na mesma
+escala em 75%/100% fica em `outputs/sidebar-refinamento-final/comparacao.html`;
+`tests/test_layout_cores_sidebar.cjs` confere também que marca, slogan, textos,
+fundos, tamanhos e ícones dos outros grupos permanecem iguais.
+`layout-sidebar.js` move o próprio link do bslib, sem clonar ou alterar seu alvo;
+ele conserva a seleção e o binding Shiny ao lado de Ajuda e recebe o rótulo
+“Sobre a Trilha”.
+A margem automática mantém
+os créditos próximos à base; em janelas menores eles acompanham a rolagem dos
+menus. `layout-sidebar.js` desconta essa margem ao medir o espaço livre.
+`tests/test_layout_marca.cjs` confere proporções, alinhamento, créditos,
+navegação e recolhimento da sidebar em zoom nativo de 75%/100%.
+
 ### Explorar e Visualizar, guia v2 (05/10/2026)
 
 O motor `R/descrevendo_dados.R` concentra a leitura sugerida de tipos, os retratos,
@@ -57,8 +101,9 @@ grupo não substitui diagnóstico de resíduos nem comprova independência.
 
 Organização vertical (14/10/2026): a barra compacta identifica menu e módulo.
 Os quatro delineamentos observacionais concentram a apresentação na aba **Tipo**,
-usando `obs_apresentacao_ui()`; no impacto, ela divide a área com o seletor de
-CI/BA/BACI, seu esquema e as análises previstas. Monitoramento também começa por
+usando `obs_apresentacao_ui()`; no impacto, a revisão de 15/10/2026 usa
+`obs_impacto_tipo_ui()` com comparação de CI/BA/BACI e um único seletor.
+As análises previstas ficam em Modelo e cuidados. Monitoramento também começa por
 **Tipo**, preservando seu servidor próprio. Saíram os avisos e títulos repetidos
 acima das abas. Nas análises e na exploração, orientações permanecem na aba inicial
 ou junto à configuração; os painéis de resultados não repetem o título do módulo.
@@ -68,15 +113,62 @@ de abas, subabas, variantes e estado em Chrome com zoom nativo de 75% e 100%:
 `inst/app/tests/test_layout_planejamento.cjs`.
 
 No impacto, a navegação principal é **Tipo → Definições → Desenho → Tabelas de
-coleta → Resumo**. Definições reúne exatamente quatro subabas: Pergunta, sítios
-e respostas; Protocolo e calendário; Metodologia; Modelo e cuidados. Todas usam
+coleta → Resumo**. Definições reúne cinco subabas: Pergunta, sítios
+e respostas; Escalas de amostragem; Protocolo e calendário; Metodologia; Modelo e cuidados. Todas usam
 `obs_planejamento_colunas_ui()` com duas colunas alinhadas pelo topo e altura natural.
-Pergunta e respostas compartilham a coluna esquerda; sítios e identificação ficam
-à direita. O registro e a revisão do plano acompanham o texto na Metodologia;
-covariáveis permanecem junto ao protocolo. Os ids dos campos e saídas continuam
+Pergunta e sítios compartilham a coluna esquerda; respostas ficam à direita.
+Quantidades de sítios são editadas apenas em Escalas de amostragem. O registro
+acompanha a minuta copiável na Metodologia, junto à contagem compacta de campos
+a completar. A lista de pendências fica somente no Resumo; referências e versão
+são opcionais. As datas completas ficam em Protocolo e calendário e nas tabelas.
+A comparação dos três tipos usa um
+único seletor; análises e modelos ficam em Modelo e cuidados. A tabela completa
+de distâncias só aparece em Escalas, recolhida. Os componentes `obs_abas_ui`, `obs_bloco_ui`,
+`obs_ajuda_ui` e `obs_sintese_ui` complementam a grade compartilhada. As questões
+científicas preservadas estão em `docs/REVISAO_INTERFACE_IMPACTO.md`.
+Covariáveis permanecem junto ao protocolo. Os ids dos campos e saídas continuam
 únicos; a aba Tabelas de coleta conserva o valor interno `Ficha do delineamento`
 para compatibilidade com a navegação já existente. Conferência focal de zoom e
 atualizações: `inst/app/tests/test_layout_impacto_abas.cjs`.
+
+Atualização de 15/10/2026 — quantidades do impacto por área: a tabela de Escalas
+é a única edição de nomes, sítios e subamostras. `R/impacto_areas.R` mantém o plano
+canônico (áreas com condição fixa, cadastro permanente de sítios e vínculos de
+campanhas), migra os totais antigos uma só vez e produz coleta e resumos.
+O plano novo começa com uma área impactada e duas referências, cada uma com
+3 sítios e 3 subamostras (9 sítios/27 registros por campanha). O plano antigo
+com 3 referências totais em duas áreas continua 2 + 1; nomes e códigos existentes
+são preservados. Uma ficha antiga sem distribuição recebe aviso explícito,
+conserva o total conhecido e não ganha áreas/quantidades inferidas silenciosamente.
+Remoção e redução de quantidades conservam o cadastro de códigos na ficha,
+evitando reutilizá-los em outros locais. BA oculta referências sem apagá-las.
+
+Os desenhos, o texto, a tabela de resumo, o Excel (abas `coleta`, `areas`, `sitios`,
+`campanhas`, `orientacoes`) e o Word leem a mesma estrutura. `area_id` liga o nome
+editável à condição e aos sítios; `subamostra_id` identifica sítio × campanha ×
+subamostra. As campanhas exportadas são vinculadas a cada área; as contagens do
+estudo somam os registros de suas campanhas efetivas. O calendário usual continua
+compartilhado, com CI apenas depois e BA/BACI antes/depois.
+Na ficha, `hierarquia$plano_areas_impacto` preserva o cadastro, acompanhado das
+tabelas ativas e de `area_coluna`. Neste módulo, `analise_sugerida` fica `NULL`:
+as escolhas de `analises_previstas` são opções para adaptação, sem aplicar um modelo
+que ignore as áreas. Isso é uma exceção explícita à regra geral de usar a primeira
+análise marcada. Verificação: `test_impacto_areas.R`, `test_observacional_impacto.R`
+e os dois testes de navegador citados acima.
+
+Revisão visual do impacto (15/10/2026): `desenhar_areas_impacto_svg()` mostra
+áreas como painéis, sítios como parcelas de contorno suave e subamostras
+distribuídas dentro delas. Códigos e vínculos são os do cadastro; a compactação
+explicita quantos sítios e pontos foram resumidos. A metodologia usa seis tópicos
+com rótulos, calendário sucinto e ressalva do delineamento, sem repetir os totais
+do estudo. A mesma minuta alimenta Copiar texto e o Word. O Resumo apresenta
+pergunta e delineamento, quatro indicadores, tabela por área em largura total,
+pendências e uma faixa própria de downloads (Excel verde, Word azul). A tabela
+tem rolagem horizontal local em telas estreitas e mostra “—” onde não cabe soma.
+As colunas das definições e pendências se adaptam à largura útil do módulo;
+os botões se empilham nas menores larguras. Cálculos, campos e exportadores
+continuam usando a estrutura canônica descrita acima. Capturas e arquivos de
+conferência: `outputs/layout-impacto-areas/`.
 
 O transversal comparativo segue as mesmas cinco abas principais. Definições reúne
 Pergunta, grupos e respostas; Protocolo e amostragem; Metodologia; Modelo e cuidados.

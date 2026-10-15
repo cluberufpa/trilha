@@ -3,6 +3,8 @@
 # A coleta preserva sítio × campanha × subamostra, inclusive no CI (só depois).
 library(shiny)
 if (!exists("%||%")) `%||%` <- function(a, b) if (is.null(a) || !length(a)) b else a
+source(file.path("..", "..", "R", "escalas_amostrais.R"), encoding = "UTF-8")
+source(file.path("..", "..", "R", "impacto_areas.R"), encoding = "UTF-8")
 source(file.path("modules", "ficha_planejamento.R"), encoding = "UTF-8")
 source(file.path("modules", "mod_planejamento_variaveis.R"), encoding = "UTF-8")
 source(file.path("modules", "registro_variantes.R"), encoding = "UTF-8")
@@ -39,18 +41,18 @@ testServer(mod_planejamento_observacional_server,
     # Variante e análises previstas: sem mexer nas caixas, valem as principais.
     identical(f$variante, "baci"),
     identical(f$analises_previstas, "anova_dois_fatores"),
-    identical(f$analise_sugerida, "anova_dois_fatores")
+    is.null(f$analise_sugerida)
   )
-  # O pesquisador marca mais uma análise: a sugerida continua sendo a primeira.
+  # O pesquisador marca mais uma análise: a indicação automática permanece vazia até adaptar a hierarquia.
   session$setInputs(analises_previstas = c("anova_dois_fatores", "modelo_misto_sitio"))
   f2 <- ficha()
   stopifnot(identical(f2$analises_previstas, c("anova_dois_fatores", "modelo_misto_sitio")),
-            identical(f2$analise_sugerida, "anova_dois_fatores"))
-  # Trocar a variante devolve as caixas às análises principais da nova variante.
+            is.null(f2$analise_sugerida))
+  # Trocar a variante devolve as caixas às opções iniciais do catálogo da nova variante.
   session$setInputs(tipo_impacto = "ba")
   f3 <- ficha()
   stopifnot(identical(f3$variante, "ba"), identical(f3$analises_previstas, "teste_t_pareado"),
-            identical(f3$analise_sugerida, "teste_t_pareado"))
+            is.null(f3$analise_sugerida))
   # Desmarcar tudo é uma decisão: nada previsto, nada sugerido.
   session$setInputs(analises_previstas = character(0))
   f4 <- ficha()
@@ -78,9 +80,10 @@ testServer(mod_planejamento_observacional_server,
   dic <- dicionario_dados()
   stopifnot(all(c("sitio", "situacao", "campanha", "periodo", "subamostra") %in% dic$coluna))
   txt <- texto_metodologia_artigo_str()
-  stopifnot(grepl("BACI", txt, fixed = TRUE), grepl("A01 2027-04-15", txt, fixed = TRUE))
+  stopifnot(grepl("BACI", txt, fixed = TRUE), grepl("2 campanhas antes e 2 depois", txt, fixed = TRUE),
+            !grepl("2027-04-15", txt, fixed = TRUE), grepl("Protocolo e calendário", txt, fixed = TRUE))
   mod <- as.character(output$card_modelo_estatistico)
-  stopifnot(any(grepl("interação", mod, fixed = TRUE)))
+  stopifnot(any(grepl("estrutura por área", mod, fixed = TRUE)))
   badge <- as.character(output$badge_total_uas)
   stopifnot(any(grepl("48 linhas", badge, fixed = TRUE)))
   campos <- as.character(output$ui_vars_resposta_campos)
@@ -98,7 +101,7 @@ testServer(mod_planejamento_observacional_server,
   erro <- tryCatch(campanhas_impacto(), error = identity)
   stopifnot(inherits(erro, "shiny.silent.error"))
   # Depois pode começar exatamente na data de início; condições podem ter n diferentes.
-  session$setInputs(impacto_primeira_depois = "2028-01-01", n_referencia = 2)
+  session$setInputs(impacto_primeira_depois = "2028-01-01", remover_area = "A003")
   stopifnot(campanhas_impacto()$data_prevista[3] == "2028-01-01",
             nrow(tabela_coleta_dados()) == 40L, is.null(ficha()$hierarquia$sitios_por_nivel))
 })
@@ -120,7 +123,9 @@ testServer(mod_planejamento_observacional_server,
             identical(unique(tab$campanha), c("D01", "D02")), all(tab$periodo == "Depois"),
             !anyDuplicated(tab[c("sitio", "campanha", "subamostra")]))
   txt <- texto_metodologia_artigo_str()
-  stopifnot(grepl("CI", txt, fixed = TRUE))
+  stopifnot(grepl("CI", txt, fixed = TRUE), grepl("diferenças que já existiam", txt, fixed = TRUE),
+            !grepl("campanhas antes", txt, fixed = TRUE), !grepl("A001", txt, fixed = TRUE),
+            identical(names(metodologia_impacto_topicos())[1:6], c("Delineamento", "Áreas e amostragem", "Seleção e coleta", "Calendário", "Padronização", "Escalas espaciais")))
   mod <- as.character(output$card_modelo_estatistico)
   stopifnot(any(grepl("CI", mod, fixed = TRUE)))
   badge <- as.character(output$badge_total_uas)
@@ -147,8 +152,8 @@ testServer(mod_planejamento_observacional_server,
   txt <- texto_metodologia_artigo_str()
   stopifnot(grepl("BA", txt, fixed = TRUE))
   mod <- as.character(output$card_modelo_estatistico)
-  stopifnot(any(grepl("resposta ~ periodo", mod, fixed = TRUE)),
-            any(grepl("random = ~ 1 | sitio", mod, fixed = TRUE)))
+  stopifnot(any(grepl("estrutura por área", mod, fixed = TRUE)),
+            any(grepl("sítios aninhados", mod, fixed = TRUE)))
   badge <- as.character(output$badge_total_uas)
   stopifnot(any(grepl("24 linhas", badge, fixed = TRUE)), any(grepl("sítios", badge, fixed = TRUE)))
 })

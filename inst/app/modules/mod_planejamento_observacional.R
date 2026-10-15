@@ -37,7 +37,7 @@ catalogo_delineamentos_observacionais <- function() {
       definicao = "Planeja três comparações sobre uma mudança ambiental: CI compara impacto e referência após a mudança; BA acompanha sítios antes e depois; BACI compara a mudança no impacto com a mudança nas referências. Sítios, ambientes, campanhas e subamostras têm papéis diferentes no desenho.",
       quando = "Quando a pergunta é o efeito de uma intervenção sobre condições do ambiente — um efluente de aquicultura, uma dragagem, uma barragem a montante — medida em sítios impactados e de referência, antes e depois da mudança.",
       eixo = "Local, tempo ou o cruzamento local × tempo",
-      alerta = "Um único sítio de impacto não representa vários sítios independentes. Medidas antes e depois no mesmo sítio também permanecem relacionadas."
+      alerta = "Vários sítios dentro de uma área impactada não representam impactos independentes. Subamostras e revisitas mantêm seus vínculos com sítios e áreas."
     )
   )
 }
@@ -67,17 +67,17 @@ obs_apresentacao_ui <- function(tipo, definicao) {
   orientacoes <- shiny::tagList(
     shiny::h3(class = "h6", "Como usar este módulo"),
     shiny::tags$ol(
-      if (tipo == "impacto") shiny::tags$li("Escolha o tipo de estudo na coluna à direita."),
+      if (tipo == "impacto") shiny::tags$li("Escolha o tipo de estudo no seletor da aba Tipo."),
       if (tipo == "transversal_comparativo") shiny::tags$li("Escolha o tipo de estudo no seletor acima."),
       shiny::tags$li("Na aba ", shiny::strong("Definições"), ", ajuste as características do delineamento."),
       shiny::tags$li("Na aba ", shiny::strong("Desenho"), ", visualize o esboço gerado a partir dessas escolhas."),
-      shiny::tags$li("Na aba ", shiny::strong(if (tipo %in% c("impacto", "transversal_comparativo")) "Tabelas de coleta" else "Ficha do delineamento"), ", consulte a estrutura da planilha para registrar os dados das coletas.")),
+      shiny::tags$li("Na aba ", shiny::strong(if (tipo %in% c("impacto", "transversal_comparativo", "longitudinal")) "Tabelas de coleta" else "Ficha do delineamento"), ", consulte a estrutura da planilha para registrar os dados das coletas.")),
     shiny::p(class = "obs-apresentacao-revisao", "Esses delineamentos servem como guias de planejamento e podem precisar de adaptações à sua pesquisa. Revise as escolhas com base na literatura específica antes da coleta."),
     if (tipo != "impacto") shiny::p(class = "small text-muted", definicao$alerta))
-  if (tipo == "transversal_comparativo") {
+  if (tipo %in% c("transversal_comparativo", "longitudinal")) {
     obs_planejamento_colunas_ui(
       shiny::div(class = "obs-apresentacao", apresentacao,
-        shiny::p("Os grupos ou condições são observados em um recorte temporal, sem atribuição experimental dos grupos.")),
+        if (tipo == "transversal_comparativo") shiny::p("Os grupos ou condições são observados em um recorte temporal, sem atribuição experimental dos grupos.")),
       shiny::div(class = "obs-apresentacao", orientacoes))
   } else shiny::div(class = "obs-apresentacao", apresentacao, orientacoes)
 }
@@ -144,100 +144,49 @@ inteiro_impacto <- function(valor, padrao) {
 
 # Cada linha representa um sítio, revisitado nas mesmas campanhas.
 # As faixas destacam os períodos e os cartões distinguem as condições.
-desenhar_plano_impacto <- function(sitios, campanhas, n_sub, tipo) {
-  n_sitios <- nrow(sitios)
-  n_campanhas <- nrow(campanhas)
-  ys <- 4 + rev(seq_len(n_sitios)) * .65
-  topo <- max(ys)
-  xs <- if (n_campanhas == 1) 9.75 else seq(4, 15.5, length.out = n_campanhas)
-  grupos <- unique(sitios$condicao)
-  cores <- stats::setNames(c("#E76F51", "#2E7D8F")[seq_along(grupos)], grupos)
-  pontos <- expand.grid(sitio_idx = seq_len(n_sitios), campanha_idx = seq_len(n_campanhas))
-  pontos$x <- xs[pontos$campanha_idx]
-  pontos$y <- ys[pontos$sitio_idx]
-  pontos$condicao <- sitios$condicao[pontos$sitio_idx]
-  p <- ggplot2::ggplot()
-  texto <- function(x, y, rotulo, tamanho = 3.3, negrito = FALSE, cor = "#0F3B5F") {
-    p <<- p + ggplot2::annotate("text", x = x, y = y, label = rotulo,
-      size = tamanho, colour = cor, fontface = if (negrito) "bold" else "plain", lineheight = 1.05)
-  }
-  caixa <- function(xmin, xmax, ymin, ymax, fundo, borda = NA) {
-    p <<- p + ggplot2::annotate("rect", xmin = xmin, xmax = xmax,
-      ymin = ymin, ymax = ymax, fill = fundo, colour = borda, linewidth = .4)
-  }
-  seta <- function(x, xend, y, yend = y, cor = "#0F3B5F") {
-    p <<- p + ggplot2::annotate("segment", x = x, xend = xend, y = y, yend = yend,
-      colour = cor, linewidth = .65,
-      arrow = grid::arrow(length = grid::unit(.09, "inches"), type = "closed"))
-  }
-  caixa(.1, 15.95, 4.15, topo + 2.85, "#FAFCFC", "#CBDDE4")
-  # Os períodos vêm do plano; o CI mostra somente DEPOIS.
-  n_antes <- sum(campanhas$periodo == "Antes")
-  limite <- if (tipo != "ci") mean(xs[c(n_antes, n_antes + 1L)]) else NA_real_
-  for (periodo in unique(campanhas$periodo)) {
-    indices <- which(campanhas$periodo == periodo)
-    esquerda <- if (periodo == "Depois" && tipo != "ci") limite + .18 else 3.75
-    direita <- if (periodo == "Antes") limite - .18 else 15.75
-    caixa(esquerda, direita, topo + 1.05, topo + 1.65, "#D9EDF7")
-    texto(mean(c(esquerda, direita)), topo + 1.35,
-      sprintf("%s · %d %s", toupper(periodo), length(indices),
-        if (length(indices) == 1) "campanha" else "campanhas"), 4.1, TRUE)
-  }
-  if (tipo != "ci") {
-    texto(limite, topo + 2.45, "INÍCIO DO IMPACTO", 3.4, TRUE)
-    seta(limite, limite, topo + 2.17, topo + 1.78)
-    p <- p + ggplot2::annotate("segment", x = limite, xend = limite,
-      y = 4.35, yend = topo + 1.02, colour = "#0F3B5F", linetype = 2, linewidth = .65)
-  } else texto(9.75, topo + 2.4, "Campanhas após o início previsto do impacto", 3.5, TRUE)
-  texto(xs, topo + .65, campanhas$campanha, 3.1, TRUE)
-  # A cor acompanha a condição, enquanto cada sítio conserva sua própria linha.
-  for (i in seq_along(grupos)) {
-    indices <- which(sitios$condicao == grupos[i])
-    centro <- mean(range(ys[indices]))
-    caixa(.3, 2.75, min(ys[indices]) - .28, max(ys[indices]) + .28,
-      if (i == 1) "#FCE5DE" else "#DDEFF0")
-    texto(1.52, centro, if (i == 1) "IMPACTO" else "CONTROLE", 4.2, TRUE, cores[i])
-    # O nome informado fica preservado, mesmo quando difere do papel no esquema.
-    texto(1.52, centro - .22,
-      paste(strwrap(if (i == 1 && grupos[i] == "Impacto") "" else if (i == 2 && grupos[i] == "Referência") "(referência)" else grupos[i], width = 20), collapse = "\n"),
-      2.5, FALSE, cores[i])
-  }
-  texto(3.3, ys, sitios$sitio, 3.1, TRUE)
-  p <- p + ggplot2::geom_line(data = pontos,
-    ggplot2::aes(x, y, group = sitio_idx, colour = condicao), linewidth = .75) +
-    ggplot2::geom_point(data = pontos, ggplot2::aes(x, y, fill = condicao),
-      shape = 21, size = 3.5, colour = "white", stroke = .6) +
-    ggplot2::scale_colour_manual(values = cores) + ggplot2::scale_fill_manual(values = cores)
-  texto(9.75, 3.82, "Revisitar os mesmos sítios em todas as campanhas", 3.5, TRUE)
-
-  # O detalhe separa subamostras de sítios: elas pertencem à mesma visita.
-  caixa(.1, 15.95, .25, 3.35, "#FAFCFC", "#CBDDE4")
-  texto(8, 2.96, "EM CADA SÍTIO, EM CADA CAMPANHA", 4, TRUE)
-  caixa(1.35, 3.55, 1.15, 2.15, "#FCE5DE")
-  texto(2.45, 1.65, sitios$sitio[1], 4, TRUE, "#E76F51")
-  exibidas <- min(n_sub, 3L)
-  y_sub <- if (exibidas == 1) 1.65 else seq(2.25, .85, length.out = exibidas)
-  for (j in seq_len(exibidas)) {
-    seta(3.7, 5.4, 1.65, y_sub[j])
-    caixa(5.6, 6.2, y_sub[j] - .19, y_sub[j] + .19, "#DDEFF0", "#2E7D8F")
-    texto(8.05, y_sub[j], sprintf("Subamostra %d", j), 3.2)
-  }
-  texto(12.35, 1.65, sprintf("%d %s vinculada%s\nao mesmo sítio e campanha",
-    n_sub, if (n_sub == 1) "subamostra" else "subamostras", if (n_sub == 1) "" else "s"), 3.5, TRUE)
-  if (n_sub > exibidas) texto(8.05, .42, sprintf("+ %d na ficha", n_sub - exibidas), 2.6)
-  p + ggplot2::coord_cartesian(xlim = c(0, 16), ylim = c(0, topo + 3), expand = FALSE) +
-    ggplot2::labs(title = paste("Delineamento observacional", toupper(tipo)),
-      subtitle = sprintf("%d sítios × %d campanhas × %d subamostras = %d linhas de coleta",
-        n_sitios, n_campanhas, n_sub, n_sitios * n_campanhas * n_sub),
-      caption = paste("Subamostras e revisitas não representam novos impactos independentes. Sítios no mesmo ambiente compartilham contexto.",
-        if (tipo == "baci") "Comparação: mudança no impacto − mudança no controle (referência)." else limite_impacto(tipo), sep = "\n")) +
-    ggplot2::theme_void(base_size = 11) + ggplot2::theme(
-      plot.title = ggplot2::element_text(colour = "#0F3B5F", face = "bold", size = 15),
-      plot.subtitle = ggplot2::element_text(colour = "#2E7D8F", margin = ggplot2::margin(b = 10)),
-      plot.caption = ggplot2::element_text(hjust = 0, colour = "#0F3B5F", size = 9,
-        margin = ggplot2::margin(t = 10)),
-      legend.position = "none", plot.background = ggplot2::element_rect(fill = "white", colour = NA),
-      plot.margin = ggplot2::margin(12, 12, 12, 12))
+desenhar_plano_impacto <- function(sitios, campanhas, n_sub = NULL, tipo = "baci", calendario = NULL) {
+  # A matriz mostra revisitas, separadas por área. Os pontos são visitas;
+  # a quantidade de subamostras aparece junto ao identificador do sítio.
+  if (!"area_id" %in% names(sitios)) sitios$area_id <- sitios$condicao
+  if (!"area" %in% names(sitios)) sitios$area <- sitios$condicao
+  if (!"n_subamostras" %in% names(sitios)) sitios$n_subamostras <- n_sub
+  areas <- unique(sitios[c("area_id", "area", "condicao")])
+  a <- data.frame(area_id = areas$area_id, nome = areas$area)
+  if (is.null(calendario)) calendario <- impacto_calendario_areas(a, campanhas)
+  registros <- impacto_registros_coleta(sitios, calendario)
+  exibidos <- unlist(lapply(areas$area_id, function(id) utils::head(sitios$sitio[sitios$area_id == id], 6L)))
+  cs <- if (nrow(campanhas) > 12L) unique(c(utils::head(campanhas$campanha, 6L), utils::tail(campanhas$campanha, 6L))) else campanhas$campanha
+  pontos <- unique(registros[registros$sitio %in% exibidos & registros$campanha %in% cs,
+    c("sitio", "area_id", "campanha", "periodo", "condicao")])
+  rotulos <- vapply(areas$area_id, function(id) {
+    z <- sitios[sitios$area_id == id, ]
+    paste(paste(strwrap(z$area[1], 22), collapse = "\n"),
+      sprintf("%s · %s", id, z$condicao[1]),
+      sprintf("%d sítios; %d exibidos", nrow(z), min(6L, nrow(z))), sep = "\n")
+  }, character(1))
+  pontos$area <- factor(rotulos[match(pontos$area_id, areas$area_id)], levels = rotulos)
+  nomes_sitios <- stats::setNames(paste0(sitios$sitio, " · ", sitios$n_subamostras, " sub."), sitios$sitio)
+  pontos$sitio_rotulo <- factor(nomes_sitios[pontos$sitio], levels = rev(unname(nomes_sitios[exibidos])))
+  pontos$campanha <- factor(pontos$campanha, levels = cs)
+  legenda_campanha <- stats::setNames(paste0(cs, "\n", campanhas$periodo[match(cs, campanhas$campanha)]), cs)
+  ggplot2::ggplot(pontos, ggplot2::aes(campanha, sitio_rotulo, group = sitio, colour = condicao)) +
+    ggplot2::geom_line(linewidth = .6) + ggplot2::geom_point(size = 2.8) +
+    ggplot2::facet_grid(area ~ ., scales = "free_y", space = "free_y", switch = "y") +
+    ggplot2::scale_colour_manual(values = c(Impacto = "#E76F51", Referência = "#2E7D8F")) +
+    ggplot2::scale_x_discrete(labels = legenda_campanha, drop = FALSE) +
+    ggplot2::labs(title = paste("Delineamento", toupper(tipo), "— áreas e revisitas"),
+      subtitle = sprintf("%d áreas · %d sítios · %d registros de subamostras no estudo", nrow(areas), nrow(sitios), nrow(registros)),
+      x = "Campanhas previstas · um ponto representa uma visita", y = "Sítios e subamostras por visita",
+      caption = paste0("Esquema ilustrativo, sem escala. Áreas contêm sítios; visitas e subamostras não são novos impactos.\n",
+        "Exibidos até 6 sítios por área e ", length(cs), " de ", nrow(campanhas), " campanhas. As tabelas preservam todos os registros.")) +
+    ggplot2::theme_minimal(base_size = 11) + ggplot2::theme(
+      legend.position = "none", strip.placement = "outside",
+      strip.text.y.left = ggplot2::element_text(angle = 0, colour = "#0F3B5F", face = "bold", size = 9),
+      panel.border = ggplot2::element_rect(fill = NA, colour = "#CBDDE4"),
+      panel.grid.minor = ggplot2::element_blank(),
+      plot.title = ggplot2::element_text(colour = "#0F3B5F", face = "bold"),
+      plot.caption = ggplot2::element_text(hjust = 0, size = 9),
+      plot.background = ggplot2::element_rect(fill = "white", colour = NA))
 }
 
 obs_tipo_unidade_ui <- function(ns) {
@@ -637,6 +586,46 @@ obs_planejamento_colunas_ui <- function(esquerda, direita) {
   shiny::div(class = "obs-planejamento-grade", esquerda, direita)
 }
 
+# Componentes de planejamento: conteúdo específico fica nos módulos.
+obs_ajuda_ui <- function(titulo, ...) {
+  shiny::tags$details(class = "obs-ajuda", shiny::tags$summary(titulo),
+    shiny::div(class = "obs-ajuda-conteudo", ...))
+}
+
+obs_bloco_ui <- function(titulo, ..., orientacao = NULL) {
+  shiny::tags$section(class = "obs-card-interno obs-bloco",
+    shiny::h5(titulo),
+    if (!is.null(orientacao)) shiny::p(class = "small text-muted", orientacao), ...)
+}
+
+obs_sintese_ui <- function(...) shiny::div(class = "obs-sintese small", ...)
+
+obs_abas_ui <- function(..., id, principal = FALSE) {
+  construtor <- if (principal) bslib::navset_card_tab else bslib::navset_tab
+  htmltools::tagAppendAttributes(construtor(..., id = id),
+    class = if (principal) "obs-abas-principais" else "obs-abas-secundarias")
+}
+
+obs_impacto_tipo_ui <- function(ns) {
+  variantes <- variantes_impacto()
+  shiny::tagList(
+    shiny::div(class = "obs-etapa-intro",
+      shiny::h2(class = "h5", "Escolha a estrutura do estudo"),
+      shiny::p("Um guia inicial para organizar a coleta e reconhecer decisões que precisam de revisão.")),
+    shiny::div(class = "obs-impacto-alternativas",
+      lapply(names(variantes), function(id) obs_bloco_ui(variantes[[id]]$rotulo,
+        shiny::HTML(variantes[[id]]$esquema),
+        shiny::p(variantes[[id]]$guia),
+        shiny::p(class = "small text-muted mb-0", limite_impacto(id))))),
+    obs_sintese_ui(
+      shiny::selectInput(ns("tipo_impacto"), "Qual estrutura você vai planejar?",
+        choices = stats::setNames(names(variantes), vapply(variantes, function(v) v$rotulo, character(1))),
+        selected = "baci", selectize = FALSE, width = "100%"),
+      shiny::p(class = "mb-0", "Registre as decisões em Definições; veja a organização em Desenho; confira a planilha em Tabelas de coleta e revise escolhas e pendências em Resumo.")),
+    obs_ajuda_ui("Entenda as diferenças", obs_apresentacao_ui("impacto", catalogo_delineamentos_observacionais()$impacto)),
+    shiny::p(class = "small text-muted mt-3 mb-0", "As análises previstas ficam em Definições → Modelo e cuidados. O preenchimento não valida cientificamente o plano."))
+}
+
 mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
   ns <- shiny::NS(id)
   tipo_resolvido <- if (tipo %in% c("transversal", "comparativo")) "transversal_comparativo" else tipo
@@ -691,8 +680,74 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       .obs-planejamento-grade { grid-template-columns: minmax(0, 1fr); }
       .obs-metodologia-duas-colunas { column-count: 1; }
     }
+    .obs-ajuda { border-top: 1px solid #e2e9ed; margin-top: 12px; padding-top: 10px; }
+    .obs-ajuda summary { cursor: pointer; color: #0F3B5F; font-weight: 600; }
+    .obs-ajuda summary:focus-visible { outline: 2px solid #2E7D8F; outline-offset: 4px; }
+    .obs-ajuda-conteudo { padding-top: 10px; }
+    .obs-sintese { background: #f3f7f9; border-left: 3px solid #2E7D8F; border-radius: 6px; padding: 12px 14px; }
+    .obs-pendencias { margin: 8px 0; padding-left: 20px; }
+    .obs-impacto-alternativas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .obs-impacto-alternativas svg { display: block; margin: 8px auto; max-width: 100%; }
+    .obs-etapa-intro { margin-bottom: 16px; color: #0F3B5F; }
+    .obs-abas-principais > .card-header > .nav > li > a { font-weight: 700; padding: 12px 18px; }
+    .obs-abas-principais > .card-header > .nav > li > a.active { border-bottom: 3px solid #2E7D8F; }
+    .obs-abas-secundarias > .nav { gap: 4px; padding: 4px 0 10px; border-bottom: 1px solid #e2e9ed; }
+    .obs-abas-secundarias > .nav > li > a { border: 0; border-radius: 5px; color: #425b6a; font-size: .92rem; padding: 8px 12px; }
+    .obs-abas-secundarias > .nav > li > a.active { background: #edf4f6; color: #0F3B5F; font-weight: 700; box-shadow: inset 0 -2px #2E7D8F; }
+    .obs-estudio-impacto .obs-texto-metodo { font-family: inherit; font-size: .95rem; line-height: 1.55; }
+    .obs-estudio-impacto { container-type: inline-size; }
+    .obs-impacto-indicadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 18px; }
+    .obs-impacto-indicador { background: #f3f7f9; border: 1px solid #dbe5e8; border-radius: 7px; padding: 10px 12px; }
+    .obs-impacto-indicador strong { display: block; font-size: 1.45rem; line-height: 1.2; color: #0F3B5F; }
+    .obs-impacto-indicador span { display: block; font-size: .82rem; margin-top: 4px; color: #4e6471; }
+    .obs-impacto-tabela-scroll { width: 100%; overflow-x: auto; margin-bottom: 10px; }
+    .obs-impacto-tabela-scroll table { width: 100% !important; min-width: 680px; table-layout: fixed; margin-bottom: 0; }
+    .obs-impacto-tabela-scroll :is(th, td) { white-space: normal; overflow-wrap: anywhere; vertical-align: middle; padding: 9px 10px; }
+    .obs-impacto-tabela-scroll th { font-weight: 600; font-size: .86rem; line-height: 1.35; }
+    .obs-impacto-tabela-scroll th:first-child { width: 18%; }
+    .obs-impacto-tabela-scroll tr:last-child { font-weight: 600; background: #edf3f6; }
+    .obs-impacto-nota { font-size: .85rem; color: #4e6471; margin: 10px 0 18px; }
+    .obs-impacto-pendencias-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; padding-left: 20px; margin: 8px 0 12px; }
+    .obs-impacto-opcional { border-top: 1px solid #e2e9ed; padding-top: 8px; margin: 8px 0 0; font-size: .85rem; color: #617582; }
+    .obs-impacto-exportacoes { display: flex; gap: 12px; border-top: 1px solid #dbe5e8; margin-top: 18px; padding-top: 16px; }
+    .obs-estudio-impacto .obs-impacto-exportacoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 10px 16px; color: #fff !important; font-weight: 600; white-space: normal; text-align: center; border: 0; background-image: none; }
+    .obs-estudio-impacto .obs-impacto-exportacoes .btn-success { background: #237744; }
+    .obs-estudio-impacto .obs-impacto-exportacoes .btn-primary { background: #155d9a; }
+    .obs-estudio-impacto .obs-impacto-exportacoes .btn-success:hover { background: #195b33; }
+    .obs-estudio-impacto .obs-impacto-exportacoes .btn-primary:hover { background: #104b7d; }
+    @container (max-width: 780px) {
+      .obs-estudio-impacto .obs-planejamento-grade { grid-template-columns: minmax(0, 1fr); }
+      .obs-impacto-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .obs-impacto-pendencias-lista { grid-template-columns: minmax(0, 1fr); }
+    }
+    @container (max-width: 540px) { .obs-impacto-exportacoes { flex-direction: column; } }
+    .obs-estudio-impacto .obs-impacto-coluna h5 { background: transparent; padding: 0 0 8px; border-bottom: 1px solid #e2e9ed; }
+    .obs-estudio-impacto .obs-impacto-coluna > .obs-card-interno + .obs-card-interno { border-top: 1px solid #e2e9ed; border-radius: 0; }
+    .obs-estudio-impacto .obs-variante-analises label { font-size: .92rem; }
+    .obs-estudio-impacto .shiny-input-container { margin-bottom: 12px; }
+    .obs-estudio-impacto textarea { min-height: 70px; }
+    .obs-areas-tabela { width: 100%; table-layout: fixed; margin-bottom: 8px; }
+    .obs-areas-tabela th { font-size: .82rem; font-weight: 600; vertical-align: bottom; padding: 6px; }
+    .obs-areas-tabela td { padding: 6px; vertical-align: middle; border-top: 1px solid #e2e9ed; }
+    .obs-areas-tabela th:first-child { width: 43%; }
+    .obs-areas-tabela th:nth-child(2) { width: 20%; }
+    .obs-areas-tabela th:last-child { width: 37%; }
+    .obs-areas-tabela .shiny-input-container { width: 100% !important; margin: 0 !important; }
+    .obs-areas-tabela input { padding: 5px 7px; min-width: 0; font-size: .9rem; }
+    .obs-area-quantidade { display: flex; gap: 4px; align-items: center; }
+    .obs-area-quantidade > .shiny-input-container { flex: 1; min-width: 0; }
+    .obs-area-remover { color: #596d77; padding: 3px 5px; border: 0; background: transparent; font-size: 1.1rem; }
+    .obs-area-remover:hover, .obs-area-remover:focus-visible { background: #fff0e9; color: #9a3d29; }
+    .obs-area-papel { display: block; font-size: .75rem; color: #617582; margin-top: 3px; }
+    .obs-estudio-impacto .obs-adicionar-area { background: transparent !important; color: #0F3B5F !important; border: 1px solid #b8cbd3; box-shadow: none; }
+    .obs-estudio-impacto .obs-adicionar-area:hover { background: #edf4f6 !important; }
+    .obs-areas-erro:empty { display: none; }
+    .obs-estudio-impacto .obs-card-interno { box-shadow: none; }
+    .obs-estudio-impacto .obs-etapa-intro h2, .obs-estudio-impacto h6 { color: #0F3B5F; }
+    .obs-estudio-impacto .obs-cuidados-impacto .alert { background: #f3f7f9; border-color: #dbe5e8; }
+    @media (max-width: 767px) { .obs-impacto-alternativas { grid-template-columns: 1fr; } }
     .obs-impacto-coluna {
-      border: 2px solid #7895ad;
+      border: 1px solid #dbe5e8;
       border-radius: 10px;
       align-self: start;
       width: 100%;
@@ -797,7 +852,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       font-size: 0.82rem; font-weight: 600; padding: 5px 10px;
     }
     .obs-cuidados-longitudinal ul {
-      column-count: 2; column-gap: 28px; padding-left: 20px; margin-bottom: 0;
+      column-count: 1; padding-left: 20px; margin-bottom: 0; font-size: .92rem;
     }
     .obs-cuidados-longitudinal li { break-inside: avoid; margin-bottom: 6px; line-height: 1.45; }
     .obs-modelo-longitudinal code { font-size: 0.9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -985,8 +1040,8 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
                 shiny::div(class = if (tipo_resolvido == "longitudinal") "obs-card-interno obs-apertado" else "obs-card-interno",
                   shiny::h5(shiny::icon("circle-question"), " 1. Pergunta do estudo"),
                   shiny::textAreaInput(
-                    ns("pergunta"), "O que você quer saber?",
-                    value = "A qualidade da água mudou depois da instalação dos tanques-rede, em comparação com trechos de referência?",
+                    ns("pergunta"), "O que você quer saber? · Essencial",
+                    value = "",
                     placeholder = "Ex.: A turbidez aumentou depois da dragagem, em relação a trechos sem dragagem?",
                     rows = 3,
                     width = "100%"
@@ -1068,13 +1123,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
                     "Sítio é cada local que você vai visitar e revisitar. Vários pontos no mesmo canal contam como um só ambiente."),
                   # No BA (antes–depois) o próprio sítio é o seu controle, então
                   # não há referência: o campo some.
-                  bslib::layout_columns(col_widths = c(6, 6), gap = "10px",
-                    shiny::numericInput(
-                      ns("n_uas"), "Sítios de impacto:",
-                      value = 3, min = 1, step = 1, width = "100%"
-                    ),
-                    shiny::conditionalPanel(condition = variante_condicao_js(ns, "tipo_impacto", variantes_impacto(), "referencia"),
-                      shiny::numericInput(ns("n_referencia"), "Sítios de referência:", 3, min = 1, step = 1, width = "100%"))),
+                  shiny::actionLink(ns("ir_escalas"), "Editar quantidades e distribuição →", class = "small"),
                   shiny::uiOutput(ns("resumo_sitios_impacto")),
                   # Nomes técnicos das colunas: os padrões servem; só mexa se a
                   # planilha precisar de outros nomes.
@@ -1172,7 +1221,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
                     if (tipo_resolvido %in% c("transversal_comparativo", "longitudinal", "gradiente")) " 4. Variáveis de Resposta" else " 3. Variáveis de Resposta")
                 },
                 shiny::p(class = "small text-muted mb-2",
-                  if (identical(tipo_resolvido, "impacto")) "Quais medidas você fará a cada visita a um sítio? Cada nome vira uma coluna vazia na planilha de coleta."
+                  if (identical(tipo_resolvido, "impacto")) "Quais medidas você fará a cada visita? Revise os nomes e unidades sugeridos: cada nome vira uma coluna vazia na planilha."
                   else "Declare as variáveis que serão medidas em laboratório ou campo para cada UA. Cada nome vira uma coluna com células vazias na planilha de coleta."
                 ),
                 shiny::numericInput(
@@ -1184,7 +1233,10 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
                 shiny::div(class = "alert alert-light border small mt-3 mb-0",
                   style = "border-left: 4px solid #2E7D8F !important;",
                   shiny::tags$b("Atenção às réplicas analíticas: "),
-                  if (identical(tipo_resolvido, "impacto")) "Duplicatas ou triplicatas de bancada na mesma amostra medem só a precisão do instrumento: registre a média, não linhas novas. Réplicas no campo são as subamostras, definidas na aba Protocolo e calendário."
+                  if (identical(tipo_resolvido, "impacto")) shiny::tagList(
+                    "Repetições de bancada não criam novos sítios ou linhas de coleta.",
+                    obs_ajuda_ui("Como registrar essas repetições",
+                      shiny::p(class = "mb-0", "Duplicatas ou triplicatas na mesma amostra medem a precisão do instrumento: registre a média, não linhas novas. Subamostras de campo são definidas em Protocolo e calendário.")))
                   else "Duplicatas ou triplicatas de bancada no mesmo extrato medem apenas a precisão instrumental e devem ser resumidas pela média antes de entrar nesta planilha. Elas não aumentam o número de UAs."
                 )
               )
@@ -1270,28 +1322,110 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
     )))
   }
 
-  # Os mesmos ids permanecem montados ao alternar entre as quatro subabas.
+  # Longitudinal: as mesmas subabas do transversal. Cada campo aparece uma só
+  # vez; o que era a antiga aba de metodologia e a de modelo entra em Definições.
+  if (tipo_resolvido == "longitudinal") {
+    pergunta_longitudinal <- bslib::card_body(fillable = FALSE,
+      obs_planejamento_colunas_ui(
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("sliders"), " 1. Pergunta e alcance do estudo"),
+            comparativo_pergunta_ui, comparativo_ambiente_ui),
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("tags"), " 2. Grupos comparados"),
+            comparativo_grupos_ui,
+            shiny::numericInput(ns("n_uas"), "UAs desejadas ao final por grupo:", value = 4, min = 1, step = 1, width = "100%"))),
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("list-check"), " 3. Variáveis de resposta"),
+            shiny::p(class = "small text-muted mb-2", "O que será medido em cada UA e visita. Cada nome vira uma coluna vazia na planilha."),
+            shiny::numericInput(ns("n_vars_resposta"), "Número de variáveis:", value = 2, min = 1, max = 10, step = 1, width = "150px"),
+            shiny::uiOutput(ns("ui_vars_resposta_campos")),
+            shiny::p(class = "small text-muted mt-2 mb-0",
+              shiny::tags$b("Duplicatas de bancada "), "medem a precisão do instrumento: registre a média, não linhas novas.")))))
+    momentos_longitudinal <- bslib::card_body(fillable = FALSE,
+      obs_planejamento_colunas_ui(
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("clock"), " Momentos das visitas"),
+            shiny::p(class = "small text-muted", "Cada UA aparece uma vez por momento, sempre com o mesmo identificador."),
+            shiny::textInput(ns("momentos"), "Momentos (separados por vírgula):", value = "0, 60, 120, 180 dias",
+              placeholder = "Ex.: 0, 15, 30, 45 dias", width = "100%"),
+            shiny::checkboxInput(ns("linha_base"), "Primeiro momento é linha de base", TRUE),
+            shiny::radioButtons(ns("relogio"), "Referência do tempo:",
+              c("Data inicial comum" = "comum", "Dias desde o início de cada UA" = "individual")),
+            bslib::layout_columns(col_widths = c(6, 6), gap = "10px",
+              shiny::dateInput(ns("data_inicial"), "Data inicial prevista:", value = "2027-02-01", width = "100%"),
+              shiny::numericInput(ns("janela_dias"), "Janela de visita (dias):", 3, min = 1, step = 1, width = "100%")),
+            shiny::tags$details(class = "small mb-2",
+              shiny::tags$summary("Ordem de visita (sorteio)"),
+              shiny::numericInput(ns("semente_visitas"), "Semente do sorteio:", 2027, min = 1, step = 1, width = "100%")),
+            shiny::uiOutput(ns("avisos_longitudinal")))),
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("layer-group"), " Unidade repetida, medidas e perdas"),
+            shiny::p(class = "small text-muted", "A UA é o que volta a ser medido: mesa, viveiro ou indivíduo marcado. As medidas internas viram um resumo por visita; isso não é pool."),
+            shiny::textInput(ns("coluna_unidade"), "Coluna do identificador da UA:", value = "mesa",
+              placeholder = "Ex.: peixe, tanque, animal", width = "100%"),
+            obs_tipo_unidade_ui(ns),
+            bslib::layout_columns(col_widths = c(6, 6), gap = "10px",
+              shiny::numericInput(ns("n_medidas"), "Medidas por UA e visita:", 60, min = 1, step = 1, width = "100%"),
+              shiny::numericInput(ns("perda_pct"), "Perda de UAs (%):", 20, min = 0, max = 99, step = 1, width = "100%"))))))
+    protocolo_longitudinal <- bslib::card_body(fillable = FALSE,
+      obs_planejamento_colunas_ui(
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("clipboard-list"), " Procedimentos de coleta e medição"),
+            comparativo_local_ui, comparativo_criterios_ui, comparativo_procedimentos_ui)),
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("location-dot"), " Características de partida e local"),
+            shiny::p(class = "small text-muted", "UAs no mesmo local compartilham fluxo, manejo e eventos como hipóxia ou cheia. Registre o local de cada UA (e o viveiro, se a UA for o indivíduo marcado)."),
+            shiny::textInput(ns("caracteristicas_base"), "Características de partida (colunas, separadas por vírgula):", "area, densidade_inicial", width = "100%"),
+            shiny::textInput(ns("agrupamento"), "Coluna do local ou propriedade em comum:", "local_origem", width = "100%"),
+            shiny::actionButton(ns("conferir_locais"), "Conferir locais das UAs", icon = shiny::icon("table"), class = "btn-outline-primary btn-sm")))))
+    metodologia_longitudinal <- bslib::card_body(fillable = FALSE,
+      shiny::div(class = "obs-card-interno",
+        shiny::h5(shiny::icon("paragraph"), " Metodologia para artigo ou relatório"),
+        shiny::p(class = "small text-muted", "Texto gerado das decisões acima, para copiar na seção de Material e Métodos. Revise antes de usar."),
+        shiny::div(class = "obs-metodologia-duas-colunas obs-texto-metodo",
+          shiny::uiOutput(ns("texto_metodologia_artigo")))))
+    modelos_longitudinal <- bslib::card_body(fillable = FALSE,
+      obs_planejamento_colunas_ui(
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno obs-modelo-longitudinal",
+            shiny::h5(shiny::icon("calculator"), " Modelo estatístico recomendado"),
+            shiny::uiOutput(ns("card_modelo_estatistico"))),
+          shiny::uiOutput(ns("aviso_comparacao_ambiental"))),
+        shiny::div(class = "obs-coluna-bloco",
+          shiny::div(class = "obs-card-interno obs-cuidados-longitudinal",
+            shiny::h5(shiny::icon("triangle-exclamation"), " Cuidados no acompanhamento"),
+            shiny::uiOutput(ns("cuidados_longitudinal"))))))
+  }
+
+  # Os mesmos ids permanecem montados ao alternar entre as cinco subabas.
   if (tipo_resolvido == "impacto") {
     protocolo_impacto <- bslib::card_body(fillable = FALSE,
       obs_planejamento_colunas_ui(
         shiny::div(class = "obs-coluna-bloco obs-impacto-coluna obs-apertado",
           shiny::div(class = "obs-card-interno",
-            shiny::h5(shiny::icon("clipboard-list"), " 4. Coleta em cada sítio"),
-            shiny::numericInput(ns("impacto_subamostras"), "Subamostras por sítio e campanha:", 3, min = 1, step = 1, width = "100%"),
+            shiny::h5(shiny::icon("clipboard-list"), " Coleta em cada sítio"),
+            shiny::uiOutput(ns("sintese_subamostras_impacto")),
+            shiny::actionLink(ns("editar_areas_protocolo"), "Editar áreas, sítios e subamostras →", class = "small"),
             shiny::p(class = "small text-muted", "Arrastos, quadrados ou réplicas de água dentro do sítio. Cada subamostra ganha uma linha na planilha, mas não é um novo impacto."),
-            shiny::textAreaInput(ns("impacto_protocolo"), "Apetrecho, esforço e distribuição das subamostras:",
+            shiny::textAreaInput(ns("impacto_protocolo"), "Apetrecho, esforço e distribuição · Essencial:",
               placeholder = "Ex.: garrafa de Van Dorn a 0,5 m, três pontos por sítio, mesmo horário.", rows = 3, width = "100%"),
-            shiny::textAreaInput(ns("impacto_criterios"), "Como os sítios e as referências foram escolhidos:",
+            shiny::textAreaInput(ns("impacto_criterios"), "Critérios de escolha dos sítios · Essencial:",
               placeholder = "Habitat, profundidade, conectividade e ausência da pluma.", rows = 3, width = "100%"),
             shiny::textAreaInput(ns("impacto_covariaveis"), "Covariáveis e outras mudanças previstas:",
               placeholder = "Maré, salinidade, chuvas, dragagem e mudanças no manejo.", rows = 3, width = "100%")),
           # Conferência ao vivo: quantas linhas a planilha terá e o que ainda fragiliza o plano.
           shiny::div(class = "obs-card-interno",
-            shiny::h5(shiny::icon("clipboard-check"), " Conferência do plano"),
+            shiny::h5(shiny::icon("clipboard-check"), " Registros previstos"),
             shiny::uiOutput(ns("avaliacao_impacto")))),
         shiny::div(class = "obs-coluna-bloco obs-impacto-coluna obs-apertado",
           shiny::div(class = "obs-card-interno",
-            shiny::h5(shiny::icon("calendar-days"), " 5. Campanhas e calendário"),
+            shiny::h5(shiny::icon("calendar-days"), " Campanhas e calendário"),
             shiny::p(class = "small text-muted", "Campanha é cada rodada de visitas. Os mesmos sítios são revisitados; no CI só há campanhas depois, e no BACI a referência segue o mesmo calendário."),
             shiny::dateInput(ns("impacto_inicio"), "Início previsto do impacto:", "2028-01-01", width = "100%"),
             shiny::conditionalPanel(condition = variante_condicao_js(ns, "tipo_impacto", variantes_impacto(), "antes"),
@@ -1302,27 +1436,66 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
               shiny::numericInput(ns("impacto_depois"), "Campanhas depois:", 6, min = 1, step = 1, width = "100%"),
               shiny::dateInput(ns("impacto_primeira_depois"), "Primeira campanha depois:", "2028-01-15", width = "100%")),
             shiny::numericInput(ns("impacto_intervalo"), "Intervalo entre campanhas (meses):", 2, min = 1, step = 1, width = "100%"),
-            shiny::textAreaInput(ns("impacto_janela"), "Janela, maré e ordem de visita:",
+            shiny::textAreaInput(ns("impacto_janela"), "Janela, maré e ordem de visita · Essencial:",
               placeholder = "Todos os sítios na mesma janela de cada campanha; maré comparável e ordem justificada.", rows = 3, width = "100%"),
-            shiny::p(class = "small text-muted mb-0", "As datas são indicativas. A estação climática depende da região; confira se antes e depois cobrem condições sazonais comparáveis.")))))
-    metodologia_impacto <- bslib::card_body(fillable = FALSE,
+            shiny::p(class = "small text-muted mb-0", "As datas são indicativas. A estação climática depende da região; confira condições sazonais comparáveis."),
+            obs_ajuda_ui("Ver todas as datas previstas", shiny::tableOutput(ns("calendario_metodologia_impacto")))))))
+    escalas_impacto <- bslib::card_body(fillable = FALSE,
       obs_planejamento_colunas_ui(
         shiny::div(class = "obs-coluna-bloco obs-impacto-coluna obs-apertado",
           shiny::div(class = "obs-card-interno",
-            shiny::h5(shiny::icon("clipboard-check"), " 6. Registro do plano"),
-            shiny::textAreaInput(ns("impacto_registro"), "Referências, data e versão do plano:",
-              placeholder = "Ex.: Underwood (1994); versão 1, 14/10/2026; falta definir as referências do rio.", rows = 5, width = "100%"),
-            shiny::p(class = "small text-muted mb-0", "Entra no fim do texto ao lado. Anote o que ainda está pendente."))),
-        shiny::div(class = "obs-card-interno obs-texto-metodo",
-          shiny::p(class = "small text-muted", style = "font-family: var(--bs-body-font-family);",
-            "Texto gerado com as suas decisões, pronto para copiar para Material e Métodos."),
-          shiny::uiOutput(ns("texto_metodologia_artigo")))))
+            shiny::h5(shiny::icon("ruler-combined"), " Suas escolhas de amostragem"),
+            shiny::selectInput(ns("escala_grupo"), "Grupo de organismo ou variável:",
+              choices = escalas_amostrais$grupo, selected = escalas_amostrais$grupo[1], width = "100%"),
+            shiny::p(class = "small text-muted", "As distâncias iniciais são sugestões a revisar com o piloto e a literatura; não garantem independência."),
+            shiny::h6("Áreas, sítios e subamostras"),
+            shiny::p(class = "small", "Cada linha representa uma área. Dentro dela são definidos os sítios; em cada sítio, as subamostras coletadas por campanha."),
+            shiny::uiOutput(ns("migracao_areas_impacto")),
+            shiny::uiOutput(ns("areas_impacto_editor")),
+            shiny::uiOutput(ns("areas_impacto_erro")),
+            shiny::conditionalPanel(condition = variante_condicao_js(ns, "tipo_impacto", variantes_impacto(), "referencia"),
+              shiny::actionButton(ns("adicionar_area_referencia"), "Adicionar área de referência",
+                icon = shiny::icon("plus"), class = "btn-outline-primary btn-sm mb-2 obs-adicionar-area")),
+            shiny::uiOutput(ns("totais_areas_impacto")),
+            shiny::h6("Dimensões e distâncias · A revisar"),
+            shiny::textInput(ns("escala_tamanho_sitio"), "Tamanho do sítio:", placeholder = "Ex.: 50 m de lado", width = "100%"),
+            shiny::textInput(ns("escala_entre_sub"), "Distância entre subamostras:", width = "100%"),
+            shiny::textInput(ns("escala_entre_sitios"), "Distância entre sítios:", width = "100%"),
+            shiny::conditionalPanel(condition = variante_condicao_js(ns, "tipo_impacto", variantes_impacto(), "referencia"),
+              shiny::textInput(ns("escala_controle"), "Distância até a área controle:", width = "100%")),
+            shiny::uiOutput(ns("escala_aviso")))),
+        shiny::div(class = "obs-coluna-bloco obs-impacto-coluna obs-apertado",
+          shiny::div(class = "obs-card-interno",
+            shiny::h5(shiny::icon("arrows-left-right"), " Áreas e distribuição da coleta"),
+            shiny::p(class = "small text-muted", "Esquema ilustrativo, sem escala; não representa distâncias reais"),
+            shiny::uiOutput(ns("escala_esquema")),
+            shiny::p(class = "small mt-2 mb-1", shiny::strong("Legenda: "), "área = painel; sítio = parcela; subamostra = ponto."),
+            shiny::uiOutput(ns("escala_grupo_orientacao")),
+            obs_ajuda_ui("Consultar outros grupos", shiny::uiOutput(ns("escala_tabela"))),
+            obs_ajuda_ui("Orientações complementares de espaçamento", shiny::uiOutput(ns("escala_metodologia")))))))
+    metodologia_impacto <- bslib::card_body(fillable = FALSE,
+      obs_planejamento_colunas_ui(
+        shiny::div(class = "obs-coluna-bloco",
+          obs_bloco_ui("Referências e versão do plano",
+            shiny::textAreaInput(ns("impacto_registro"), "Registro do plano · Opcional:",
+              placeholder = "Ex.: fontes consultadas, versão e data do plano.", rows = 5, width = "100%"),
+            orientacao = "Registro opcional das fontes consultadas e da versão do plano."),
+          obs_bloco_ui("Revisão do plano", shiny::uiOutput(ns("pendencias_impacto")))),
+        obs_bloco_ui("Prévia da metodologia",
+          shiny::tags$button(type = "button", class = "btn btn-outline-primary btn-sm mb-3",
+            onclick = sprintf("const b=this; const t=document.getElementById('%s').innerText; const a=document.createElement('textarea'); a.value=t; a.style.position='fixed'; a.style.opacity=0; document.body.appendChild(a); a.select(); const ok=document.execCommand('copy'); a.remove(); b.textContent=ok?'Texto copiado':'Selecione o texto para copiar';", ns("texto_metodologia_artigo")),
+            "Copiar texto"),
+          shiny::div(class = "obs-texto-metodo", shiny::uiOutput(ns("texto_metodologia_artigo"))),
+          orientacao = "Texto gerado a partir das escolhas atuais.")))
     modelos_impacto <- bslib::card_body(fillable = FALSE,
       obs_planejamento_colunas_ui(
         shiny::div(class = "obs-coluna-bloco obs-impacto-coluna",
           shiny::div(class = "obs-card-interno obs-modelos-impacto",
-            shiny::h5(shiny::icon("calculator"), " Modelos para CI, BA e BACI"),
-            shiny::uiOutput(ns("card_modelo_estatistico")))),
+            shiny::h5(shiny::icon("calculator"), " Modelo para o estudo selecionado"),
+            shiny::uiOutput(ns("card_modelo_estatistico")),
+            obs_ajuda_ui("Análises previstas · Opcional",
+              shiny::p(class = "small", "Opções do catálogo para discutir e adaptar à hierarquia por área. Marcar uma opção não define um modelo válido nem envia uma sugestão automática às análises."),
+              shiny::uiOutput(ns("variante_analises"))))),
         shiny::div(class = "obs-coluna-bloco obs-impacto-coluna",
           shiny::div(class = "obs-card-interno obs-cuidados-impacto",
             shiny::h5(shiny::icon("triangle-exclamation"), " Cuidados de interpretação e coleta"),
@@ -1333,18 +1506,18 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
               shiny::tags$li("Cubra a variação sazonal e visite impacto e referência em janelas comparáveis."),
               shiny::tags$li("Subamostras e revisitas não são novos impactos. Pontos no mesmo canal não replicam canais."),
               shiny::tags$li("Registre covariáveis, tendências prévias, desvios e motivos de ausências.")),
-            shiny::p(class = "small", "O intercepto do sítio liga suas revisitas. Autocorrelação temporal, campanhas compartilhadas e dependência entre ambientes exigem avaliação adicional."),
+            shiny::p(class = "small", "Os vínculos área → sítio → visita → subamostra devem ser considerados junto à dependência espacial e temporal. O modelo depende da pergunta e da resposta."),
             shiny::tags$details(class = "small",
               shiny::tags$summary("Casos especiais e orientações completas"),
-              shiny::p(class = "mt-2", "CI com uma campanha: lm() pode ser pertinente com uma resposta por sítio independente. BA com um resumo antes e outro depois por sítio independente pode admitir teste t pareado. Com um único sítio, não se estima a variância do efeito aleatório de sítio; é necessária uma análise temporal adequada."),
+              shiny::p(class = "mt-2", "Testes simples com uma resposta por sítio não devem ser aplicados automaticamente a áreas compartilhadas. A análise de uma única área impactada e de áreas de referência requer delimitar o evento e a população aos quais a conclusão se aplica."),
               shiny::tags$ul(class = "ps-3", lapply(cuidados_impacto, shiny::tags$li)),
               shiny::h6("Quando a pergunta é sobre um gradiente"),
               shiny::p(class = "mb-0", obs_pseudorreplicas))))))
   }
 
-  shiny::div(class = if (tipo_resolvido == "impacto") "obs-estudio obs-estudio-impacto" else if (tipo_resolvido == "transversal_comparativo") "obs-estudio obs-estudio-transversal" else "obs-estudio",
+  shiny::div(class = if (tipo_resolvido == "impacto") "obs-estudio obs-estudio-impacto" else if (tipo_resolvido %in% c("transversal_comparativo", "longitudinal")) "obs-estudio obs-estudio-transversal" else "obs-estudio",
     estilo,
-    bslib::navset_card_tab(
+    (if (tipo_resolvido == "impacto") function(...) obs_abas_ui(..., principal = TRUE) else bslib::navset_card_tab)(
       id = ns("etapas"),
 
       # A apresentação fica na primeira aba; o topo conserva só a navegação.
@@ -1352,10 +1525,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
         bslib::card_body(fillable = FALSE,
           if (identical(tipo_resolvido, "impacto")) shiny::tagList(
             shiny::tags$style(shiny::HTML(variante_css())),
-            shiny::div(class = "obs-tipo-colunas",
-              obs_apresentacao_ui(tipo_resolvido, definicao),
-              variante_seletor_ui(ns, "tipo_impacto", "Delineamento observacional · Impacto",
-                variantes_impacto(), selecionada = "baci")))
+            obs_impacto_tipo_ui(ns))
           else if (identical(tipo_resolvido, "transversal_comparativo")) shiny::tagList(
             shiny::tags$style(shiny::HTML(variante_css())),
             variante_seletor_ui(ns, "tipo_transversal", "Delineamento observacional · Transversal comparativo",
@@ -1396,15 +1566,21 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
                 placeholder = "Defina uma janela comparável e justifique a ordem de visita conforme acesso e segurança.", rows = 3, width = "100%"),
               shiny::textAreaInput(ns("gradiente_literatura"), "Referências e decisões ainda pendentes:",
                 placeholder = "Quais estudos sustentam o espaçamento, o esforço e o protocolo? O que falta confirmar?", rows = 4, width = "100%"),
-              shiny::uiOutput(ns("avaliacao_gradiente"))))))) else if (tipo_resolvido == "impacto") bslib::navset_tab(id = ns("definicoes_impacto"),
+              shiny::uiOutput(ns("avaliacao_gradiente"))))))) else if (tipo_resolvido == "impacto") obs_abas_ui(id = ns("definicoes_impacto"),
           bslib::nav_panel("Pergunta, sítios e respostas", definicoes_conteudo),
+          bslib::nav_panel("Escalas de amostragem", escalas_impacto),
           bslib::nav_panel("Protocolo e calendário", protocolo_impacto),
           bslib::nav_panel("Metodologia", metodologia_impacto),
           bslib::nav_panel("Modelo e cuidados", modelos_impacto)) else if (tipo_resolvido == "transversal_comparativo") bslib::navset_tab(id = ns("definicoes_transversal"),
           bslib::nav_panel("Pergunta, grupos e respostas", pergunta_transversal),
           bslib::nav_panel("Protocolo e amostragem", protocolo_transversal),
           bslib::nav_panel("Metodologia", metodologia_transversal),
-          bslib::nav_panel("Modelo e cuidados", modelos_transversal)) else definicoes_conteudo),
+          bslib::nav_panel("Modelo e cuidados", modelos_transversal)) else if (tipo_resolvido == "longitudinal") bslib::navset_tab(id = ns("definicoes_longitudinal"),
+          bslib::nav_panel("Pergunta, grupos e respostas", pergunta_longitudinal),
+          bslib::nav_panel("Momentos e unidade", momentos_longitudinal),
+          bslib::nav_panel("Protocolo de coleta", protocolo_longitudinal),
+          bslib::nav_panel("Metodologia", metodologia_longitudinal),
+          bslib::nav_panel("Modelo e cuidados", modelos_longitudinal)) else definicoes_conteudo),
       if (tipo_resolvido == "transversal_comparativo") bslib::nav_panel(
         "Desenho", icon = shiny::icon("diagram-project"),
         bslib::card_body(fillable = FALSE,
@@ -1424,7 +1600,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       # ABA 2: FICHA DO DELINEAMENTO (TABELA TIDY COMPLETA + BOTÕES DE EXPORTAÇÃO ABAIXO)
       # Sem botão de vínculo com as análises: os dados serão importados depois da
       # coleta e a estrutura da tabela pode mudar até lá.
-      bslib::nav_panel(if (tipo_resolvido %in% c("impacto", "transversal_comparativo")) "Tabelas de coleta" else "Ficha do delineamento",
+      bslib::nav_panel(if (tipo_resolvido %in% c("impacto", "transversal_comparativo", "longitudinal")) "Tabelas de coleta" else "Ficha do delineamento",
         value = "Ficha do delineamento", icon = shiny::icon("table"),
         bslib::card_body(fillable = FALSE,
           shiny::div(class = "d-flex justify-content-between align-items-center mb-2",
@@ -1478,7 +1654,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       ),
 
       # ABA 3: METODOLOGIA PARA ARTIGO / RELATÓRIO
-      if (!tipo_resolvido %in% c("impacto", "transversal_comparativo")) bslib::nav_panel("Metodologia para artigo", icon = shiny::icon("paragraph"),
+      if (!tipo_resolvido %in% c("impacto", "transversal_comparativo", "longitudinal")) bslib::nav_panel("Metodologia para artigo", icon = shiny::icon("paragraph"),
         bslib::card_body(fillable = FALSE,
           shiny::div(class = "obs-card-interno mb-3",
             shiny::h5(shiny::icon("paragraph"), " Seção de Metodologia para Artigo / Relatório"),
@@ -1500,7 +1676,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       ),
 
       # ABA 4: MODELO ESTATÍSTICO E CUIDADOS
-      if (!tipo_resolvido %in% c("impacto", "transversal_comparativo")) bslib::nav_panel("Modelo e cuidados", icon = shiny::icon("calculator"),
+      if (!tipo_resolvido %in% c("impacto", "transversal_comparativo", "longitudinal")) bslib::nav_panel("Modelo e cuidados", icon = shiny::icon("calculator"),
         bslib::card_body(fillable = FALSE,
           # No gradiente a aba fica dividida em duas colunas: à esquerda o
           # modelo estatístico e quando usar; à direita os cuidados de coleta
@@ -1558,10 +1734,24 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       ),
       if (tipo_resolvido != "transversal_comparativo") bslib::nav_panel(
         "Resumo", icon = shiny::icon("clipboard-check"),
-        bslib::card_body(fillable = FALSE,
+        if (tipo_resolvido == "impacto") bslib::card_body(fillable = FALSE,
+          shiny::h5("Resumo do planejamento"),
+          shiny::uiOutput(ns("resumo_observacional_intro")),
+          shiny::uiOutput(ns("resumo_impacto_indicadores")),
+          shiny::h6("Distribuição por área"),
+          shiny::div(class = "obs-impacto-tabela-scroll", tabindex = "0", role = "region",
+            `aria-label` = "Distribuição da coleta por área, com rolagem horizontal quando necessário",
+            shiny::tableOutput(ns("resumo_observacional_tabela"))),
+          shiny::p(class = "obs-impacto-nota", "Sítios de uma mesma área impactada não representam impactos independentes; subamostras e revisitas permanecem vinculadas aos sítios e às áreas"),
+          obs_bloco_ui("Pendências para revisão", shiny::uiOutput(ns("pendencias_impacto_resumo"))),
+          shiny::div(class = "obs-impacto-exportacoes",
+            shiny::downloadButton(ns("baixar_planilha"), "Planilha Excel (.xlsx)", class = "btn-success"),
+            shiny::downloadButton(ns("baixar_relatorio"), "Relatório Word (.docx)", class = "btn-primary")))
+        else bslib::card_body(fillable = FALSE,
           shiny::h5("Resumo do planejamento"),
           shiny::p(definicao$titulo),
           shiny::uiOutput(ns("resumo_observacional_intro")),
+          if (tipo_resolvido == "impacto") obs_bloco_ui("Pendências para revisão", shiny::uiOutput(ns("pendencias_impacto_resumo"))),
           shiny::div(class = "obs-resumo-grade",
             shiny::tableOutput(ns("resumo_observacional_tabela")),
             shiny::div(class = "obs-resumo-downloads",
@@ -1590,7 +1780,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
 
 # ---- SERVIDOR DO MÓDULO ------------------------------------------------------
 
-mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = NULL) {
+mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = NULL, plano_impacto_inicial = NULL) {
   shiny::moduleServer(id, function(input, output, session) {
     ns <- session$ns
     tipo_resolvido <- if (tipo %in% c("transversal", "comparativo")) "transversal_comparativo" else tipo
@@ -1678,35 +1868,218 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         periodo = c(rep("Antes", n_antes), rep("Depois", n_depois)),
         data_prevista = as.character(c(datas_antes, datas_depois)), mare_prevista = "", estacao_regional = "", observacoes = "")
     })
-    sitios_impacto <- shiny::reactive({
-      grupos <- grupos_lista()
-      n <- c(inteiro_impacto(input$n_uas, 3), if (tipo_impacto() != "ba") inteiro_impacto(input$n_referencia, 3))
-      data.frame(sitio = sprintf("S%02d", seq_len(sum(n))), condicao = rep(grupos, n),
-        ambiente = "", fonte_impacto = "", habitat = "", latitude = "", longitude = "", criterio_selecao = "", observacoes = "")
+    plano_impacto_rv <- shiny::reactiveVal(NULL)
+    estrutura_areas <- shiny::reactiveVal(character())
+    erro_areas <- shiny::reactiveVal(NULL)
+    plano_impacto <- shiny::reactive({
+      plano <- plano_impacto_rv()
+      if (is.null(plano)) {
+        plano <- shiny::isolate({
+          anterior <- plano_impacto_inicial
+          if (is.null(anterior) && is.function(ficha_destino_rv)) {
+            f <- ficha_destino_rv()
+            if (identical(f$tipo, "impacto")) anterior <- impacto_plano_da_ficha(f)
+          }
+          if (!is.null(anterior) && identical(anterior$versao, 2L)) anterior
+          else if (!is.null(anterior)) do.call(impacto_plano_legado, anterior)
+          else if (any(vapply(c("n_uas", "n_referencia", "escala_n_controles", "impacto_subamostras"),
+            function(id) !is.null(input[[id]]), logical(1)))) {
+            impacto_plano_legado(ou_vazio(input$n_uas, 3), ou_vazio(input$n_referencia, 3),
+              ou_vazio(input$escala_n_controles, 2), ou_vazio(input$impacto_subamostras, 3))
+          } else impacto_plano_novo()
+        })
+        plano_impacto_rv(plano)
+      }
+      plano
     })
+    areas_impacto <- shiny::reactive({
+      shiny::validate(shiny::need(is.null(erro_areas()), erro_areas()))
+      impacto_areas_ativas(plano_impacto(), tipo_impacto())
+    })
+    sitios_impacto <- shiny::reactive({
+      areas_impacto() # Propaga a validação dos números digitados.
+      impacto_sitios_ativos(plano_impacto(), tipo_impacto())
+    })
+    calendario_areas_impacto <- shiny::reactive({
+      impacto_calendario_areas(areas_impacto(), campanhas_impacto(), plano_impacto()$calendario_areas)
+    })
+    resumo_areas_impacto <- shiny::reactive(impacto_resumo_areas(areas_impacto(), calendario_areas_impacto()))
+    if (tipo_resolvido == "impacto") {
+      shiny::observe({
+        ids <- impacto_areas_ativas(plano_impacto(), tipo_impacto())$area_id
+        if (!identical(ids, estrutura_areas())) estrutura_areas(ids)
+      })
+      # A tabela só é remontada ao adicionar/remover/ocultar linhas. Digitar em
+      # uma célula atualiza o plano sem deslocar o foco ou apagar outras células.
+      output$areas_impacto_editor <- shiny::renderUI({
+        ids <- estrutura_areas()
+        shiny::req(length(ids))
+        plano <- shiny::isolate(plano_impacto())
+        shiny::tags$table(class = "obs-areas-tabela", role = "table",
+          shiny::tags$thead(shiny::tags$tr(
+            shiny::tags$th(scope = "col", "Área / situação"),
+            shiny::tags$th(scope = "col", "Nº de sítios"),
+            shiny::tags$th(scope = "col", "Subamostras por sítio e campanha"))),
+          shiny::tags$tbody(lapply(ids, function(id) {
+            a <- plano$areas[plano$areas$area_id == id, ]
+            nome <- shiny::textInput(ns(paste0("area_", id, "_nome")), NULL, a$nome, width = "100%")
+            nome <- htmltools::tagQuery(nome)$find("input")$addAttrs(`aria-label` = paste("Nome da área", id))$allTags()
+            numero <- function(campo, rotulo, valor) {
+              tag <- shiny::numericInput(ns(paste0("area_", id, "_", campo)), NULL, valor, min = 1, step = 1, width = "100%")
+              htmltools::tagQuery(tag)$find("input")$addAttrs(`aria-label` = paste(rotulo, id))$allTags()
+            }
+            shiny::tags$tr(`data-area-id` = id,
+              shiny::tags$td(nome, shiny::span(class = "obs-area-papel", a$condicao, " · ", id)),
+              shiny::tags$td(numero("sitios", "Sítios na área", a$n_sitios)),
+              shiny::tags$td(shiny::div(class = "obs-area-quantidade",
+                numero("subamostras", "Subamostras por sítio e campanha na área", a$n_subamostras),
+                if (a$condicao == "Referência") shiny::tags$button(type = "button", class = "obs-area-remover",
+                  `aria-label` = paste("Remover área", id), title = "Remover área de referência",
+                  onclick = sprintf("Shiny.setInputValue('%s', '%s', {priority:'event'})", ns("remover_area"), id), "×"))))
+          })))
+      })
+      shiny::outputOptions(output, "areas_impacto_editor", suspendWhenHidden = FALSE)
+      shiny::observe({
+        plano <- plano_impacto()
+        ids <- estrutura_areas()
+        novo <- tryCatch({
+          for (id in ids) {
+            nome <- input[[paste0("area_", id, "_nome")]]
+            n <- input[[paste0("area_", id, "_sitios")]]
+            sub <- input[[paste0("area_", id, "_subamostras")]]
+            if (!is.null(nome)) {
+              if (is.null(n) || is.null(sub)) stop("Informe quantidades inteiras positivas.", call. = FALSE)
+              plano <- impacto_editar_area(plano, id, nome, n, sub)
+            }
+          }
+          plano
+        }, error = identity)
+        if (inherits(novo, "error")) erro_areas(conditionMessage(novo)) else {
+          erro_areas(NULL)
+          if (!identical(novo, shiny::isolate(plano_impacto_rv()))) plano_impacto_rv(novo)
+        }
+      })
+      shiny::observeEvent(input$adicionar_area_referencia, {
+        shiny::req(tipo_impacto() != "ba", is.null(erro_areas()))
+        plano_impacto_rv(impacto_adicionar_area(plano_impacto()))
+      })
+      shiny::observeEvent(input$remover_area, {
+        plano_impacto_rv(impacto_remover_area(plano_impacto(), input$remover_area))
+        erro_areas(NULL)
+      })
+      shiny::observeEvent(input$editar_areas_protocolo, {
+        bslib::nav_select("definicoes_impacto", "Escalas de amostragem", session = session)
+      })
+      output$areas_impacto_erro <- shiny::renderUI({
+        if (!is.null(erro_areas())) shiny::p(class = "text-danger small", role = "alert", erro_areas())
+      })
+      output$migracao_areas_impacto <- shiny::renderUI({
+        if (identical(plano_impacto()$origem, "legado_sem_areas"))
+          return(obs_sintese_ui(plano_impacto()$aviso_migracao))
+        if (identical(plano_impacto()$origem, "legado"))
+          obs_sintese_ui("Plano anterior adaptado: foram preservados os sítios, seus códigos e a distribuição entre áreas. O antigo total de referências não foi aplicado a cada área.")
+      })
+      sintese_areas <- function() {
+        r <- resumo_areas_impacto()
+        obs_sintese_ui(shiny::strong(sprintf("%d áreas · %d sítios · %d subamostras por campanha",
+          nrow(r), sum(r$n_sitios), sum(r$Registros_por_campanha))),
+          shiny::p(class = "mb-0", sprintf("%d registros no estudo, conforme as campanhas previstas para cada área. Quantidades iguais são apenas uma conveniência inicial.", sum(r$Linhas))))
+      }
+      output$totais_areas_impacto <- shiny::renderUI(sintese_areas())
+      output$sintese_subamostras_impacto <- shiny::renderUI(sintese_areas())
+    }
     orientacoes_impacto <- shiny::reactive({
       dic <- dicionario_dados()
       ids <- c("impacto_criterios", "impacto_protocolo", "impacto_covariaveis", "impacto_janela", "impacto_registro")
       rbind(data.frame(secao = "Plano", campo = c("Pergunta", ids), orientacao = c(ou_vazio(input$pergunta, "A definir"), vapply(ids, function(id) ou_vazio(input[[id]], "A definir"), character(1)))),
         data.frame(secao = "Colunas de coleta", campo = dic$coluna, orientacao = dic$descricao),
-        data.frame(secao = "Sítios", campo = names(sitios_impacto()), orientacao = c("Código permanente usado na coleta", "Condição declarada", "Canal, rio ou ambiente compartilhado; não repita um ambiente como se fossem vários", "Empreendimento ou fonte; vários pontos não são novas fontes", "Características para comparar com referências", "Graus decimais, com referencial nas observações", "Graus decimais", "Critério escrito antes da coleta", "Referencial, mudanças e ocorrências")),
+        data.frame(secao = "Sítios", campo = names(sitios_impacto()), orientacao = unname(c(
+          sitio = "Código permanente usado na coleta", area_id = "Identificador estável da área, independente do nome",
+          area = "Nome editável da área", condicao = "Papel interno: Impacto ou Referência",
+          n_subamostras = "Medidas internas por sítio e campanha; não são novos impactos",
+          ambiente = "Ambiente compartilhado", fonte_impacto = "Empreendimento ou fonte; sítios não são novas fontes",
+          habitat = "Características para comparar com referências", latitude = "Graus decimais",
+          longitude = "Graus decimais", criterio_selecao = "Critério escrito antes da coleta", observacoes = "Mudanças e ocorrências")[names(sitios_impacto())])),
         data.frame(secao = "Campanhas", campo = names(campanhas_impacto()), orientacao = c("Código compartilhado entre sítios na mesma campanha", "Antes ou depois do início do impacto", "Data indicativa AAAA-MM-DD", "Fase de maré planejada", "Defina conforme a região; confira comparabilidade sazonal", "Janela, ordem e desvios")),
+        escalas_linhas_ficha(input$escala_grupo, input$escala_tamanho_sitio, input$escala_entre_sub, input$escala_entre_sitios, if (tipo_impacto() != "ba") input$escala_controle else "Não se aplica (BA)"),
         data.frame(secao = "Cuidados", campo = paste("Conferir", seq_along(cuidados_impacto)), orientacao = cuidados_impacto))
     })
+
+    # Escalas de amostragem: ao trocar o grupo, os campos recebem a sugestão da tabela.
+    shiny::observeEvent(input$escala_grupo, {
+      linha <- escala_do_grupo(input$escala_grupo)
+      shiny::updateTextInput(session, "escala_entre_sub", value = linha$entre_subamostras)
+      shiny::updateTextInput(session, "escala_entre_sitios", value = linha$entre_sitios)
+      shiny::updateTextInput(session, "escala_controle", value = linha$separacao_controle)
+    })
+    shiny::observeEvent(input$ir_escalas, {
+      bslib::nav_select("definicoes_impacto", "Escalas de amostragem", session = session)
+    })
+    output$escala_grupo_orientacao <- shiny::renderUI({
+      linha <- escala_do_grupo(ou_vazio(input$escala_grupo, escalas_amostrais$grupo[1]))
+      obs_sintese_ui(shiny::strong(linha$grupo),
+        shiny::p(class = "mb-1", paste("Subamostra sugerida:", if (nzchar(linha$subamostra)) linha$subamostra else "a definir")),
+        shiny::p(class = "mb-0", nota_escalas_amostrais))
+    })
+    pendencias_impacto <- shiny::reactive({
+      campos <- c(pergunta = "Pergunta do estudo", escala_tamanho_sitio = "Tamanho do sítio",
+        escala_entre_sub = "Distância entre subamostras", escala_entre_sitios = "Distância entre sítios",
+        impacto_criterios = "Critérios de seleção", impacto_protocolo = "Procedimentos e esforço",
+        impacto_covariaveis = "Covariáveis e outras mudanças", impacto_janela = "Janela e ordem de visita")
+      if (tipo_impacto() != "ba") campos <- c(campos, escala_controle = "Distância até a referência")
+      faltam <- campos[vapply(names(campos), function(id) !nzchar(trimws(ou_vazio(input[[id]], ""))), logical(1))]
+      if (tipo_impacto() != "ba" && !any(areas_impacto()$condicao == "Referência"))
+        faltam <- c(faltam, "Área de referência para a comparação")
+      faltam
+    })
+    output$pendencias_impacto <- shiny::renderUI({
+      n <- length(pendencias_impacto())
+      shiny::p(class = "small mb-0", if (n) sprintf("%d %s a completar. Consulte a lista no Resumo.",
+        n, if (n == 1L) "item essencial" else "itens essenciais")
+        else "Campos essenciais preenchidos; confira a revisão no Resumo.")
+    })
+    output$pendencias_impacto_resumo <- shiny::renderUI({
+      faltam <- pendencias_impacto()
+      shiny::tagList(
+        shiny::strong("Essenciais"),
+        if (length(faltam)) shiny::tags$ul(class = "obs-impacto-pendencias-lista", lapply(unname(faltam), shiny::tags$li))
+        else shiny::p(class = "small", "Campos preenchidos; revise o conteúdo e as sugestões iniciais antes da coleta."),
+        shiny::p(class = "obs-impacto-opcional", shiny::strong("Opcional: "),
+          if (nzchar(trimws(ou_vazio(input$impacto_registro, "")))) "Referências e versão do plano registradas."
+          else "Se desejar, acrescente referências e versão do plano."))
+    })
+    output$calendario_metodologia_impacto <- shiny::renderTable(campanhas_impacto()[c("campanha", "periodo", "data_prevista")], rownames = FALSE)
+    n_controles_impacto <- shiny::reactive(sum(areas_impacto()$condicao == "Referência"))
+    output$escala_aviso <- shiny::renderUI({
+      if (tipo_impacto() != "ba" && n_controles_impacto() == 0L)
+        obs_sintese_ui("Inclua áreas de referência para representar a comparação CI/BACI.")
+    })
+    output$escala_esquema <- shiny::renderUI({
+      shiny::HTML(desenhar_areas_impacto_svg(areas_impacto(), sitios_impacto()))
+    })
+    output$escala_tabela <- shiny::renderUI({
+      shiny::tagList(escalas_tabela_html(input$escala_grupo), shiny::p(class = "small text-muted mb-0", nota_escalas_amostrais))
+    })
+    output$escala_metodologia <- shiny::renderUI({
+      movel <- escala_grupo_movel(input$escala_grupo)
+      shiny::tagList(
+        shiny::p(class = "small", shiny::strong("Regra geral: "), "a distância entre sítios deve ser bem maior que a distância entre subamostras (uma ordem de grandeza), com os sítios dentro da pegada do impacto e com habitat similar."),
+        shiny::tags$ul(class = "small ps-3",
+          shiny::tags$li("Sorteie os sítios respeitando uma distância mínima e revisite os mesmos sítios."),
+          shiny::tags$li("Sorteie as subamostras de novo a cada campanha, usando a distância entre subamostras como mínimo."),
+          shiny::tags$li("Colete impacto e controle na mesma janela."),
+          if (movel) shiny::tags$li("Para grupos móveis, o controle pode ser outro estuário; padronize maré, lua e hora do dia e mantenha esforço idêntico (CPUE).")),
+        shiny::p(class = "small mb-1", shiny::strong("Análise: "), "preserve a hierarquia área → sítio → visita → subamostra. A comparação e o modelo precisam ser adaptados ao tipo de estudo, à distribuição da resposta e às dependências entre áreas e sítios."),
+        shiny::p(class = "small text-muted mb-0", nota_escalas_amostrais))
+    })
     output$sitios_impacto <- DT::renderDT({ DT::datatable(sitios_impacto(), rownames = FALSE, options = list(scrollX = TRUE)) })
-    output$campanhas_impacto <- DT::renderDT({ DT::datatable(campanhas_impacto(), rownames = FALSE, options = list(scrollX = TRUE)) })
+    output$campanhas_impacto <- DT::renderDT({ DT::datatable(calendario_areas_impacto(), rownames = FALSE, options = list(scrollX = TRUE)) })
     output$orientacoes_impacto <- DT::renderDT({ DT::datatable(orientacoes_impacto(), rownames = FALSE, options = list(scrollX = TRUE)) })
     output$avaliacao_impacto <- shiny::renderUI({
-      shiny::req(tipo_resolvido == "impacto")
-      sitios <- sitios_impacto()
-      campanhas <- campanhas_impacto()
-      n_sub <- inteiro_impacto(input$impacto_subamostras, 3)
-      shiny::div(class = "small",
-        shiny::p(shiny::tags$b(sprintf("%d sítios × %d campanhas × %d subamostras = %d linhas.", nrow(sitios), nrow(campanhas), n_sub, nrow(sitios) * nrow(campanhas) * n_sub)),
-          " Linhas não são o n de impactos independentes: o n é o número de sítios."),
-        if (any(table(sitios$condicao) == 1L)) shiny::div(class = "alert alert-warning py-2 px-3", "Há uma condição com um só sítio: não dá para separar o efeito do impacto das características daquele local. Considere mais sítios ou mais referências."),
-        if (any(table(campanhas$periodo) == 1L)) shiny::div(class = "alert alert-warning py-2 px-3", "Uma campanha em um período não mostra a variação no tempo; prefira várias."),
-        shiny::p(class = "text-muted mb-0", "A conferência não certifica o plano: confira ambientes compartilhados, estação do ano e tendências anteriores."))
+      r <- resumo_areas_impacto()
+      obs_sintese_ui(shiny::strong(sprintf("%d sítios · %d registros por campanha · %d registros no estudo.",
+        sum(r$n_sitios), sum(r$Registros_por_campanha), sum(r$Linhas))),
+        shiny::p(class = "mb-0", "Subamostras e revisitas não são novos impactos. Sítios dentro da mesma área compartilham contexto; estas contagens não demonstram independência."))
     })
 
     # Vetor de grupos/níveis limpos
@@ -1940,17 +2313,16 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           alcance_comparacao(), obs_termos))
     })
     cuidados_longitudinal <- c(
-      "Mesmo código em todas as visitas significa a mesma UA. Unidades novas em cada momento caracterizam cortes transversais sucessivos.",
-      obs_medidas,
-      obs_espacamento,
-      "Registre o ambiente e os locais compartilhados. A UA da comparação depende da pergunta; unidades internas não devem ser contadas automaticamente como ambientes distintos.",
-      "Visite todos os grupos na mesma janela curta; sorteie grupos e UAs e mantenha protocolo, horário e maré comparáveis.",
-      "Anote as características de partida. Desequilíbrios podem exigir recrutamento mais equilibrado ou covariáveis na análise.",
-      obs_ausencias,
-      "Perdas podem estar relacionadas ao resultado: despesca antecipada pode retirar justamente os viveiros com maior crescimento.",
-      "Em inícios diferentes, conte os dias desde o início de cada UA e guarde a data real. Preencha data_inicio na aba unidades; o calendário informa os deslocamentos previstos.",
-      "Investigue grupo × tempo, respeitando a dependência dentro da UA e agrupamentos de origem. Não conte linhas como UAs nem faça um teste separado a cada momento.",
-      "Mais de seis momentos pede revisão do escopo com Monitoramento. O aumento por perdas não calcula tamanho amostral ou poder."
+      "Mesmo código em todas as visitas = mesma UA. Unidades novas a cada momento são cortes transversais sucessivos.",
+      "Várias medidas da mesma UA (peixes do tanque, por exemplo) viram um valor-resumo por visita, com n_medidas; não aumentam o número de UAs.",
+      "UAs próximas compartilham fluxo, manejo e eventos. Registre o local de cada UA e justifique o espaçamento com o piloto.",
+      "Visite todos os grupos na mesma janela curta, com ordem sorteada e protocolo, horário e maré comparáveis.",
+      "Anote as características de partida: desequilíbrios pedem recrutamento mais equilibrado ou covariáveis.",
+      "Zero observado é resposta válida; célula vazia é medida não obtida. Mantenha o código da UA e registre o motivo em observacoes.",
+      "Perdas podem depender do resultado (despesca antecipada dos viveiros que mais cresceram). Registre-as.",
+      "Com inícios diferentes, conte os dias desde o início de cada UA e guarde a data real em data_inicio.",
+      "Analise grupo × tempo respeitando a dependência dentro da UA. Linhas não são UAs, e não se testa cada momento em separado.",
+      "Mais de seis momentos pede revisão com o Monitoramento. A previsão de perdas não calcula tamanho amostral nem poder."
     )
     orientacoes_longitudinal <- shiny::reactive({
       dic <- dicionario_dados()
@@ -2145,28 +2517,9 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       # BACI), então o diagnóstico do pool aponta para o modelo da aba 4 em vez
       # de cravar uma ANOVA específica.
       if (identical(tipo_resolvido, "impacto")) {
-        pools <- pools_por_grupo()
-        iguais <- pools_iguais()
-        analise_txt <- switch(tipo_impacto(),
-          ci = "teste t de amostras independentes (sítios impactados × referência, depois da mudança)",
-          ba = "teste t pareado (antes × depois nos mesmos sítios)",
-          baci = "interação local × tempo (mudança nos sítios impactados contra a dos de referência)"
-        )
-        if (iguais) {
-          return(shiny::div(class = "alert alert-success py-2 px-3 small mb-0",
-            shiny::tags$b(sprintf("✓ Pools homogêneos (k = %d itens por UA). ", pools[1])),
-            "A variabilidade não foi distorcida pelo tamanho da mistura. ",
-            "Análise indicada: ", shiny::tags$b(analise_txt), "."
-          ))
-        }
-        return(shiny::div(class = "alert alert-warning py-2 px-3 small mb-0",
-          style = "border-left: 4px solid #E89B3C !important;",
-          shiny::tags$b("⚠ Atenção: unidades amostrais com pools diferentes. "),
-          "A média de uma amostra composta varia menos quanto mais itens ela reúne (Var = σ²/k). ",
-          "Análise indicada: ", shiny::tags$b(analise_txt),
-          ", com a correção de Welch se as variâncias diferirem."
-        ))
+        return(obs_sintese_ui("A análise precisa considerar áreas, sítios dentro de cada área, subamostras e revisitas. Consulte Modelo e cuidados; não há indicação automática de teste para essa hierarquia."))
       }
+
       pools <- pools_por_grupo()
       iguais <- pools_iguais()
 
@@ -2199,10 +2552,8 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     })
     # Contagem ao vivo dos sítios, logo abaixo dos dois campos de quantidade.
     output$resumo_sitios_impacto <- shiny::renderUI({
-      n_imp <- inteiro_impacto(input$n_uas, 3)
-      n_ref <- if (tipo_impacto() != "ba") inteiro_impacto(input$n_referencia, 3) else 0L
-      shiny::p(class = "small mb-0", shiny::tags$b(sprintf("Total: %d sítios", n_imp + n_ref)),
-        if (n_ref) sprintf(" (%d de impacto + %d de referência)", n_imp, n_ref) else " (todos de impacto; cada sítio é comparado com ele mesmo antes e depois)")
+      a <- areas_impacto()
+      shiny::p(class = "small mb-0", shiny::strong(sprintf("Total: %d sítios em %d áreas", sum(a$n_sitios), nrow(a))))
     })
 
     # Campos de variáveis de resposta
@@ -2253,15 +2604,13 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       if (tipo_resolvido == "impacto") {
         sitios <- sitios_impacto()
         campanhas <- campanhas_impacto()
-        n_sub <- inteiro_impacto(input$impacto_subamostras, 3)
-        indices <- expand.grid(subamostra = seq_len(n_sub), campanha_idx = seq_len(nrow(campanhas)), sitio_idx = seq_len(nrow(sitios)))
-        df <- data.frame(sitio = sitios$sitio[indices$sitio_idx], stringsAsFactors = FALSE)
-        names(df) <- unidade_coluna_nome()
-        if (tipo_impacto() != "ba") df[[fator_nome_limpo()]] <- sitios$condicao[indices$sitio_idx]
-        df$campanha <- campanhas$campanha[indices$campanha_idx]
-        df$periodo <- campanhas$periodo[indices$campanha_idx]
-        df$data_prevista <- campanhas$data_prevista[indices$campanha_idx]
-        df$subamostra <- indices$subamostra
+        df <- impacto_registros_coleta(sitios, calendario_areas_impacto())
+        names(df)[names(df) == "sitio"] <- unidade_coluna_nome()
+        if (tipo_impacto() != "ba" && fator_nome_limpo() != "condicao") {
+          shiny::validate(shiny::need(!fator_nome_limpo() %in% names(df),
+            "Use um nome de condição diferente das colunas de área, sítio, campanha e subamostra."))
+          df[[fator_nome_limpo()]] <- grupos_lista()[match(df$condicao, c("Impacto", "Referência"))]
+        }
         df$data_real <- ""
         df$esforco_real <- ""
         df$observacoes <- ""
@@ -2392,6 +2741,9 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         unidades <- vapply(seq_along(respostas), function(i) ou_vazio(input[[paste0("var_unidade_", i)]], "unidade"), character(1))
         descricao <- c("Sítio permanente; registre ambiente e fonte na aba sitios", "Campanha compartilhada por todos os sítios", "Antes ou depois do início previsto do impacto", "Data indicativa no formato AAAA-MM-DD", "Medida interna ao sítio nesta campanha; não é réplica de impacto", "Data efetiva da coleta", "Esforço efetivamente realizado, com unidade definida no protocolo", "Desvios do protocolo e motivos de ausências")
         names(descricao) <- c(unidade_coluna_nome(), "campanha", "periodo", "data_prevista", "subamostra", "data_real", "esforco_real", "observacoes")
+        descricao[c("area_id", "area", "condicao", "subamostra_id")] <- c("Identificador estável da área; liga sítios, visitas e subamostras",
+          "Nome da área; renomeá-la não altera seus vínculos", "Condição interna: Impacto ou Referência",
+          "Chave única de sítio, campanha e subamostra; independe do nome da área")
         if (tipo_impacto() != "ba") descricao[fator_nome_limpo()] <- "Condição: primeiro impacto, depois referência"
         descricao[respostas] <- paste("Resposta medida em", unidades)
         return(data.frame(coluna = nomes, tipo = ifelse(nomes %in% respostas, "Resposta a medir", "Identificação / campo"), papel = ifelse(nomes %in% respostas, "Resposta", "Delineamento e protocolo"), unidade = ifelse(nomes %in% respostas, unidades[match(nomes, respostas)], ""), descricao = unname(descricao[nomes])))
@@ -2530,7 +2882,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       # No impacto a unidade é o sítio; o total depende do tipo de pergunta.
       if (identical(tipo_resolvido, "impacto")) {
         tab <- tabela_coleta_dados()
-        return(shiny::tags$span(class = "badge bg-primary", sprintf("%d sítios · %d campanhas · %d linhas", nrow(sitios_impacto()), nrow(campanhas_impacto()), nrow(tab))))
+        return(shiny::tags$span(class = "badge bg-primary", sprintf("%d áreas · %d sítios · %d campanhas · %d linhas", nrow(areas_impacto()), nrow(sitios_impacto()), nrow(campanhas_impacto()), nrow(tab))))
       }
 
       grupos <- grupos_lista()
@@ -2575,6 +2927,41 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     })
 
     # Texto formatado da seção de metodologia para artigo
+    metodologia_impacto_topicos <- shiny::reactive({
+      r <- resumo_areas_impacto()
+      calendario_areas <- calendario_areas_impacto()
+      antes <- vapply(r$area_id, function(id) sum(calendario_areas$area_id == id & calendario_areas$periodo == "Antes"), integer(1))
+      depois <- vapply(r$area_id, function(id) sum(calendario_areas$area_id == id & calendario_areas$periodo == "Depois"), integer(1))
+      valor <- function(id) trimws(ou_vazio(input[[id]], ""))
+      quantidade <- function(n, singular) paste(n, ifelse(n == 1L, singular, paste0(singular, "s")))
+      campos <- function(ids) {
+        preenchidos <- vapply(names(ids), valor, character(1))
+        if (!any(nzchar(preenchidos))) return("A definir")
+        paste(paste0(unname(ids), ": ", ifelse(nzchar(preenchidos), preenchidos, "A definir")), collapse = "; ")
+      }
+      delineamento <- switch(tipo_impacto(),
+        ci = "CI — Controle–Impacto: comparar impacto e referência após a mudança",
+        ba = "BA — Antes–Depois: comparar os mesmos sítios antes e depois da mudança",
+        baci = "BACI — Antes–Depois / Controle–Impacto: comparar a mudança no impacto com a mudança nas referências")
+      espacial <- c(escala_tamanho_sitio = "Tamanho do sítio", escala_entre_sub = "Entre subamostras", escala_entre_sitios = "Entre sítios")
+      if (tipo_impacto() != "ba") espacial <- c(espacial, escala_controle = "Até a referência")
+      calendario <- if (length(unique(antes)) > 1L || length(unique(depois)) > 1L)
+        sprintf("%d a %d campanhas por área, %s", min(r$Campanhas), max(r$Campanhas),
+          if (tipo_impacto() == "ci") "após a mudança" else "antes e depois da mudança")
+      else if (tipo_impacto() == "ci") paste(quantidade(depois[1], "campanha"), "após a mudança")
+      else sprintf("%s antes e %d depois", quantidade(antes[1], "campanha"), depois[1])
+      topicos <- c(
+        Delineamento = delineamento,
+        `Áreas e amostragem` = paste(sprintf("%s (%s): %s, %s por sítio e campanha",
+          r$nome, r$condicao, quantidade(r$n_sitios, "sítio"), quantidade(r$n_subamostras, "subamostra")), collapse = "; "),
+        `Seleção e coleta` = campos(c(impacto_criterios = "Critérios", impacto_protocolo = "Procedimentos e esforço")),
+        Calendário = sprintf("%s; intervalo de %d %s. Datas completas em Protocolo e calendário.", calendario,
+          inteiro_impacto(input$impacto_intervalo, 2), if (inteiro_impacto(input$impacto_intervalo, 2) == 1L) "mês" else "meses"),
+        Padronização = campos(c(impacto_janela = "Janela e ordem de visita", impacto_covariaveis = "Covariáveis e condições relevantes")),
+        `Escalas espaciais` = campos(espacial))
+      if (nzchar(valor("impacto_registro"))) topicos <- c(topicos, `Registro do plano` = valor("impacto_registro"))
+      topicos
+    })
     texto_metodologia_artigo_str <- shiny::reactive({
       # No gradiente o texto descreve as estações ao longo da faixa, o pool por
       # estação e a análise por regressão.
@@ -2609,19 +2996,9 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       # No impacto o texto depende do tipo de pergunta: CI compara sítios num
       # só momento, BA compara o mesmo sítio antes e depois, BACI combina os dois.
       if (identical(tipo_resolvido, "impacto")) {
-        sitios <- sitios_impacto()
-        campanhas <- campanhas_impacto()
-        n_sub <- inteiro_impacto(input$impacto_subamostras, 3)
-        return(paste(c(
-          sprintf("Será realizado um estudo observacional do tipo %s. Serão visitados %d sítios (%s), em %d campanhas, com %d subamostras por sítio e campanha.", toupper(tipo_impacto()), nrow(sitios), paste(names(table(sitios$condicao)), table(sitios$condicao), collapse = "; "), nrow(campanhas), n_sub),
-          paste("Critérios de seleção:", ou_vazio(input$impacto_criterios, "A definir e justificar antes da coleta.")),
-          paste("Procedimentos e esforço:", ou_vazio(input$impacto_protocolo, "A definir antes da coleta.")),
-          sprintf("O início do impacto está previsto para %s. As campanhas previstas são: %s.", ou_vazio(input$impacto_inicio, "2028-01-01"), paste(campanhas$campanha, campanhas$data_prevista, collapse = "; ")),
-          paste("Janela e ordem de visita:", ou_vazio(input$impacto_janela, "A definir, com condições comparáveis entre sítios.")),
-          paste("Covariáveis e outras mudanças:", ou_vazio(input$impacto_covariaveis, "A definir.")),
-          limite_impacto(tipo_impacto()),
-          "As subamostras serão registradas separadamente e ligadas ao sítio e à campanha. A análise deverá respeitar ambientes compartilhados, dependência espacial e revisitas. A independência não decorre da contagem de sítios. O painel não escolhe um teste nem calcula poder amostral.",
-          paste("Registro prévio, referências e pendências:", ou_vazio(input$impacto_registro, "A completar antes da coleta."))), collapse = "\n\n"))
+        topicos <- metodologia_impacto_topicos()
+        return(paste(c(paste0(names(topicos), ": ", topicos),
+          limite_impacto(tipo_impacto()), "Minuta de planejamento para revisão antes da coleta."), collapse = "\n\n"))
       }
 
       grupos <- grupos_lista()
@@ -2734,6 +3111,13 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     })
 
     output$texto_metodologia_artigo <- shiny::renderUI({
+      if (identical(tipo_resolvido, "impacto")) {
+        topicos <- metodologia_impacto_topicos()
+        return(shiny::tagList(lapply(seq_along(topicos), function(i)
+          shiny::p(class = "mb-2", shiny::strong(paste0(names(topicos)[i], ": ")), unname(topicos[i]))),
+          shiny::p(class = "small text-muted mt-3", limite_impacto(tipo_impacto())),
+          shiny::p(class = "small text-muted mb-0", "Minuta de planejamento para revisão antes da coleta.")))
+      }
       texto <- texto_metodologia_artigo_str()
       paragrafos <- unlist(strsplit(texto, "\n\n"))
       shiny::tagList(lapply(paragrafos, function(p) shiny::p(class = "mb-2", p)))
@@ -2791,34 +3175,23 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
               shiny::tags$code("data = dados"), " indica a tabela usada."))
         ))
       }
-      # Os três modelos ficam visíveis para comparar suas perguntas. São
+      # O modelo selecionado vem primeiro; os demais ficam recolhidos. São
       # exemplos para resposta contínua resumida por sítio e campanha, não
       # uma análise automática das linhas de subamostras da planilha.
       if (identical(tipo_resolvido, "impacto")) {
-        sitio <- unidade_coluna_nome()
-        condicao <- gerar_nome_reduzido(ou_vazio(input$fator_nome, "situacao"))
+        a <- areas_impacto()
         return(shiny::tagList(
-          shiny::p(class = "small", "Resposta contínua; uma linha por sítio × campanha, com subamostras resumidas. Substitua resposta pela variável; condição e periodo devem ser fatores. Use códigos únicos de sítio."),
-          shiny::div(class = "obs-modelo-caso",
-            shiny::h6("CI — Controle–Impacto"),
-            shiny::p(class = "small", "Compara impacto e referência depois da mudança, ajustando campanha e diferenças persistentes entre sítios."),
-            shiny::tags$pre(.noWS = "inside", shiny::tags$code(sprintf(
-              "nlme::lme(resposta ~ %s + factor(campanha),\n  random = ~ 1 | %s, data = dados_campanhas)", condicao, sitio)))),
-          shiny::div(class = "obs-modelo-caso",
-            shiny::h6("BA — Antes–Depois"),
-            shiny::p(class = "small", "Compara os mesmos sítios antes e depois; periodo estima a mudança entre os dois períodos."),
-            shiny::tags$pre(.noWS = "inside", shiny::tags$code(sprintf(
-              "nlme::lme(resposta ~ periodo,\n  random = ~ 1 | %s, data = dados_campanhas)", sitio)))),
-          shiny::div(class = "obs-modelo-caso",
-            shiny::h6("BACI — Antes–Depois / Controle–Impacto"),
-            shiny::p(class = "small", "A interação condição × período compara a mudança no impacto com a mudança nas referências."),
-            shiny::tags$pre(.noWS = "inside", shiny::tags$code(sprintf(
-              "nlme::lme(resposta ~ %s * periodo,\n  random = ~ 1 | %s, data = dados_campanhas)", condicao, sitio))),
-            shiny::p(class = "small mb-0", "Contraste: (Depois − Antes) no impacto − (Depois − Antes) na referência. Confira a ordem dos níveis para interpretar o sinal.")),
-          shiny::p(class = "small text-muted mt-2 mb-0",
-            "Referências: ",
-            shiny::tags$a(href = "https://stat.ethz.ch/R-manual/R-devel/library/nlme/html/lme.html", target = "_blank", rel = "noopener noreferrer", "documentação de nlme::lme"),
-            "; ", shiny::tags$a(href = "https://doi.org/10.1111/2041-210X.13287", target = "_blank", rel = "noopener noreferrer", "Fisher et al. (2019), modelos BACI"), ".")
+          shiny::h6(paste(toupper(tipo_impacto()), "— análise com estrutura por área")),
+          shiny::p(sprintf("O plano reúne %d áreas (%d impactadas e %d de referência), com sítios dentro de cada área e subamostras em cada visita.",
+            nrow(a), sum(a$condicao == "Impacto"), sum(a$condicao == "Referência"))),
+          shiny::p(class = "small", limite_impacto(tipo_impacto())),
+          obs_sintese_ui("É necessário adaptar a análise à estrutura cadastrada: áreas, sítios aninhados nas áreas, campanhas e distribuição da resposta. Um intercepto apenas por sítio não representa automaticamente todos esses níveis."),
+          shiny::p(class = "small mt-2", "Uma única área impactada continua representando um evento/área de impacto, mesmo quando contém vários sítios. Revisitas e subamostras não aumentam esse número."),
+          obs_ajuda_ui("Identificadores no R",
+            shiny::p(class = "small", "Prepare os identificadores na tabela adequada à análise. O tratamento das subamostras depende da resposta e do protocolo; esta preparação não ajusta um modelo."),
+            shiny::tags$pre(shiny::tags$code(sprintf("dados$area_id <- factor(dados$area_id)\ndados$%s <- factor(dados$%s)\ndados$campanha <- factor(dados$campanha)", unidade_coluna_nome(), unidade_coluna_nome())))),
+          obs_ajuda_ui("Comparar as perguntas CI, BA e BACI",
+            shiny::tags$ul(lapply(c("ci", "ba", "baci"), function(t) shiny::tags$li(limite_impacto(t)))))
         ))
       }
 
@@ -2987,18 +3360,23 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           eixos = eixos,
           unidade_coluna = unidade_col,
           hierarquia = list(
-            sitios_por_nivel = if (length(unique(as.integer(table(sitios_impacto()$condicao)))) == 1L) n_uas else NULL,
+            sitios_por_nivel = NULL,
+            plano_areas_impacto = plano_impacto(),
+            areas_impacto = areas_impacto(),
+            sitios_impacto = sitios_impacto(),
+            campanhas_por_area = calendario_areas_impacto(),
+            area_coluna = "area_id",
             niveis = length(grupos),
             subamostra_coluna = "subamostra",
-            subamostras_por_sitio = inteiro_impacto(input$impacto_subamostras, 3),
+            subamostras_por_sitio = if (length(unique(areas_impacto()$n_subamostras)) == 1L) areas_impacto()$n_subamostras[1] else NULL,
             momentos = momentos,
             repeticao_temporal = impacto_com_momentos()
           ),
           n_planejado = NULL,
           sorteio = NULL,
-          # A variante (CI, BA ou BACI) e as análises marcadas no dropdown de
-          # topo; a sugerida é a primeira marcada.
-          analise_sugerida = if (length(seletor_impacto$previstas())) seletor_impacto$previstas()[1] else NULL,
+          # Preserva as opções do catálogo para discussão. Elas não validam
+          # uma passagem automática de análise para a hierarquia por área.
+          analise_sugerida = NULL, # A hierarquia por área exige adaptação antes de recomendar um modelo.
           variante = tipo_impacto(),
           analises_previstas = seletor_impacto$previstas()
         )))
@@ -3113,7 +3491,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     # O desenho usa somente a identificação da coleta, nunca respostas fictícias.
     esquema_observacional <- shiny::reactive({
       tab <- tabela_coleta_dados()
-      if (tipo_resolvido == "impacto") return(desenhar_plano_impacto(sitios_impacto(), campanhas_impacto(), inteiro_impacto(input$impacto_subamostras, 3), tipo_impacto()))
+      if (tipo_resolvido == "impacto") return(desenhar_plano_impacto(sitios_impacto(), campanhas_impacto(), tipo = tipo_impacto(), calendario = calendario_areas_impacto()))
       if (identical(tipo_resolvido, "gradiente")) {
         return(desenhar_plano_gradiente(tab, gradiente_coluna(), gradiente_unidade()))
       }
@@ -3137,9 +3515,28 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     })
     output$desenho_observacional <- shiny::renderPlot({ esquema_observacional() }, res = 110)
     output$resumo_observacional_intro <- shiny::renderUI({
+      if (identical(tipo_resolvido, "impacto")) return(shiny::tagList(
+        shiny::p(class = "mb-2", shiny::strong(switch(tipo_impacto(),
+          ci = "CI — Controle–Impacto", ba = "BA — Antes–Depois", baci = "BACI — Antes–Depois / Controle–Impacto"))),
+        shiny::p(class = "mb-0", shiny::strong("Pergunta: "), ou_vazio(input$pergunta, "A definir"))))
       shiny::p(shiny::strong("Pergunta: "), ou_vazio(input$pergunta, "A definir"))
     })
+    output$resumo_impacto_indicadores <- shiny::renderUI({
+      r <- resumo_areas_impacto()
+      valores <- c(Áreas = nrow(r), Sítios = sum(r$n_sitios), `Subamostras por campanha` = sum(r$Registros_por_campanha),
+        `Registros no estudo` = sum(r$Linhas))
+      shiny::div(class = "obs-impacto-indicadores", lapply(seq_along(valores), function(i)
+        shiny::div(class = "obs-impacto-indicador", shiny::strong(format(valores[i], big.mark = ".", decimal.mark = ",", scientific = FALSE, trim = TRUE)),
+          shiny::span(names(valores)[i]))))
+    })
     output$resumo_observacional_tabela <- shiny::renderTable({
+      if (tipo_resolvido == "impacto") {
+        r <- resumo_areas_impacto()
+        return(data.frame(Área = c(r$nome, "Total"), Condição = c(r$condicao, "—"), Sítios = c(r$n_sitios, sum(r$n_sitios)),
+          `Subamostras por sítio` = c(as.character(r$n_subamostras), "—"), Campanhas = c(as.character(r$Campanhas), "—"),
+          `Registros por campanha` = c(r$Registros_por_campanha, sum(r$Registros_por_campanha)),
+          `Registros no estudo` = c(r$Linhas, sum(r$Linhas)), check.names = FALSE))
+      }
       tab <- tabela_coleta_dados()
       unidade <- if (identical(tipo_resolvido, "gradiente")) "estacao" else unidade_coluna_nome()
       if (tipo_resolvido == "gradiente") return(data.frame(
@@ -3215,7 +3612,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         if (tipo_resolvido == "impacto") {
           orientacoes <- orientacoes_impacto()
           escrever_excel_transversal(coleta, orientacoes, file, tabelas = list(
-            coleta = coleta, sitios = sitios_impacto(), campanhas = campanhas_impacto(), orientacoes = orientacoes))
+            coleta = coleta, areas = resumo_areas_impacto(), sitios = sitios_impacto(), campanhas = calendario_areas_impacto(), orientacoes = orientacoes))
           return(invisible(NULL))
         }
         ficha_tbl <- ficha_tabela(ficha())
@@ -3267,12 +3664,10 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           return(invisible(NULL))
         }
         if (tipo_resolvido == "impacto") {
-          sitios <- sitios_impacto()
-          resumo <- data.frame(Grupo = unique(sitios$condicao))
-          resumo$UAs_iniciais <- as.integer(table(factor(sitios$condicao, levels = resumo$Grupo)))
-          resumo$Campanhas <- nrow(campanhas_impacto())
-          resumo$Subamostras_por_visita <- inteiro_impacto(input$impacto_subamostras, 3)
-          resumo$Linhas <- resumo$UAs_iniciais * resumo$Campanhas * resumo$Subamostras_por_visita
+          r <- resumo_areas_impacto()
+          resumo <- data.frame(Grupo = r$nome, Condicao = r$condicao, Area_ID = r$area_id,
+            UAs_iniciais = r$n_sitios, Campanhas = r$Campanhas,
+            Subamostras_por_visita = r$n_subamostras, Linhas = r$Linhas)
           escrever_word_transversal(file, ou_vazio(input$pergunta, "A definir"), texto_metodologia_artigo_str(),
             resumo, dicionario_dados(), cuidados_impacto, tabela_coleta_dados(), esquema_observacional(),
             longitudinal = TRUE, impacto = TRUE, titulo_documento = paste("Planejamento de estudo de impacto", toupper(tipo_impacto())),
