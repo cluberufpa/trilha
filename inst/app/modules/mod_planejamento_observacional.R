@@ -334,14 +334,14 @@ desenhar_plano_transversal <- function(resumo, fator = "Grupo", respostas = char
     # Apenas um pequeno detalhe por grupo empresta a leitura do esquema novo:
     # bolinha única é item único; várias bolinhas são pool físico.
     caixa(9.25, 15.55, y - 0.82, y + 0.82, "#FAFCFC", "#D9E8E9")
-    texto(12.45, y + 0.30, quebra(sprintf("%d %s (%s) → uma UA", k,
+    texto(12.45, y + 0.40, quebra(sprintf("%d %s (%s) → uma UA", k,
       if (k == 1) "item" else "itens", item), 30), 3.05, TRUE)
     itens_x <- seq(10.35, 10.35 + 0.28 * (min(k, 5L) - 1), length.out = min(k, 5L))
-    p <- p + ggplot2::annotate("point", x = itens_x, y = y - 0.16,
+    p <- p + ggplot2::annotate("point", x = itens_x, y = y - 0.30,
       shape = 21, size = 2.55, fill = cores[i], colour = "white")
-    seta(max(itens_x) + 0.16, 12.0, y - 0.16, cor = cores[i])
-    caixa(12.15, 12.48, y - 0.32, y, cores[i])
-    if (k > 5) texto(11.0, y - 0.47, sprintf("+ %d", k - 5), 2.35)
+    seta(max(itens_x) + 0.16, 12.0, y - 0.30, cor = cores[i])
+    caixa(12.15, 12.48, y - 0.46, y - 0.14, cores[i])
+    if (k > 5) texto(11.0, y - 0.65, sprintf("+ %d", k - 5), 2.35)
   }
   nomes <- gsub("_", " ", utils::head(respostas, 3))
   rotulo_respostas <- if (length(nomes)) paste(nomes, collapse = ", ") else "a definir"
@@ -968,6 +968,13 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
     .obs-estudio .obs-apertado .form-control { padding: 3px 8px; font-size: 0.87rem; height: auto; }
     .obs-estudio .obs-apertado .shiny-input-radiogroup .radio { margin: 1px 0; }
     .obs-estudio .obs-apertado .shiny-input-radiogroup .radio label { font-size: 0.86rem; }
+    .obs-grad-col { display: block; min-width: 0; }
+    .obs-grad-col .obs-card-interno, .obs-grad-col > .shiny-panel-conditional > .obs-card-interno { margin-bottom: 8px; padding: 8px 12px; }
+    .obs-grad-col .shiny-input-container { margin-bottom: 4px; }
+    .obs-grad-col .obs-card-interno h5 { margin-bottom: 6px; }
+    .obs-grad-col .shiny-input-radiogroup { margin-bottom: 2px; }
+    .obs-grad-col .obs-var-linha { margin-bottom: 2px; }
+    .obs-grad-pool .obs-card-interno { margin-bottom: 0; }
     .obs-pool-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -1410,7 +1417,8 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
             shiny::p(class = "small text-muted", "Cada linha da planilha representa uma unidade amostral (UA), individual ou composta por itens misturados em um pool."),
             obs_tipo_unidade_ui(ns, transversal = TRUE),
             shiny::textInput(ns("unidade_item"), "Item ou porção física que compõe a UA:", value = "peixe individual", width = "100%"),
-            shiny::checkboxInput(ns("contexto_ambiental"), "A comparação envolve ambientes ou locais", FALSE),
+            shiny::conditionalPanel(condition = sprintf("input['%s'] != 'sitios_categorias'", ns("tipo_transversal")),
+              shiny::checkboxInput(ns("contexto_ambiental"), "A comparação envolve ambientes ou locais", FALSE)),
             comparativo_ambiente_ui),
           obs_bloco_ui("4. Variáveis de resposta",
             shiny::p(class = "small text-muted", "Cada variável vira uma coluna vazia na coleta."),
@@ -1487,7 +1495,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
     cond_continuo <- sprintf("input['%s'] != 'faixas'", ns("tipo_gradiente"))
     pergunta_gradiente <- bslib::card_body(fillable = FALSE,
       obs_planejamento_colunas_ui(
-        shiny::div(class = "obs-coluna-bloco",
+        shiny::div(class = "obs-grad-col obs-apertado",
           shiny::div(class = "obs-card-interno",
             shiny::h5(shiny::icon("water"), " 1. Pergunta e variável do gradiente"),
             shiny::textInput(ns("pergunta"), "Pergunta do estudo:",
@@ -1529,13 +1537,13 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
               shiny::textInput(ns("faixas_limites"), "Limites de cada faixa (opcional):",
                 placeholder = "Ex.: 0–100, 100–300, 300–600", width = "100%"),
               shiny::numericInput(ns("uas_por_faixa"), "Unidades por faixa (praias, sítios): 3 ou mais", value = 3, min = 1, step = 1, width = "100%"),
-              shiny::p(class = "small text-muted mb-0", "A unidade (UA) é a réplica; arrastos dentro dela são subamostras. Intercale as unidades no espaço e registre o valor medido do gradiente em cada uma.")))),
-        shiny::div(class = "obs-coluna-bloco",
+              shiny::p(class = "small text-muted mb-0", "A unidade (UA) é a réplica; arrastos dentro dela são subamostras. Intercale as unidades no espaço e registre o valor medido do gradiente em cada uma."))),
           shiny::div(class = "obs-card-interno",
             shiny::h5(shiny::icon("list-check"), " 3. Variáveis de resposta"),
             shiny::numericInput(ns("n_vars_resposta"), "Número de variáveis:", value = 2, min = 1, max = 10, step = 1, width = "150px"),
             shiny::uiOutput(ns("ui_vars_resposta_campos")),
-            shiny::p(class = "small text-muted mt-2 mb-0", "Duplicatas de bancada: registre a média, não linhas novas.")),
+            shiny::p(class = "small text-muted mt-2 mb-0", "Duplicatas de bancada: registre a média, não linhas novas."))),
+        shiny::div(class = "obs-grad-col obs-grad-pool",
           shiny::div(class = "obs-card-interno",
             shiny::h5(shiny::icon("flask"), " 4. Itens por UA (pool)"),
             shiny::p(class = "small text-muted", "1 = um item por UA. Use mais só se itens forem misturados fisicamente."),
@@ -2108,6 +2116,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     # Comparação ambiental efetiva: "categorias" vem da variante, não do seletor.
     comparacao_ambiental_efetiva <- shiny::reactive({
       if (identical(tipo_transversal(), "sitios_categorias") && identical(tipo_resolvido, "transversal_comparativo")) return("categorias")
+      if (identical(tipo_resolvido, "transversal_comparativo") && identical(input$contexto_ambiental, FALSE)) return("na")
       v <- ou_vazio(input$comparacao_ambiental, "na")
       if (identical(tipo_resolvido, "transversal_comparativo") && !"ambiente" %in% variantes_transversal()[[tipo_transversal()]]$campos) "na" else v
     })
