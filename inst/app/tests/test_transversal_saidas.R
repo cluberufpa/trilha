@@ -232,5 +232,11 @@ testServer(mod_planejamento_observacional_server,
     campo <- xml2::xml_find_first(campos, paste0("//input[contains(@id, '", sufixo, "')]"))
     stopifnot(identical(xml2::xml_attr(campo, "value"), ""))
   }
+  session$setInputs(contexto_ambiental = TRUE, comparacao_ambiental = "faixas")
+  stopifnot(identical(comparacao_ambiental_efetiva(), "faixas"))
+  session$setInputs(contexto_ambiental = FALSE)
+  stopifnot(identical(comparacao_ambiental_efetiva(), "na"), identical(input$comparacao_ambiental, "faixas"))
+  session$setInputs(contexto_ambiental = TRUE)
+  stopifnot(identical(comparacao_ambiental_efetiva(), "faixas"))
 })
 cat("Transversal: planilha e Word verificados. Prévia em", destino, "\n")

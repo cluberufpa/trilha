@@ -172,13 +172,29 @@ conferência: `outputs/layout-impacto-areas/`.
 
 O transversal comparativo segue as mesmas cinco abas principais. Definições reúne
 Pergunta, grupos e respostas; Protocolo e amostragem; Metodologia; Modelo e cuidados.
-A grade compartilhada distribui os campos em duas colunas com altura natural;
-o texto metodológico flui em duas colunas. Pergunta e grupos ficam junto às
-respostas e à identificação das unidades; procedimentos e localização acompanham
-a tabela de UAs e itens por categoria. Desenho e tabelas preservam a largura
-disponível. Os identificadores dos controles e saídas, os cálculos e os
-exportadores permanecem os mesmos. Conferência de zoom, dois fatores, localização
-e preservação dos valores: `inst/app/tests/test_layout_transversal_abas.cjs`.
+A revisão de conteúdo de 15/10/2026 mantém as quatro variantes e a grade de duas
+colunas, que se empilha conforme a largura útil do módulo. A sequência é pergunta,
+fatores, unidade amostral e respostas; adicionar ou remover respostas conserva as
+edições. A composição fica recolhida sem pool, mas seus valores são preservados.
+O padrão é um item físico por UA, sem pools deduzidos das espécies do exemplo.
+Estações habilitam localização e ajuda espacial; ocultar os campos conserva as
+edições e os exclui das saídas enquanto não forem pertinentes.
+A metodologia usa uma coluna, tópicos e cópia direta, com o mesmo conteúdo do
+Word. Só inclui formação de pool e análise quando declaradas; as pendências
+completas ficam no Resumo. Os cuidados são condicionais e as análises possíveis
+não vêm marcadas nem preenchem `analise_sugerida` automaticamente.
+O desenho identifica os fatores no subtítulo e mantém os cabeçalhos das colunas
+curtos; nomes de grupos e legendas têm quebras de linha para a largura menor.
+O aviso temporal continua sendo atualizado nas subabas recolhidas, evitando uma
+orientação antiga ao voltar do desenho. Campos de resposta apagados permanecem
+vazios ao acrescentar ou remover linhas.
+Sítios declarados por categoria acompanham coleta, dicionário, desenho e ficha
+(`hierarquia$sitios_por_categoria`). Ocasiões têm campo próprio, preservando o
+segundo fator. Tempo como fator requer UAs novas: acompanhamento das mesmas UAs
+orienta o longitudinal e impede gerar desenho ou coleta independente.
+Conferência de zoom 75%/100%, largura reduzida, quatro variantes e preservação:
+`inst/app/tests/test_layout_transversal_abas.cjs`, que chama
+`test_refinamento_transversal.cjs`; saídas em `test_transversal_saidas.R`.
 A tradução da tabela transversal é local e síncrona, evitando a inicialização
 pendente do DT ao alterar o conjunto de colunas e reabrir a aba.
 
