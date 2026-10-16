@@ -140,6 +140,27 @@ cuidados_gradiente_variante <- function(variante) {
 }
 cuidados_gradiente <- unlist(cuidados_gradiente_variante("continuo"), use.names = FALSE)
 
+# Transversal comparativo (apoio: Distancias_Transversal_Comparativo.pdf, out/2026).
+# A distância que importa é como os locais das condições se misturam no espaço.
+cuidados_transversal_distancias <- c(
+  "Réplica da condição: o local (ou o lote) é a UA e precisa ser replicado dentro de cada condição, no mínimo 3 por condição, de preferência 5 ou mais. Subamostras medem bem o local, mas não replicam a condição; o n do teste é o número de locais.",
+  "Intercale, não afaste: espalhe os locais das condições pela mesma paisagem, para que a condição não ande junto com a região, a distância da cidade ou o tipo de sedimento. Teste prático: a distância média entre pares da mesma condição deve ser parecida com a de pares de condições diferentes; se não for, o desenho está agrupado.",
+  "Se a intercalação rígida não for possível (por exemplo, praias poluídas perto das cidades), faça cada condição aparecer em contextos variados e meça salinidade, granulometria e matéria orgânica para usar como covariáveis; discuta a conclusão com cautela.",
+  "Entre locais vizinhos, qualquer que seja a condição, use distância que garanta independência (para macrobentos, 300 m a 1 km); entre subamostras do mesmo local, distância suficiente para não medir a mesma mancha (10 a 25 m para macrobentos), com posições sorteadas. Confirme os valores com estudo-piloto e a literatura do grupo (tabela de escalas).",
+  "Efeito de borda: quando as condições são manchas vizinhas, colete longe da borda (pelo menos 50 m para macrobentos e caranguejos; mais para organismos móveis).")
+cuidados_transversal_janela <- c(
+  "Janela de coleta: transversal é um retrato de um momento. Amostre todos os locais numa janela curta (1 a 2 semanas), na mesma condição de maré, com ordem sorteada e alternada entre as condições, para que data, maré e cansaço da equipe não andem junto com a condição. Com mais de um momento, repita a regra em cada um e use o momento como segundo fator.",
+  "Quando a UA é indivíduo ou lote, a pergunta é de quantas origens independentes vêm: espalhe a obtenção por vários lances, barcos, dias ou fornecedores em cada condição, registre a origem (lote_origem) para usá-la como efeito aleatório e, se vários itens forem juntados numa amostra, use a coluna pool.")
+
+# Valores indicativos por grupo de organismo, a confirmar com piloto e literatura.
+escalas_transversal_organismo <- data.frame(
+  Grupo = c("Água e sedimento (físico-química)", "Macrobentos", "Caranguejos de manguezal", "Epifauna séssil (ostras, cracas)", "Plâncton", "Peixes e camarões", "Muito móveis (aves, mamíferos)"),
+  `Subamostra típica` = c("garrafa, draga", "core, draga", "parcela", "quadrado", "arrasto de rede", "lance de rede ou arrasto", "transecto ou ponto"),
+  `Entre subamostras` = c("10 a 25 m", "10 a 25 m", "10 a 20 m", "2 a 10 m", "100 a 300 m", "≥ 200 m, sem sobrepor", "centenas de metros"),
+  `Entre locais` = c("300 m a 1 km", "300 a 500 m", "200 a 500 m", "100 a 300 m", "1 a 3 km", "2 a 5 km", "vários km"),
+  `Distância da borda` = c("≥ 50 m", "≥ 50 m", "≥ 50 a 100 m", "≥ 20 m", "≥ 500 m", "≥ 1 km ou outro estuário", "áreas distintas"),
+  check.names = FALSE, stringsAsFactors = FALSE)
+
 obs_pseudorreplicas <- paste(
   "Imagine oito estações ao longo de um canal e três arrastos em cada estação: são 24 medidas, oito estações e um canal.",
   "Os arrastos ajudam a conhecer cada estação. As estações ajudam a descrever a associação entre resposta e gradiente naquele canal, desde que a dependência espacial seja considerada.",
@@ -1451,6 +1472,12 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
               obs_ajuda_ui("Hidrodinâmica e justificativa do espaçamento",
               shiny::textAreaInput(ns("justificativa_espacamento"), "Hidrodinâmica, estudo-piloto e justificativa do espaçamento:",
                 placeholder = "Circulação, maré, conectividade e decisão a partir do piloto.", rows = 2, width = "100%")),
+              obs_ajuda_ui("Escalas por grupo de organismo (valores indicativos)",
+                shiny::p(class = "small", "Intercale os locais das condições em vez de afastá-las; o n do teste é o número de locais, não de subamostras. Confirme com estudo-piloto e a literatura do grupo."),
+                shiny::div(class = "obs-tabela-local", shiny::tags$table(class = "obs-amostra-tabela small",
+                  shiny::tags$thead(shiny::tags$tr(lapply(names(escalas_transversal_organismo), shiny::tags$th))),
+                  shiny::tags$tbody(lapply(seq_len(nrow(escalas_transversal_organismo)), function(i)
+                    shiny::tags$tr(lapply(escalas_transversal_organismo[i, ], shiny::tags$td))))))),
               shiny::checkboxInput(ns("registrar_coordenadas"), "Incluir coordenadas previstas de cada estação na ficha de coleta", FALSE),
               shiny::conditionalPanel(condition = sprintf("input['%s']", ns("registrar_coordenadas")),
                 bslib::layout_columns(col_widths = c(7, 5), gap = "10px",
@@ -3456,7 +3483,9 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         if (identical(input$unidades_tempo, "repetidas")) "As mesmas UAs são acompanhadas: revise o plano no Longitudinal comparativo. Não as trate como grupos independentes."
         else "Ocasiões diferentes: use UAs novas em cada ocasião e registre as datas reais. Avalie sazonalidade e condições de coleta ao comparar grupo × tempo.")
       if (estacao_transversal()) cuidados <- c(cuidados,
-        "Estações: hidrodinâmica, conectividade e estudo-piloto devem orientar o espaçamento. Não existe distância universal que garanta independência.")
+        "Estações: hidrodinâmica, conectividade e estudo-piloto devem orientar o espaçamento. Não existe distância universal que garanta independência.",
+        cuidados_transversal_distancias)
+      cuidados <- c(cuidados, cuidados_transversal_janela)
       cuidados
     })
     output$cuidados_transversal_ui <- shiny::renderUI(shiny::tags$ul(class = "obs-modelo-cuidados ps-3 mb-0",
