@@ -13,10 +13,10 @@ catalogo_delineamentos_observacionais <- function() {
   list(
     transversal_comparativo = list(
       titulo = "Transversal comparativo",
-      definicao = "Compara grupos preexistentes na natureza (espécies, sexos, locais ou fases) em um mesmo recorte temporal, usando unidades individuais ou amostras compostas (pool).",
-      quando = "No estudo de bexigas natatórias ou desembarques pesqueiros, espécies ou categorias são níveis escolhidos de propósito; o sorteio alcança indivíduos elegíveis dentro de cada grupo. Se o tecido exigir pool, a réplica da medida será o pool independente (cada UA ocupa uma linha), e não cada peixe individual.",
+      definicao = "Compara grupos preexistentes (espécies, sexos, locais, ambientes ou fases) em um mesmo recorte temporal, sem atribuí-los por sorteio. Cada unidade amostral (UA) pode ser um indivíduo, um ponto de coleta, um sítio ou uma amostra composta (pool).",
+      quando = "Quando os grupos já existem e você só os observa: as categorias são níveis escolhidos de propósito, e o sorteio alcança as unidades elegíveis dentro de cada grupo. Se a medida exigir mistura de itens, a réplica é o pool independente (cada UA ocupa uma linha), e não cada item misturado.",
       eixo = "Grupos preexistentes em um só momento",
-      alerta = "O peixe ou o pool é a unidade da resposta; repetições de bancada não aumentam o n. Pools diferentes podem alterar a variabilidade. Defina a análise considerando a resposta, a independência e os pressupostos, e registre possíveis fatores de confusão entre os grupos."
+      alerta = "A UA (individual, sítio ou pool) é a unidade da resposta; repetições de bancada e medidas internas não aumentam o n. Pools de tamanhos diferentes podem alterar a variabilidade. Defina a análise considerando a resposta, a independência e os pressupostos, e registre possíveis fatores de confusão entre os grupos."
     ),
     gradiente = list(
       titulo = "Estudo de gradiente",
@@ -607,7 +607,7 @@ desenhar_plano_longitudinal <- function(coleta, fator, unidade, momentos,
       plot.margin = ggplot2::margin(12, 16, 12, 16), plot.background = ggplot2::element_rect(fill = "white", colour = NA))
 }
 
-escrever_word_transversal <- function(arquivo, pergunta, metodologia, resumo, dicionario, cuidados, coleta, esquema, longitudinal = FALSE, fonte = "Curadoria EAPA: Planejamento_03_TRANSVERSAL, exemplo de bexigas natatórias (setembro de 2026). Referências de apoio registradas na curadoria: Hurlbert (1984), Quinn e Keough (2002), Blainey, Krzywinski e Altman (2014) e Wickham (2014).", titulo_documento = NULL, impacto = FALSE, item = "itens") {
+escrever_word_transversal <- function(arquivo, pergunta, metodologia, resumo, dicionario, cuidados, coleta, esquema, longitudinal = FALSE, fonte = "Curadoria EAPA: Planejamento_03_TRANSVERSAL (setembro de 2026). Referências de apoio registradas na curadoria: Hurlbert (1984), Quinn e Keough (2002), Blainey, Krzywinski e Altman (2014) e Wickham (2014).", titulo_documento = NULL, impacto = FALSE, item = "itens") {
   # O Word é criado diretamente: este download não depende do Quarto instalado.
   doc <- officer::read_docx()
   doc <- officer::body_set_default_section(doc, officer::prop_section(
@@ -719,7 +719,7 @@ obs_transversal_tipo_ui <- function(ns) {
         shiny::p("Preencha Definições, confira o Desenho e gere as Tabelas de coleta."))),
     obs_ajuda_ui("Entenda a unidade amostral e o pool",
       shiny::p("Uma linha da planilha representa uma unidade amostral (UA). Uma amostra composta, ou pool, reúne fisicamente vários itens em uma única UA; uma média de medidas não é um pool."),
-      shiny::p(class = "mb-0", "Exemplo: para medir lipídios em um tecido de pequena massa, pode ser necessário reunir tecidos de vários peixes. A composição e as contribuições de massa ou volume precisam ser definidas no protocolo.")))
+      shiny::p(class = "mb-0", "Exemplos de pool: tecidos de vários peixes reunidos para ter massa suficiente numa análise, ou volumes de água de várias garrafas misturados numa só amostra. A composição e as contribuições de massa ou volume precisam ser definidas no protocolo.")))
 }
 
 obs_impacto_tipo_ui <- function(ns) {
@@ -1035,8 +1035,8 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
   if (tipo_resolvido %in% c("transversal_comparativo", "longitudinal")) {
     comparativo_pergunta_ui <- if (tipo_resolvido == "transversal_comparativo") shiny::textAreaInput(
       ns("pergunta"), "Pergunta do estudo:",
-      value = if (tipo_resolvido == "longitudinal") "O crescimento e a sobrevivência das ostras seguem trajetórias diferentes nos três estuários?" else "Qual a composição lipídica das bexigas natatórias entre espécies de peixes?",
-      placeholder = "O que você deseja responder com este estudo?",
+      value = "A variável de resposta difere entre os grupos comparados?",
+      placeholder = "Ex.: Como a composição lipídica varia entre espécies de peixes?",
       rows = 2, width = "100%"
     ) else shiny::textInput(
       ns("pergunta"), "Pergunta do estudo:",
@@ -1067,21 +1067,21 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       if (tipo_resolvido == "transversal_comparativo") shiny::h5(shiny::icon("tags"), " 2. Fatores e grupos"),
       shiny::textInput(
         ns("fator_nome"), if (tipo_resolvido == "transversal_comparativo") "Fator de comparação:" else "Nome do fator ou categoria:",
-        value = if (tipo_resolvido == "longitudinal") "estuario" else "especie",
+        value = if (tipo_resolvido == "longitudinal") "estuario" else "grupo",
         placeholder = "Ex.: especie, sexo, local, estagio",
         width = "100%"
       ),
       shiny::textInput(
         ns("fator_niveis"), if (tipo_resolvido == "transversal_comparativo") "Categorias ou níveis (separados por vírgula):" else "Níveis ou grupos (separados por vírgula):",
-        value = if (tipo_resolvido == "transversal_comparativo") "Tambaqui, Gurijuba, Pescada-amarela, Pescada-corvina, Uritinga" else if (tipo_resolvido == "longitudinal") "Caeté, Emboraí Velho, Quatipuru" else "Tambaqui, Gurijuba, Pescada Amarela, Pargo, Camurupim",
-        placeholder = "Ex.: Tambaqui, Gurijuba, Pescada Amarela",
+        value = if (tipo_resolvido == "transversal_comparativo") "Grupo A, Grupo B, Grupo C" else if (tipo_resolvido == "longitudinal") "Caeté, Emboraí Velho, Quatipuru" else "Tambaqui, Gurijuba, Pescada Amarela, Pargo, Camurupim",
+        placeholder = if (tipo_resolvido == "transversal_comparativo") "Ex.: Tambaqui, Gurijuba, Pescada-amarela (espécies) ou Macho, Fêmea (sexos)" else "Ex.: Tambaqui, Gurijuba, Pescada Amarela",
         width = "100%"
       ),
       # O segundo fator aparece nas variantes "Dois fatores" e "Tempo como fator".
       if (tipo_resolvido == "transversal_comparativo") shiny::conditionalPanel(
         condition = sprintf("input['%s'] == 'dois_fatores'", ns("tipo_transversal")),
-        shiny::textInput(ns("fator2_nome"), "Segundo fator de comparação:", value = "sexo", width = "100%"),
-        shiny::textInput(ns("fator2_niveis"), "Grupos do segundo fator (separados por vírgula):", value = "Fêmea, Macho", width = "100%"),
+        shiny::textInput(ns("fator2_nome"), "Segundo fator de comparação:", value = "fator2", placeholder = "Ex.: sexo, local, estagio", width = "100%"),
+        shiny::textInput(ns("fator2_niveis"), "Grupos do segundo fator (separados por vírgula):", value = "Nível 1, Nível 2", placeholder = "Ex.: Fêmea, Macho", width = "100%"),
         shiny::p(class = "small text-muted", "Serão cruzados todos os grupos dos dois fatores. Informe o número de UAs em cada combinação em Protocolo e amostragem.")),
       if (tipo_resolvido == "transversal_comparativo") shiny::conditionalPanel(
         condition = sprintf("input['%s'] == 'tempo_fator'", ns("tipo_transversal")),
@@ -1303,7 +1303,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
                 shiny::div(class = if (tipo_resolvido == "longitudinal") "obs-card-interno obs-apertado" else "obs-card-interno",
                   shiny::h5(shiny::icon("layer-group"), " 3. UAs e pool por categoria"),
                   shiny::textInput(ns("unidade_item"), "O que é cada item ou porção física?",
-                    value = "peixe individual", placeholder = "Ex.: peixe individual; garrafa de água (1 L); porção de 1 kg de sedimento"),
+                    value = "item individual", placeholder = "Ex.: peixe individual; garrafa de água (1 L); porção de 1 kg de sedimento"),
                   shiny::p(class = "small text-muted", "Descreva a unidade física que forma cada UA. Pool conta itens ou porções misturados numa amostra composta; 1 indica uma unidade física, e não necessariamente um indivíduo. Uma média de medidas individuais é um resumo, não um pool."),
                   shiny::uiOutput(ns("ui_amostra_categorias")),
                   shiny::div(class = "mt-2", shiny::uiOutput(ns("alerta_pool_diagnostico")))
@@ -1416,7 +1416,8 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
           obs_bloco_ui("3. Unidade amostral",
             shiny::p(class = "small text-muted", "Cada linha da planilha representa uma unidade amostral (UA), individual ou composta por itens misturados em um pool."),
             obs_tipo_unidade_ui(ns, transversal = TRUE),
-            shiny::textInput(ns("unidade_item"), "Item ou porção física que compõe a UA:", value = "peixe individual", width = "100%"),
+            shiny::textInput(ns("unidade_item"), "O que é uma UA? Item ou porção física que a compõe:", value = "item individual",
+              placeholder = "Ex.: peixe individual; garrafa de água (1 L); porção de 1 kg de sedimento; ponto de coleta", width = "100%"),
             shiny::conditionalPanel(condition = sprintf("input['%s'] != 'sitios_categorias'", ns("tipo_transversal")),
               shiny::checkboxInput(ns("contexto_ambiental"), "A comparação envolve ambientes ou locais", FALSE)),
             comparativo_ambiente_ui),
@@ -2087,10 +2088,10 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       sitios_categorias = "Compara categorias com vários sítios em cada uma. O sítio é a UA; medidas internas não criam novos sítios.",
       tempo_fator = "Compara grupos entre ocasiões, coletando UAs diferentes em cada ocasião. Acompanhar as mesmas UAs exige um delineamento longitudinal.")))
     output$transversal_exemplo <- shiny::renderUI(shiny::p(switch(tipo_transversal(),
-      um_fator = "Comparar o comprimento de peixes entre espécies.",
-      dois_fatores = "Comparar a composição de peixes por espécie e sexo.",
-      sitios_categorias = "Comparar a qualidade da água em sítios de duas categorias de habitat.",
-      tempo_fator = "Comparar espécies na seca e na chuva, com novos peixes em cada ocasião.")))
+      um_fator = "Sugestões: comparar o comprimento de peixes entre espécies, ou a turbidez da água entre pontos de coleta.",
+      dois_fatores = "Sugestões: comparar a composição de peixes por espécie e sexo, ou o teor de matéria orgânica por local e profundidade.",
+      sitios_categorias = "Sugestões: comparar a qualidade da água em sítios de duas categorias de habitat.",
+      tempo_fator = "Sugestões: comparar espécies na seca e na chuva, com novos peixes em cada ocasião, ou locais antes e depois do defeso, com novas amostras em cada ocasião.")))
     estacao_transversal <- shiny::reactive({
       identical(input$tipo_unidade, "estacao") || identical(tipo_transversal(), "sitios_categorias")
     })
@@ -2377,7 +2378,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           partes
         }
       } else {
-        txt <- ou_vazio(input$fator_niveis, if (tipo_resolvido == "transversal_comparativo") "Tambaqui, Gurijuba, Pescada-amarela, Pescada-corvina, Uritinga" else if (tipo_resolvido == "longitudinal") "Caeté, Emboraí Velho, Quatipuru" else "Tambaqui, Gurijuba, Pescada Amarela, Pargo, Camurupim")
+        txt <- ou_vazio(input$fator_niveis, if (tipo_resolvido == "transversal_comparativo") "Grupo A, Grupo B, Grupo C" else if (tipo_resolvido == "longitudinal") "Caeté, Emboraí Velho, Quatipuru" else "Tambaqui, Gurijuba, Pescada Amarela, Pargo, Camurupim")
         partes <- trimws(unlist(strsplit(txt, ",")))
         partes <- partes[nzchar(partes)]
         if (!length(partes)) c("Grupo 1", "Grupo 2", "Grupo 3") else partes
@@ -2389,7 +2390,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         tipo_transversal() %in% c("dois_fatores", "tempo_fator")
     })
     fator2_coluna <- shiny::reactive({
-      nome <- if (identical(tipo_transversal(), "tempo_fator")) "tempo" else gerar_nome_reduzido(ou_vazio(input$fator2_nome, "sexo"))
+      nome <- if (identical(tipo_transversal(), "tempo_fator")) "tempo" else gerar_nome_reduzido(ou_vazio(input$fator2_nome, "fator2"))
       shiny::validate(shiny::need(nzchar(nome) && !nome %in% c(fator_nome_limpo(), "ua", "replica", "pool", "lote_origem", "data_coleta", "observacoes"), "Use um nome distinto para o segundo fator."))
       nome
     })
@@ -2397,7 +2398,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       primeiro <- unique(niveis_primeiro_fator())
       if (!segundo_fator()) return(data.frame(primeiro = primeiro, segundo = "", rotulo = primeiro))
       fator2_coluna()
-      txt <- if (identical(tipo_transversal(), "tempo_fator")) ou_vazio(input$ocasioes_transversal, ou_vazio(input$fator2_niveis, "T1, T2")) else ou_vazio(input$fator2_niveis, "Fêmea, Macho")
+      txt <- if (identical(tipo_transversal(), "tempo_fator")) ou_vazio(input$ocasioes_transversal, ou_vazio(input$fator2_niveis, "T1, T2")) else ou_vazio(input$fator2_niveis, "Nível 1, Nível 2")
       niveis <- unique(trimws(strsplit(txt, ",")[[1]]))
       niveis <- niveis[nzchar(niveis)]
       shiny::validate(shiny::need(length(niveis) >= 2, "Informe pelo menos dois níveis para o segundo fator."))
@@ -2413,7 +2414,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     }
 
     fator_nome_limpo <- shiny::reactive({
-      txt <- ou_vazio(input$fator_nome, if (identical(tipo_resolvido, "impacto")) "situacao" else if (tipo_resolvido == "longitudinal") "estuario" else "especie")
+      txt <- ou_vazio(input$fator_nome, if (identical(tipo_resolvido, "impacto")) "situacao" else if (tipo_resolvido == "longitudinal") "estuario" else "grupo")
       gerar_nome_reduzido(txt)
     })
 
@@ -2745,10 +2746,15 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
             value = shiny::isolate(ou_vazio(input[[id_amostra(i, TRUE)]], ou_vazio(amostras_memoria[[chave_amostra(grupos[i], TRUE)]], padrao))), min = 1, max = 50, step = 1, width = "100%"))
         )
       })
+      composta <- isTRUE(input$amostras_compostas)
       shiny::tags$table(class = "obs-amostra-tabela",
+        shiny::tags$caption(class = "small text-muted", style = "caption-side: top; text-align: left;",
+          sprintf("Cada UA é: %s. %s", ou_vazio(input$unidade_item, "item a definir"),
+            if (composta) "Itens/UA indica quantos itens são misturados numa mesma UA (pool)."
+            else "Sem pool: cada UA é uma unidade física só.")),
         shiny::tags$thead(shiny::tags$tr(shiny::tags$th(ou_vazio(input$fator_nome, "Categoria")),
           if (segundo_fator()) shiny::tags$th(if (identical(tipo_transversal(), "tempo_fator")) "Ocasião" else ou_vazio(input$fator2_nome, "Segundo fator")),
-          shiny::tags$th("UAs"), shiny::tags$th(style = if (!isTRUE(input$amostras_compostas)) "display:none", "Itens/UA"))),
+          shiny::tags$th("UAs"), shiny::tags$th(style = if (!composta) "display:none", "Itens/UA (pool)"))),
         shiny::tags$tbody(linhas))
     })
 
@@ -2781,14 +2787,14 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           shiny::tags$tbody(linhas)))
       }
       padroes_bexiga <- if (tipo_resolvido == "transversal_comparativo") {
-        c(Tambaqui = 2, Gurijuba = 1, `Pescada-amarela` = 1, `Pescada-corvina` = 3, Uritinga = 3)
+        c()
       } else c(Tambaqui = 1, Gurijuba = 3, `Pescada Amarela` = 2, Pargo = 1, Camurupim = 1)
 
       campos <- lapply(seq_along(unidades), function(i) {
         u <- unidades[i]
         # No gradiente e no impacto o pool padrão de cada unidade é 1; nos
         # grupos comparativos valem os padrões das espécies de bexiga natatória.
-        val_default <- if (gradiente || impacto) 1 else if (u %in% names(padroes_bexiga)) padroes_bexiga[[u]] else if (i == 2) 3 else 1
+        val_default <- if (gradiente || impacto || tipo_resolvido == "transversal_comparativo") 1 else if (u %in% names(padroes_bexiga)) padroes_bexiga[[u]] else if (i == 2) 3 else 1
         shiny::div(class = "border rounded p-2 bg-light text-center",
           shiny::tags$b(class = "d-block text-truncate small mb-1", title = u, u),
           # Sob o código da estação aparece o valor dela no gradiente.
@@ -3759,7 +3765,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         shiny::div(class = "alert alert-success border mb-0",
           shiny::h6(class = "alert-heading fw-bold mb-1", shiny::icon("check"), " ANOVA de 1 Fator Clássica"),
           shiny::p(class = "small mb-1", if (k == 1) "Não há amostra composta: cada UA contém um único item, como uma amostra de água em uma estação. A independência continua dependendo da seleção espacial e do contexto hidrodinâmico." else "Com tamanhos de pool homogêneos entre os grupos, a premissa de homogeneidade de variâncias decorrente do delineamento não é estruturalmente violada."),
-          shiny::p(class = "small mb-0", shiny::tags$b("Fórmula no R: "), shiny::tags$code("lm(resposta ~ especie, data = dados)"), " ou ", shiny::tags$code("aov()"), " + TukeyHSD.")
+          shiny::p(class = "small mb-0", shiny::tags$b("Fórmula no R: "), shiny::tags$code(sprintf("lm(resposta ~ %s, data = dados)", fator_nome_limpo())), " ou ", shiny::tags$code("aov()"), " + TukeyHSD.")
         )
       } else {
         shiny::div(class = "alert alert-warning border mb-0",
@@ -3769,7 +3775,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
             "Pools desiguais geram variâncias populacionais estruturalmente distintas entre os grupos (Var = σ²/k). A ANOVA clássica subestima ou superestima erros padrão. A correção de Welch ajusta os graus de liberdade sem exigir homocedasticidade."
           ),
           shiny::p(class = "small mb-0",
-            shiny::tags$b("Função no R: "), shiny::tags$code("rstatix::welch_anova_test(resposta ~ especie, data = dados)"), " e ", shiny::tags$code("rstatix::games_howell_test()")
+            shiny::tags$b("Função no R: "), shiny::tags$code(sprintf("rstatix::welch_anova_test(resposta ~ %s, data = dados)", fator_nome_limpo())), " e ", shiny::tags$code("rstatix::games_howell_test()")
           )
         )
       }
@@ -3796,7 +3802,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       n_uas <- max(1L, as.integer(ou_vazio(input$n_uas, input$sitios_por_nivel %||% 5)))
       if (tipo_resolvido == "longitudinal") n_uas <- n_longitudinal()
       fator_col <- fator_nome_limpo()
-      fator_extenso <- ou_vazio(input$fator_nome, "especie")
+      fator_extenso <- ou_vazio(input$fator_nome, "grupo")
       pools <- pools_por_grupo()
       iguais <- pools_iguais()
 
