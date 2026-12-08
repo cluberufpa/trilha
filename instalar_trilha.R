@@ -46,6 +46,16 @@ instalar_trilha <- function(iniciar = FALSE) {
   }
   cat(sprintf("%s R compativel (>= 4.3.0).\n", OK))
 
+  # No Windows, um pacote em uso nesta sessão não pode ser substituído: a
+  # instalação falha e a versão antiga continua. Pede para reiniciar o R antes.
+  em_uso <- intersect(c("trilha", "clara", "EAPADados"), loadedNamespaces())
+  if (length(em_uso)) {
+    cat(sprintf("\n%s Estes pacotes estao abertos nesta sessao do R: %s.\n", FALHA, paste(em_uso, collapse = ", ")))
+    cat("   Feche a Trilha no navegador, reinicie o R (Session > Restart R, ou Ctrl+Shift+F10)\n")
+    cat("   e rode este instalador de novo, antes de abrir a Trilha.\n\n")
+    return(invisible(FALSE))
+  }
+
   # helper: instala um pacote do GitHub sem passar pela API do GitHub.
   # A API aceita só 60 consultas por hora para cada endereço de internet, e
   # uma sala de aula inteira sai pelo mesmo endereço: o install_github()
@@ -75,6 +85,14 @@ instalar_trilha <- function(iniciar = FALSE) {
       sprintf("https://github.com/%s/archive/refs/heads/%s.tar.gz", repo, ramo),
       dependencies = FALSE, upgrade = "never", build = FALSE, quiet = TRUE
     )
+    # O install_url() só avisa quando a instalação falha; a versão antiga
+    # continua lá e parece que deu certo. Por isso confere a versão gravada.
+    alvo <- read.dcf(url(endereco_desc), fields = c("Package", "Version"))
+    instalada <- tryCatch(utils::packageVersion(alvo[1, "Package"]), error = function(e) NULL)
+    if (is.null(instalada) || instalada < base::package_version(alvo[1, "Version"])) {
+      stop(sprintf("a versão %s não foi gravada (continua a %s). Feche o RStudio, abra de novo e rode este instalador.",
+        alvo[1, "Version"], if (is.null(instalada)) "nenhuma" else as.character(instalada)))
+    }
   }
 
   # helper: instala se faltar e, quando pedido, atualiza a partir do GitHub.
