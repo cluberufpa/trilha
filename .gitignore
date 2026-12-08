@@ -43,3 +43,5 @@ tmp_*.xlsx
 
 # Livros de consulta (PDFs de terceiros): ficam só no computador
 docs/Livros_Buscas/
+# Arquivos com espaço no nome quebram a instalação pelo GitHub no Windows
+inst/app/www/*\ *
