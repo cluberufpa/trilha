@@ -32,7 +32,7 @@ instalar_trilha <- function(iniciar = FALSE) {
   secao <- function(t) { cat("\n"); barra(); cat("  ", t, "\n", sep = ""); barra() }
 
   cat("\n"); barra()
-  cat("            C a t a l y s e R   -   Instalador\n")
+  cat("                T r i l h a   -   Instalador\n")
   cat("     Estatistica Aplicada a Pesca e Aquicultura com R\n")
   barra()
 
@@ -45,6 +45,37 @@ instalar_trilha <- function(iniciar = FALSE) {
     return(invisible(FALSE))
   }
   cat(sprintf("%s R compativel (>= 4.3.0).\n", OK))
+
+  # helper: instala um pacote do GitHub sem passar pela API do GitHub.
+  # A API aceita só 60 consultas por hora para cada endereço de internet, e
+  # uma sala de aula inteira sai pelo mesmo endereço: o install_github()
+  # para no meio com "API rate limit exceeded". Por isso o instalador lê o
+  # DESCRIPTION do pacote, instala do CRAN as dependências que faltam e baixa
+  # o pacote como arquivo .tar.gz, que não conta nesse limite.
+  github_proprios <- c("EAPADados", "clara", "trilha")
+  instalar_do_github <- function(repo, ramo = "main") {
+    endereco_desc <- sprintf("https://raw.githubusercontent.com/%s/%s/DESCRIPTION", repo, ramo)
+    desc <- read.dcf(url(endereco_desc), fields = c("Depends", "Imports"))
+    campos <- paste(desc[!is.na(desc)], collapse = ",")
+    itens <- trimws(strsplit(campos, ",")[[1]])
+    itens <- itens[nzchar(itens)]
+    nomes <- trimws(sub("\\(.*$", "", itens))
+    minimas <- ifelse(grepl(">=", itens), trimws(sub(".*>=\\s*([^)]+)\\).*", "\\1", itens)), NA)
+    base_r <- rownames(installed.packages(priority = "base"))
+    manter <- !(nomes %in% c("R", base_r, github_proprios))
+    for (i in which(manter)) {
+      v <- tryCatch(utils::packageVersion(nomes[i]), error = function(e) NULL)
+      precisa <- is.null(v) || (!is.na(minimas[i]) && v < base::package_version(minimas[i]))
+      if (precisa) {
+        cat(sprintf("       (dependência do CRAN: %s)\n", nomes[i]))
+        install.packages(nomes[i], quiet = TRUE, type = tipo_pkg)
+      }
+    }
+    remotes::install_url(
+      sprintf("https://github.com/%s/archive/refs/heads/%s.tar.gz", repo, ramo),
+      dependencies = FALSE, upgrade = "never", build = FALSE, quiet = TRUE
+    )
+  }
 
   # helper: instala se faltar e, quando pedido, atualiza a partir do GitHub.
   # Usa packageVersion() para não carregar o namespace antes da reinstalação.
@@ -60,10 +91,7 @@ instalar_trilha <- function(iniciar = FALSE) {
     cat(sprintf("  %s %-14s %s...\n", SETA, pkg, acao))
     res <- tryCatch({
       if (is.null(github)) install.packages(pkg, quiet = TRUE, type = tipo_pkg)
-      else remotes::install_github(
-        github, quiet = TRUE, upgrade = "never", force = TRUE,
-        build = FALSE, type = tipo_pkg
-      )
+      else instalar_do_github(github)
       nova_versao <- utils::packageVersion(pkg)
       is.null(versao_minima) || nova_versao >= base::package_version(versao_minima)
     }, error = function(e) { cat("       ", conditionMessage(e), "\n", sep = ""); FALSE })
@@ -92,13 +120,13 @@ instalar_trilha <- function(iniciar = FALSE) {
   } else {
     ok_dados <- garante(
       "EAPADados", github = "astuciasnor/EAPADados",
-      versao_minima = "0.1.10"
+      versao_minima = "0.1.16"
     )
     # A ClaRa roda as análises da tela e dos projetos exportados
     # (library(clara)). Enquanto não estiver no CRAN, vem do GitHub.
     ok_clara <- garante(
       "clara", github = "cluberufpa/ClaRa",
-      versao_minima = "0.14.0"
+      versao_minima = "0.16.0"
     )
     # A IDE é sempre atualizada: assim executar novamente este instalador
     # realmente traz o conteúdo mais recente da branch main.
