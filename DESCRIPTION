@@ -61,7 +61,7 @@ Imports:
     missMDA,
     patchwork,
     EAPADados (>= 0.1.16),
-    clara (>= 0.16.0),
+    clara (>= 0.16.1),
     FSAdata
 Suggests:
     here,
