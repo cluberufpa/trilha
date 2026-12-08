@@ -1,3 +1,226 @@
+# Recortes de apresentação: preservam o arquivo original, sem repetir a orientação em Tipos.
+monitoramento_recorte_referencia <- function(inicio, fim, descricao) {
+  shiny::div(role = "img", `aria-label` = descricao,
+    style = sprintf("position:relative;width:100%%;height:0;padding-top:%.8f%%;overflow:hidden;", 100 * (fim - inicio) / 1665),
+    shiny::tags$img(src = "monit_serie_unica-original.png", alt = "",
+      style = sprintf("position:absolute;left:0;top:0;width:100%%;height:auto;margin-top:-%.8f%%;", 100 * inicio / 1665)))
+}
+
+monitoramento_referencia_ui <- function(arquivo, descricao) {
+  if (identical(arquivo, "monit_serie_unica-original.png")) return(shiny::tagList(
+    monitoramento_recorte_referencia(0, 970, descricao),
+    monitoramento_recorte_referencia(1790, 2048, "Erros comuns e cuidados na série única")))
+  shiny::tags$img(src = arquivo, alt = descricao, style = "width:100%;height:auto;object-fit:contain")
+}
+
+# Primeiro painel da referência: apresentado ao lado dos esquemas da série única.
+# O enquadramento usa a imagem original, sem modificar o arquivo nem redesenhar seus elementos.
+monitoramento_hierarquia_espacial_ui <- function(reduzir = FALSE) {
+  shiny::tagList(
+  shiny::tags$svg(
+    class = "mon-hierarquia-espacial",
+    xmlns = "http://www.w3.org/2000/svg", viewBox = "40 130 730 425",
+    role = "img", `aria-label` = "Série única: hierarquia no espaço, com P1 em roxo e subamostras em verde-água",
+    style = if (reduzir) "display:block;width:80%;height:auto;margin-inline:auto;" else "display:block;width:100%;height:auto;",
+    shiny::tags$image(href = "monit_serie_unica-original.png",
+      x = "0", y = "0", width = "1665", height = "2048"),
+    shiny::tags$rect(x = "326", y = "351", width = "66", height = "40",
+      rx = "20", fill = "#EFE7F7", stroke = "#7652A3", `stroke-width` = "2"),
+    shiny::tags$text(x = "359", y = "378", `text-anchor` = "middle",
+      `font-family` = "Arial, sans-serif", `font-size` = "17", `font-weight` = "700",
+      fill = "#7652A3", "P1")
+  ),
+  shiny::tags$ul(class = "mon-hierarquia-legenda",
+    style = "width:100%;margin:8px 0 0;padding:0;list-style:none;background:white;font-size:13px;line-height:1.4;",
+    shiny::tags$li(style = "display:flex;align-items:baseline;gap:7px;margin-bottom:5px;", shiny::tags$span(`aria-hidden` = "true", style = "display:inline-block;flex:0 0 11px;width:11px;height:11px;border-radius:3px;background:#123F60;"), shiny::span(shiny::strong(style = "color:#123F60", "Local: "), "a região onde o ponto está. Com um ponto só, a região não tem réplica: a conclusão vale para o ponto, não para a região.")),
+    shiny::tags$li(style = "display:flex;align-items:baseline;gap:7px;margin-bottom:5px;", shiny::tags$span(`aria-hidden` = "true", style = "display:inline-block;flex:0 0 11px;width:11px;height:11px;border-radius:3px;background:#7652A3;"), shiny::span(shiny::strong(style = "color:#7652A3", "Sítio (ponto fixo): "), "é sempre o mesmo, com o código repetido em todas as linhas. É o objeto que a série descreve, e não uma nova réplica a cada data.")),
+    shiny::tags$li(style = "display:flex;align-items:baseline;gap:7px;margin-bottom:5px;", shiny::tags$span(`aria-hidden` = "true", style = "display:inline-block;flex:0 0 11px;width:11px;height:11px;border-radius:3px;background:#60B6B9;"), shiny::span(shiny::strong(style = "color:#60B6B9", "Subamostra: "), "garrafas, arrastos ou despescas da mesma coleta. Não aumenta o número de pontos independentes.")),
+    shiny::tags$li(style = "display:flex;align-items:baseline;gap:7px;margin-bottom:5px;", shiny::tags$span(`aria-hidden` = "true", style = "display:inline-block;flex:0 0 11px;width:11px;height:11px;border-radius:3px;background:#EC9C35;"), shiny::span(shiny::strong(style = "color:#EC9C35", "Campanha: "), "repetição no tempo. Campanhas vizinhas podem se parecer (autocorrelação): 60 campanhas não equivalem a 60 réplicas independentes."))
+  )
+  )
+}
+
+monitoramento_erros_comuns_ui <- function() {
+  shiny::div(class = "mon-erros-comuns",
+    style = "margin-top:12px;padding:12px 14px;background:#FFF2E9;border:1px solid #FF714D;border-radius:10px;color:#0F3B5F;font-size:13px;line-height:1.4;",
+    shiny::h5(style = "margin:0 0 8px;color:#F16D48;font-size:16px;font-weight:700;", "Erros comuns na série única"),
+    shiny::tags$ol(style = "margin:0;padding-left:20px;",
+      shiny::tags$li(shiny::strong("Contar cada mês como réplica independente: "), "com autocorrelação, 60 medidas valem bem menos que 60 réplicas."),
+      shiny::tags$li(shiny::strong("Somar subamostras ao n: "), "as coletas do mesmo dia não são réplicas independentes do ponto (Hurlbert, 1984)."),
+      shiny::tags$li(shiny::strong("Generalizar para a região: "), "um ponto fixo descreve a si mesmo; a região precisa de vários pontos."),
+      shiny::tags$li(shiny::strong("Série curta demais: "), "com poucos ciclos completos, o ciclo se confunde com a tendência."),
+      shiny::tags$li(shiny::strong("Mudar o método no meio da série: "), "troca de petrecho, equipe ou calendário pode criar uma falsa tendência; registre a mudança.")
+    )
+  )
+}
+
+# Painel didático próprio das outras duas variantes, sem alterar o plano de coleta.
+monitoramento_painel_espacial_ui <- function(tipo) {
+  paralelas <- identical(tipo, "paralelas")
+  arquivo <- if (paralelas) "monit_series_paralelas-original.png" else "monit_covariavel-original.png"
+  largura <- if (paralelas) 1632 else 1600
+  itens <- list(
+    c("Local: ", if (paralelas) "a região estudada. A replicação espacial depende da seleção e da independência dos pontos." else "a região estudada. Com um ponto, a associação observada vale para esse ponto.", "#123F60"),
+    c("Sítio (ponto fixo): ", if (paralelas) "cada ponto tem sua própria série; pontos próximos podem ser dependentes." else "um ou vários pontos onde Y e as covariáveis são acompanhados. A figura ilustra um ponto.", "#7652A3"),
+    c("Subamostra: ", "observações dentro de ponto e campanha; não aumentam o número de pontos independentes.", "#60B6B9")
+  )
+  if (!paralelas) itens <- c(itens, list(c("Covariável X: ", "variável explicativa medida na escala declarada: por observação, por ponto e campanha ou comum à campanha. Não é réplica.", "#5B8FB9")))
+  itens <- c(itens, list(c("Campanha: ", if (paralelas) "mesma ocasião para os pontos. Campanhas vizinhas podem apresentar autocorrelação e não multiplicam a replicação espacial." else "ocasião que vincula X e Y no calendário. Uma defasagem relaciona Y com X de campanhas anteriores.", "#EC9C35")))
+  erros <- if (paralelas) c(
+    "Multiplicar pontos por meses para obter o n: registros não equivalem a réplicas espaciais independentes.",
+    "Chamar pontos vizinhos de réplicas da região: avalie a distribuição e a dependência espacial.",
+    "Usar calendários diferentes entre pontos: fases distintas do ciclo podem criar diferenças aparentes.",
+    "Ler sincronia como confirmação independente: pontos próximos podem responder juntos ao mesmo processo.",
+    "Trocar ou perder pontos sem registrar: a composição da série muda; preserve códigos e motivos."
+  ) else c(
+    "Correlacionar séries brutas: tendência e sazonalidade compartilhadas podem produzir correlação espúria.",
+    "Procurar a melhor defasagem entre muitas: defina defasagens plausíveis antes de examinar os resultados.",
+    "Contar cada mês como réplica independente: a autocorrelação afeta a incerteza da análise.",
+    "Usar X de outro lugar sem declarar: registre fonte, escala, data e distância.",
+    "Ler associação como causa: associação e defasagem não demonstram causalidade."
+  )
+  shiny::tagList(
+    shiny::tags$svg(class = "mon-hierarquia-espacial", xmlns = "http://www.w3.org/2000/svg",
+      viewBox = if (paralelas) "40 125 710 390" else "40 125 700 415",
+      role = "img", `aria-label` = "A hierarquia no espaço",
+      style = "display:block;width:100%;height:auto;",
+      shiny::tags$image(href = arquivo, x = "0", y = "0", width = largura, height = "2048"),
+      lapply(seq_len(if (paralelas) 4L else 1L), function(i) {
+        x <- if (paralelas) c(72, 186, 301, 415)[i] else 207
+        y <- if (paralelas) 344 else 333
+        shiny::tagList(
+          shiny::tags$rect(x = x, y = y, width = 64, height = 40, rx = 20,
+            fill = "#EFE7F7", stroke = "#7652A3", `stroke-width` = 2),
+          shiny::tags$text(x = x + 32, y = y + 27, `text-anchor` = "middle",
+            `font-family` = "Arial, sans-serif", `font-size` = 17,
+            `font-weight` = 700, fill = "#7652A3", paste0("P", i))
+        )
+      })),
+    shiny::tags$ul(class = "mon-hierarquia-legenda", style = "list-style:none;padding:0;margin:5px 0 0;width:100%;",
+      lapply(itens, function(item) shiny::tags$li(style = "display:flex;align-items:baseline;gap:7px;",
+        shiny::tags$span(`aria-hidden` = "true", style = paste0("flex:0 0 11px;width:11px;height:11px;border-radius:3px;background:", item[3], ";")),
+        shiny::span(shiny::strong(style = paste0("color:", item[3]), item[1]), item[2])))),
+    shiny::div(class = "mon-erros-comuns", style = "background:#FFF2E9;border:1px solid #FF714D;border-radius:10px;color:#0F3B5F;",
+      shiny::h5(style = "color:#F16D48;font-weight:700;", if (paralelas) "Erros comuns nas séries paralelas" else "Erros comuns na série com covariável"),
+      shiny::tags$ol(style = "margin:0;padding-left:20px;", lapply(erros, shiny::tags$li)))
+  )
+}
+
+# Catálogo didático; não aplica valores ilustrativos ao plano.
+variantes_monitoramento <- function() list(
+  unica = list(rotulo = "Série única", arquivo = "monit_serie_unica", exemplo = "exemplo_curral",
+    pergunta = "Existe tendência? Há sazonalidade? Como a resposta varia?",
+    analises = "STL, regressão temporal, GAM sazonal ou ARIMA conforme os dados. Mann–Kendall e Sen exigem atenção à sazonalidade e à autocorrelação."),
+  paralelas = list(rotulo = "Séries paralelas", arquivo = "monit_series_paralelas", exemplo = "exemplo_caete",
+    pergunta = "Os pontos apresentam tendências e ciclos semelhantes? Existe sincronia?",
+    analises = "Modelos por estação, GLS, GAM/GAMM ou modelos hierárquicos. Efeito aleatório para estação depende da pergunta, do número de estações e da população de interesse. Sincronia exige avaliar tendência, sazonalidade e dependência."),
+  covariavel = list(rotulo = "Série com covariável", arquivo = "monit_covariavel", exemplo = "exemplo_camarao",
+    pergunta = "Como X se associa a Y? A associação é contemporânea ou defasada?",
+    analises = "Regressão com erros correlacionados, defasagens, ARIMAX/SARIMAX ou GAM/GAMM. CCF é exploratória: retirar apenas a tendência pode ser insuficiente. Associação e defasagem não demonstram causalidade."))
+
+# Campanhas identificam ocasiões; registros preservam observações originais.
+calendario_monitoramento <- function(inicio, fim, frequencia, dia = 1L) {
+  if (fim < inicio) stop("O fim deve ser posterior ou igual ao início.", call. = FALSE)
+  if (frequencia == "cada15") return(seq(inicio, fim, by = "15 days"))
+  if (!frequencia %in% c("mensal", "quinzenal")) return(datas_da_serie(inicio, fim, frequencia))
+  meses <- seq(primeiro_do_mes(inicio), primeiro_do_mes(fim), by = "month")
+  dias <- if (frequencia == "quinzenal") c(1L, 16L) else as.integer(dia)
+  datas <- as.Date(character())
+  for (mes in format(meses, "%Y-%m")) {
+    base <- as.Date(paste0(mes, "-01"))
+    ultimo <- as.integer(format(seq(base, by = "month", length.out = 2)[2] - 1, "%d"))
+    datas <- c(datas, base + pmin(dias, ultimo) - 1L)
+  }
+  sort(unique(datas[datas >= inicio & datas <= fim]))
+}
+
+# Linhas com separador explícito; erros são apresentados antes da exportação.
+linhas_monitoramento <- function(texto, colunas) {
+  linhas <- trimws(strsplit(texto %||% "", "\n", fixed = TRUE)[[1]])
+  linhas <- linhas[nzchar(linhas)]
+  if (!length(linhas)) return(NULL)
+  partes <- strsplit(paste0(linhas, "|__fim__"), "|", fixed = TRUE)
+  partes <- lapply(partes, function(x) trimws(head(x, -1L)))
+  if (any(lengths(partes) != length(colunas))) stop(paste("Use", length(colunas), "campos separados por | em cada linha."), call. = FALSE)
+  out <- as.data.frame(do.call(rbind, partes), stringsAsFactors = FALSE)
+  names(out) <- colunas
+  out
+}
+
+campanhas_monitoramento <- function(cfg) {
+  ids <- cfg$ponto_ids %||% sprintf("P%02d", seq_along(cfg$locais))
+  tab <- expand.grid(ponto_id = ids, campanha_id = sprintf("C%03d", seq_along(cfg$datas)), stringsAsFactors = FALSE)
+  tab$data_prevista <- rep(format(cfg$datas), each = length(ids))
+  tab$janela_fim <- format(as.Date(tab$data_prevista) + (cfg$janela_dias %||% 0L))
+  tab$quantidade <- cfg$observacoes %||% 1L
+  individuais <- cfg$campanhas_individuais
+  if (!is.null(individuais)) {
+    chave <- paste(tab$ponto_id, tab$campanha_id)
+    outra <- paste(individuais$ponto_id, individuais$campanha_id)
+    if (anyDuplicated(outra) || any(!outra %in% chave)) stop("Confira códigos de ponto e campanha; não repita combinações.", call. = FALSE)
+    ix <- match(outra, chave)
+    datas <- suppressWarnings(as.Date(individuais$data_prevista, format = "%Y-%m-%d"))
+    qtd <- suppressWarnings(as.numeric(individuais$quantidade))
+    if (anyNA(datas) || anyNA(qtd) || any(!is.finite(qtd) | qtd < 0 | qtd > 10000 | qtd != floor(qtd))) stop("Use datas válidas e quantidades inteiras de 0 a 10000.", call. = FALSE)
+    if (any(datas < as.Date(tab$data_prevista[ix]) | datas > as.Date(tab$janela_fim[ix]))) stop("As datas por ponto devem estar dentro da janela da campanha.", call. = FALSE)
+    tab$data_prevista[ix] <- format(datas)
+    tab$quantidade[ix] <- as.integer(qtd)
+  }
+  tab
+}
+contagem_monitoramento <- function(cfg) c(pontos = length(cfg$locais), ocasioes = length(cfg$datas),
+  observacoes = cfg$observacoes %||% 1L, registros = sum(campanhas_monitoramento(cfg)$quantidade))
+
+covariaveis_monitoramento <- function(cfg) {
+  cadastro <- cfg$covariaveis_cadastro
+  if (!isTRUE(cfg$tem_covariaveis) && !identical(cfg$variante, "covariavel")) return(NULL)
+  if (is.null(cadastro)) return(NULL)
+  out <- list()
+  for (i in seq_len(nrow(cadastro))) {
+    cv <- cadastro[i, ]
+    if (!cv$escala %in% c("observacao", "ponto_campanha", "campanha", "outra")) stop("Escala de covariável: observacao, ponto_campanha, campanha ou outra.", call. = FALSE)
+    chaves <- campanhas_monitoramento(cfg)
+    if (cv$escala == "observacao") {
+      chaves <- chaves[rep(seq_len(nrow(chaves)), chaves$quantidade), , drop = FALSE]
+      chaves$observacao_id <- as.integer(unlist(lapply(campanhas_monitoramento(cfg)$quantidade, seq_len)))
+      chaves <- chaves[c("ponto_id", "campanha_id", "observacao_id")]
+    } else if (cv$escala == "campanha") chaves <- unique(chaves["campanha_id"])
+    else if (cv$escala == "outra") chaves <- data.frame(registro_id = character(), chave_externa = character())
+    else chaves <- chaves[c("ponto_id", "campanha_id")]
+    chaves[[paste0("cov_", limpar_nome(cv$nome), if (nzchar(cv$unidade)) paste0("_", limpar_nome(cv$unidade)) else "")]] <- rep(NA_real_, nrow(chaves))
+    chaves$data_fonte <- rep("", nrow(chaves))
+    out[[paste0("cov_", i)]] <- chaves
+  }
+  out
+}
+
+tabela_plano_monitoramento <- function(cfg) {
+  campanhas <- campanhas_monitoramento(cfg)
+  tab <- montar_tabela(cfg$datas, cfg$locais, cfg$hora, cfg$medidas$coluna,
+    cfg$esforco_col, cfg$indices$coluna, TRUE, cfg$responsavel)
+  tab <- tab[rep(seq_len(nrow(tab)), campanhas$quantidade), , drop = FALSE]
+  cp <- campanhas[rep(seq_len(nrow(campanhas)), campanhas$quantidade), , drop = FALSE]
+  tab$sistema <- rep(cfg$sistema %||% "", nrow(tab))
+  tab$ponto_id <- cp$ponto_id
+  tab$campanha_id <- cp$campanha_id
+  tab$data <- cp$data_prevista
+  tab$data_prevista <- cp$data_prevista
+  tab$janela_fim <- cp$janela_fim
+  tab$observacao_id <- as.integer(unlist(lapply(campanhas$quantidade, seq_len)))
+  tab$status_coleta <- rep("prevista", nrow(tab))
+  tab$motivo_ausencia <- rep("", nrow(tab))
+  # Compatibilidade para planos anteriores, sem cadastro de escalas.
+  if (is.null(cfg$covariaveis_cadastro) && identical(cfg$variante, "covariavel") && nzchar(trimws(cfg$covariaveis %||% ""))) {
+    nomes <- trimws(strsplit(cfg$covariaveis, "\n", fixed = TRUE)[[1]])
+    nomes <- paste0("cov_", limpar_nome(nomes[nzchar(nomes)]))
+    if (anyDuplicated(nomes) || any(nomes %in% names(tab))) stop("Use nomes distintos para as covariáveis.", call. = FALSE)
+    for (nome in nomes) tab[[nome]] <- rep(NA_real_, nrow(tab))
+  }
+  attr(tab, "vinculadas") <- c(list(campanhas = campanhas), covariaveis_monitoramento(cfg))
+  rownames(tab) <- NULL
+  tab
+}
+
 # Delineamento observacional Monitoramento (série temporal): poucos locais
 # medidos muitas vezes ao longo do tempo (desembarque, chuva, temperatura em
 # estação fixa, maré). A tela entrega um protótipo de tabela tidy em Excel
@@ -51,6 +274,7 @@ datas_da_serie <- function(inicio, fim, frequencia) {
     diaria = seq(ini, fim_ref, by = "1 day"),
     # Semanal: o seq() de semanas preserva o dia da semana da data de início.
     semanal = seq(ini, fim_ref, by = "1 week"),
+    cada15 = seq(ini, fim_ref, by = "15 days"),
     # Mensal: sempre o primeiro dia de cada mês do período.
     mensal = seq(ini, fim_ref, by = "1 month"),
     quinzenal = {
@@ -112,8 +336,8 @@ montar_config <- function(inicio, fim, frequencia, horario, hora_real,
     )
   }
   # Rótulo por extenso da frequência, usado nos metadados e na tela.
-  rotulo_freq <- c(diaria = "Diária", semanal = "Semanal", quinzenal = "Quinzenal", mensal = "Mensal")[[frequencia]]
-  nomes <- c("data", "local", "hora", "data_real", "responsavel", "observacao",
+  rotulo_freq <- c(diaria = "Diária", semanal = "Semanal", quinzenal = "Duas vezes por mês (dias 1 e 16)", mensal = "Mensal", cada15 = "A cada 15 dias")[[frequencia]]
+  nomes <- c("data", "local", "hora", "data_real", "responsavel", "observacao", "observacao_id", "status_coleta", "sistema", "ponto_id", "campanha_id", "data_prevista", "janela_fim", "motivo_ausencia",
     medidas$coluna, esforco_col, indices$coluna)
   if (any(!nzchar(medidas$coluna))) stop("Informe um nome de coluna com letras ou números.", call. = FALSE)
   if (anyDuplicated(nomes)) stop("Use nomes de coluna diferentes entre si e dos campos data, local, hora, data_real, responsavel e observacao.", call. = FALSE)
@@ -188,6 +412,20 @@ montar_metadados <- function(cfg) {
   met <- rbind(met, linha("protocolo", ""), linha("responsável", ""),
     linha("zero e ausência", "Zero observado é válido; medida não obtida fica vazia. Preserve local e data e registre o motivo em observacao."),
     linha("alcance", "Mudanças estão associadas aos locais e ao período acompanhados; a série, por si só, não identifica suas causas."))
+  for (nome in names(contagem_monitoramento(cfg))) met <- rbind(met, linha(nome, as.character(contagem_monitoramento(cfg)[[nome]])))
+  for (campo in c("variante", "sistema", "selecao", "procedimento", "observacoes", "agregacao", "falhas", "covariaveis", "fontes_covariaveis")) {
+    if (!is.null(cfg[[campo]])) met <- rbind(met, linha(campo, as.character(cfg[[campo]])))
+  }
+  for (campo in c("pergunta", "finalidades", "alcance", "tipo_medida", "tipo_observacao", "descricao_observacao", "obtencao", "padronizacao", "janela_dias", "metodologia_editada")) if (!is.null(cfg[[campo]])) met <- rbind(met, linha(campo, as.character(cfg[[campo]])))
+  met <- rbind(met, linha("hierarquia", "Sistema → pontos → campanhas → observações"),
+    linha("chave dos dados", "ponto_id + campanha_id + observacao_id"),
+    linha("data", "Alias legado de data_prevista; data_real é efetiva e começa vazia"),
+    linha("local", "Nome do ponto; ponto_id é seu código estável"),
+    linha("campanhas", "Uma linha por ponto e campanha, inclusive quantidade prevista zero"),
+    linha("status_coleta", "prevista; realizada; não realizada; registro ausente. Ausência não é zero; registre motivo_ausencia"),
+    linha("resumo para análise", "Regra documentada, não calculada; originais preservados"))
+  if (!is.null(cfg$covariaveis_cadastro)) for (i in seq_len(nrow(cfg$covariaveis_cadastro))) met <- rbind(met, linha(paste0("cov_", i), paste(paste(names(cfg$covariaveis_cadastro), cfg$covariaveis_cadastro[i, ], sep = ": "), collapse = "; ")))
+  for (i in seq_along(cfg$locais)) met <- rbind(met, linha((cfg$ponto_ids %||% sprintf("P%02d", seq_along(cfg$locais)))[i], cfg$locais[i]))
   met
 }
 
@@ -201,7 +439,7 @@ escrever_excel <- function(caminho, tab, metadados, indices) {
   # A cor suave marca as colunas que não se digita (têm fórmula).
   estilo_indice <- openxlsx::createStyle(fgFill = "#E4F0EF")
   # Cada índice vira uma coluna de fórmulas medida ÷ esforço, linha a linha.
-  for (i in seq_len(nrow(indices))) {
+  for (i in if (nrow(tab)) seq_len(nrow(indices)) else integer()) {
     # As posições das três colunas na tabela viram letras de planilha.
     col_indice <- which(names(tab) == indices$coluna[i])
     col_medida <- which(names(tab) == indices$coluna_medida[i])
@@ -223,6 +461,10 @@ escrever_excel <- function(caminho, tab, metadados, indices) {
   openxlsx::addWorksheet(wb, "metadados")
   openxlsx::writeData(wb, "metadados", metadados)
   # Grava o arquivo no caminho pedido pelo download.
+  for (nome in names(attr(tab, "vinculadas"))) {
+    openxlsx::addWorksheet(wb, nome)
+    openxlsx::writeData(wb, nome, attr(tab, "vinculadas")[[nome]])
+  }
   openxlsx::saveWorkbook(wb, caminho, overwrite = TRUE)
 }
 
@@ -257,26 +499,26 @@ desenhar_plano_monitoramento <- function(cfg) {
     p <<- p + ggplot2::annotate("rect", xmin = xmin, xmax = xmax,
       ymin = ymin, ymax = ymax, fill = fill, colour = NA)
   }
-  texto(1.6, topo, "LOCAIS FIXOS", bold = TRUE)
+  texto(1.6, topo, "PONTOS MONITORADOS", bold = TRUE)
   for (j in seq_along(pos)) {
     caixa(xs[j] - 0.9, xs[j] + 0.9, topo - 0.4, topo + 0.4, "#CBDCE9")
     texto(xs[j], topo + 0.12, format(cfg$datas[pos[j]], "%d/%m/%Y"), size = 3.0, bold = TRUE)
-    texto(xs[j], topo - 0.2, paste("data", pos[j]), size = 2.8)
+    texto(xs[j], topo - 0.2, sprintf("C%03d", pos[j]), size = 2.8)
   }
   for (i in seq_along(cfg$locais)) {
     y <- ys[i]
     caixa(0, 16, y - 0.5, y + 0.5, if (i %% 2) "#F1F7F8" else "#FAFCFC")
     texto(1.6, y + 0.12, quebra(cfg$locais[i], 20), size = 3.4, bold = TRUE)
-    texto(1.6, y - 0.32, paste("local", i), size = 2.8)
+    texto(1.6, y - 0.32, (cfg$ponto_ids %||% sprintf("P%02d", seq_along(cfg$locais)))[i], size = 2.8)
     if (length(xs) > 1) p <- p + ggplot2::annotate("segment", x = min(xs), xend = max(xs),
       y = y, yend = y, colour = "#62B6B7", linewidth = 0.8)
     for (j in seq_along(pos)) {
       p <- p + ggplot2::annotate("point", x = xs[j], y = y, size = 5,
         shape = 21, fill = "#2E7D8F", colour = "#0F3B5F")
-      texto(xs[j], y - 0.32, "mesmo local", size = 2.7)
+      texto(xs[j], y - 0.32, "mesmo ponto", size = 2.7)
     }
   }
-  texto(8, 3.8, "EM CADA LOCAL, EM CADA DATA", bold = TRUE)
+  texto(8, 3.8, "OBSERVAÇÕES EM CADA PONTO E CAMPANHA", bold = TRUE)
   fundos <- c("#CBDCE9", "#E6F3F1", "#FBEAD1")
   for (i in 1:3) caixa((i - 1) * 5.4, (i - 1) * 5.4 + 5.1, 1.6, 3.4, fundos[i])
   texto(2.55, 3.03, "1. Medir", bold = TRUE, size = 3.8)
@@ -291,14 +533,14 @@ desenhar_plano_monitoramento <- function(cfg) {
     if (nrow(cfg$indices)) "· índice = medida / esforço" else "· mesma definição em toda a série") else
     "Esforço não informado no plano\nManter o protocolo de medição"), size = 3.0)
   texto(13.35, 3.03, "3. Preencher a ficha", bold = TRUE, size = 3.8)
-  texto(13.35, 2.25, "1 linha por data × local\nZero observado ≠ medida ausente\nAusência: guardar data, local e motivo", size = 3.0)
-  texto(8, 1.03, sprintf("%d locais fixos × %d datas = %d registros previstos",
-    length(cfg$locais), n, length(cfg$locais) * n), bold = TRUE, size = 3.9)
+  texto(13.35, 2.25, "1 linha por ponto × campanha × observação\nZero observado ≠ medida ausente\nPreservar códigos e motivo da ausência", size = 3.0)
+  texto(8, 1.03, sprintf("%d pontos · %d campanhas · %d registros previstos",
+    length(cfg$locais), n, unname(contagem_monitoramento(cfg)["registros"])), bold = TRUE, size = 3.9)
   texto(8, 0.46, sprintf("Frequência %s · %s a %s", tolower(cfg$frequencia_rotulo),
     format(min(cfg$datas), "%d/%m/%Y"), format(max(cfg$datas), "%d/%m/%Y")))
   p + ggplot2::coord_cartesian(xlim = c(-0.1, 16.2), ylim = c(0, topo + 0.55), expand = FALSE) +
-    ggplot2::labs(title = "Monitoramento: acompanhar os mesmos locais ao longo do tempo",
-      subtitle = if (n > length(pos)) sprintf("Esquema com %d de %d datas. O calendário completo está nas sub-abas seguintes.", length(pos), n) else
+    ggplot2::labs(title = "Monitoramento: acompanhar os mesmos pontos ao longo do tempo",
+      subtitle = if (n > length(pos)) sprintf("Esquema com %d de %d datas. O calendário completo está nas tabelas de coleta.", length(pos), n) else
         "Cada ponto é uma visita prevista; as linhas ligam revisitas ao mesmo local.",
       caption = "Revisitas não criam novos locais amostrais. A dependência temporal deverá ser considerada na análise.\nO esquema não comprova independência espacial e a série, sozinha, não identifica causas das mudanças.") +
     tema_desenho_monitoramento()
@@ -336,7 +578,7 @@ desenhar_calendario_monitoramento <- function(cfg, ano, por_local = FALSE) {
     p <- p + ggplot2::geom_point(data = pontos, ggplot2::aes(x = x, y = y),
       inherit.aes = FALSE, colour = "#2E7D8F", size = 2) +
       ggplot2::geom_text(ggplot2::aes(y = linha + 0.33,
-        label = ifelse(n == 0, "—", paste0(n, " visitas"))), colour = "#0F3B5F", size = 3)
+        label = ifelse(n == 0, "—", paste(n, ifelse(n == 1, "visita", "visitas")))), colour = "#0F3B5F", size = 3)
   }
   p + ggplot2::scale_x_continuous(breaks = 1:12, labels = meses, position = "top") +
     ggplot2::scale_y_reverse(breaks = seq_along(linhas),
@@ -345,8 +587,8 @@ desenhar_calendario_monitoramento <- function(cfg, ano, por_local = FALSE) {
     ggplot2::labs(title = if (por_local) paste("Visitas previstas por local ·", ano) else paste("Quadrícula de coletas ·", ano),
       subtitle = if (por_local) "Número na célula = visitas no mês. Todos os locais seguem o mesmo calendário." else
         "Cada ponto é um dia previsto de coleta em todos os locais; a contagem é por local.",
-      caption = sprintf("%d datas por local × %d locais = %d registros neste ano. Traço = nenhuma visita prevista.\n%s",
-        length(datas), length(cfg$locais), length(datas) * length(cfg$locais),
+      caption = sprintf("%d datas por local · %d locais · %d registros neste ano. Traço = nenhuma visita prevista.\n%s",
+        length(datas), length(cfg$locais), length(datas) * length(cfg$locais) * (cfg$observacoes %||% 1L),
         if (por_local) "Repetir a coleta no tempo não aumenta o número de locais amostrais." else
           "Posições dentro da célula: dias 1–7, 8–14, 15–21, 22–28 e 29–31, de cima para baixo.")) +
     tema_desenho_monitoramento() + ggplot2::theme(
@@ -356,41 +598,21 @@ desenhar_calendario_monitoramento <- function(cfg, ano, por_local = FALSE) {
 
 # A minuta completa vai para o Word; a tela resume as mesmas definições.
 conteudo_metodologia_monitoramento <- function(cfg) {
-  respostas <- if (nrow(cfg$medidas)) paste(paste0(cfg$medidas$nome,
-    ifelse(nzchar(cfg$medidas$unidade), paste0(" (", cfg$medidas$unidade, ")"), "")), collapse = ", ") else
-      "[definir as respostas e suas unidades]"
-  list(
-    paragrafos = c(
-      sprintf("Será realizado um monitoramento observacional entre %s e %s, com frequência %s, em %d locais fixos (%s). O estudo acompanhará %s. A pergunta, a região, os critérios de escolha dos locais e o alcance da inferência serão explicitados no protocolo antes da primeira coleta.",
-        format(min(cfg$datas), "%d/%m/%Y"), format(max(cfg$datas), "%d/%m/%Y"),
-        tolower(cfg$frequencia_rotulo), length(cfg$locais), paste(cfg$locais, collapse = ", "), respostas),
-      sprintf("Os mesmos locais serão revisitados nas %d datas previstas, totalizando %d registros de local e data. %s O protocolo definirá equipamento, procedimento, responsável e condições de coleta comparáveis. As datas do calendário são previstas; alterações e a data efetiva da visita deverão ser registradas na ficha ou no diário de campo.",
-        length(cfg$datas), length(cfg$datas) * length(cfg$locais),
-        if (nzchar(trimws(cfg$horario))) paste0("O horário previsto será ", cfg$horario, ".") else
-          "O horário e sua relação com o fenômeno estudado serão definidos antes do campo."),
-      if (cfg$tem_esforco) sprintf("O esforço será registrado em %s em cada visita. %s A definição do esforço e das condições de medição será mantida ao longo da série; mudanças de equipamento, apetrecho ou operação serão documentadas para avaliar a comparabilidade.",
-        cfg$unidade_esforco, if (nrow(cfg$indices)) paste0("Os índices previstos (",
-          paste(cfg$indices$coluna, collapse = ", "), ") serão calculados pela divisão da medida pelo esforço, somente quando houver valores válidos e esforço maior que zero.") else
-          "Não foram selecionados índices de medida por esforço.") else
-        "O plano atual não prevê uma coluna de esforço. Caso a resposta dependa de esforço de pesca ou de observação, sua unidade e forma de registro serão definidas antes da coleta. A captura total e a captura por unidade de esforço respondem a perguntas diferentes.",
-      "Uma resposta igual a zero será mantida quando resultar de uma coleta efetivamente realizada. Medidas não obtidas permanecerão ausentes, preservando-se o local e a data previstos e anotando-se o motivo em observacao. Fechamento, ausência de desembarque, mau tempo e falha de coleta serão distinguidos no diário de campo.",
-      "As revisitas de cada local formarão uma série temporal e não serão tratadas como novos locais amostrais. A análise considerará dependência temporal, sazonalidade e possíveis condições compartilhadas entre locais. As mudanças serão interpretadas no âmbito dos locais e do período acompanhados; o monitoramento, por si só, não identifica suas causas. A escolha da análise dependerá da pergunta, da resposta e da estrutura dos dados."
-    ),
-    protocolo = c(
-      "Pergunta e abrangência: explicitar o fenômeno, a área e quais locais ou populações o estudo pretende representar.",
-      "Locais e subamostras: registrar códigos e coordenadas; identificar currais, catadores ou outras medidas dentro do local. O formulário atual gera uma linha por local e data; detalhar subamostras em uma ficha vinculada quando necessário.",
-      "Tempo e maré: justificar frequência, duração e horário. Em armadilhas movidas pela maré, planejar condições comparáveis e equilibrar os tipos de maré entre meses; conferir a tábua oficial.",
-      "Resposta e esforço: definir unidades, equipamento, método e denominador do índice. Para currais, registrar dimensões e reformas; para catadores, definir como registrar duração e número de participantes.",
-      "Séries de apoio: definir chuva, maré ou outras variáveis relevantes e como vinculá-las ao mesmo calendário."
-    ),
-    revisao = c(
-      "Períodos biológicos e legais: conferir literatura local e regras vigentes antes de cada campanha; não transferir automaticamente meses de outra região ou outro ano.",
-      "Acesso e autorizações: registrar acordos com os participantes e autorizações aplicáveis à área e ao procedimento.",
-      "Lacunas e ocorrências: revisar os motivos de visitas não realizadas, mudanças de método e valores inesperados; não substituir ausências por zero.",
-      "Duração e análise: verificar se há ciclos suficientes para a pergunta e dados para avaliar previsão. A régua de 2, 3 e 4 anos do guia é uma orientação didática para séries mensais, não uma garantia de análise.",
-      "Versão do plano: registrar referências, responsável, data e decisões antes da primeira coleta."
-    )
-  )
+  campos <- c(pergunta = "Pergunta", sistema = "Sistema ou região", finalidades = "Finalidades", selecao = "Escolha dos pontos", alcance = "Alcance pretendido", tipo_medida = "Tipos de medida", descricao_observacao = "Unidade de registro", tipo_observacao = "Tipo de observação", obtencao = "Obtenção", procedimento = "Método e instrumento", padronizacao = "Padronização", agregacao = "Resumo para análise (regra documentada; não executada)", falhas = "Falhas e mudanças", covariaveis = "Covariáveis: nome, unidade, fonte, escala, correspondência e defasagem", fontes_covariaveis = "Detalhes das fontes")
+  preenchidos <- vapply(names(campos), function(n) cfg[[n]] %||% "", character(1))
+  preenchidos <- preenchidos[nzchar(trimws(preenchidos))]
+  contagem <- contagem_monitoramento(cfg)
+  texto <- c(
+    paste0("Monitoramento observacional com ", length(cfg$locais), " pontos fixos (", paste(paste(cfg$ponto_ids %||% sprintf("P%02d", seq_along(cfg$locais)), cfg$locais), collapse = "; "), ")."),
+    paste0(unname(campos[names(preenchidos)]), ": ", preenchidos, "."),
+    sprintf("Calendário: %s a %s, frequência %s; %d campanhas; janela de %d dias após cada data. Datas efetivas serão preenchidas após a coleta.", format(min(cfg$datas)), format(max(cfg$datas)), cfg$frequencia_rotulo, length(cfg$datas), cfg$janela_dias %||% 0),
+    sprintf("Quantidade padrão: %d observações por ponto e campanha; %d registros previstos, considerando exceções. Há %d combinações ponto–campanha. Esses totais não representam automaticamente unidades independentes.", cfg$observacoes %||% 1, contagem["registros"], nrow(campanhas_monitoramento(cfg))),
+    if (nrow(cfg$medidas)) paste("Respostas:", paste(paste0(cfg$medidas$nome, " (", cfg$medidas$unidade, "; coluna ", cfg$medidas$coluna, ")"), collapse = "; ")),
+    if (cfg$tem_esforco) paste("Esforço por observação registrado em", cfg$unidade_esforco, if (nrow(cfg$indices)) paste("; índices:", paste(cfg$indices$coluna, collapse = ", ")) else "") else "O plano atual não prevê uma coluna de esforço.",
+    "Sistema → pontos → campanhas → observações. Os registros originais serão preservados. Zero observado, coleta não realizada e registro ausente serão distinguidos. A interpretação considerará dependência temporal e espacial; associação não demonstra causalidade.")
+  if (nzchar(trimws(cfg$metodologia_editada %||% ""))) texto <- strsplit(cfg$metodologia_editada, "\n", fixed = TRUE)[[1]]
+  list(paragrafos = texto, protocolo = c("Defina unidades, seleção e condições comparáveis antes da coleta.", "Confira códigos, calendário, respostas, covariáveis e o alcance das conclusões."),
+    revisao = c("Justifique frequência e duração pelos ciclos do fenômeno; não há mínimo universal de campanhas.", "Avalie autocorrelação, sazonalidade, dependência espacial, distribuição da resposta e calendário irregular.", "Parear meses não elimina dependência temporal; teste t pareado e Wilcoxon não são recomendações automáticas.", "Correlação cruzada é exploratória. Tendência, sazonalidade e busca de múltiplas defasagens podem criar associações aparentes; o maior pico não prova atraso causal.", "Monitoramento pergunta como a série varia com tendência, ciclos e dependência. Longitudinal comparativo pergunta como trajetórias de unidades ou grupos diferem. Há sobreposição; o número de datas não decide sozinho."))
 }
 
 escrever_word_monitoramento <- function(caminho, cfg) {
@@ -412,8 +634,8 @@ escrever_word_monitoramento <- function(caminho, cfg) {
   titulo("Metodologia prevista")
   for (texto in conteudo$paragrafos) paragrafo(texto)
   titulo("Resumo do plano")
-  resumo <- data.frame(Item = c("Locais fixos", "Datas por local", "Registros previstos", "Medidas", "Índices"),
-    Quantidade = c(length(cfg$locais), length(cfg$datas), length(cfg$locais) * length(cfg$datas),
+  resumo <- data.frame(Item = c("Pontos monitorados", "Campanhas", "Observações (padrão)", "Registros previstos", "Medidas", "Índices"),
+    Quantidade = c(length(cfg$locais), length(cfg$datas), cfg$observacoes %||% 1L, contagem_monitoramento(cfg)["registros"],
       nrow(cfg$medidas), nrow(cfg$indices)))
   ft <- flextable::flextable(resumo)
   ft <- flextable::theme_booktabs(ft)
@@ -445,6 +667,9 @@ escrever_word_monitoramento <- function(caminho, cfg) {
   fator <- min(9.5 / 12, 5.5 / altura)
   doc <- officer::body_add_img(doc, imagem, width = 12 * fator, height = altura * fator, style = "centered")
   doc <- officer::body_end_block_section(doc, secao(TRUE))
+  titulo("Campos e vínculos das tabelas")
+  paragrafo("Sistema → pontos → campanhas → observações. A chave dos registros é ponto_id + campanha_id + observacao_id. data_prevista é planejamento; data_real fica vazia até a coleta. local conserva o nome do ponto e data é alias legado de data_prevista. status_coleta distingue prevista, realizada, não realizada e registro ausente; motivo_ausencia documenta a ocorrência. Zero observado é diferente de ausência.")
+  paragrafo("A planilha campanhas conserva cada combinação, inclusive quantidades zero. Covariáveis são exportadas em cov_1, cov_2 etc., com chaves de observação, ponto–campanha ou campanha. Na escala outra, complete registro_id e chave_externa conforme a correspondência declarada. O módulo documenta a regra de resumo sem calcular médias.")
   titulo("Protocolo a completar")
   for (texto in conteudo$protocolo) paragrafo(texto, TRUE)
   titulo("Cuidados e revisão")
@@ -457,12 +682,161 @@ escrever_word_monitoramento <- function(caminho, cfg) {
   invisible(caminho)
 }
 
+
+esquema_monitoramento_svg <- function(cfg) {
+  esc <- function(x) as.character(htmltools::htmlEscape(x))
+  cp <- campanhas_monitoramento(cfg)
+  ids <- cfg$ponto_ids %||% sprintf("P%02d", seq_along(cfg$locais))
+  pts <- ids
+  com_covariaveis <- isTRUE(cfg$tem_covariaveis) || identical(cfg$variante, "covariavel")
+  anos <- unique(format(as.Date(cp$data_prevista), "%Y"))
+  linhas <- expand.grid(ano = anos, ponto = pts, stringsAsFactors = FALSE)
+  h <- max(820, 750 + 38*nrow(linhas), 630 + 76*length(pts))
+  txt <- function(x,y,s,size=18,color="#0F3B5F",bold=FALSE) sprintf('<text x="%s" y="%s" font-family="Arial,sans-serif" font-size="%s" font-weight="%s" fill="%s">%s</text>',x,y,size,if(bold) "700" else "400",color,esc(s))
+  centro <- function(x,y,s,size=18,color="#0F3B5F",bold=FALSE) sub('<text ', '<text text-anchor="middle" ', txt(x,y,s,size,color,bold), fixed=TRUE)
+  rect <- function(x,y,w,z,fill,stroke="#CEDFE7",rx=12) sprintf('<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s" stroke="%s" stroke-width="1.5"/>',x,y,w,z,rx,fill,stroke)
+  path <- function(d,color="#2E7D8F",dash=FALSE) sprintf('<path d="%s" fill="none" stroke="%s" stroke-width="2"%s/>',d,color,if(dash) ' stroke-dasharray="7 6"' else '')
+  circle <- function(x,y,r,color) sprintf('<circle cx="%s" cy="%s" r="%s" fill="%s"/>',x,y,r,color)
+  sistema <- if(nzchar(cfg$sistema %||% "")) cfg$sistema else "Sistema ou região a definir"
+  unidade <- if(nzchar(cfg$descricao_observacao %||% "")) cfg$descricao_observacao else "Unidade de registro a definir"
+  p <- c(sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 %d" style="display:block;width:100%%;height:auto" role="img" aria-label="Plano de monitoramento: hierarquia no espaço e no tempo"><rect width="1600" height="%d" fill="white"/>',h,h),
+    txt(30,45,if(com_covariaveis) "Monitoramento por série com covariável: espaço e tempo" else if(length(ids)==1) "Monitoramento por série única: quem é réplica de quê?" else "Monitoramento por séries paralelas: espaço e tempo",25.6,bold=TRUE),
+    rect(25,110,760,h-145,"white"),rect(805,110,770,h-145,"white"),
+    circle(65,150,20,"#0F3B5F"),txt(59,157,"1",20,"white",TRUE),txt(100,158,"A hierarquia no espaço",25,bold=TRUE),
+    circle(845,150,20,"#0F3B5F"),txt(839,157,"2",20,"white",TRUE),txt(880,158,"A hierarquia no tempo",25,bold=TRUE),
+    rect(90,205,360,58,"#0F3B5F"),txt(110,241,substr(sistema,1,32),20,"white",TRUE),
+    txt(510,206,"Os mesmos pontos, de novo",17,"#E9982F",TRUE))
+  if(length(ids)==1) {
+    for(gx in c(115,205)) p <- c(p,
+      path(sprintf("M270,263 C270,285 %d,280 %d,302",gx,gx),"#93AAB9",TRUE),
+      sprintf('<ellipse cx="%d" cy="320" rx="28" ry="20" fill="white" stroke="#93AAB9" stroke-width="1.5" stroke-dasharray="5 5"/>',gx),
+      txt(gx-5,326,"?",18,"#93AAB9"),txt(gx-30,359,"não",14,"#8198A8"),txt(gx-40,379,"amostrado",14,"#8198A8"))
+  }
+  for(i in seq_along(pts)) {
+    y <- if(length(ids)==1) 320 else 345 + ((i-1) %/% 4)*125
+    x <- if(length(pts)==1) 305 else {
+      85 + ((i-1) %% 4) * 112
+    }
+    p <- c(p,path(sprintf("M270,263 C270,%d %d,%d %d,%d",y-35,x,y-35,x,y-18)),rect(x-48,y-18,96,36,"#E3F2F3","#2E7D8F",18),centro(x,y+6,if(length(ids)>1 && grepl("^P[0-9]+$",pts[i])) paste("Ponto",sub("^P","",pts[i])) else substr(pts[i],1,9),if(length(ids)>1) 14 else 17,"#2E7D8F",TRUE))
+    q <- cp$quantidade[cp$ponto_id==pts[i]]
+    # Símbolos seguem a quantidade planejada; excedentes ficam explícitos.
+    n_simbolos <- min(12L, max(c(0L, q)))
+    for(k in seq_len(n_simbolos)) {
+      cx <- x-(min(n_simbolos, 4L)-1)*10+((k-1) %% 4)*20
+      cy <- y+43+((k-1) %/% 4)*18
+      p <- c(p,path(sprintf("M%d,%d L%d,%d",x,y+18,cx,cy-7)),circle(cx,cy,7,"#60B5B8"))
+    }
+    if (length(unique(q)) > 1L || max(c(0L,q)) > 12L) p <- c(p, centro(x,y+109,paste0("n = ",paste(range(q),collapse="–")),13))
+  }
+  if(length(ids)==1 && any(cp$quantidade>0) && max(cp$quantidade)<=4) {
+    p <- c(p,path("M268,377 Q268,385 282,385 H294 Q305,385 305,394 Q305,385 316,385 H330 Q344,385 344,377","#0F3B5F"),
+      centro(305,412,"x̄",25,bold=TRUE))
+  }
+  cps <- unique(cp$campanha_id)
+  vis <- if(length(cps)>4) c(head(cps,3),tail(cps,1)) else cps
+  for(j in seq_along(vis)) {
+    y <- 250+(j-1)*72
+    p <- c(p,rect(530,y,175,42,"#ED9C32","#ED9C32",21),centro(617.5,y+28,paste("Campanha",match(vis[j],cps)),18,"white",TRUE),
+      txt(713,y+28,"→",22),txt(747,y+28,"x̄",24,bold=TRUE))
+    if(j==3 && length(cps)>4) p <- c(p,txt(607,y+62,"⋮",22,"#ED9C32"))
+  }
+  # O ponto mais à direita da primeira fileira se liga à primeira campanha.
+  ponto_ligado <- min(length(pts), 4L)
+  origem_x <- if(length(pts)==1) 353 else 85 + (ponto_ligado-1)*112 + 48
+  origem_y <- if(length(pts)==1) 320 else 345
+  p <- c(p,
+    '<defs><marker id="monitoramento-seta-campanha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#ED9C32"/></marker></defs>',
+    sprintf('<path d="M%s,%s C%s,%s 495,271 527,271" fill="none" stroke="#ED9C32" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#monitoramento-seta-campanha)"/>', origem_x,origem_y,origem_x+30,origem_y))
+  meses <- c("J","F","M","A","M","J","J","A","S","O","N","D")
+  for(m in 1:12) p <- c(p,rect(944+(m-1)*48,207,41,29,"#ED9C32","#ED9C32",14),txt(958+(m-1)*48,228,meses[m],16,"white",TRUE))
+  for(i in seq_len(nrow(linhas))) {
+    y <- 249+(i-1)*38
+    tab <- cp[cp$ponto_id==linhas$ponto[i] & format(as.Date(cp$data_prevista),"%Y")==linhas$ano[i],]
+    p <- c(p,txt(825,y+22,paste(linhas$ponto[i],linhas$ano[i]),15,bold=TRUE))
+    for(m in 1:12) {
+      sub <- tab[format(as.Date(tab$data_prevista),"%m")==sprintf("%02d",m),]
+      n <- sum(sub$quantidade>0)
+      p <- c(p,paste0('<g><title>',esc(paste(sub$campanha_id,sub$data_prevista,paste0("observações: ",sub$quantidade),collapse="; ")), '</title>'),rect(944+(m-1)*48,y,41,31,if(n>0) "#2E7D8F" else "#EDF2F5",rx=6),if(n>0) txt(957+(m-1)*48,y+22,n,16,"white"),'</g>')
+    }
+  }
+  base <- 270+38*nrow(linhas)
+  p <- c(p,txt(825,base,"Célula: campanhas previstas no mês; cor uniforme, sem resultados.",16),txt(825,base+25,"Linha: ponto e ano. Coluna: o mesmo mês ao longo dos anos.",16))
+  tb <- base+60
+  p <- c(p,rect(825,tb,725,34,"#0F3B5F",rx=5))
+  xs <- c(840,935,1100,1170,1250,1440)
+  cabecalhos <- c("ponto","data","ano","mês","campanha","n_obs")
+  for(k in seq_along(xs)) p <- c(p,txt(xs[k],tb+23,cabecalhos[k],15,"white",TRUE))
+  # Primeiras campanhas e última combinação tornam a extensão temporal visível.
+  indices <- if(length(ids)>1) unique(c(match(ids,cp$ponto_id), nrow(cp))) else if(nrow(cp)>3) c(1L,2L,nrow(cp)) else seq_len(nrow(cp))
+  amostra <- cp[indices,,drop=FALSE]
+  ano_inicial <- min(as.integer(format(as.Date(cp$data_prevista),"%Y")))
+  for(i in seq_len(nrow(amostra))) {
+    y <- tb+34+(i-1)*33
+    p <- c(p,rect(825,y,725,33,if(i%%2) "#E7F0F4" else "#F5F8FA",stroke="none",rx=0))
+    data <- as.Date(amostra$data_prevista[i])
+    valores <- c(amostra$ponto_id[i],format(data,"%Y-%m-%d"),
+      as.integer(format(data,"%Y"))-ano_inicial+1L,as.integer(format(data,"%m")),
+      amostra$campanha_id[i],amostra$quantidade[i])
+    for(k in seq_along(xs)) p <- c(p,txt(xs[k],y+23,valores[k],15))
+  }
+  ly <- if(length(ids)==1) 460 else 465+((length(pts)-1) %/% 4)*125
+  if(length(ids)==1) {
+    legenda <- list(
+      c("#0F3B5F", "Local: a região onde o ponto está. Com um ponto só,", "a região não tem réplica: a conclusão vale para o ponto,", "não para a região."),
+      c("#2E7D8F", "Sítio (ponto fixo): é sempre o mesmo, com o código", "repetido em todas as linhas. Não é réplica de nada:", "é o objeto que a série descreve."),
+      c("#60B5B8", "Subamostra: garrafas, arrastos, despescas da mesma", "coleta. Vira média e não aumenta o n.", ""),
+      c("#ED9C32", "Campanha: réplica do tempo. Mas campanhas vizinhas", "se parecem (autocorrelação): as campanhas previstas", paste0("(",length(cfg$datas),") não equivalem a réplicas independentes.")))
+    y <- ly
+    for(i in seq_along(legenda)) {
+      textos <- legenda[[i]][-1]
+      textos <- textos[nzchar(textos)]
+      p <- c(p,rect(50,y,18,18,legenda[[i]][1],stroke="none",rx=4))
+      for(k in seq_along(textos)) p <- c(p,txt(80,y+15+(k-1)*20,textos[k],14,bold=k==1))
+      y <- y+20*length(textos)+12
+    }
+  } else {
+    legenda <- list(c("#0F3B5F","Local/sistema: região onde os pontos estão distribuídos."),c("#2E7D8F","Pontos: séries distintas; a seleção limita a generalização."),c("#60B5B8",paste0("Observação: ",substr(unidade,1,57))),c("#ED9C32","Campanhas: repetição no tempo, com possível autocorrelação."))
+    for(i in seq_along(legenda)) p <- c(p,rect(50,ly+(i-1)*41,18,18,legenda[[i]][1],stroke="none",rx=4),txt(80,ly+15+(i-1)*41,legenda[[i]][2],16))
+  }
+  total_y <- tb+34+33*nrow(amostra)+28
+  p <- c(p,txt(825,total_y,sprintf("%d %s × %d campanhas = %d combinações",length(ids),if(length(ids)==1) "ponto" else "pontos",length(cfg$datas),nrow(cp)),14,bold=TRUE),
+    txt(825,total_y+22,paste(sum(cp$quantidade),"registros originais previstos; respostas ainda vazias."),14,bold=TRUE))
+  nota <- sprintf("Exibição: %d de %d pontos e %d de %d linhas ponto–ano. Todas as campanhas permanecem nas tabelas.",length(pts),length(ids),nrow(linhas),length(ids)*length(anos))
+  nota_y <- total_y+44
+  for(linha in strwrap(nota,width=90)) {
+    p <- c(p,txt(825,nota_y,linha,14,bold=TRUE))
+    nota_y <- nota_y+19
+  }
+  # Ajusta cada moldura ao seu conteúdo; o grupo inteiro sobe após retirar o subtítulo.
+  fundo_esquerdo <- if(length(ids)==1) y+12 else ly+3*41+34
+  fundo_direito <- max(nota_y+8, total_y+35)
+  p[p == rect(25,110,760,h-145,"white")] <- rect(25,110,760,fundo_esquerdo-110,"white")
+  p[p == rect(805,110,770,h-145,"white")] <- rect(805,110,770,fundo_direito-110,"white")
+  if (com_covariaveis) {
+    cv <- cfg$covariaveis_cadastro
+    cy <- fundo_esquerdo + 24
+    p <- c(p, rect(50,cy,710,42,"#FFF3DF","#ED9C32"), txt(65,cy+28,"Covariáveis vinculadas às medições",19,bold=TRUE))
+    cy <- cy+67
+    escalas <- c(observacao="por subamostra/observação", ponto_campanha="por ponto e campanha", campanha="por campanha (comum aos pontos)", outra="em tabela externa vinculada")
+    textos <- if (!is.null(cv) && nrow(cv)>0) vapply(seq_len(nrow(cv)), function(i) paste0(cv$nome[i], if(nzchar(cv$unidade[i])) paste0(" (",cv$unidade[i],")") else "", " — ",escalas[[cv$escala[i]]]), character(1)) else "Defina as covariáveis e sua escala no Plano de Coletas e Medições."
+    for (texto in textos) for (linha in strwrap(texto,width=68)) { p <- c(p,txt(65,cy,linha,16)); cy <- cy+23 }
+    p <- c(p,txt(65,cy+8,"Valores a medir; covariáveis não acrescentam réplicas.",16))
+    novo_fundo <- cy+30
+    p[p == rect(25,110,760,fundo_esquerdo-110,"white")] <- rect(25,110,760,novo_fundo-110,"white")
+    fundo_esquerdo <- novo_fundo
+  }
+  altura_final <- max(fundo_esquerdo,fundo_direito)-35
+  p[1] <- sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 %s" style="display:block;width:100%%;height:auto" role="img" aria-label="Plano de monitoramento: hierarquia no espaço e no tempo"><rect width="1600" height="%s" fill="white"/>',altura_final,altura_final)
+  p <- c(p[1:2], '<g transform="translate(0,-45)">', p[-(1:2)], '</g></svg>')
+  htmltools::HTML(paste(p,collapse=""))
+}
+
 # ---- Interface ---------------------------------------------------------------
 
 mod_monitoramento_ui <- function(id) {
   ns <- shiny::NS(id)
 
-  # Duas colunas principais, alinhadas pelo topo e com altura natural.
+  # O mesmo componente dos demais observacionais mede as colunas pela janela.
   estilo <- shiny::tags$style(shiny::HTML("
     .mon-estudio .form-group { margin-bottom: 8px; }
     .mon-estudio .control-label { font-size: 0.85rem; margin-bottom: 4px; }
@@ -483,9 +857,21 @@ mod_monitoramento_ui <- function(id) {
     .mon-linha { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 8px; }
     .mon-linha .shiny-input-container { flex: 1 1 0; min-width: 0; margin-bottom: 0; }
     .mon-rem { flex: 0 0 30px; margin-bottom: 0; min-height: 31px; padding: 3px 8px; }
-    .mon-datas, .mon-medida-campos { display: grid;
+    .mon-datas { display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .mon-datas > div, .mon-medida-campos > div { min-width: 0; }
+    .mon-medida-campos { flex-wrap: nowrap; }
+    /* Série única: legenda e cuidados compactos, preservando todo o conteúdo. */
+    .mon-estudio .mon-hierarquia-legenda { margin-top: 5px !important; }
+    .mon-estudio .mon-hierarquia-legenda li,
+    .mon-estudio .mon-erros-comuns li { font-size: 12px !important; line-height: 1.3 !important; }
+    .mon-estudio .mon-hierarquia-legenda li { margin-bottom: 3px !important; }
+    .mon-estudio .mon-erros-comuns { margin-top: 8px !important; padding: 9px 11px !important; }
+    .mon-estudio .mon-erros-comuns h5 { font-size: 14px !important; margin-bottom: 5px !important; }
+    .mon-estudio .mon-erros-comuns li { margin-bottom: 2px !important; }
+    /* O autor dispensou o aviso nesta apresentação; a extensão segue acessível. */
+    .mon-estudio .obs-layout-aviso:has(+ .obs-layout-grade .mon-erros-comuns) { display: none !important; }
+    .mon-medida-campos .shiny-input-container { margin-bottom: 0; }
     .mon-datas .input-group { width: 100% !important; }
     .mon-datas .input-group > .form-control { min-width: 0; padding: 6px 8px; }
     .mon-datas .input-group > button { flex: 0 0 32px; width: 32px; padding: 6px 4px; }
@@ -503,85 +889,177 @@ mod_monitoramento_ui <- function(id) {
     .mon-download-word, .mon-download-word:hover, .mon-download-word:focus {
       background-color: #0d6efd !important; border-color: #0d6efd !important; color: white !important; }
     @media (max-width: 767px) { .mon-definicoes { grid-template-columns: minmax(0, 1fr); } }
-    @media (max-width: 575px) { .mon-datas, .mon-medida-campos { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 575px) { .mon-datas { grid-template-columns: minmax(0, 1fr); } }
   "))
 
-  shiny::div(class = "mon-estudio",
+  shiny::div(class = "mon-estudio obs-estudio obs-layout-global", `data-obs-delineamento` = "monitoramento",
     estilo,
+    shiny::tags$link(rel = "stylesheet", href = "planejamento-observacional.css"),
+    shiny::tags$script(src = "planejamento-observacional.js", defer = NA),
     bslib::navset_card_tab(
       id = ns("abas"),
-      bslib::nav_panel("Tipo", icon = shiny::icon("code-branch"),
+      bslib::nav_panel("Tipos", value = "Tipo", icon = shiny::icon("code-branch"),
         bslib::card_body(fillable = FALSE,
           shiny::div(class = "mon-definicoes",
             shiny::div(class = "mon-card",
-              shiny::h2(class = "h5", "Monitoramento (série temporal)"),
-              shiny::p(class = "mb-0", "Poucos locais medidos muitas vezes ao longo do tempo: desembarque pesqueiro, chuva, temperatura e qualidade da água em estação fixa, altura de maré. Defina a série, baixe o protótipo da tabela e ajuste o que precisar no Excel.")),
+              shiny::selectInput(ns("tipo_monitoramento"), "Tipo de monitoramento:",
+                choices = c("Série única" = "unica", "Séries paralelas" = "paralelas", "Série com covariável" = "covariavel"), selectize = FALSE),
+              shiny::radioButtons(ns("figura_monitoramento"), NULL,
+                choices = c("Esquema geral" = "geral", "Exemplo aplicado" = "exemplo"), selected = "geral", inline = TRUE),
+              shiny::uiOutput(ns("monitoramento_figura")),
+              shiny::p(class = "small text-muted mb-1", "Esquema ilustrativo: não preenche o plano. Covariáveis podem acompanhar um ou vários pontos. Campanhas não são réplicas independentes e observações não viram média automaticamente."),
+              shiny::actionLink(ns("monitoramento_ampliar"), "Ampliar figura para ler os detalhes")),
             shiny::div(class = "mon-card",
-              shiny::h3(class = "h6", "Como usar este módulo"),
-              shiny::tags$ol(class = "mb-0",
-                shiny::tags$li("Em Definições, escolha a frequência, os locais, o esforço e as respostas."),
-                shiny::tags$li("Em Desenho, confira a estrutura da série e o calendário de visitas."),
-                shiny::tags$li("Em Tabelas de coleta, confira as colunas que serão preenchidas na coleta."),
-                shiny::tags$li("Em Definições, consulte Metodologia e Modelo e cuidados; revise o planejamento antes de baixar os arquivos no Resumo.")))))),
+              shiny::uiOutput(ns("monitoramento_hierarquia_espacial")),
+              shiny::conditionalPanel(sprintf("!['unica', 'paralelas', 'covariavel'].includes(input['%s'])", ns("tipo_monitoramento")),
+              shiny::p("Um ou mais sistemas ou pontos fixos são acompanhados em muitas datas, permitindo estudar tendência, sazonalidade, autocorrelação e relações com variáveis ambientais."),
+              shiny::uiOutput(ns("monitoramento_guia")),
+              shiny::tags$ul(
+                shiny::tags$li("Transversal: observações em um recorte temporal."),
+                shiny::tags$li("Longitudinal comparativo: acompanha unidades para comparar sua evolução entre ocasiões ou grupos."),
+                shiny::tags$li("Monitoramento: a sequência temporal e sua dependência são centrais à pergunta e à análise.")),
+              shiny::p("Mais datas não criam novos pontos independentes; mais pontos não substituem duração suficiente para estudar ciclos. A seleção e a dependência entre pontos limitam a generalização."),
+              shiny::tags$details(shiny::tags$summary("Exemplos e intervenção"),
+                shiny::p("Lipídios e reprodução: série única, possivelmente com covariáveis. Telemetria de viveiro: alta frequência. ENSO: covariável e defasagem. Exemplos ilustrativos, sem dados reais documentados."),
+                shiny::p("Série temporal interrompida exige intervenção, períodos anterior e posterior e mudanças de nível e tendência. Consulte também Impacto (BA/BACI); esse desenho exige planejamento próprio, sem uma quarta variante automática."))
+              ))))),
 
-      # Os controles permanecem montados ao alternar as quatro subabas.
       bslib::nav_panel("Definições", icon = shiny::icon("sliders"),
         bslib::navset_tab(id = ns("definicoes"),
-          bslib::nav_panel("Tempo e calendário",
-            bslib::card_body(fillable = FALSE,
-              shiny::div(class = "mon-definicoes",
-                shiny::div(class = "mon-card",
-                  shiny::h5("Planejamento temporal"),
-                  shiny::div(class = "mon-datas",
-                    shiny::div(class = "mon-data", shiny::uiOutput(ns("ui_inicio"))),
-                    shiny::div(class = "mon-data", shiny::uiOutput(ns("ui_fim")))),
-                  shiny::div(class = "mon-frequencia", shiny::radioButtons(ns("frequencia"), "Frequência:",
-                    choices = c("Diária" = "diaria", "Semanal" = "semanal", "Quinzenal" = "quinzenal", "Mensal" = "mensal"),
-                    selected = "mensal", inline = TRUE)),
-                  shiny::textInput(ns("horario"), "Horário da coleta (opcional):", placeholder = "Ex.: 8h, na preamar")),
-                shiny::div(class = "mon-card",
-                  shiny::h5("Registro das coletas"),
-                  shiny::radioButtons(ns("hora_real"), "Incluir a hora real na ficha?",
-                    choices = c("Não" = "nao", "Sim" = "sim"), inline = TRUE),
-                  shiny::div(class = "mon-opcional",
-                    shiny::checkboxInput(ns("data_real"), "Incluir a data efetiva da coleta", FALSE),
-                    shiny::p(class = "small text-muted mb-0", "Acrescenta data_real para registrar quando a visita aconteceu.")))))),
-          bslib::nav_panel("Locais, esforço e respostas",
-            bslib::card_body(fillable = FALSE,
-              shiny::div(class = "mon-definicoes",
-                shiny::div(class = "mon-coluna",
-                  shiny::div(class = "mon-card",
-                    shiny::h5("Locais monitorados"),
-                    shiny::uiOutput(ns("ui_locais")),
-                    shiny::actionButton(ns("add_local"), "+ local", class = "btn-sm btn-outline-primary")),
-                  shiny::div(class = "mon-card",
-                    shiny::h5("Esforço e responsável"),
-                    shiny::radioButtons(ns("tem_esforco"), "Registrar esforço em cada coleta?",
-                      choices = c("Não" = "nao", "Sim" = "sim"), inline = TRUE),
-                    shiny::textInput(ns("unidade_esforco"), "Unidade de esforço:", value = "viagens"),
-                    shiny::div(class = "mon-opcional",
-                      shiny::checkboxInput(ns("responsavel"), "Incluir o responsável pela coleta", FALSE),
-                      shiny::p(class = "small text-muted mb-0", "Acrescenta responsavel para identificar quem realizou a visita.")))),
-                shiny::div(class = "mon-card",
-                  shiny::h5("Medidas de resposta"),
-                  shiny::p(class = "small text-muted mb-1",
-                    "Nome da coluna: deixe vazio para usar a sugestão (captura + kg → captura_kg) ou escreva um nome curto. Acentos, espaços e sinais serão convertidos para o padrão tidy."),
-                  shiny::uiOutput(ns("ui_medidas")),
-                  shiny::actionButton(ns("add_medida"), "+ medida", class = "btn-sm btn-outline-primary"))))),
+          bslib::nav_panel("Sistema e pontos", value = "Sistema e pontos",
+            shiny::div(class = "mon-definicoes",
+              shiny::div(class = "mon-card",
+                shiny::textInput(ns("pergunta"), "Pergunta do estudo:"),
+                shiny::checkboxGroupInput(ns("finalidades"), "Finalidade:",
+                  c("Variação temporal", "Tendência", "Sazonalidade", "Sincronia entre séries", "Associação com covariáveis")),
+                shiny::textInput(ns("sistema"), "Sistema ou região estudada:"),
+                shiny::radioButtons(ns("estrutura_espacial"), "Estrutura espacial:",
+                  c("Série única — um ponto" = "unica", "Séries paralelas — vários pontos" = "paralelas"), inline = TRUE),
+                shiny::textAreaInput(ns("selecao"), "Critério de escolha e distribuição dos pontos:", rows = 2),
+                shiny::radioButtons(ns("alcance"), "Alcance pretendido das conclusões:", c("Pontos acompanhados", "Região mais ampla")),
+                shiny::p(class = "small", "A seleção, distribuição e dependência entre pontos limitam a generalização. Mais campanhas não criam novos pontos independentes.")),
+              shiny::div(class = "mon-card",
+                shiny::conditionalPanel(sprintf("input['%s'] == 'unica'", ns("estrutura_espacial")),
+                  shiny::tags$details(class = "mb-3",
+                    shiny::tags$summary("Qual pergunta orientar: mudança ou tendência?"),
+                    shiny::p(class = "small", "Referência didática para definir a pergunta; os modelos são exemplos e não são ajustados neste módulo."),
+                    monitoramento_recorte_referencia(970, 1790, "Série única: comparação entre dois momentos ou tendência ao longo da série; modelos, limites e frases metodológicas"),
+                    shiny::actionLink(ns("orientacao_unica_ampliar"), "Ampliar orientações"))),
+                shiny::h5("Pontos monitorados"),
+                shiny::p(class = "small", "Códigos estáveis identificam os pontos. Série única usa o primeiro; os demais cadastros ficam preservados."),
+                shiny::uiOutput(ns("ui_locais")),
+                shiny::conditionalPanel(sprintf("input['%s'] == 'paralelas'", ns("estrutura_espacial")),
+                  shiny::actionButton(ns("add_local"), "+ ponto", class = "btn-sm btn-outline-primary")),
+                shiny::p(class = "small", "Sistema → pontos → campanhas → observações. Os pontos cadastrados pertencem ao mesmo sistema; use a descrição para explicitar sua distribuição.")))),
+          bslib::nav_panel("Calendário de campanhas", value = "Tempo e calendário",
+            shiny::div(class = "mon-definicoes",
+              shiny::div(class = "mon-card",
+                shiny::h5("Quando coletar"),
+                shiny::div(class = "mon-datas", shiny::uiOutput(ns("ui_inicio")), shiny::uiOutput(ns("ui_fim"))),
+                shiny::radioButtons(ns("frequencia"), "Frequência:", c("Diária" = "diaria", "Semanal" = "semanal", "Mensal" = "mensal", "Duas vezes por mês (1 e 16)" = "quinzenal", "A cada 15 dias" = "cada15"), selected = "mensal", inline = TRUE),
+                shiny::conditionalPanel(sprintf("input['%s'] == 'mensal'", ns("frequencia")), shiny::numericInput(ns("dia_mensal"), "Dia do mês (meses curtos: último dia):", 1, min = 1, max = 31)),
+                shiny::checkboxInput(ns("irregular"), "Datas personalizadas", FALSE),
+                shiny::conditionalPanel(sprintf("input['%s']", ns("irregular")), shiny::textAreaInput(ns("datas_irregulares"), "Datas previstas (AAAA-MM-DD, separadas por vírgula):", rows = 2)),
+                shiny::textInput(ns("horario"), "Horário ou condição prevista (ex.: preamar):"),
+                shiny::numericInput(ns("janela_dias"), "Janela após cada data prevista (dias):", 0, min = 0, max = 365),
+                shiny::p(class = "small", "Calendário comum aos pontos. Dias 1 e 16 não são um intervalo constante de 15 dias. Data efetiva permanece vazia até a coleta.")),
+              shiny::div(class = "mon-card",
+                shiny::h5("Confira as campanhas"), shiny::uiOutput(ns("calendario_sintese")),
+                DT::DTOutput(ns("campanhas_preview")),
+                shiny::radioButtons(ns("hora_real"), "Incluir hora efetiva?", c("Não" = "nao", "Sim" = "sim"), inline = TRUE),
+                shiny::p(class = "small", "Data efetiva: coluna sempre incluída e inicialmente vazia."),
+                shiny::tags$details(shiny::tags$summary("Datas por ponto e quantidades diferentes"),
+                  shiny::p(class = "small", "Uma linha por exceção: ponto | campanha | data prevista | quantidade. Ex.: P01 | C001 | 2026-01-02 | 3. A data deve caber na janela; zero indica nenhuma observação prevista e permanece no cadastro de campanhas."),
+                  shiny::textAreaInput(ns("campanhas_individuais"), "Exceções ao calendário e à quantidade comum:", rows = 3))))),
+          bslib::nav_panel("Plano de Coletas e Medições", value = "Locais, esforço e respostas",
+            shiny::div(class = "mon-definicoes",
+              shiny::div(class = "mon-card", shiny::h5("O que medir"),
+                shiny::uiOutput(ns("ui_medidas")), shiny::actionButton(ns("add_medida"), "+ medida", class = "btn-sm btn-outline-primary"),
+                shiny::textInput(ns("tipo_medida"), "Tipo de medida (por variável):", placeholder = "Ex.: captura: massa; abundância: contagem"),
+                shiny::textAreaInput(ns("procedimento"), "Método, instrumento e procedimento:", rows = 2),
+                shiny::checkboxInput(ns("tem_covariaveis"), "Incluir covariáveis", FALSE),
+                shiny::conditionalPanel(sprintf("input['%s']", ns("tem_covariaveis")),
+                  shiny::p(class = "small", "Uma linha: nome | unidade | fonte | escala | correspondência | defasagem e justificativa. Escalas: observacao, ponto_campanha, campanha ou outra. Ex.: chuva | mm | estação | campanha | acumulado regional mensal | 1 mês, hipótese de recrutamento."),
+                  shiny::textAreaInput(ns("covariaveis"), "Cadastro das covariáveis:", rows = 3),
+                  shiny::textInput(ns("fontes_covariaveis"), "Detalhes das fontes ou chaves externas (escala outra):"),
+                  shiny::p(class = "small", "Covariáveis têm tabelas vinculadas na sua escala. Repetir um valor de campanha não cria medições independentes. Em calendário irregular, campanhas de defasagem não equivalem a meses."))),
+              shiny::div(class = "mon-card", shiny::h5("Como obter os registros"),
+                shiny::selectInput(ns("tipo_observacao"), "O que representa cada observação dentro do ponto e da campanha?", c("Selecione" = "", "Subamostra de campo" = "campo", "Leitura técnica repetida da mesma amostra" = "tecnica", "Indivíduo coletado" = "individuo", "Outra unidade de registro" = "outra")),
+                shiny::textInput(ns("descricao_observacao"), "Descreva a unidade de registro:"), shiny::uiOutput(ns("observacao_ajuda")),
+                shiny::numericInput(ns("observacoes"), "Quantidade prevista por ponto e campanha:", 1, min = 1, max = 10000),
+                shiny::textAreaInput(ns("obtencao"), "Forma de obtenção ou seleção:", rows = 2),
+                shiny::textInput(ns("padronizacao"), "Padronização das condições (horário, maré etc.):"),
+                shiny::textAreaInput(ns("agregacao"), "Como as observações serão resumidas para análise, se necessário?", rows = 2),
+                shiny::p(class = "small", "A regra é documentada, não executada. Os registros originais são preservados."),
+                shiny::tags$details(shiny::tags$summary("Esforço, responsável e falhas"),
+                  shiny::radioButtons(ns("tem_esforco"), "Registrar esforço em cada observação?", c("Não" = "nao", "Sim" = "sim"), inline = TRUE),
+                  shiny::textInput(ns("unidade_esforco"), "Unidade de esforço:", value = "viagens"),
+                  shiny::checkboxInput(ns("responsavel"), "Incluir responsável", FALSE),
+                  shiny::textAreaInput(ns("falhas"), "Procedimento para falhas, ausências e mudanças de protocolo:", rows = 2))))))),
+
+      bslib::nav_panel("Esboço do desenho", value = "Desenho", icon = shiny::icon("diagram-project"),
+        bslib::card_body(fillable = FALSE,
+          shiny::div(`data-planejamento-layout` = "amplo",
+          bslib::navset_tab(id = ns("vistas_desenho"),
+            bslib::nav_panel("Estrutura da série",
+              shiny::uiOutput(ns("ui_desenho"))),
+            bslib::nav_panel("Protocolo e medidas",
+              shiny::uiOutput(ns("ui_protocolo_medidas")))
+          )))),
+      # Ficha: tabela completa, paginada; download disponível no Resumo.
+      bslib::nav_panel("Tabelas de coleta", value = "Ficha do delineamento", icon = shiny::icon("table"),
+        bslib::card_body(fillable = FALSE,
+          shiny::div(`data-planejamento-layout` = "amplo",
+          shiny::p(class = "small text-muted", "Registros originais por ponto, campanha e observação. Situação: prevista, realizada, não realizada ou registro ausente; descreva o motivo. Zero é um valor observado, diferente de ausência."),
+          shiny::uiOutput(ns("seletor_tabela")),
+          DT::DTOutput(ns("tabela")),
+          shiny::uiOutput(ns("covariaveis_tabelas")),
+
+          shiny::p(class = "small text-muted mt-2 mb-0",
+            "Preserve ponto_id, campanha_id e observacao_id. data e local são aliases legados. Tabelas cov_ usam as chaves de sua escala; escala outra requer completar o vínculo externo. Colunas coloridas têm fórmulas.")
+        ))
+      ),
+
+      bslib::nav_panel("Metodologia", value = "Metodologia principal", icon = shiny::icon("paragraph"),
+        bslib::navset_tab(id = ns("metodologia_abas"),
           bslib::nav_panel("Metodologia", icon = shiny::icon("paragraph"),
             bslib::card_body(fillable = FALSE,
               shiny::h5("Metodologia do monitoramento"),
+              shiny::tags$details(shiny::tags$summary("Editar minuta metodológica"),
+                shiny::actionButton(ns("preparar_minuta"), "Copiar texto atual para edição"),
+                shiny::textAreaInput(ns("metodologia_editada"), "Minuta editável (vazia: usar texto gerado):", rows = 8),
+                shiny::p(class = "small", "A minuta preenchida alimenta tela e Word. Após mudar o plano, revise-a ou limpe o campo para voltar ao texto gerado.")),
               shiny::p(class = "small text-muted", "Texto baseado nas definições da série; complete o protocolo de coleta antes de usar no artigo."),
-              shiny::uiOutput(ns("metodologia")))),
+              shiny::div(class = "mon-definicoes",
+                shiny::uiOutput(ns("metodologia_esquerda")),
+                shiny::uiOutput(ns("metodologia_direita"))))),
           # Modelo e cuidados: orientações preservadas em duas colunas.
-          bslib::nav_panel("Modelo e cuidados", icon = shiny::icon("book-open"),
+          bslib::nav_panel("Modelos e cuidados", value = "Modelo e cuidados", icon = shiny::icon("book-open"),
             bslib::card_body(fillable = FALSE,
               shiny::div(class = "mon-compacto",
               shiny::div(class = "mon-definicoes",
                 shiny::div(class = "mon-coluna",
                 shiny::div(class = "mon-card",
-                  shiny::h5("Quando usar"),
-                  shiny::p(class = "mb-0", "Poucos locais, muitas revisitas: captura, chuva ou qualidade da água. Muitas unidades em poucas visitas: use Longitudinal comparativo.")
+                  shiny::conditionalPanel(sprintf("input['%s'] == 'unica'", ns("tipo_monitoramento")),
+                    shiny::tags$details(shiny::tags$summary("Entenda a série única e seus limites"),
+              shiny::p("Um ou mais sistemas ou pontos fixos são acompanhados em muitas datas, permitindo estudar tendência, sazonalidade, autocorrelação e relações com variáveis ambientais."),
+              shiny::tags$ul(
+                shiny::tags$li("Transversal: observações em um recorte temporal."),
+                shiny::tags$li("Longitudinal comparativo: acompanha unidades para comparar sua evolução entre ocasiões ou grupos."),
+                shiny::tags$li("Monitoramento: a sequência temporal e sua dependência são centrais à pergunta e à análise.")),
+              shiny::p("Mais datas não criam novos pontos independentes; mais pontos não substituem duração suficiente para estudar ciclos. A seleção e a dependência entre pontos limitam a generalização."),
+              shiny::tags$details(shiny::tags$summary("Exemplos e intervenção"),
+                shiny::p("Lipídios e reprodução: série única, possivelmente com covariáveis. Telemetria de viveiro: alta frequência. ENSO: covariável e defasagem. Exemplos ilustrativos, sem dados reais documentados."),
+                shiny::p("Série temporal interrompida exige intervenção, períodos anterior e posterior e mudanças de nível e tendência. Consulte também Impacto (BA/BACI); esse desenho exige planejamento próprio, sem uma quarta variante automática."))
+                    )),
+                  shiny::h5("Possibilidades por pergunta"),
+                  shiny::tags$ul(
+                    shiny::tags$li("Tendência e sazonalidade: decomposição, regressão temporal ou GAM, conforme calendário e dados."),
+                    shiny::tags$li("Comparação de períodos: considerar fases do ciclo e dependência; pareamento não elimina autocorrelação."),
+                    shiny::tags$li("Trajetórias e sincronia: modelos por ponto, GLS ou modelos hierárquicos, conforme a pergunta."),
+                    shiny::tags$li("Covariáveis e defasagens: regressão com erros correlacionados, GAM ou ARIMAX, conforme distribuição e calendário.")),
+                  shiny::uiOutput(ns("monitoramento_modelos")),
+                  shiny::p(class = "mb-0", "A sequência temporal é central. Duração e frequência dependem da pergunta e dos ciclos, sem limiar universal de ocasiões.")
                 ),
                 shiny::div(class = "mon-card",
                   shiny::h5("Modelo de leitura da série"),
@@ -595,7 +1073,7 @@ mod_monitoramento_ui <- function(id) {
                   shiny::p(class = "small mb-0", "Esquema aditivo didático; o painel não ajusta o modelo. A adequação depende dos dados.")),
                 shiny::div(class = "mon-card",
                   shiny::h5("O exemplo dos currais"),
-                  shiny::p(class = "mb-0", "Três locais, dois currais por local: currais são subamostras. Equilibre as marés e registre as subamostras em ficha vinculada. Revisitas não criam novos locais."))),
+                  shiny::p(class = "mb-0", "Observações dentro da ocasião não aumentam o número de pontos independentes; podem melhorar a precisão ou integrar análise hierárquica. Profundidades, marés e horários podem exigir representação explícita."))),
                 shiny::div(class = "mon-coluna",
                 shiny::div(class = "mon-card",
                   shiny::h5("Antes de começar"),
@@ -622,33 +1100,10 @@ mod_monitoramento_ui <- function(id) {
                 ))
               )),
               shiny::p(class = "small text-muted mb-0",
-                "Quando a série estiver andando, a análise é a de Séries Temporais, no menu Modelos de Regressão.")
+                "Este painel não ajusta modelos. Avalie autocorrelação, dependência espacial, distribuição e irregularidade. Tendência, sazonalidade e busca de muitas defasagens influenciam a correlação cruzada; seu maior pico não comprova causalidade.")
             )
           )
         )),
-
-      bslib::nav_panel("Desenho", icon = shiny::icon("diagram-project"),
-        bslib::card_body(fillable = FALSE,
-          bslib::navset_tab(id = ns("vistas_desenho"),
-            bslib::nav_panel("Estrutura da série",
-              shiny::uiOutput(ns("ui_desenho"))),
-            bslib::nav_panel("Calendário anual",
-              shiny::uiOutput(ns("ui_ano_calendario")),
-              shiny::plotOutput(ns("calendario"), height = "360px")),
-            bslib::nav_panel("Visitas por local",
-              shiny::uiOutput(ns("ui_ano_locais")),
-              shiny::uiOutput(ns("ui_desenho_locais")))
-          ))),
-      # Ficha: tabela completa, paginada; download disponível no Resumo.
-      bslib::nav_panel("Tabelas de coleta", value = "Ficha do delineamento", icon = shiny::icon("table"),
-        bslib::card_body(fillable = FALSE,
-          shiny::p(class = "small text-muted", "Tabela completa que o Excel vai trazer, com paginação. Uma linha por data e local, na ordem data, depois local."),
-          DT::DTOutput(ns("tabela")),
-
-          shiny::p(class = "small text-muted mt-2 mb-0",
-            "Este é um protótipo: ajuste o que precisar no Excel, mantendo as colunas data e local. Colunas coloridas trazem fórmula pronta e não devem ser digitadas.")
-        )
-      ),
 
       bslib::nav_panel("Resumo", icon = shiny::icon("clipboard-check"),
         bslib::card_body(fillable = FALSE,
@@ -658,9 +1113,9 @@ mod_monitoramento_ui <- function(id) {
             shiny::tableOutput(ns("resumo_tabela")),
             shiny::div(
               shiny::div(class = "d-flex flex-wrap gap-2",
-                shiny::downloadButton(ns("baixar_excel"), "Planilha Excel (.xlsx)", class = "btn-primary"),
+                shiny::downloadButton(ns("baixar_excel"), "Planilha Excel (.xlsx)", class = "btn-success"),
                 shiny::downloadButton(ns("baixar_word"), "Planejamento Word (.docx)", class = "btn-primary mon-download-word")),
-              shiny::p(class = "small text-muted mt-2", "O Excel reúne os dados e os metadados, incluindo as fórmulas dos índices escolhidos. O Word reúne a metodologia prevista, o resumo e os pontos a completar no protocolo.")))))
+              shiny::p(class = "small text-muted mt-2", "Este módulo planeja as coletas e exporta as tabelas. Os resultados, as datas efetivas e as ocorrências de campo serão preenchidos na planilha.")))))
     )
   )
 }
@@ -671,6 +1126,49 @@ mod_monitoramento_ui <- function(id) {
 # gera, não na ficha de planejamento.
 mod_monitoramento_server <- function(id) {
   shiny::moduleServer(id, function(input, output, session) {
+    # Tipo e estrutura espacial representam a mesma decisão; trocar preserva o cadastro.
+    shiny::observeEvent(input$tipo_monitoramento, {
+      tipo <- input$tipo_monitoramento
+      if (tipo %in% c("unica", "paralelas") && !identical(input$estrutura_espacial, tipo)) {
+        shiny::updateRadioButtons(session, "estrutura_espacial", selected = tipo)
+      }
+      if (identical(tipo, "covariavel")) shiny::updateCheckboxInput(session, "tem_covariaveis", value = TRUE)
+    }, priority = 200)
+    shiny::observeEvent(input$estrutura_espacial, {
+      estrutura <- input$estrutura_espacial
+      if (!identical(input$tipo_monitoramento, "covariavel") && !identical(input$tipo_monitoramento, estrutura)) {
+        shiny::updateSelectInput(session, "tipo_monitoramento", selected = estrutura)
+      }
+    }, ignoreInit = TRUE)
+    variante_atual <- shiny::reactive(variantes_monitoramento()[[input$tipo_monitoramento %||% "unica"]])
+    figura_atual <- shiny::reactive({
+      v <- variante_atual()
+      paste0(v$arquivo, "_", if (identical(input$figura_monitoramento, "exemplo")) v$exemplo else "generico", ".svg")
+    })
+    output$monitoramento_figura <- shiny::renderUI(monitoramento_referencia_ui(figura_atual(),
+      paste(variante_atual()$rotulo, "esquema ilustrativo")))
+    output$monitoramento_hierarquia_espacial <- shiny::renderUI({
+      tipo <- input$tipo_monitoramento %||% "unica"
+      if (!((input$figura_monitoramento %||% "geral") %in% c("geral", "exemplo"))) return(NULL)
+      if (tipo %in% c("paralelas", "covariavel")) return(monitoramento_painel_espacial_ui(tipo))
+      shiny::tagList(
+        monitoramento_hierarquia_espacial_ui(),
+        if (identical(input$figura_monitoramento, "geral")) monitoramento_erros_comuns_ui()
+      )
+    })
+    output$monitoramento_modelos <- shiny::renderUI(shiny::p(variantes_monitoramento()[[if (isTRUE(cfg()$tem_covariaveis)) "covariavel" else cfg()$variante]]$analises))
+    output$monitoramento_guia <- shiny::renderUI(shiny::tagList(
+      shiny::h5(variante_atual()$pergunta), shiny::p(variante_atual()$analises)))
+    shiny::observeEvent(input$monitoramento_ampliar, shiny::showModal(shiny::modalDialog(
+      title = variante_atual()$rotulo, size = "xl", easyClose = TRUE,
+      monitoramento_referencia_ui(figura_atual(), variante_atual()$rotulo),
+      footer = shiny::modalButton("Voltar ao planejamento"))))
+
+
+    shiny::observeEvent(input$orientacao_unica_ampliar, shiny::showModal(shiny::modalDialog(
+      title = "Série única: mudança ou tendência?", size = "xl", easyClose = TRUE,
+      monitoramento_recorte_referencia(970, 1790, "Dois caminhos de análise para a série única"),
+      footer = shiny::modalButton("Voltar às definições"))))
 
     # ---- Faixa 1: seletores de data -----------------------------------------
     # Quando a frequência é mensal, o seletor mostra mês e ano; nas demais, a data completa.
@@ -679,14 +1177,8 @@ mod_monitoramento_server <- function(id) {
     padrao_fim <- as.Date("2027-12-01")
     seletor_data <- function(campo, rotulo, padrao) {
       valor <- shiny::isolate(input[[campo]]) %||% padrao
-      if (identical(input$frequencia, "mensal")) {
-        shinyWidgets::airDatepickerInput(session$ns(campo), rotulo,
-          value = valor, view = "months", minView = "months",
-          dateFormat = "yyyy-MM", autoClose = TRUE, language = "pt-BR")
-      } else {
-        shiny::dateInput(session$ns(campo), rotulo, value = valor,
-          format = "yyyy-mm-dd", language = "pt-BR")
-      }
+      shiny::dateInput(session$ns(campo), rotulo, value = valor,
+        format = "yyyy-mm-dd", language = "pt-BR")
     }
     output$ui_inicio <- shiny::renderUI(seletor_data("inicio", "Início:", padrao_inicio))
     output$ui_fim <- shiny::renderUI(seletor_data("fim", "Fim:", padrao_fim))
@@ -694,13 +1186,19 @@ mod_monitoramento_server <- function(id) {
     # ---- Faixa 2: locais dinâmicos ------------------------------------------
     # Os valores dos campos moram num vetor reativo; o número de linhas é o tamanho dele.
     locais_vals <- shiny::reactiveVal(c("", ""))
+    codigos_vals <- shiny::reactiveVal(c("P01", "P02"))
+    proximo_codigo <- 3L
+    ler_codigos <- function() vapply(seq_along(shiny::isolate(codigos_vals())), function(j) shiny::isolate(input[[paste0("ponto_codigo_", j)]]) %||% shiny::isolate(codigos_vals())[j], character(1))
     # Lê o que está digitado nos campos de local neste momento.
     ler_locais <- function() {
       vapply(seq_along(shiny::isolate(locais_vals())), function(j) {
-        shiny::isolate(input[[paste0("local_", j)]]) %||% ""
+        shiny::isolate(input[[paste0("local_", j)]]) %||% shiny::isolate(locais_vals())[j]
       }, character(1))
     }
     shiny::observeEvent(input$add_local, {
+      if (length(locais_vals()) >= 12L) return()
+      codigos_vals(c(ler_codigos(), sprintf("P%02d", proximo_codigo)))
+      proximo_codigo <<- proximo_codigo + 1L
       locais_vals(c(ler_locais(), ""))
     })
     # Um observador por linha possível (limite de 12 locais).
@@ -708,23 +1206,32 @@ mod_monitoramento_server <- function(id) {
       shiny::observeEvent(input[[paste0("rem_local_", i)]], {
         vals <- ler_locais()
         if (length(vals) <= 1L) return()
+        codigos_vals(ler_codigos()[-i])
         locais_vals(vals[-i])
       }, ignoreInit = TRUE)
     })
     output$ui_locais <- shiny::renderUI({
       vals <- locais_vals()
-      shiny::tagList(lapply(seq_along(vals), function(i) {
+      codigos <- codigos_vals()
+      indices <- if (identical(input$estrutura_espacial, "unica")) 1L else seq_along(vals)
+      shiny::tagList(lapply(indices, function(i) {
         shiny::div(class = "mon-linha",
+          shiny::textInput(session$ns(paste0("ponto_codigo_", i)), "Código:", value = codigos[i]),
           shiny::textInput(session$ns(paste0("local_", i)),
-            label = if (i == 1) "Locais:" else NULL,
-            value = vals[i], placeholder = sprintf("Local %d", i)),
-          if (length(vals) > 1L) {
+            label = "Nome do ponto:",
+            value = vals[i], placeholder = sprintf("Ponto %d", i)),
+          if (length(vals) > 1L && !identical(input$estrutura_espacial, "unica")) {
             shiny::actionButton(session$ns(paste0("rem_local_", i)), "\u00d7",
               class = "btn-sm btn-outline-danger mon-rem")
           }
         )
       }))
     })
+
+    shiny::observeEvent(input$estrutura_espacial, {
+      codigos_vals(ler_codigos())
+      locais_vals(ler_locais())
+    }, ignoreInit = TRUE, priority = 100)
 
     # ---- Faixa 3: medidas dinâmicas -----------------------------------------
     # As medidas moram num quadro reativo de nome e unidade; começa com captura em kg.
@@ -770,6 +1277,7 @@ mod_monitoramento_server <- function(id) {
     # Ligar ou desligar o esforço redesenha as linhas, então os valores se sincronizam antes.
     shiny::observeEvent(input$tem_esforco, {
       medidas_vals(ler_medidas())
+      codigos_vals(ler_codigos())
       locais_vals(ler_locais())
     }, ignoreInit = TRUE)
     output$ui_medidas <- shiny::renderUI({
@@ -781,12 +1289,11 @@ mod_monitoramento_server <- function(id) {
         coluna <- nome_coluna_monitoramento(vals$nome[i], vals$unidade[i], vals$nome_coluna[i])
         shiny::div(
           shiny::div(class = "mon-respostas",
-            shiny::div(class = "mon-medida-campos",
+            shiny::div(class = "mon-linha mon-medida-campos",
               shiny::textInput(session$ns(paste0("medida_nome_", i)),
                 label = "Medida:", value = vals$nome[i], placeholder = "Ex.: captura"),
               shiny::textInput(session$ns(paste0("medida_unidade_", i)),
-                label = "Unidade:", value = vals$unidade[i], placeholder = "Ex.: kg")),
-            shiny::div(class = "mon-linha",
+                label = "Unidade:", value = vals$unidade[i], placeholder = "Ex.: kg"),
               shiny::textInput(session$ns(paste0("medida_coluna_", i)),
                 label = "Nome da coluna:", value = vals$nome_coluna[i],
                 placeholder = if (nzchar(coluna)) coluna else "Ex.: captura_kg"),
@@ -820,7 +1327,7 @@ mod_monitoramento_server <- function(id) {
     cfg <- shiny::reactive({
       shiny::req(input$inicio, input$fim, input$frequencia)
       n_med <- nrow(medidas_vals())
-      montar_config(
+      c0 <- montar_config(
         inicio = input$inicio, fim = input$fim, frequencia = input$frequencia,
         horario = input$horario %||% "", hora_real = identical(input$hora_real, "sim"),
         locais_raw = vapply(seq_along(locais_vals()), function(j) input[[paste0("local_", j)]] %||% "", character(1)),
@@ -835,12 +1342,67 @@ mod_monitoramento_server <- function(id) {
         indices_marcados = vapply(seq_len(n_med), function(j) isTRUE(input[[paste0("indice_", j)]]), logical(1)),
         data_real = isTRUE(input$data_real), responsavel = isTRUE(input$responsavel)
       )
+      c0$variante <- input$estrutura_espacial %||% input$tipo_monitoramento %||% "paralelas"
+      c0$ponto_ids <- vapply(seq_along(locais_vals()), function(j) input[[paste0("ponto_codigo_", j)]] %||% codigos_vals()[j], character(1))
+      shiny::validate(shiny::need(all(nzchar(trimws(c0$ponto_ids))) && !anyDuplicated(c0$ponto_ids), "Informe códigos de ponto únicos e não vazios."))
+      # A seleção não apaga os pontos já editados; a série única usa o primeiro.
+      if (identical(c0$variante, "unica")) { c0$locais <- c0$locais[1]; c0$ponto_ids <- c0$ponto_ids[1] }
+      c0$observacoes <- as.integer(input$observacoes %||% 1L)
+      shiny::validate(shiny::need(is.finite(c0$observacoes) && c0$observacoes >= 1 && c0$observacoes <= 10000,
+        "Informe de 1 a 10000 observações por ocasião."))
+      for (campo in c("sistema", "pergunta", "alcance", "tipo_medida", "tipo_observacao", "descricao_observacao", "obtencao", "padronizacao", "metodologia_editada", "selecao", "procedimento", "agregacao", "falhas")) c0[[campo]] <- input[[campo]] %||% ""
+      c0$finalidades <- paste(input$finalidades, collapse = ", ")
+      c0$data_real <- TRUE
+      c0$tem_covariaveis <- isTRUE(input$tem_covariaveis) || (is.null(input$estrutura_espacial) && c0$variante == "covariavel")
+      c0$covariaveis <- if (c0$tem_covariaveis) input$covariaveis %||% "" else ""
+      c0$fontes_covariaveis <- if (c0$tem_covariaveis) input$fontes_covariaveis %||% "" else ""
+      if (c0$tem_covariaveis && !is.null(input$estrutura_espacial)) {
+        c0$covariaveis_cadastro <- tryCatch(linhas_monitoramento(c0$covariaveis, c("nome", "unidade", "fonte", "escala", "correspondencia", "defasagem")), error = function(e) shiny::validate(shiny::need(FALSE, conditionMessage(e))))
+        if (!is.null(c0$covariaveis_cadastro)) {
+          nomes <- limpar_nome(c0$covariaveis_cadastro$nome)
+          shiny::validate(shiny::need(all(nzchar(nomes)) && !anyDuplicated(nomes), "Use nomes distintos para as covariáveis."))
+        }
+      }
+      c0$janela_dias <- as.integer(input$janela_dias %||% 0L)
+      c0$campanhas_individuais <- tryCatch(linhas_monitoramento(input$campanhas_individuais, c("ponto_id", "campanha_id", "data_prevista", "quantidade")), error = function(e) shiny::validate(shiny::need(FALSE, conditionMessage(e))))
+      if (!is.null(input$estrutura_espacial)) c0$datas <- calendario_monitoramento(as.Date(input$inicio), as.Date(input$fim), input$frequencia, input$dia_mensal %||% 1L)
+      if (isTRUE(input$irregular)) {
+        datas <- trimws(unlist(strsplit(input$datas_irregulares %||% "", "[,;[:space:]]+")))
+        datas <- suppressWarnings(as.Date(datas, format = "%Y-%m-%d"))
+        shiny::validate(shiny::need(length(datas) > 0 && !anyNA(datas), "Informe datas válidas para o calendário irregular."))
+        c0$datas <- sort(unique(datas))
+        c0$frequencia_rotulo <- "Irregular"
+      }
+      shiny::validate(shiny::need(length(c0$datas) > 0, "Nenhuma campanha no período; confira as datas."))
+      tryCatch({campanhas_monitoramento(c0); covariaveis_monitoramento(c0)}, error = function(e) shiny::validate(shiny::need(FALSE, conditionMessage(e))))
+      c0
+
     })
 
+    output$observacao_ajuda <- shiny::renderUI(shiny::p(class = "small", switch(input$tipo_observacao %||% "",
+      campo = "Subamostras de campo descrevem a variação dentro da coleta; sua independência depende do plano.",
+      tecnica = "Leituras técnicas avaliam repetibilidade da mesma amostra; não são novas unidades de campo.",
+      individuo = "Identifique os indivíduos e sua seleção; podem compartilhar condições no ponto e na campanha.",
+      "Descreva o registro. Nenhuma observação é classificada automaticamente como réplica independente.")))
+    output$calendario_sintese <- shiny::renderUI(shiny::p(sprintf("%d campanhas · %d dias entre primeira e última · %d pontos", length(cfg()$datas), as.integer(max(cfg()$datas) - min(cfg()$datas)), length(cfg()$locais))))
+    output$campanhas_preview <- DT::renderDT(DT::datatable(campanhas_monitoramento(cfg()), rownames = FALSE,
+      options = list(pageLength = 10, language = idioma_tabela_monitoramento())), server = FALSE)
+    output$seletor_tabela <- shiny::renderUI({
+      escolhas <- c("Registros originais" = "dados", "Campanhas por ponto" = "campanhas")
+      cvs <- covariaveis_monitoramento(cfg())
+      if (length(cvs)) escolhas <- c(escolhas, stats::setNames(names(cvs), vapply(seq_along(cvs), function(i) paste0("Covariável: ", cfg()$covariaveis_cadastro$nome[i]), character(1))))
+      atual <- shiny::isolate(input$tabela_escolhida) %||% "dados"
+      shiny::selectInput(session$ns("tabela_escolhida"), "Tabela para consultar:", escolhas, selected = if (atual %in% escolhas) atual else "dados")
+    })
+    output$covariaveis_tabelas <- shiny::renderUI(shiny::p(class = "small", "Todas as tabelas têm paginação e são exportadas integralmente. Covariáveis comuns a uma campanha aparecem uma vez por campanha. Quantidade zero permanece no cadastro de campanhas."))
     output$ui_desenho <- shiny::renderUI({
+      shiny::div(style = "width:100%", esquema_monitoramento_svg(cfg()))
+    })
+    output$ui_protocolo_medidas <- shiny::renderUI({
       shiny::plotOutput(session$ns("desenho"), height = paste0(430 + 65 * length(cfg()$locais), "px"))
     })
-    output$desenho <- shiny::renderPlot(desenhar_plano_monitoramento(cfg()), res = 110)
+    output$desenho <- shiny::renderPlot(desenhar_plano_monitoramento(cfg()),
+      width = 2400, height = function() 2 * (430 + 65 * length(cfg()$locais)), res = 220)
     # Os seletores conservam o ano enquanto ele pertencer ao novo período.
     seletor_ano <- function(campo) {
       anos <- unique(format(cfg()$datas, "%Y"))
@@ -857,46 +1419,37 @@ mod_monitoramento_server <- function(id) {
     }
     output$calendario <- shiny::renderPlot({
       desenhar_calendario_monitoramento(cfg(), ano_do_plano("ano_calendario"))
-    }, res = 110)
+    }, width = 2000, height = 440, res = 200)
     output$ui_desenho_locais <- shiny::renderUI({
       shiny::plotOutput(session$ns("desenho_locais"), height = paste0(230 + 60 * length(cfg()$locais), "px"))
     })
     output$desenho_locais <- shiny::renderPlot({
       desenhar_calendario_monitoramento(cfg(), ano_do_plano("ano_locais"), por_local = TRUE)
-    }, res = 110)
-    output$metodologia <- shiny::renderUI({
-      c0 <- cfg()
-      respostas <- if (nrow(c0$medidas)) paste(c0$medidas$coluna, collapse = ", ") else "respostas a definir"
-      shiny::div(class = "mon-compacto",
-      shiny::div(class = "mon-definicoes",
-        shiny::div(class = "mon-coluna",
-          shiny::div(class = "mon-card", shiny::h5("Texto de metodologia previsto"),
-            shiny::p(sprintf("Serão acompanhados %d locais fixos (%s), de %s a %s, com frequência %s. As %d datas por local produzirão %d registros previstos. Respostas: %s.",
-              length(c0$locais), paste(c0$locais, collapse = ", "),
-              format(min(c0$datas), "%d/%m/%Y"), format(max(c0$datas), "%d/%m/%Y"),
-              tolower(c0$frequencia_rotulo), length(c0$datas), length(c0$datas) * length(c0$locais), respostas)),
-            shiny::p(if (c0$tem_esforco) paste0("O esforço será registrado em ", c0$unidade_esforco,
-              if (nrow(c0$indices)) "; os índices serão calculados como medida ÷ esforço válido." else "; não foram selecionados índices.") else
-              "O plano ainda não prevê registro de esforço; complete-o se a resposta depender desse denominador."),
-            shiny::p(class = "mb-0", "Revisitas compõem a mesma série. A análise considerará dependência temporal e sazonalidade; o monitoramento, sozinho, não identifica causas."))),
-        shiny::div(class = "mon-coluna",
-          shiny::div(class = "mon-card", shiny::h5("Como completar o protocolo"),
-            shiny::tags$ul(class = "mb-0",
-              shiny::tags$li("Pergunta, região, seleção dos locais e coordenadas."),
-              shiny::tags$li("Método, horário, unidades, esforço e responsável."),
-              shiny::tags$li("Subamostras e séries de apoio, como chuva e maré."))),
-          shiny::div(class = "mon-card", shiny::h5("O que conferir antes e durante a coleta"),
-            shiny::tags$ul(class = "mb-0",
-              shiny::tags$li("Marés, períodos biológicos, defesos e autorizações."),
-              shiny::tags$li("Zero observado ≠ ausência: preserve data, local e motivo."),
-              shiny::tags$li("Duração justificada; plano datado antes do campo."))),
-          shiny::p(class = "small text-muted mb-0", "Base: Guia Painel Monitoramento. Texto completo e orientações no Word da aba Resumo."))))
+    }, width = 2000, height = function() 2 * (230 + 60 * length(cfg()$locais)), res = 200)
+    shiny::observeEvent(input$preparar_minuta, {
+      c0 <- cfg(); c0$metodologia_editada <- ""
+      shiny::updateTextAreaInput(session, "metodologia_editada", value = paste(conteudo_metodologia_monitoramento(c0)$paragrafos, collapse = "\n\n"))
     })
+    metodologia_paineis <- shiny::reactive({
+      conteudo <- conteudo_metodologia_monitoramento(cfg())
+      n <- ceiling(length(conteudo$paragrafos) / 2)
+      list(esquerda = shiny::div(class = "mon-coluna",
+        shiny::div(class = "mon-card", shiny::h5("Texto metodológico previsto"),
+          lapply(head(conteudo$paragrafos, n), shiny::p))),
+        direita = shiny::div(class = "mon-coluna",
+          shiny::div(class = "mon-card", shiny::h5("Protocolo e interpretação"),
+            lapply(tail(conteudo$paragrafos, -n), shiny::p)),
+          shiny::tags$details(shiny::tags$summary("Protocolo a completar e cuidados"),
+            lapply(c(conteudo$protocolo, conteudo$revisao), shiny::p))))
+    })
+    output$metodologia <- shiny::renderUI(shiny::div(class = "mon-definicoes",
+      metodologia_paineis()$esquerda, metodologia_paineis()$direita))
+    output$metodologia_esquerda <- shiny::renderUI(metodologia_paineis()$esquerda)
+    output$metodologia_direita <- shiny::renderUI(metodologia_paineis()$direita)
     output$resumo_tabela <- shiny::renderTable({
       c0 <- cfg()
-      data.frame(Item = c("Locais fixos", "Datas por local", "Linhas da coleta", "Medidas", "Índices"),
-        Quantidade = c(length(c0$locais), length(c0$datas), length(c0$locais) * length(c0$datas),
-          nrow(c0$medidas), nrow(c0$indices)))
+      data.frame(Item = c("Pontos monitorados", "Campanhas", "Observações por combinação (padrão)", "Registros previstos", "Medidas", "Índices"),
+        Quantidade = c(contagem_monitoramento(c0), nrow(c0$medidas), nrow(c0$indices)))
     }, striped = TRUE, bordered = TRUE, spacing = "s", rownames = FALSE)
 
     # ---- Resumo ao vivo --------------------------------------------------------
@@ -906,15 +1459,9 @@ mod_monitoramento_server <- function(id) {
       duracao_dias <- as.numeric(max(c0$datas) - min(c0$datas))
       shiny::tagList(
         shiny::p(class = "mb-1", shiny::tags$b(
-          sprintf("%d datas \u00d7 %d locais = %d linhas", n_datas, length(c0$locais), n_datas * length(c0$locais)))),
-        if (duracao_dias < 730) {
-          shiny::p(class = "small mb-1", style = "color:#B26A00;",
-            "A série cobre menos de dois anos; a avaliação da sazonalidade anual fica limitada e exige cautela.")
-        },
-        if (n_datas < 50) {
-          shiny::p(class = "small mb-0", style = "color:#B26A00;",
-            "Séries com menos de 50 observações limitam a análise de tendência e previsão.")
-        }
+          sprintf("%d datas (ocasiões) · %d pontos · %d linhas (registros previstos)", n_datas, length(c0$locais), unname(contagem_monitoramento(c0)["registros"])))),
+        shiny::p(sprintf("%d combinações ponto–campanha; %d registros originais. Um resumo por combinação pode produzir até %d valores por variável, conforme a regra definida; não é calculado neste módulo.", nrow(campanhas_monitoramento(c0)), contagem_monitoramento(c0)["registros"], sum(campanhas_monitoramento(c0)$quantidade > 0))),
+        shiny::p(class = "small", sprintf("%d observações como quantidade padrão por ponto e campanha; %d registros esperados, considerando exceções. Registros não equivalem a réplicas independentes. A tendência e sazonalidade exigem duração e frequência adequadas.", c0$observacoes, contagem_monitoramento(c0)["registros"]))
       )
     })
 
@@ -924,10 +1471,12 @@ mod_monitoramento_server <- function(id) {
     # máximo), o DT roda no cliente, sem idas ao servidor a cada página.
     output$tabela <- DT::renderDT({
       c0 <- cfg()
-      tab <- montar_tabela(c0$datas, c0$locais, c0$hora,
-        c0$medidas$coluna, c0$esforco_col, c0$indices$coluna, c0$data_real, c0$responsavel)
+      tab <- tabela_plano_monitoramento(c0)
+      escolha <- input$tabela_escolhida %||% "dados"
+      if (escolha == "campanhas") tab <- campanhas_monitoramento(c0)
+      else if (escolha != "dados" && escolha %in% names(covariaveis_monitoramento(c0))) tab <- covariaveis_monitoramento(c0)[[escolha]]
       DT::datatable(tab, rownames = FALSE, options = list(
-        pageLength = 12, lengthMenu = c(12, 24, 48, 96), scrollX = TRUE,
+        pageLength = 10, lengthMenu = c(1, 3, 5, 10, 12, 24, 48, 96), scrollX = TRUE,
         language = idioma_tabela_monitoramento()
       ))
     }, server = FALSE)
@@ -937,8 +1486,7 @@ mod_monitoramento_server <- function(id) {
       filename = function() paste0("monitoramento_serie_", format(Sys.Date(), "%Y-%m-%d"), ".xlsx"),
       content = function(file) {
         c0 <- cfg()
-        tab <- montar_tabela(c0$datas, c0$locais, c0$hora,
-          c0$medidas$coluna, c0$esforco_col, c0$indices$coluna, c0$data_real, c0$responsavel)
+        tab <- tabela_plano_monitoramento(c0)
         escrever_excel(file, tab, montar_metadados(c0), c0$indices)
       }
     )
@@ -946,5 +1494,7 @@ mod_monitoramento_server <- function(id) {
       filename = function() paste0("planejamento_monitoramento_", format(Sys.Date(), "%Y-%m-%d"), ".docx"),
       content = function(file) escrever_word_monitoramento(file, cfg())
     )
+    for (id in c("ui_desenho", "ui_protocolo_medidas", "ui_desenho_locais", "metodologia_esquerda", "metodologia_direita"))
+      shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
   })
 }

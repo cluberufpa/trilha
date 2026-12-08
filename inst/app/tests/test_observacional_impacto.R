@@ -28,7 +28,7 @@ testServer(mod_planejamento_observacional_server,
   f <- ficha()
   stopifnot(
     identical(f$tipo, "impacto"),
-    identical(f$origem, "Planejamento observacional — Estudos de impacto (BA, CI, BACI)"),
+    identical(f$origem, "Planejamento observacional — Estudos de impacto"),
     identical(f$eixos$impacto$coluna, "situacao"),
     identical(f$eixos$impacto$nomes, c("Impacto", "Referência")),
     identical(f$eixos$tempo$coluna, "campanha"),
@@ -38,9 +38,9 @@ testServer(mod_planejamento_observacional_server,
     identical(f$hierarquia$subamostra_coluna, "subamostra"),
     f$hierarquia$subamostras_por_sitio == 2L,
     isTRUE(f$hierarquia$repeticao_temporal),
-    # Variante e análises previstas: sem mexer nas caixas, valem as principais.
+    # Variante e análises previstas: as opções começam desmarcadas.
     identical(f$variante, "baci"),
-    identical(f$analises_previstas, "anova_dois_fatores"),
+    identical(f$analises_previstas, character()),
     is.null(f$analise_sugerida)
   )
   # O pesquisador marca mais uma análise: a indicação automática permanece vazia até adaptar a hierarquia.
@@ -51,7 +51,7 @@ testServer(mod_planejamento_observacional_server,
   # Trocar a variante devolve as caixas às opções iniciais do catálogo da nova variante.
   session$setInputs(tipo_impacto = "ba")
   f3 <- ficha()
-  stopifnot(identical(f3$variante, "ba"), identical(f3$analises_previstas, "teste_t_pareado"),
+  stopifnot(identical(f3$variante, "ba"), identical(f3$analises_previstas, character()),
             is.null(f3$analise_sugerida))
   # Desmarcar tudo é uma decisão: nada previsto, nada sugerido.
   session$setInputs(analises_previstas = character(0))
@@ -59,7 +59,7 @@ testServer(mod_planejamento_observacional_server,
   stopifnot(length(f4$analises_previstas) == 0L, is.null(f4$analise_sugerida))
   # Volta ao BACI padrão para o resto do teste.
   session$setInputs(tipo_impacto = "baci")
-  stopifnot(identical(ficha()$analises_previstas, "anova_dois_fatores"))
+  stopifnot(identical(ficha()$analises_previstas, character()))
   campanhas <- campanhas_impacto()
   stopifnot(
     identical(campanhas$periodo, c("Antes", "Antes", "Depois", "Depois")),
@@ -81,13 +81,13 @@ testServer(mod_planejamento_observacional_server,
   stopifnot(all(c("sitio", "situacao", "campanha", "periodo", "subamostra") %in% dic$coluna))
   txt <- texto_metodologia_artigo_str()
   stopifnot(grepl("BACI", txt, fixed = TRUE), grepl("2 campanhas antes e 2 depois", txt, fixed = TRUE),
-            !grepl("2027-04-15", txt, fixed = TRUE), grepl("Protocolo e calendário", txt, fixed = TRUE))
+            !grepl("2027-04-15", txt, fixed = TRUE), grepl("Campanhas e medições", txt, fixed = TRUE))
   mod <- as.character(output$card_modelo_estatistico)
   stopifnot(any(grepl("estrutura por área", mod, fixed = TRUE)))
   badge <- as.character(output$badge_total_uas)
   stopifnot(any(grepl("48 linhas", badge, fixed = TRUE)))
   campos <- as.character(output$ui_vars_resposta_campos)
-  stopifnot(any(grepl("oxigenio_dissolvido", campos, fixed = TRUE)),
+  stopifnot(any(grepl('value="oxigenio"', campos, fixed = TRUE)),
             !any(grepl("colesterol", campos, fixed = TRUE)))
   compartilhada(ficha())
   stopifnot(identical(compartilhada()$tipo, "impacto"))
@@ -125,7 +125,7 @@ testServer(mod_planejamento_observacional_server,
   txt <- texto_metodologia_artigo_str()
   stopifnot(grepl("CI", txt, fixed = TRUE), grepl("diferenças que já existiam", txt, fixed = TRUE),
             !grepl("campanhas antes", txt, fixed = TRUE), !grepl("A001", txt, fixed = TRUE),
-            identical(names(metodologia_impacto_topicos())[1:6], c("Delineamento", "Áreas e amostragem", "Seleção e coleta", "Calendário", "Padronização", "Escalas espaciais")))
+            identical(names(metodologia_impacto_topicos())[1:11], c("Delineamento", "Data do evento", "Unidades de coleta", "Locais e amostragem", "Bancada", "Plano operacional", "Seleção e coleta", "Calendário", "Revisitas e janela", "Padronização", "Escalas espaciais")))
   mod <- as.character(output$card_modelo_estatistico)
   stopifnot(any(grepl("CI", mod, fixed = TRUE)))
   badge <- as.character(output$badge_total_uas)

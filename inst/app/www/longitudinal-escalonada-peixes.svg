@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 760" role="img" style="font-family:Arial,sans-serif"><rect width="800" height="760" fill="white"/>
+<text x="24" y="32" font-size="23" fill="#153952" font-weight="bold">Entrada escalonada</text>
+<text x="24" y="58" font-size="16" fill="#153952" font-weight="normal">Sistema de cultivo · lotes de peixes acompanhados por 90 dias</text>
+<rect x="16" y="74" width="768" height="282" rx="10" fill="#f7fafc" stroke="#dce6ec"/>
+<text x="30" y="101" font-size="19" fill="#153952" font-weight="bold">1. Calendário: entradas em datas diferentes</text>
+<line x1="284" y1="147" x2="284" y2="329" stroke="#dbe5ed" stroke-dasharray="4 5"/>
+<text x="263" y="136" font-size="14" fill="#153952" font-weight="normal">01/jan</text>
+<line x1="413.23809523809524" y1="147" x2="413.23809523809524" y2="329" stroke="#dbe5ed" stroke-dasharray="4 5"/>
+<text x="392.23809523809524" y="136" font-size="14" fill="#153952" font-weight="normal">01/mar</text>
+<line x1="546.8571428571429" y1="147" x2="546.8571428571429" y2="329" stroke="#dbe5ed" stroke-dasharray="4 5"/>
+<text x="525.8571428571429" y="136" font-size="14" fill="#153952" font-weight="normal">01/mai</text>
+<line x1="744" y1="147" x2="744" y2="329" stroke="#dbe5ed" stroke-dasharray="4 5"/>
+<text x="723" y="136" font-size="14" fill="#153952" font-weight="normal">30/jul</text>
+<text x="30" y="174" font-size="14" fill="#2587c7" font-weight="normal">Viveiro escavado · L1 · C1</text>
+<line x1="284" y1="169" x2="481.1428571428571" y2="169" stroke="#2587c7" stroke-width="2"/>
+<circle cx="284" cy="169" r="5" fill="#2587c7"/>
+<circle cx="349.7142857142857" cy="169" r="5" fill="#2587c7"/>
+<circle cx="415.42857142857144" cy="169" r="5" fill="#2587c7"/>
+<circle cx="481.1428571428571" cy="169" r="5" fill="#2587c7"/>
+<path d="M 284 161 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#2587c7" stroke-width="2"/>
+<text x="30" y="203" font-size="14" fill="#2587c7" font-weight="normal">Viveiro escavado · L2 · C2</text>
+<line x1="413.23809523809524" y1="198" x2="610.3809523809524" y2="198" stroke="#2587c7" stroke-width="2"/>
+<circle cx="413.23809523809524" cy="198" r="5" fill="#2587c7"/>
+<circle cx="478.95238095238096" cy="198" r="5" fill="#2587c7"/>
+<circle cx="544.6666666666667" cy="198" r="5" fill="#2587c7"/>
+<circle cx="610.3809523809524" cy="198" r="5" fill="#2587c7"/>
+<path d="M 413.23809523809524 190 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#2587c7" stroke-width="2"/>
+<text x="30" y="232" font-size="14" fill="#2587c7" font-weight="normal">Viveiro escavado · L3 · C3</text>
+<line x1="546.8571428571429" y1="227" x2="744" y2="227" stroke="#2587c7" stroke-width="2"/>
+<circle cx="546.8571428571429" cy="227" r="5" fill="#2587c7"/>
+<circle cx="612.5714285714286" cy="227" r="5" fill="#2587c7"/>
+<circle cx="678.2857142857142" cy="227" r="5" fill="#2587c7"/>
+<circle cx="744" cy="227" r="5" fill="#2587c7"/>
+<path d="M 546.8571428571429 219 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#2587c7" stroke-width="2"/>
+<text x="30" y="261" font-size="14" fill="#4da748" font-weight="normal">Tanque-rede · L4 · C1</text>
+<line x1="284" y1="256" x2="481.1428571428571" y2="256" stroke="#4da748" stroke-width="2"/>
+<circle cx="284" cy="256" r="5" fill="#4da748"/>
+<circle cx="349.7142857142857" cy="256" r="5" fill="#4da748"/>
+<circle cx="415.42857142857144" cy="256" r="5" fill="#4da748"/>
+<circle cx="481.1428571428571" cy="256" r="5" fill="#4da748"/>
+<path d="M 284 248 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#4da748" stroke-width="2"/>
+<text x="30" y="290" font-size="14" fill="#4da748" font-weight="normal">Tanque-rede · L5 · C2</text>
+<line x1="413.23809523809524" y1="285" x2="610.3809523809524" y2="285" stroke="#4da748" stroke-width="2"/>
+<circle cx="413.23809523809524" cy="285" r="5" fill="#4da748"/>
+<circle cx="478.95238095238096" cy="285" r="5" fill="#4da748"/>
+<circle cx="544.6666666666667" cy="285" r="5" fill="#4da748"/>
+<circle cx="610.3809523809524" cy="285" r="5" fill="#4da748"/>
+<path d="M 413.23809523809524 277 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#4da748" stroke-width="2"/>
+<text x="30" y="319" font-size="14" fill="#4da748" font-weight="normal">Tanque-rede · L6 · C3</text>
+<line x1="546.8571428571429" y1="314" x2="744" y2="314" stroke="#4da748" stroke-width="2"/>
+<circle cx="546.8571428571429" cy="314" r="5" fill="#4da748"/>
+<circle cx="612.5714285714286" cy="314" r="5" fill="#4da748"/>
+<circle cx="678.2857142857142" cy="314" r="5" fill="#4da748"/>
+<circle cx="744" cy="314" r="5" fill="#4da748"/>
+<path d="M 546.8571428571429 306 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#4da748" stroke-width="2"/>
+<text x="30" y="348" font-size="14" fill="#153952" font-weight="normal">C1: janeiro · C2: março · C3: maio · ambos os grupos em cada época</text>
+<rect x="16" y="370" width="768" height="282" rx="10" fill="#f7fafc" stroke="#dce6ec"/>
+<text x="30" y="397" font-size="19" fill="#153952" font-weight="bold">2. Tempo desde a entrada: trajetórias alinhadas</text>
+<line x1="284" y1="443" x2="284" y2="625" stroke="#dbe5ed" stroke-dasharray="4 5"/>
+<text x="263" y="432" font-size="14" fill="#153952" font-weight="normal">0 d</text>
+<line x1="437.3333333333333" y1="443" x2="437.3333333333333" y2="625" stroke="#dbe5ed" stroke-dasharray="4 5"/>
+<text x="416.3333333333333" y="432" font-size="14" fill="#153952" font-weight="normal">30 d</text>
+<line x1="590.6666666666666" y1="443" x2="590.6666666666666" y2="625" stroke="#dbe5ed" stroke-dasharray="4 5"/>
+<text x="569.6666666666666" y="432" font-size="14" fill="#153952" font-weight="normal">60 d</text>
+<line x1="744" y1="443" x2="744" y2="625" stroke="#dbe5ed" stroke-dasharray="4 5"/>
+<text x="723" y="432" font-size="14" fill="#153952" font-weight="normal">90 d</text>
+<text x="30" y="470" font-size="14" fill="#2587c7" font-weight="normal">Viveiro escavado · L1 · C1</text>
+<line x1="284" y1="465" x2="744" y2="465" stroke="#2587c7" stroke-width="2"/>
+<circle cx="284" cy="465" r="5" fill="#2587c7"/>
+<circle cx="437.3333333333333" cy="465" r="5" fill="#2587c7"/>
+<circle cx="590.6666666666666" cy="465" r="5" fill="#2587c7"/>
+<circle cx="744" cy="465" r="5" fill="#2587c7"/>
+<path d="M 284 457 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#2587c7" stroke-width="2"/>
+<text x="30" y="499" font-size="14" fill="#2587c7" font-weight="normal">Viveiro escavado · L2 · C2</text>
+<line x1="284" y1="494" x2="744" y2="494" stroke="#2587c7" stroke-width="2"/>
+<circle cx="284" cy="494" r="5" fill="#2587c7"/>
+<circle cx="437.3333333333333" cy="494" r="5" fill="#2587c7"/>
+<circle cx="590.6666666666666" cy="494" r="5" fill="#2587c7"/>
+<circle cx="744" cy="494" r="5" fill="#2587c7"/>
+<path d="M 284 486 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#2587c7" stroke-width="2"/>
+<text x="30" y="528" font-size="14" fill="#2587c7" font-weight="normal">Viveiro escavado · L3 · C3</text>
+<line x1="284" y1="523" x2="744" y2="523" stroke="#2587c7" stroke-width="2"/>
+<circle cx="284" cy="523" r="5" fill="#2587c7"/>
+<circle cx="437.3333333333333" cy="523" r="5" fill="#2587c7"/>
+<circle cx="590.6666666666666" cy="523" r="5" fill="#2587c7"/>
+<circle cx="744" cy="523" r="5" fill="#2587c7"/>
+<path d="M 284 515 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#2587c7" stroke-width="2"/>
+<text x="30" y="557" font-size="14" fill="#4da748" font-weight="normal">Tanque-rede · L4 · C1</text>
+<line x1="284" y1="552" x2="744" y2="552" stroke="#4da748" stroke-width="2"/>
+<circle cx="284" cy="552" r="5" fill="#4da748"/>
+<circle cx="437.3333333333333" cy="552" r="5" fill="#4da748"/>
+<circle cx="590.6666666666666" cy="552" r="5" fill="#4da748"/>
+<circle cx="744" cy="552" r="5" fill="#4da748"/>
+<path d="M 284 544 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#4da748" stroke-width="2"/>
+<text x="30" y="586" font-size="14" fill="#4da748" font-weight="normal">Tanque-rede · L5 · C2</text>
+<line x1="284" y1="581" x2="744" y2="581" stroke="#4da748" stroke-width="2"/>
+<circle cx="284" cy="581" r="5" fill="#4da748"/>
+<circle cx="437.3333333333333" cy="581" r="5" fill="#4da748"/>
+<circle cx="590.6666666666666" cy="581" r="5" fill="#4da748"/>
+<circle cx="744" cy="581" r="5" fill="#4da748"/>
+<path d="M 284 573 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#4da748" stroke-width="2"/>
+<text x="30" y="615" font-size="14" fill="#4da748" font-weight="normal">Tanque-rede · L6 · C3</text>
+<line x1="284" y1="610" x2="744" y2="610" stroke="#4da748" stroke-width="2"/>
+<circle cx="284" cy="610" r="5" fill="#4da748"/>
+<circle cx="437.3333333333333" cy="610" r="5" fill="#4da748"/>
+<circle cx="590.6666666666666" cy="610" r="5" fill="#4da748"/>
+<circle cx="744" cy="610" r="5" fill="#4da748"/>
+<path d="M 284 602 l 8 8 l -8 8 l -8 -8 Z" fill="white" stroke="#4da748" stroke-width="2"/>
+<text x="30" y="644" font-size="14" fill="#153952" font-weight="normal">Cada lote tem seu dia 0. Alinhar não significa entrar na mesma data.</text>
+<text x="30" y="686" font-size="15" fill="#153952" font-weight="normal">Losango: entrada da UA · Círculo: medição · Linha: a mesma UA</text>
+<text x="30" y="711" font-size="15" fill="#153952" font-weight="normal">UA = lote; peixes medidos dentro do lote são subamostras.</text>
+<text x="30" y="738" font-size="15" fill="#153952" font-weight="bold">Coorte = conjunto de UAs que entram na mesma época.</text>
+</svg>

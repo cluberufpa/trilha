@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+<defs>
+  <marker id="seta" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#ea580c"/></marker>
+  <marker id="setaAz" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#10284a"/></marker>
+</defs>
+<rect width="1536" height="1024" fill="#ffffff"/>
+<rect x="20" y="12" width="1496" height="76" rx="16" fill="#0b3d63" stroke="#0b3d63" stroke-width="0"/>
+<text x="768" y="67" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="44" font-weight="700" fill="#ffffff" text-anchor="middle" >Impacto controle e impacto (CI)</text>
+<rect x="20" y="98" width="1496" height="52" rx="12" fill="#d6ecfa" stroke="#d6ecfa" stroke-width="0"/>
+<text x="768" y="133" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="27" font-weight="700" fill="#10284a" text-anchor="middle" >Locais impactados comparados com referências, só depois do evento</text>
+<rect x="20" y="162" width="680" height="268" rx="14" fill="#e6f4ea" stroke="#7cc492" stroke-width="2.5"/>
+<text x="360.0" y="198" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="28" font-weight="700" fill="#10284a" text-anchor="middle" >Controle (referência)</text>
+<rect x="52.0" y="214" width="300.0" height="164" rx="12" fill="#ffffff" stroke="#3a9d5d" stroke-width="3"/>
+<text x="202.0" y="238" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Local C1</text>
+<rect x="63.0" y="250" width="136.0" height="118" rx="9" fill="#e6f4ea" stroke="#3a9d5d" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="131.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Sítio S1</text>
+<circle cx="91.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="91.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA1</text>
+<circle cx="131.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="131.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA2</text>
+<circle cx="171.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="171.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA3</text>
+<rect x="205.0" y="250" width="136.0" height="118" rx="9" fill="#e6f4ea" stroke="#3a9d5d" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="273.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Sítio S2</text>
+<circle cx="233.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="233.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA4</text>
+<circle cx="273.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="273.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA5</text>
+<circle cx="313.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="313.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA6</text>
+<rect x="368.0" y="214" width="300.0" height="164" rx="12" fill="#ffffff" stroke="#3a9d5d" stroke-width="3"/>
+<text x="518.0" y="238" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Local C2</text>
+<rect x="379.0" y="250" width="136.0" height="118" rx="9" fill="#e6f4ea" stroke="#3a9d5d" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="447.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Sítio S1</text>
+<circle cx="407.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="407.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA1</text>
+<circle cx="447.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="447.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA2</text>
+<circle cx="487.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="487.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA3</text>
+<rect x="521.0" y="250" width="136.0" height="118" rx="9" fill="#e6f4ea" stroke="#3a9d5d" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="589.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Sítio S2</text>
+<circle cx="549.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="549.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA4</text>
+<circle cx="589.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="589.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA5</text>
+<circle cx="629.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="629.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA6</text>
+<text x="360.0" y="410" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="700" fill="#10284a" text-anchor="middle" >Uma única campanha, depois do evento</text>
+<rect x="836" y="162" width="680" height="268" rx="14" fill="#fbe4e3" stroke="#e8908d" stroke-width="2.5"/>
+<text x="1176.0" y="198" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="28" font-weight="700" fill="#10284a" text-anchor="middle" >Impacto</text>
+<rect x="868.0" y="214" width="300.0" height="164" rx="12" fill="#ffffff" stroke="#d9534f" stroke-width="3"/>
+<text x="1018.0" y="238" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#d9534f" text-anchor="middle" >Local I1</text>
+<rect x="879.0" y="250" width="136.0" height="118" rx="9" fill="#fbe4e3" stroke="#d9534f" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="947.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#d9534f" text-anchor="middle" >Sítio S1</text>
+<circle cx="907.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="907.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA1</text>
+<circle cx="947.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="947.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA2</text>
+<circle cx="987.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="987.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA3</text>
+<rect x="1021.0" y="250" width="136.0" height="118" rx="9" fill="#fbe4e3" stroke="#d9534f" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="1089.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#d9534f" text-anchor="middle" >Sítio S2</text>
+<circle cx="1049.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1049.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA4</text>
+<circle cx="1089.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1089.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA5</text>
+<circle cx="1129.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1129.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA6</text>
+<rect x="1184.0" y="214" width="300.0" height="164" rx="12" fill="#ffffff" stroke="#d9534f" stroke-width="3"/>
+<text x="1334.0" y="238" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#d9534f" text-anchor="middle" >Local I2</text>
+<rect x="1195.0" y="250" width="136.0" height="118" rx="9" fill="#fbe4e3" stroke="#d9534f" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="1263.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#d9534f" text-anchor="middle" >Sítio S1</text>
+<circle cx="1223.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1223.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA1</text>
+<circle cx="1263.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1263.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA2</text>
+<circle cx="1303.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1303.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA3</text>
+<rect x="1337.0" y="250" width="136.0" height="118" rx="9" fill="#fbe4e3" stroke="#d9534f" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="1405.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#d9534f" text-anchor="middle" >Sítio S2</text>
+<circle cx="1365.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1365.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA4</text>
+<circle cx="1405.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1405.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA5</text>
+<circle cx="1445.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1445.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >UA6</text>
+<text x="1176.0" y="410" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="700" fill="#10284a" text-anchor="middle" >Uma única campanha, depois do evento</text>
+<text x="768" y="312" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="60" font-weight="700" fill="#10284a" text-anchor="middle" >≠</text>
+<text x="768" y="348" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#c2410c" text-anchor="middle" >Já eram</text>
+<text x="768" y="369" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#c2410c" text-anchor="middle" >diferentes</text>
+<text x="768" y="390" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#c2410c" text-anchor="middle" >antes?</text>
+<text x="768" y="200" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#64748b" text-anchor="middle" font-style="italic">Sem</text>
+<text x="768" y="219" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#64748b" text-anchor="middle" font-style="italic">dados de</text>
+<text x="768" y="238" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#64748b" text-anchor="middle" font-style="italic">antes</text>
+<rect x="20" y="442" width="740" height="240" rx="14" fill="#eef7fd" stroke="#9fd0f0" stroke-width="2.5"/>
+<text x="44" y="478" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="27" font-weight="700" fill="#10284a" text-anchor="start" >Comparar com quem não sofreu o evento</text>
+<text x="44" y="514" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">Não há dados de antes: uma só campanha, com 2 sítios</tspan></text>
+<text x="44" y="544" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">em cada local, impactado ou de referência.</tspan></text>
+<text x="44" y="574" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="700">n</tspan><tspan font-weight="400"> da comparação = número de locais por grupo.</tspan></text>
+<text x="44" y="604" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="700">Cuidado: </tspan><tspan font-weight="400">sem o antes, não se sabe se os locais</tspan></text>
+<text x="44" y="634" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">já eram diferentes. A diferença pode ser natural.</tspan></text>
+<rect x="776" y="442" width="740" height="240" rx="14" fill="#f6fbf3" stroke="#7cc46a" stroke-width="2.5"/>
+<text x="1146" y="476" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#1f5a1a" text-anchor="middle" >Análise: comparar os grupos pelos locais</text>
+<line x1="906" y1="620" x2="906" y2="528" stroke="#10284a" stroke-width="2"/>
+<line x1="906" y1="620" x2="1416" y2="620" stroke="#10284a" stroke-width="2"/>
+<text x="876" y="577.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" transform="rotate(-90 876 577.0)">Resposta (Y)</text>
+<circle cx="960" cy="592.3" r="6.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.4"/>
+<circle cx="976" cy="590.5" r="6.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.4"/>
+<circle cx="992" cy="589.6" r="6.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.4"/>
+<line x1="946" y1="594.2" x2="1006" y2="594.2" stroke="#10284a" stroke-width="3"/>
+<text x="976" y="640" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#3a9d5d" text-anchor="middle" >C1</text>
+<circle cx="1060" cy="577.0" r="6.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.4"/>
+<circle cx="1076" cy="580.2" r="6.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.4"/>
+<circle cx="1092" cy="577.3" r="6.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.4"/>
+<line x1="1046" y1="583.9" x2="1106" y2="583.9" stroke="#10284a" stroke-width="3"/>
+<text x="1076" y="640" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#3a9d5d" text-anchor="middle" >C2</text>
+<circle cx="1220" cy="574.0" r="6.5" fill="#d9534f" stroke="#10284a" stroke-width="1.4"/>
+<circle cx="1236" cy="567.2" r="6.5" fill="#d9534f" stroke="#10284a" stroke-width="1.4"/>
+<circle cx="1252" cy="559.8" r="6.5" fill="#d9534f" stroke="#10284a" stroke-width="1.4"/>
+<line x1="1206" y1="566.7" x2="1266" y2="566.7" stroke="#10284a" stroke-width="3"/>
+<text x="1236" y="640" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#d9534f" text-anchor="middle" >I1</text>
+<circle cx="1320" cy="548.9" r="6.5" fill="#d9534f" stroke="#10284a" stroke-width="1.4"/>
+<circle cx="1336" cy="545.0" r="6.5" fill="#d9534f" stroke="#10284a" stroke-width="1.4"/>
+<circle cx="1352" cy="557.2" r="6.5" fill="#d9534f" stroke="#10284a" stroke-width="1.4"/>
+<line x1="1306" y1="551.2" x2="1366" y2="551.2" stroke="#10284a" stroke-width="3"/>
+<text x="1336" y="640" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#d9534f" text-anchor="middle" >I2</text>
+<text x="1026" y="524" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Controle</text>
+<text x="1286" y="524" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="700" fill="#d9534f" text-anchor="middle" >Impacto</text>
+<text x="1436" y="573.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="start" >traço =</text>
+<text x="1436" y="591.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="start" >média</text>
+<text x="1436" y="609.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="start" >do local</text>
+<text x="1146" y="672" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#1f5a1a" text-anchor="middle" font-style="italic">Modelo conforme resposta, hierarquia e dependências; verificar estimabilidade.</text>
+<rect x="20" y="694" width="1496" height="200" rx="14" fill="#fdf1e3" stroke="#f6c48f" stroke-width="2.5"/>
+<text x="220" y="806" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="36" font-weight="700" fill="#c2410c" text-anchor="middle" >Uma UA ampliada</text>
+<circle cx="560" cy="800" r="72" fill="#d9534f" fill-opacity="0.4" stroke="#c2410c" stroke-width="3.5"/>
+<circle cx="556" cy="770" r="19" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<circle cx="530" cy="818" r="19" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<circle cx="586" cy="818" r="19" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<line x1="710" y1="770" x2="582" y2="770" stroke="#10284a" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#setaAz)"/>
+<text x="718" y="776" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#10284a" text-anchor="start" >Subamostras (opcionais)</text>
+<text x="718" y="812" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#c2410c" text-anchor="start" >UA1 do sítio S1, local I1</text>
+<rect x="1010" y="722" width="486" height="150" rx="12" fill="#fde3c6" stroke="#f6c48f" stroke-width="2"/>
+<text x="1030" y="760" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#c2410c" text-anchor="start" >Local → sítio → UA → subamostra</text>
+<text x="1030" y="794" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">Sítios, UAs e subamostras descrevem</tspan></text>
+<text x="1030" y="821" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">o local; nenhum deles aumenta o</tspan></text>
+<text x="1030" y="848" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">número de locais, o n da comparação.</tspan></text>
+<circle cx="907.0" cy="318" r="22" fill="none" stroke="#c2410c" stroke-width="3.5"/>
+<path d="M891.0,334 C847.0,388 768,368 768,438 L768,690 C768,730 639.2,724.4 611.8,748.2" fill="none" stroke="#ea580c" stroke-width="3.5" marker-end="url(#seta)"/>
+<circle cx="46" cy="948" r="16" fill="#3a9d5d" stroke="#10284a" stroke-width="2.5"/>
+<text x="70" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="400" fill="#10284a" text-anchor="start" >UA controle</text>
+<circle cx="198" cy="948" r="16" fill="#d9534f" stroke="#10284a" stroke-width="2.5"/>
+<text x="222" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="400" fill="#10284a" text-anchor="start" >UA impacto</text>
+<line x1="336" y1="912" x2="336" y2="988" stroke="#64748b" stroke-width="1.5"/>
+<rect x="354" y="932" width="50" height="32" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="2.5"/>
+<text x="414" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="400" fill="#10284a" text-anchor="start" >Local</text>
+<rect x="470" y="932" width="46" height="32" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="524" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="400" fill="#10284a" text-anchor="start" >Sítio</text>
+<line x1="608" y1="912" x2="608" y2="988" stroke="#64748b" stroke-width="1.5"/>
+<circle cx="638" cy="948" r="15" fill="none" stroke="#10284a" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="662" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="400" fill="#10284a" text-anchor="start" >Subamostra</text>
+<rect x="930" y="906" width="586" height="94" rx="12" fill="#d6ecfa" stroke="#d6ecfa" stroke-width="0"/>
+<text x="1223" y="945" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#10284a" text-anchor="middle" >Impacto contra referência, só depois.</text>
+<text x="1223" y="976" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#1d5fa8" text-anchor="middle" >Sem o antes, a diferença pode ser natural.</text>
+<text x="24" y="1010" font-family="Arial" font-size="16" fill="#526776">Ilustração didática: curvas não são resultados calculados nem teste formal.</text></svg>

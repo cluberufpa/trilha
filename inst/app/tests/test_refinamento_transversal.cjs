@@ -22,7 +22,12 @@ async function check(zoom, width=1462) {
   const main = field('etapas');
   const defs = field('definicoes_transversal');
   async function tab(name) {await main.locator(':scope > li > a').filter({hasText:name}).click();}
-  async function sub(name) {await defs.locator(':scope > li > a').filter({hasText:name}).click();}
+  async function sub(name) {
+    const metodo=['Metodologia','Modelo e cuidados'].includes(name);
+    await tab(metodo?'Metodologia':'Definições');
+    const rotulo=name==='Metodologia'?'Texto metodológico':name==='Pergunta, grupos e respostas'?'Grupos e Quantidades':name;
+    await field(metodo?'metodologia_transversal':'definicoes_transversal').locator(':scope > li > a').filter({hasText:rotulo}).click();
+  }
   async function fill(id,value) {await field(id).fill(value); await field(id).press('Tab');}
   async function select(id,value) {
     await field(id).evaluate((el,v)=>{if(el.selectize) el.selectize.setValue(v);else {el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));}},value);
@@ -63,7 +68,7 @@ async function check(zoom, width=1462) {
       await field('var_nome_2').waitFor();
       await fill('var_nome_1','salinidade');await fill('var_unidade_1','PSU');
       await fill('var_nome_2','temperatura');await fill('var_unidade_2','°C');
-      await sub('Protocolo e amostragem');await field('uas_grupo_2').waitFor();
+      await sub('Plano de Coletas e Medições');await field('uas_grupo_2').waitFor();
       await fill('local_periodo','Estuário do Caeté, setembro de 2027');
       await fill('criterios_coleta','Selecionar unidades elegíveis em cada habitat.');
       await fill('procedimentos_coleta','Conservar a amostra e medir a salinidade conforme o protocolo.');
@@ -88,7 +93,7 @@ async function check(zoom, width=1462) {
       await tab('Desenho');await field('esquema_transversal').locator('img[src]').waitFor();await shot('13-tempo-desenho');
       await tab('Tipo');await field('tipo_transversal').selectOption('sitios_categorias');
       await tab('Definições');await sub('Pergunta, grupos e respostas');await select('tipo_unidade','estacao');
-      await sub('Protocolo e amostragem');await field('sitios_categoria_2').waitFor();
+      await sub('Plano de Coletas e Medições');await field('sitios_categoria_2').waitFor();
       await fill('sitios_categoria_1','M1, M2, M3');await fill('sitios_categoria_2','P1, P2, P3, P4');
       await tab('Desenho');await field('esquema_transversal').locator('img[src]').waitFor();await shot('17-sitios-desenho');
       return;
@@ -99,7 +104,8 @@ async function check(zoom, width=1462) {
     }
     await field('tipo_transversal').selectOption('um_fator');
     await tab('Definições');
-    assert.deepEqual((await defs.locator(':scope > li > a').allTextContents()).map(t=>t.trim()),['Pergunta, grupos e respostas','Protocolo e amostragem','Metodologia','Modelo e cuidados']);
+    assert.deepEqual((await defs.locator(':scope > li > a').allTextContents()).map(t=>t.trim()),['Grupos e Quantidades','Plano de Coletas e Medições']);
+    assert.deepEqual((await field('metodologia_transversal').locator(':scope > li > a').allTextContents()).map(t=>t.trim()),['Texto metodológico','Modelo e cuidados']);
     await fill('pergunta','A salinidade difere entre os habitats?');
     await fill('fator_nome','habitat'); await fill('fator_niveis','Manguezal, Praia');
     await select('tipo_unidade','naturais');
@@ -113,7 +119,7 @@ async function check(zoom, width=1462) {
     assert.equal(await field('var_nome_1').inputValue(),'salinidade');
     await shot('02-pergunta');
     assert.equal(await field('comparacao_ambiental').isVisible(),false);
-    await sub('Protocolo e amostragem');
+    await sub('Plano de Coletas e Medições');
     assert.equal(await field('espacamento_minimo_m').isVisible(),false);
     await fill('local_periodo','Estuário do Caeté, setembro de 2027');
     await fill('criterios_coleta','Selecionar unidades elegíveis em cada habitat.');
@@ -162,7 +168,7 @@ async function check(zoom, width=1462) {
     await tab('Definições'); await sub('Pergunta, grupos e respostas');
     assert.equal(await field('pergunta').inputValue(),'A salinidade difere entre os habitats?');
     await select('tipo_unidade','estacao');
-    await sub('Protocolo e amostragem'); await field('espacamento_minimo_m').waitFor({state:'visible'});
+    await sub('Plano de Coletas e Medições'); await field('espacamento_minimo_m').waitFor({state:'visible'});
     await fill('espacamento_minimo_m','200');
     await page.locator('.obs-localizacao-transversal summary').click();
     await fill('justificativa_espacamento','Distância definida no piloto de hidrodinâmica.');
@@ -170,7 +176,7 @@ async function check(zoom, width=1462) {
     await tab('Tipo'); await field('tipo_transversal').selectOption('dois_fatores');
     await tab('Definições'); await sub('Pergunta, grupos e respostas');
     await fill('fator2_nome','sexo'); await fill('fator2_niveis','Fêmea, Macho');
-    await sub('Protocolo e amostragem'); await field('uas_combinacao_4').waitFor();
+    await sub('Plano de Coletas e Medições'); await field('uas_combinacao_4').waitFor();
     await shot('11-dois-fatores');
     await tab('Tipo'); await field('tipo_transversal').selectOption('tempo_fator');
     await tab('Definições'); await sub('Pergunta, grupos e respostas');
@@ -186,7 +192,7 @@ async function check(zoom, width=1462) {
     assert.equal(await field('tabela_tidy_coleta').locator('table:visible').count(),0);
     await shot('tempo-coleta-reenquadrar',true);
     await tab('Tipo'); await field('tipo_transversal').selectOption('sitios_categorias');
-    await tab('Definições'); await sub('Protocolo e amostragem');
+    await tab('Definições'); await sub('Plano de Coletas e Medições');
     await field('sitios_categoria_2').waitFor();
     await fill('sitios_categoria_1','M1, M2, M3'); await fill('sitios_categoria_2','P1, P2, P3, P4');
     await shot('15-sitios');

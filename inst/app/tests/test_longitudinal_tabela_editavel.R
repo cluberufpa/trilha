@@ -1,0 +1,37 @@
+Sys.setlocale('LC_ALL','Portuguese_Brazil.utf8')
+library(shiny)
+source('../../R/impacto_areas.R',encoding='UTF-8')
+source('../../R/escalas_amostrais.R',encoding='UTF-8')
+source('modules/ficha_planejamento.R',encoding='UTF-8')
+source('modules/mod_planejamento_variaveis.R',encoding='UTF-8')
+source('modules/registro_variantes.R',encoding='UTF-8')
+source('modules/mod_planejamento_observacional.R',encoding='UTF-8')
+testServer(mod_planejamento_observacional_server,args=list(tipo='longitudinal',ficha_destino_rv=NULL), {
+ session$setInputs(tipo_longitudinal='sitios_identificados',fator_nome='Influência do rio',fator_niveis='Com influência, Sem influência',
+   momentos='0,60,120,180',long_modo_tempo='dias',data_inicial='2027-02-01',n_medidas=1,n_vars_resposta=1,var_nome_1='altura',coluna_unidade='ua',
+   long_tab_ns_1=2,long_tab_ns_2=2,long_tab_uas_1=3,long_tab_uas_2=3,long_tab_oc_1=4,long_tab_oc_2=4)
+ session$flushReact()
+ p <- long_plano();stopifnot(nrow(p$unidades)==12,nrow(p$coleta)==48)
+ html <- output$long_sitios_categorias$html
+ doc <- xml2::read_html(html)
+ stopifnot(length(xml2::xml_find_all(doc,'//thead/tr/th'))==4L,length(xml2::xml_find_all(doc,'//tr[contains(@class,"long-sitio-edicao")]'))==4L)
+ ids <- xml2::xml_attr(xml2::xml_find_all(doc,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids))
+ session$setInputs(long_tab_nome_1_1='Estuário Alfa',long_tab_uas_1_1=4,long_tab_oc_1_1=2)
+ session$flushReact()
+ p <- long_plano();stopifnot(nrow(p$unidades)==13,nrow(p$coleta)==44,sum(p$coleta$sitio=='Estuário Alfa')==8)
+ stopifnot(grepl('Estuário Alfa',output$longitudinal_desenho_espaco$html),nrow(long_tabela_hierarquia_tempo())==44)
+ session$setInputs(long_tab_ns_1=3)
+ session$flushReact()
+ p <- long_plano();stopifnot(nrow(p$unidades)==16,nrow(p$coleta)==56,'Estuário Alfa' %in% p$unidades$sitio)
+ session$setInputs(long_tab_ns_1=2,long_tab_oc_1_1=5)
+ session$flushReact()
+ p <- long_plano();stopifnot(nrow(p$unidades)==13,nrow(p$coleta)==56,max(p$coleta$dia_previsto)==240)
+ # Trocar de variante mantém a tabela guardada e conserva os códigos das UAs existentes.
+ session$setInputs(tipo_longitudinal='um_fator',long_quantidades='2,3')
+ session$flushReact();stopifnot(nrow(long_plano()$unidades)==5)
+ session$setInputs(tipo_longitudinal='sitios_identificados')
+ session$flushReact();stopifnot(nrow(long_plano()$unidades)==13,'Estuário Alfa' %in% long_plano()$unidades$sitio)
+})
+stopifnot(identical(longitudinal_momentos_quantidade(c('0','60','120','180'),5,'dias'),c('0','60','120','180','240')),
+ identical(longitudinal_momentos_quantidade(c('2027-01-01','2027-01-11'),3,'datas'),c('2027-01-01','2027-01-11','2027-01-21')))
+cat('OK: tabela editável, nomes, quantidades desiguais, ocasiões por sítio, desenho, tabela temporal e preservação entre variantes.\n')

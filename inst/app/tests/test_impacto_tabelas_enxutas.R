@@ -1,0 +1,31 @@
+Sys.setlocale('LC_ALL','Portuguese_Brazil.utf8');compiler::enableJIT(0)
+setwd('inst/app');library(shiny)
+`%||%`<-function(a,b)if(is.null(a)||!length(a))b else a
+source('../../R/escalas_amostrais.R',encoding='UTF-8');source('../../R/impacto_areas.R',encoding='UTF-8')
+source('modules/ficha_planejamento.R',encoding='UTF-8');source('modules/mod_planejamento_variaveis.R',encoding='UTF-8');source('modules/registro_variantes.R',encoding='UTF-8');source('modules/mod_planejamento_observacional.R',encoding='UTF-8')
+testServer(mod_planejamento_observacional_server,args=list(tipo='impacto'),{
+ session$setInputs(tipo_impacto='baci',n_vars_resposta=2,var_nome_1='captura',var_nome_2='biomassa',impacto_covariaveis='salinidade',impacto_n_analiticas=0);session$flushReact()
+ for(v in c('baci','ba','ci','baci_assimetrico')) {
+  session$setInputs(tipo_impacto=v);session$flushReact()
+  bruto<-tabela_coleta_dados();copia<-bruto;d<-apresentar_tabela_impacto(bruto,rotular=FALSE);tela<-apresentar_tabela_impacto(bruto)
+  stopifnot(identical(bruto,copia),nrow(d)==nrow(bruto),tail(names(d),1)=='observacoes',tail(names(tela),1)=='Observações',all(c('local','site','campanha','subamostra','data_prevista','data_real','captura','biomassa','salinidade') %in% names(d)),!any(c('area_id','local_id','sitio_id','campanha_id','status_coleta','motivo_ausencia','data','subamostra_id','esforco_real') %in% names(d)),!anyDuplicated(d[c('local','site','campanha','subamostra')]))
+  stopifnot(if(v=='ba')!'condicao' %in% names(d) else 'condicao' %in% names(d),if(v=='ci')!'periodo' %in% names(d) else 'periodo' %in% names(d))
+  cal<-apresentar_tabela_impacto(calendario_areas_impacto(),rotular=FALSE);stopifnot(nrow(cal)==nrow(campanhas_impacto()),!any(c('area_id','area','local') %in% names(cal)))
+  cad<-apresentar_tabela_impacto(sitios_impacto(),rotular=FALSE);stopifnot(nrow(cad)==nrow(sitios_impacto()),all(c('local','nome_local','site') %in% names(cad)),!any(c('area_id','sitio_rotulo','n_subamostras_sitio') %in% names(cad)))
+  agg<-apresentar_tabela_impacto(tabela_sitio_campanha_impacto(),rotular=FALSE);stopifnot(sum(agg$n_sub_previstas)==nrow(bruto),!any(c('area_id','local_id','sitio_id','campanha_id') %in% names(agg)))
+  dic<-dicionario_coleta_impacto();stopifnot(identical(dic$coluna,names(d)),!anyNA(dic$descricao),!anyDuplicated(dic$coluna))
+ }
+ session$setInputs(tipo_impacto='baci',impacto_registrar_esforco=TRUE,impacto_n_analiticas=2);session$flushReact()
+ d<-apresentar_tabela_impacto(tabela_coleta_dados(),rotular=FALSE);b<-apresentar_tabela_impacto(replicas_analiticas_impacto(),rotular=FALSE)
+ stopifnot(all(c('subamostra_id','esforco_real') %in% names(d)),all(b$subamostra_id %in% d$subamostra_id),nrow(b)==2*nrow(d))
+ original<-tabela_coleta_dados();original$status_coleta[1]<-'parcial';original$motivo_ausencia[1]<-'chuva';original$observacoes[1]<-'maré alta'
+ r<-apresentar_tabela_impacto(original,rotular=FALSE);stopifnot(grepl('chuva',r$observacoes[1]),grepl('parcial',r$observacoes[1]),grepl('maré alta',r$observacoes[1]))
+ cal<-calendario_areas_impacto();cal<-cal[-1,];r<-apresentar_tabela_impacto(cal,rotular=FALSE);stopifnot('local' %in% names(r),nrow(r)==nrow(cal))
+ arquivo<-tempfile(fileext='.xlsx');escrever_excel_transversal(d,orientacoes_impacto(),arquivo,tabelas=list(coleta=d,cadastro=apresentar_tabela_impacto(sitios_impacto(),rotular=FALSE),campanhas=apresentar_tabela_impacto(calendario_areas_impacto(),rotular=FALSE),replicas_analiticas=b,dicionario=dicionario_coleta_impacto()))
+ z<-readxl::read_xlsx(arquivo,sheet='coleta');stopifnot(nrow(z)==nrow(d),identical(names(z),names(d)))
+ stopifnot(!anyNA(orientacoes_impacto()$orientacao))
+ print(names(d))
+ session$setInputs(tipo_impacto='ba',impacto_ba_estrutura='embarcacoes',ba_n_embarcacoes=2,ba_peixes_iguais=TRUE,ba_peixes_comum=2);session$flushReact()
+ barco<-apresentar_tabela_impacto(tabela_coleta_dados(),rotular=FALSE);stopifnot(tail(names(barco),1)=='observacoes',!any(c('area','local','site') %in% names(barco)),nrow(barco)==nrow(tabela_coleta_dados()),!anyNA(dicionario_coleta_impacto()$descricao))
+})
+cat('TABELAS_ENXUTAS_OK\n')

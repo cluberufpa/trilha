@@ -139,7 +139,7 @@ async function checkZoom(zoom) {
     const question = page.locator('#obs_transversal_comparativo-pergunta');
     const units = page.locator('#obs_transversal_comparativo-uas_grupo_1');
     await question.fill('Verificação do estado no zoom ' + percent);
-    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Protocolo e amostragem'}).click();
+    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Plano de Coletas e Medições'}).click();
     await units.waitFor({ state: 'visible', timeout: 120000 });
     await units.fill('7');
     await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Pergunta, grupos e respostas'}).click();

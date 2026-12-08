@@ -17,7 +17,7 @@ escalas_amostrais <- tibble::tribble(
   "Muito móveis (aves, mamíferos)", "transecto/ponto", "centenas de m", "vários km", "áreas distintas",
   "Outro", "(livre)", "(livre)", "(livre)", "(livre)")
 
-nota_escalas_amostrais <- "Valores indicativos. Confirme com estudo piloto e literatura do grupo."
+nota_escalas_amostrais <- "Exemplos contextuais, sem mínimos universais ou proporção obrigatória entre escalas. Justifique com mobilidade, agregação, hidrodinâmica, zona de influência, literatura ou piloto; distância isolada não demonstra independência."
 
 # Linha da tabela para o grupo escolhido; "Outro" vem vazio para o usuário preencher.
 escala_do_grupo <- function(grupo) {

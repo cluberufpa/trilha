@@ -38,7 +38,7 @@ const reports = [];
         const section = rail.querySelectorAll('.trilha-menu-section')[1];
         const rect = element => element.getBoundingClientRect().toJSON();
         const scroll = rail.querySelector('.navbar-collapse');
-        return {zoom:devicePixelRatio,rail:rect(rail),logo:rect(logo),slogan:rect(slogan),
+        return {zoom:devicePixelRatio,rail:rect(rail),railBorderRight:parseFloat(getComputedStyle(rail).borderRightWidth),logo:rect(logo),slogan:rect(slogan),
           divider:rect(divider),section:rect(section),
           sloganText:slogan.textContent.replace(/\s+/g,' ').trim(),
           sloganLength:slogan.querySelector('textPath').getComputedTextLength(),
@@ -65,13 +65,16 @@ const reports = [];
       assert.ok(Math.abs(data.rail.width-300)<1,'Largura da sidebar preservada.');
       assert.equal(data.source,'logo_trilha_sidebar_transparente.png');
       assert.ok(Math.abs(data.logo.width/data.logo.height-data.aspect)<.01,'Proporções preservadas.');
-      assert.ok(data.logo.left>=12 && data.logo.left<=16 && data.rail.right-data.logo.right>=12,'Margens da marca.');
+      assert.ok(Math.abs(data.logo.width/((data.rail.width-16)-8)-.819)<.005,'Composição anterior reduzida em mais 10%.');
+      assert.ok(Math.abs((data.logo.left-data.rail.left)-(data.rail.right-data.logo.right-data.railBorderRight))<.1,'Margens laterais equilibradas, considerando a borda da sidebar.');
+      assert.ok(data.logo.top-data.rail.top>=25 && data.logo.top-data.rail.top<=27,'Respiro superior de 26 px.');
+      assert.ok(data.divider.bottom-data.rail.top<=125,'Cabeçalho compacto, sem empurrar os menus.');
       assert.equal(data.filter,'none'); assert.equal(data.blend,'normal','Transparência sem mistura de cores.');
       assert.equal(data.logoBackground,'rgba(0, 0, 0, 0)','Sem cartão claro.');
       assert.equal(data.sloganText,'Da pesquisa ao relatório, uma só trilha em R.');
       assert.ok(data.sloganLength+data.startOffset<data.pathLength-4,'Frase completa após o novo recuo.');
       assert.ok(data.firstLetterX>=275,'Início afastado do ponto âmbar.');
-      assert.ok(data.renderedFont>=12,'Texto curvo conserva tamanho legível.');
+      assert.ok(data.renderedFont>=10,'Texto curvo conserva tamanho legível após a redução proporcional.');
       assert.ok(data.slogan.left>=0 && data.slogan.right<data.rail.right,'Slogan sem cortes.');
       assert.ok(data.slogan.bottom<=data.logo.bottom,'Texto curvo sem corte inferior.');
       assert.equal(await page.locator('.trilha-marca-slogan').count(),1,'Sem repetição horizontal.');

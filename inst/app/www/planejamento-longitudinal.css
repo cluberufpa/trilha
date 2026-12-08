@@ -1,0 +1,172 @@
+.obs-layout-global[data-obs-delineamento="longitudinal"] .form-group {margin-bottom:7px!important}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-card-interno {padding:10px!important;margin-bottom:8px!important}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-card-interno h5 {margin-bottom:8px!important}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .shiny-input-container {max-width:100%}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-tipo {display:flex;flex-direction:column;min-width:0}
+.longitudinal-figura {display:block;width:100%;height:auto;object-fit:contain}
+.longitudinal-tipo .longitudinal-figura {max-height:420px}
+.obs-layout-global[data-obs-delineamento="longitudinal"] dl {display:grid;grid-template-columns:85px 1fr;gap:4px 10px}
+.obs-layout-global[data-obs-delineamento="longitudinal"] dd {margin:0}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-var-cab {display:grid;grid-template-columns:16px repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-var-cab > span {white-space:nowrap;overflow-wrap:normal}
+/* Campos curtos relacionados compartilham uma linha; os mesmos nós e bindings ficam no lugar. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-bloco:has([id$="-long_instrumento"]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;row-gap:4px}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-bloco:has([id$="-long_instrumento"]) > h5 {grid-column:1/-1;grid-row:1}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-bloco:has([id$="-long_instrumento"]) > .form-group:has([id$="-n_vars_resposta"]) {grid-column:1/-1;grid-row:2}
+.obs-layout-global[data-obs-delineamento="longitudinal"] [id$="-ui_vars_resposta_campos"] {grid-column:1/-1;grid-row:3}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-bloco > .form-group:has([id$="-long_instrumento"]) {grid-column:1;grid-row:4}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-bloco > .form-group:has([id$="-long_destrutiva"]) {grid-column:2;grid-row:4}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-bloco > .form-group:has([id$="-procedimentos_coleta"]) {grid-column:1/-1;grid-row:5}
+.obs-layout-global[data-obs-delineamento="longitudinal"] [id$="-long_incompatibilidade"] {grid-column:1/-1;grid-row:6}
+@media(max-width:850px){.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-bloco:has([id$="-long_instrumento"]) {display:block}}
+
+/* Tipo → Um fator: figura integral ampliada, sem legenda ou links inferiores. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-grade:has(.longitudinal-matriz) { --obs-layout-space: 5px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-grade:has(.longitudinal-matriz) > .obs-layout-painel { background: #fff !important; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-matriz {
+ width: min(100%, max(200px, calc(var(--obs-layout-altura, 720px) - 110px)));
+ margin: 0 auto;
+}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-matriz img {
+ display: block; width: 100% !important; height: auto !important;
+ max-width: 100% !important; max-height: none !important;
+ aspect-ratio: 1; object-fit: contain;
+}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-um-fator-guia { font-size: 15.12px; line-height: 1.35; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-um-fator-guia .longitudinal-tipo-bloco { margin: 0 0 8px; padding: 0; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-um-fator-guia h5 { font-size: 16.2px !important; color: #123552; margin: 0 0 4px !important; padding: 0 !important; border: 0; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-um-fator-guia :is(p,ul,li) { font-size: inherit; line-height: inherit; margin: 0; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-um-fator-guia ul { padding-left: 18px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-um-fator-guia li + li { margin-top: 2px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-pergunta { border-left: 3px solid #acd7d8; padding: 4px 8px; background: #f2f8f8; border-radius: 0 4px 4px 0; }
+
+@media (min-height: 950px) {
+ .obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-um-fator-guia { font-size: 17.28px; line-height: 1.42; }
+ .obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-um-fator-guia .longitudinal-tipo-bloco { margin-bottom: 12px; }
+ .obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-um-fator-guia h5 { font-size: 17.28px !important; }
+}
+
+/* Tipo → Sítios identificados: espaçamento próprio, sem afetar as outras variantes. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-guia,.longitudinal-escalonada-guia) { font-size: 14px; line-height: 1.26; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-guia,.longitudinal-escalonada-guia) .longitudinal-tipo-bloco { margin: 0 0 6px; padding: 0; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-guia,.longitudinal-escalonada-guia) h5 { color: #123552; font-size: 15px !important; margin: 0 0 3px !important; padding: 0 !important; border: 0; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-guia,.longitudinal-escalonada-guia) :is(p,ul,li) { font-size: inherit; line-height: inherit; margin: 0; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-guia,.longitudinal-escalonada-guia) ul { padding-left: 18px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-guia,.longitudinal-escalonada-guia) li + li { margin-top: 2px; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-grade[data-obs-densidade] :is(.longitudinal-sitios-guia,.longitudinal-escalonada-guia) :is(p,ul,li) { font-size: 13px; line-height: 1.25; margin: 0; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-grade[data-obs-densidade] :is(.longitudinal-sitios-guia,.longitudinal-escalonada-guia) li + li { margin-top: 1px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-aviso:has(+ .obs-layout-grade select[id$="tipo_longitudinal"] option[value="sitios_identificados"]:checked) { display: none !important; }
+
+/* Coleta longitudinal: dimensões naturais, datas e valores em uma única linha. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.longitudinal-coleta {
+ table-layout: auto !important; min-width: 100%;
+}
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.longitudinal-coleta :is(th,td) {
+ white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important;
+ min-width: 90px; padding: 6px 10px !important;
+}
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.longitudinal-coleta :is(th,td):first-child { min-width: 78px; }
+
+/* Tipo, coluna direita: aumento de 8% também na compactação compartilhada. */
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-grade[data-obs-densidade="2"] .longitudinal-um-fator-guia :is(p,li,.small) { font-size: 14.04px; }
+
+/* Orientações: reservar espaço para Seção e Campo sem fragmentar palavras. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.longitudinal-orientacoes { table-layout: fixed !important; width: 100% !important; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.longitudinal-orientacoes :is(th,td):nth-child(1) { width: 140px !important; min-width: 140px; white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.longitudinal-orientacoes :is(th,td):nth-child(2) { width: 220px !important; min-width: 220px; white-space: nowrap !important; overflow-wrap: normal !important; word-break: normal !important; }
+
+/* Tipo → Sítios identificados: imagem integral na coluna esquerda. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-referencia,.longitudinal-escalonada-referencia) { margin: 0; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-referencia,.longitudinal-escalonada-referencia) > img {
+ display: block; width: 100%;
+ height: auto; max-width: 100%; margin: 0 auto; object-fit: contain;
+}
+
+/* Subabas de consulta: mesmo enquadramento para o genérico e o exemplo aplicado. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-abas,.longitudinal-escalonada-abas) .nav-tabs { margin-bottom: 6px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-abas,.longitudinal-escalonada-abas) .nav-link { padding: 5px 10px; font-size: 14px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-abas,.longitudinal-escalonada-abas) :is(.longitudinal-sitios-referencia,.longitudinal-escalonada-referencia) > img {
+ width: 79.05% !important; height: auto !important; max-height: none !important;
+}
+
+/* Entrada escalonada: aumento de 5% nas duas figuras de consulta. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] .longitudinal-escalonada-abas .longitudinal-escalonada-referencia > img {
+ width: 83.0025% !important;
+}
+
+/* A navegação local ocupa a coluna inteira, sem uma segunda dupla de painéis. */
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-abas,.longitudinal-escalonada-abas),
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-abas,.longitudinal-escalonada-abas) :is(.tab-content,.tab-pane,:is(.longitudinal-sitios-referencia,.longitudinal-escalonada-referencia)) { width: 100%; min-width: 0; }
+/* Compatibilidade com grades já montadas por versões anteriores do controlador. */
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-abas,.longitudinal-escalonada-abas) .obs-layout-grade { display: block !important; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-abas,.longitudinal-escalonada-abas) .obs-layout-grade > .obs-layout-painel {
+ width: 100% !important; height: auto !important; padding: 0 !important; border: 0 !important; background: transparent !important;
+}
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-abas,.longitudinal-escalonada-abas) .obs-layout-painel:has(> .obs-layout-conteudo:empty),
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] :is(.longitudinal-sitios-abas,.longitudinal-escalonada-abas) .obs-layout-aviso { display: none !important; }
+
+/* Desenho → Espaço: redução adicional de 8% sobre a escala de 90%. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] [id$="-longitudinal_desenho_espaco"] > .longitudinal-hierarquia-svg {
+ width: 82.8% !important; max-width: 82.8% !important; height: auto !important; margin: 0 auto;
+}
+
+/* Definições: leitura compacta das categorias e de seus sítios cadastrados. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] .long-sitios-categorias { font-size: 12px; line-height: 1.25; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .long-sitios-categorias :is(th,td) { padding: 4px 6px; }
+
+/* Casinhas de edição no próprio quadro de quantidades. */
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-tabela-editavel { table-layout: fixed; width: 100%; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-tabela-editavel :is(th,td) { padding: 4px 5px !important; vertical-align: middle; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-tabela-editavel :is(th,td):nth-child(1) { width: 30%; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-tabela-editavel :is(th,td):nth-child(2) { width: 30%; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-tabela-editavel :is(th,td):nth-child(n+3) { width: 20%; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-tabela-editavel .form-group { margin: 0 !important; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-tabela-editavel label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-tabela-editavel input { height: 28px; min-height: 28px; padding: 3px 6px; font-size: 13px; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-categoria-edicao { background: #e6f1f5; color: #123552; }
+
+/* Subamostras: três escolhas de campo e uma decisão analítica independente. */
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras-tabela {
+ table-layout: fixed; width: 100%; border: 1px solid #cbdfe6; border-collapse: separate; border-spacing: 0; border-radius: 7px; margin: 0 0 5px;
+}
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras-tabela :is(th,td) { padding: 7px 6px !important; vertical-align: top; border: 0; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras-tabela th { background: #e6f1f5; color: #123552; font-size: 12px; line-height: 1.25; font-weight: 600; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras-tabela :is(th,td):nth-child(1) { width: 18%; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras-tabela :is(th,td):nth-child(2) { width: 44%; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras-tabela :is(th,td):nth-child(3) { width: 38%; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras-tabela label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras-tabela .form-group { margin: 0 !important; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras-tabela .form-group + .form-group { margin-top: 5px !important; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras :is(input,select) { width: 100%; min-width: 0; height: 30px; padding: 3px 6px; font-size: 13px; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras .long-sub-nota { font-size: 12px; line-height: 1.3; color: #496780; margin: 3px 0 5px; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-analises-amostra { display: grid; grid-template-columns: minmax(0,1fr) 160px; gap: 10px; align-items: center; border-top: 1px solid #d9e6eb; padding-top: 7px; margin-top: 7px; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-analises-amostra strong { color: #123552; font-size: 13px; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-analises-amostra label { font-size: 12px; font-weight: 500; }
+
+/* Definições longitudinais: usar o espaço dos dois painéis sem faixa de limite. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-aviso:has(+ .obs-layout-grade [id$="-fator_nome"]),
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-aviso:has(+ .obs-layout-grade [id$="-data_inicial"]),
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-aviso:has(+ .obs-layout-grade [id$="-long_instrumento"]) { display: none !important; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-grade:has([id$="-fator_nome"]),
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-grade:has([id$="-data_inicial"]) { --obs-layout-space: 6px; --obs-layout-padding: 10px; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-layout-grade:has([id$="-long_instrumento"]) { --obs-layout-space: 6px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-bloco:has([id$="-procedimentos_coleta"]) textarea { min-height: 65px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] .obs-bloco:has([id$="-long_instrumento"]) { row-gap: 3px; }
+.obs-estudio.obs-layout-global[data-obs-delineamento="longitudinal"] .long-subamostras-tabela :is(th,td) { padding: 5px 6px !important; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] [id$="-long_datas_tabela"] { font-size: 12px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.long-datas-tabela { width: 100% !important; table-layout: fixed; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.long-datas-tabela :is(th,td) { padding: 4px 5px !important; overflow-wrap: normal; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.long-datas-tabela :is(th,td):nth-child(1) { width: 22%; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.long-datas-tabela :is(th,td):nth-child(2) { width: 18%; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.long-datas-tabela :is(th,td):nth-child(n+3) { width: 30%; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.long-datas-tabela td.long-data-editavel { background: #fff; box-shadow: inset 0 0 0 1px #c4dce7; cursor: text; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.long-datas-tabela td.long-data-editavel:empty::after { content: "AAAA-MM-DD"; color: #687e8d; font-size: 11px; }
+.obs-layout-global[data-obs-delineamento="longitudinal"] table.long-datas-tabela input { width: 100%; min-width: 0; padding: 3px; }
+
+/* Identificação: uma linha de planejamento, sem tabela completa nem janela. */
+.obs-layout-global[data-obs-delineamento="longitudinal"] .long-identificacao-linha {width:100%;table-layout:fixed;margin-bottom:6px}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .long-identificacao-linha :is(th,td) {padding:3px 5px;vertical-align:top}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .long-identificacao-linha th {font-size:12px;color:#153952}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .long-identificacao-linha label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .long-identificacao-linha .shiny-input-container {width:100%;margin:0}
+.obs-layout-global[data-obs-delineamento="longitudinal"] .long-identificacao-linha input {height:29px;min-height:29px;padding:3px 5px;font-size:13px}

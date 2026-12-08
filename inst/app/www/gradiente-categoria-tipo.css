@@ -1,0 +1,54 @@
+/* Tipo > Gradiente × categoria: escopo restrito à opção selecionada. */
+.obs-estudio[data-obs-delineamento="gradiente"] .obs-layout-grade:has(.obs-gradiente-tipo option[value="categoria"]:checked) {
+  --obs-layout-padding: 9px;
+  --obs-layout-space: 8px;
+}
+.obs-estudio[data-obs-delineamento="gradiente"] .obs-layout-grade:has(.obs-gradiente-tipo option[value="categoria"]:checked) > .obs-layout-painel > .obs-layout-conteudo {
+  display:flex !important; flex-direction:column; min-height:0; height:100% !important;
+}
+.obs-estudio[data-obs-delineamento="gradiente"] .tab-pane:has(.obs-gradiente-tipo option[value="categoria"]:checked) .obs-layout-aviso {display:none !important}
+.obs-estudio[data-obs-delineamento="gradiente"] .obs-layout-grade:has(.obs-gradiente-tipo option[value="categoria"]:checked) :is(.obs-gradiente-tipo,.obs-gradiente-tipo-direita) {
+  display:flex; flex-direction:column; flex:1; min-height:0;
+}
+.obs-categoria-esquerda {display:flex; flex-direction:column; flex:1; min-height:0}
+.obs-categoria-imagem {display:flex; flex:none; min-height:0; align-items:flex-start; justify-content:center; padding:3px; border:1px solid #dce7ec; border-radius:8px; background:#fff}
+.obs-categoria-imagem img {display:block; width:100%; height:auto; max-width:100%; max-height:max(180px,calc(var(--obs-layout-altura) - 200px)); object-fit:contain; object-position:center top}
+.obs-categoria-direita {display:flex !important; flex-direction:column; gap:12px; min-height:0}
+.obs-categoria-bloco {border:1px solid #d2e1ea; border-radius:8px; padding:11px 13px; color:#294c61; font-size:clamp(11.1228px,calc(.787152vw - 1.334736px),14.973px); line-height:1.4}
+.obs-categoria-bloco h6 {margin:0 0 7px; color:#0f3b5f; font-size:1.15em; font-weight:600; line-height:1.25}
+.obs-categoria-bloco h6 .fa {font-size:.85em; margin-right:3px; opacity:.8}
+.obs-categoria-bloco ul {margin:0 !important; padding-left:17px; list-style-type:square}
+.obs-categoria-bloco li {font-size:inherit !important; line-height:inherit !important; margin:0 0 6px}
+.obs-categoria-bloco li:last-child {margin-bottom:0}
+.obs-categoria-bloco p {font-size:inherit !important; line-height:inherit !important}
+.obs-categoria-funciona {background:#f1f7fb}
+.obs-categoria-planejar {background:#edf8f6; border-color:#cde4df}
+.obs-categoria-cuidados {background:#fff2e3; border-color:#efcda3}
+.obs-categoria-destaque {margin:8px 0 0 !important; padding-top:7px; border-top:1px solid #cbdfe6; color:#0f3b5f; font-weight:500}
+.obs-categoria-pergunta {margin:8px 0 0 !important; padding-top:7px; border-top:1px solid #e4c7a6}
+/* O Shiny controla a visibilidade; nunca exibir uma opção inativa. */
+.obs-categoria-esquerda[style*="display: none"],.obs-categoria-direita[style*="display: none"] {display:none !important}
+.obs-estudio[data-obs-delineamento="gradiente"]:not(:has(select[id$="tipo_gradiente"] option[value="categoria"]:checked)) :is(.obs-categoria-esquerda,.obs-categoria-direita) {display:none !important}
+@media (max-height:700px), (max-width:900px) {
+  .obs-categoria-imagem {flex:none}
+  .obs-categoria-imagem img {height:auto}
+}
+
+/* Coluna estreita: compactar espaços antes de diminuir a fonte. */
+.obs-categoria-direita {container-type:inline-size}
+@container (max-width:650px) {
+  .obs-categoria-bloco {padding:8px 10px; line-height:1.3}
+  .obs-categoria-bloco h6 {margin-bottom:5px}
+  .obs-categoria-bloco li {margin-bottom:3px}
+  .obs-categoria-bloco :is(.obs-categoria-destaque,.obs-categoria-pergunta) {margin-top:6px !important; padding-top:5px}
+}
+
+/* Exemplos abaixo da figura, sem repetir a legenda. */
+.obs-categoria-exemplos {flex:none; margin-top:6px; padding:5px 4px 0; border-top:1px solid #cbdfe6; color:#294c61; font-size:clamp(10.8px,.675vw,13.5px); line-height:1.35}
+.obs-categoria-exemplos h6 {margin:0 0 5px; color:#0f3b5f; font-size:1.12em; font-weight:600}
+.obs-categoria-exemplos ul {margin:0 0 5px !important; padding-left:17px; list-style-type:square}
+.obs-categoria-exemplos li {font-size:inherit !important; line-height:inherit !important; margin-bottom:4px}
+.obs-categoria-exemplos p {margin:0 !important; font-size:inherit !important; line-height:inherit !important}
+
+/* Manter a fonte dos exemplos também sob a compactação global. */
+.obs-estudio.obs-layout-global[data-obs-delineamento="gradiente"] .obs-layout-conteudo .obs-categoria-exemplos :is(p,li) {font-size:inherit !important}

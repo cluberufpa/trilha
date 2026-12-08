@@ -1,0 +1,346 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+<defs>
+  <marker id="seta" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#ea580c"/></marker>
+  <marker id="setaAntes" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#2f7fc1"/></marker>
+  <marker id="setaDepois" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#e07b1a"/></marker>
+  <marker id="setaAz" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#10284a"/></marker>
+  <marker id="setaDupla" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="7" refY="7" orient="auto-start-reverse"><path d="M0,0 L14,7 L0,14 z" fill="#c2410c"/></marker>
+</defs>
+<rect width="1536" height="1024" fill="#ffffff"/>
+<rect x="20" y="12" width="1496" height="76" rx="16" fill="#0b3d63" stroke="#0b3d63" stroke-width="0"/>
+<text x="768" y="67" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="44" font-weight="700" fill="#ffffff" text-anchor="middle" >BACI: dragagem de canal e captura de bagres</text>
+<rect x="20" y="98" width="1496" height="52" rx="12" fill="#d6ecfa" stroke="#d6ecfa" stroke-width="0"/>
+<text x="768" y="133" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="27" font-weight="700" fill="#10284a" text-anchor="middle" >Exemplo I3: CPUE de bagres em 3 trechos dragados e 3 canais sem obra</text>
+<rect x="20" y="162" width="1496" height="268" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.5"/>
+<text x="510.0" y="192" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="25" font-weight="700" fill="#2f7fc1" text-anchor="middle" >Antes (1 ano)</text>
+<text x="1066.0" y="192" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="25" font-weight="700" fill="#e07b1a" text-anchor="middle" >Depois (1 ano)</text>
+<text x="230" y="254" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#3a9d5d" text-anchor="end" >Controle</text>
+<text x="230" y="278" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#3a9d5d" text-anchor="end" >canais sem obra</text>
+<rect x="250" y="204" width="520" height="102" rx="12" fill="#e6f4ea" stroke="#7cc492" stroke-width="2"/>
+<rect x="342.0" y="212" width="96" height="52" rx="10" fill="#3a9d5d" stroke="#10284a" stroke-width="2.2"/>
+<text x="390.0" y="229" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >C1</text>
+<circle cx="373.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="373.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S1</text>
+<circle cx="407.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="407.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S2</text>
+<rect x="341.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="352.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T1</text>
+<rect x="366.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="377.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T2</text>
+<rect x="391.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="402.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T3</text>
+<rect x="416.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="427.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T4</text>
+<rect x="462.0" y="212" width="96" height="52" rx="10" fill="#3a9d5d" stroke="#10284a" stroke-width="2.2"/>
+<text x="510.0" y="229" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >C2</text>
+<circle cx="493.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="493.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S1</text>
+<circle cx="527.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="527.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S2</text>
+<rect x="461.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="472.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T1</text>
+<rect x="486.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="497.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T2</text>
+<rect x="511.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="522.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T3</text>
+<rect x="536.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="547.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T4</text>
+<rect x="582.0" y="212" width="96" height="52" rx="10" fill="#3a9d5d" stroke="#10284a" stroke-width="2.2"/>
+<text x="630.0" y="229" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >C3</text>
+<circle cx="613.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="613.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S1</text>
+<circle cx="647.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="647.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S2</text>
+<rect x="581.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="592.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T1</text>
+<rect x="606.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="617.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T2</text>
+<rect x="631.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="642.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T3</text>
+<rect x="656.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="667.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T4</text>
+<rect x="806" y="204" width="520" height="102" rx="12" fill="#e6f4ea" stroke="#7cc492" stroke-width="2"/>
+<rect x="898.0" y="212" width="96" height="52" rx="10" fill="#3a9d5d" stroke="#10284a" stroke-width="2.2"/>
+<text x="946.0" y="229" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >C1</text>
+<circle cx="929.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="929.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S1</text>
+<circle cx="963.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="963.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S2</text>
+<rect x="897.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="908.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T5</text>
+<rect x="922.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="933.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T6</text>
+<rect x="947.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="958.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T7</text>
+<rect x="972.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="983.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T8</text>
+<rect x="1018.0" y="212" width="96" height="52" rx="10" fill="#3a9d5d" stroke="#10284a" stroke-width="2.2"/>
+<text x="1066.0" y="229" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >C2</text>
+<circle cx="1049.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="1049.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S1</text>
+<circle cx="1083.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="1083.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S2</text>
+<rect x="1017.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1028.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T5</text>
+<rect x="1042.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1053.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T6</text>
+<rect x="1067.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1078.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T7</text>
+<rect x="1092.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1103.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T8</text>
+<rect x="1138.0" y="212" width="96" height="52" rx="10" fill="#3a9d5d" stroke="#10284a" stroke-width="2.2"/>
+<text x="1186.0" y="229" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >C3</text>
+<circle cx="1169.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="1169.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S1</text>
+<circle cx="1203.0" cy="248" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="1203.0" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#3a9d5d" text-anchor="middle" >S2</text>
+<rect x="1137.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1148.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T5</text>
+<rect x="1162.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1173.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T6</text>
+<rect x="1187.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1198.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T7</text>
+<rect x="1212.5" y="274" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1223.5" y="289" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T8</text>
+<text x="230" y="366" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#d9534f" text-anchor="end" >Impacto</text>
+<text x="230" y="390" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#d9534f" text-anchor="end" >trechos dragados</text>
+<rect x="250" y="316" width="520" height="102" rx="12" fill="#fbe4e3" stroke="#e8908d" stroke-width="2"/>
+<rect x="342.0" y="324" width="96" height="52" rx="10" fill="#d9534f" stroke="#10284a" stroke-width="2.2"/>
+<text x="390.0" y="341" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >D1</text>
+<circle cx="373.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="373.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S1</text>
+<circle cx="407.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="407.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S2</text>
+<rect x="341.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="352.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T1</text>
+<rect x="366.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="377.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T2</text>
+<rect x="391.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="402.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T3</text>
+<rect x="416.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="427.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T4</text>
+<rect x="462.0" y="324" width="96" height="52" rx="10" fill="#d9534f" stroke="#10284a" stroke-width="2.2"/>
+<text x="510.0" y="341" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >D2</text>
+<circle cx="493.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="493.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S1</text>
+<circle cx="527.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="527.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S2</text>
+<rect x="461.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="472.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T1</text>
+<rect x="486.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="497.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T2</text>
+<rect x="511.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="522.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T3</text>
+<rect x="536.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="547.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T4</text>
+<rect x="582.0" y="324" width="96" height="52" rx="10" fill="#d9534f" stroke="#10284a" stroke-width="2.2"/>
+<text x="630.0" y="341" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >D3</text>
+<circle cx="613.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="613.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S1</text>
+<circle cx="647.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="647.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S2</text>
+<rect x="581.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="592.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T1</text>
+<rect x="606.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="617.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T2</text>
+<rect x="631.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="642.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T3</text>
+<rect x="656.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="667.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T4</text>
+<rect x="806" y="316" width="520" height="102" rx="12" fill="#fbe4e3" stroke="#e8908d" stroke-width="2"/>
+<rect x="898.0" y="324" width="96" height="52" rx="10" fill="#d9534f" stroke="#10284a" stroke-width="2.2"/>
+<text x="946.0" y="341" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >D1</text>
+<circle cx="929.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="929.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S1</text>
+<circle cx="963.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="963.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S2</text>
+<rect x="897.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="908.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T5</text>
+<rect x="922.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="933.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T6</text>
+<rect x="947.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="958.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T7</text>
+<rect x="972.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="983.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T8</text>
+<rect x="1018.0" y="324" width="96" height="52" rx="10" fill="#d9534f" stroke="#10284a" stroke-width="2.2"/>
+<text x="1066.0" y="341" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >D2</text>
+<circle cx="1049.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="1049.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S1</text>
+<circle cx="1083.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="1083.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S2</text>
+<rect x="1017.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1028.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T5</text>
+<rect x="1042.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1053.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T6</text>
+<rect x="1067.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1078.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T7</text>
+<rect x="1092.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1103.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T8</text>
+<rect x="1138.0" y="324" width="96" height="52" rx="10" fill="#d9534f" stroke="#10284a" stroke-width="2.2"/>
+<text x="1186.0" y="341" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" >D3</text>
+<circle cx="1169.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="1169.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S1</text>
+<circle cx="1203.0" cy="360" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.5"/>
+<text x="1203.0" y="364" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#d9534f" text-anchor="middle" >S2</text>
+<rect x="1137.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1148.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T5</text>
+<rect x="1162.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1173.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T6</text>
+<rect x="1187.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1198.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T7</text>
+<rect x="1212.5" y="386" width="22" height="22" rx="4" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<text x="1223.5" y="401" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="10" font-weight="700" fill="#e07b1a" text-anchor="middle" >T8</text>
+<line x1="788" y1="172" x2="788" y2="424" stroke="#b91c1c" stroke-width="4" stroke-dasharray="10 7"/>
+<path d="M792,232 L774,270 L790,270 L781,304 L806,260 L790,260 L801,232 z" fill="#b91c1c"/>
+<text x="1354" y="214" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="start" >Todos os locais</text>
+<text x="1354" y="233" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="start" >visitados nas</text>
+<text x="1354" y="252" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="start" >mesmas campanhas</text>
+<text x="1354" y="271" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="start" >(T1 a T8)</text>
+<text x="1354" y="290" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="start" ></text>
+<text x="1354" y="309" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="start" >2 sítios (S1, S2)</text>
+<text x="1354" y="328" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="start" >em cada local</text>
+<text x="1354" y="368" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#b91c1c" text-anchor="start" >Início da</text>
+<text x="1354" y="387" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#b91c1c" text-anchor="start" >dragagem</text>
+<rect x="20" y="442" width="740" height="240" rx="14" fill="#eef7fd" stroke="#9fd0f0" stroke-width="2.5"/>
+<text x="44" y="478" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="27" font-weight="700" fill="#10284a" text-anchor="start" >Os canais sem obra contam a história natural</text>
+<text x="44" y="514" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">Se a CPUE cai nos canais sem obra também, parte da</tspan></text>
+<text x="44" y="544" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">queda é do ano, não da dragagem.</tspan></text>
+<text x="44" y="574" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="700">Resposta (Y): </tspan><tspan font-weight="400">captura de bagres por esforço de pesca.</tspan></text>
+<text x="44" y="604" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="700">n</tspan><tspan font-weight="400"> = 3 áreas dragadas e 3 áreas controle.</tspan></text>
+<text x="44" y="634" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="700">Dica: </tspan><tspan font-weight="400">modele a captura com offset do esforço,</tspan></text>
+<text x="44" y="664" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">CPUE contínua exige distribuição compatível.</tspan></text>
+<rect x="776" y="442" width="740" height="240" rx="14" fill="#f6fbf3" stroke="#7cc46a" stroke-width="2.5"/>
+<text x="1146" y="476" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="23" font-weight="700" fill="#1f5a1a" text-anchor="middle" >Análise: o impacto mudou diferente do controle?</text>
+<line x1="916" y1="624" x2="916" y2="498" stroke="#10284a" stroke-width="2"/>
+<line x1="916" y1="624" x2="1316" y2="624" stroke="#10284a" stroke-width="2"/>
+<text x="888" y="564.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" transform="rotate(-90 888 564.0)">CPUE de bagres</text>
+<line x1="986" y1="561.6" x2="1246" y2="571.2" stroke="#d9534f" stroke-width="2.5" stroke-dasharray="7 5" opacity="0.8"/>
+<line x1="986" y1="537.6" x2="1246" y2="547.2" stroke="#3a9d5d" stroke-width="4"/>
+<circle cx="986" cy="537.6" r="8" fill="#3a9d5d" stroke="#10284a" stroke-width="1.5"/>
+<circle cx="1246" cy="547.2" r="8" fill="#3a9d5d" stroke="#10284a" stroke-width="1.5"/>
+<line x1="986" y1="561.6" x2="1246" y2="604.8" stroke="#d9534f" stroke-width="4"/>
+<circle cx="986" cy="561.6" r="8" fill="#d9534f" stroke="#10284a" stroke-width="1.5"/>
+<circle cx="1246" cy="604.8" r="8" fill="#d9534f" stroke="#10284a" stroke-width="1.5"/>
+<line x1="1264" y1="571.2" x2="1264" y2="604.8" stroke="#c2410c" stroke-width="3" marker-start="url(#setaDupla)" marker-end="url(#setaDupla)"/>
+<text x="1276" y="584.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#c2410c" text-anchor="start" >contraste</text>
+<text x="1276" y="602.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#c2410c" text-anchor="start" >impacto</text>
+<text x="986" y="644" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#2f7fc1" text-anchor="middle" >Antes (1 ano)</text>
+<text x="1246" y="644" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#e07b1a" text-anchor="middle" >Depois (1 ano)</text>
+<text x="972" y="542.6" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#3a9d5d" text-anchor="end" >C</text>
+<text x="972" y="566.6" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#d9534f" text-anchor="end" >I</text>
+<text x="1146" y="672" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="400" fill="#1f5a1a" text-anchor="middle" font-style="italic">Modelo conforme resposta, hierarquia e dependências; verificar estimabilidade.</text>
+<rect x="20" y="694" width="1496" height="200" rx="14" fill="#fdf1e3" stroke="#f6c48f" stroke-width="2.5"/>
+<text x="140" y="772" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="32" font-weight="700" fill="#c2410c" text-anchor="middle" >Um local</text>
+<text x="140" y="810" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="32" font-weight="700" fill="#c2410c" text-anchor="middle" >ampliado</text>
+<text x="140" y="846" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#c2410c" text-anchor="middle" >o mesmo local</text>
+<text x="140" y="866" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#c2410c" text-anchor="middle" >nos dois períodos</text>
+<rect x="268" y="712" width="340" height="166" rx="14" fill="#e3f1fc" stroke="#2f7fc1" stroke-width="3.5"/>
+<text x="438.0" y="738" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="700" fill="#2f7fc1" text-anchor="middle" >Trecho D3 · antes</text>
+<text x="339.0" y="758" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T1</text>
+<text x="413.0" y="758" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T2</text>
+<text x="487.0" y="758" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T3</text>
+<text x="561.0" y="758" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#2f7fc1" text-anchor="middle" >T4</text>
+<text x="288" y="789.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >S1</text>
+<rect x="304" y="764" width="70" height="40" rx="8" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<circle cx="319.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="339.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="359.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="378" y="764" width="70" height="40" rx="8" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<circle cx="393.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="413.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="433.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="452" y="764" width="70" height="40" rx="8" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<circle cx="467.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="487.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="507.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="526" y="764" width="70" height="40" rx="8" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<circle cx="541.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="561.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="581.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<text x="288" y="833.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >S2</text>
+<rect x="304" y="808" width="70" height="40" rx="8" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<circle cx="319.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="339.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="359.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="378" y="808" width="70" height="40" rx="8" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<circle cx="393.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="413.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="433.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="452" y="808" width="70" height="40" rx="8" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<circle cx="467.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="487.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="507.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="526" y="808" width="70" height="40" rx="8" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<circle cx="541.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="561.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="581.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<text x="438.0" y="868" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >2 sítios × 4 campanhas × 3 lances</text>
+<rect x="652" y="712" width="340" height="166" rx="14" fill="#fdecd8" stroke="#e07b1a" stroke-width="3.5"/>
+<text x="822.0" y="738" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="700" fill="#e07b1a" text-anchor="middle" >Trecho D3 · depois</text>
+<text x="723.0" y="758" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#e07b1a" text-anchor="middle" >T5</text>
+<text x="797.0" y="758" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#e07b1a" text-anchor="middle" >T6</text>
+<text x="871.0" y="758" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#e07b1a" text-anchor="middle" >T7</text>
+<text x="945.0" y="758" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#e07b1a" text-anchor="middle" >T8</text>
+<text x="672" y="789.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >S1</text>
+<rect x="688" y="764" width="70" height="40" rx="8" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<circle cx="703.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="723.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="743.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="762" y="764" width="70" height="40" rx="8" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<circle cx="777.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="797.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="817.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="836" y="764" width="70" height="40" rx="8" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<circle cx="851.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="871.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="891.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="910" y="764" width="70" height="40" rx="8" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<circle cx="925.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="945.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="965.0" cy="784.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<text x="672" y="833.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >S2</text>
+<rect x="688" y="808" width="70" height="40" rx="8" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<circle cx="703.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="723.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="743.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="762" y="808" width="70" height="40" rx="8" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<circle cx="777.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="797.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="817.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="836" y="808" width="70" height="40" rx="8" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<circle cx="851.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="871.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="891.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<rect x="910" y="808" width="70" height="40" rx="8" fill="#ffffff" stroke="#e07b1a" stroke-width="1.8"/>
+<circle cx="925.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="945.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<circle cx="965.0" cy="828.0" r="8" fill="#ffffff" stroke="#10284a" stroke-width="1.8" stroke-dasharray="4 3"/>
+<text x="822.0" y="868" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >2 sítios × 4 campanhas × 3 lances</text>
+<line x1="630" y1="712" x2="630" y2="878" stroke="#b91c1c" stroke-width="3" stroke-dasharray="7 5"/>
+<rect x="1010" y="722" width="486" height="150" rx="12" fill="#fde3c6" stroke="#f6c48f" stroke-width="2"/>
+<text x="1030" y="760" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#c2410c" text-anchor="start" >Área → sítios → trimestres → lances</text>
+<text x="1030" y="794" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">Todas as áreas: 2 sítios, os mesmos 8</tspan></text>
+<text x="1030" y="821" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">trimestres. Avalie dependência entre áreas</tspan></text>
+<text x="1030" y="848" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">Sítios e lances descrevem cada área.</tspan></text>
+<rect x="576.0" y="318.0" width="108" height="64" rx="13" fill="none" stroke="#c2410c" stroke-width="3.5"/>
+<path d="M684.0,350.0 L694.0,350.0 L694.0,436 L762,436 L762,690 C762,700 438.0,688 438.0,706" fill="none" stroke="#2f7fc1" stroke-width="3.5" marker-end="url(#setaAntes)"/>
+<rect x="1132.0" y="318.0" width="108" height="64" rx="13" fill="none" stroke="#c2410c" stroke-width="3.5"/>
+<path d="M1240.0,350.0 L1250.0,350.0 L1250.0,436 L774,436 L774,690 C774,700 822.0,688 822.0,706" fill="none" stroke="#e07b1a" stroke-width="3.5" marker-end="url(#setaDepois)"/>
+<rect x="28" y="934" width="40" height="28" rx="7" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="76" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="400" fill="#10284a" text-anchor="start" >Controle</text>
+<rect x="160" y="934" width="40" height="28" rx="7" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="208" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="400" fill="#10284a" text-anchor="start" >Impacto</text>
+<circle cx="300" cy="948" r="11" fill="#ffffff" stroke="#10284a" stroke-width="1.8"/>
+<text x="318" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="400" fill="#10284a" text-anchor="start" >Sítio</text>
+<rect x="372" y="937" width="22" height="22" rx="4" fill="#ffffff" stroke="#2f7fc1" stroke-width="1.8"/>
+<text x="402" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="400" fill="#10284a" text-anchor="start" >Campanha</text>
+<circle cx="510" cy="948" r="11" fill="none" stroke="#10284a" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="528" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="400" fill="#10284a" text-anchor="start" >Subamostra</text>
+<line x1="640" y1="932" x2="640" y2="964" stroke="#b91c1c" stroke-width="4" stroke-dasharray="8 5"/>
+<text x="652" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="400" fill="#10284a" text-anchor="start" >Evento</text>
+<line x1="726" y1="948" x2="760" y2="948" stroke="#d9534f" stroke-width="2.5" stroke-dasharray="7 5"/>
+<text x="766" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="400" fill="#10284a" text-anchor="start" >Sem impacto</text>
+<rect x="930" y="906" width="586" height="94" rx="12" fill="#d6ecfa" stroke="#d6ecfa" stroke-width="0"/>
+<text x="1223" y="945" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#10284a" text-anchor="middle" >Dragados e sem obra, antes e depois.</text>
+<text x="1223" y="976" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#1d5fa8" text-anchor="middle" >A interação estima o contraste; não garante causalidade.</text>
+<text x="24" y="1010" font-family="Arial" font-size="16" fill="#526776">Ilustração didática: curvas não são resultados calculados nem teste formal.</text></svg>

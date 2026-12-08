@@ -1,0 +1,47 @@
+/* Tipo > Dois gradientes. Os demais tipos conservam seu layout. */
+.obs-estudio[data-obs-delineamento="gradiente"] .obs-layout-grade:has(.obs-gradiente-tipo select option[value="dois_eixos"]:checked) {
+  align-items: stretch !important;
+}
+.obs-estudio[data-obs-delineamento="gradiente"] .obs-layout-grade:has(.obs-gradiente-tipo select option[value="dois_eixos"]:checked) > .obs-layout-painel > .obs-layout-conteudo {
+  display:flex !important; flex-direction:column; height:100% !important; min-height:0;
+}
+.obs-estudio[data-obs-delineamento="gradiente"] .obs-layout-grade:has(.obs-gradiente-tipo select option[value="dois_eixos"]:checked) .obs-layout-aviso {display:none !important}
+.obs-dois-esquerda {flex:1; min-height:0; display:flex !important; flex-direction:column; gap:9px}
+.obs-dois-imagem {flex:1; min-height:0; display:flex; align-items:center; justify-content:center; background:white; border:1px solid #dce7ec; border-radius:8px; padding:4px}
+.obs-dois-imagem img {display:block; width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain}
+.obs-dois-legenda {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; padding:0 3px; font-size:12px; line-height:1.35; color:#294c61}
+.obs-dois-legenda > span {display:inline-flex; align-items:center; gap:6px}
+.obs-dois-simbolo {display:inline-block; flex:none; width:15px; height:15px; border-radius:50%}
+.obs-dois-ua {background:#1279e6; border:1px solid #0f3b5f}
+.obs-dois-sub {background:white; border:2px dashed #103b5f}
+.obs-dois-y {width:25px; height:17px; border-radius:42% 58% 45% 55%; background:radial-gradient(ellipse at 60% 60%,#159f9e 0 24%,#6dd2cf 26% 54%,#c9f1ef 56%)}
+.obs-dois-leitura {flex:none; padding:10px 12px; border:1px solid #cce5e7; border-radius:8px; background:#edf8f8; color:#294c61; font-size:13px; line-height:1.4}
+.obs-dois-leitura strong {color:#0f3b5f; display:block; margin-bottom:4px}
+.obs-dois-leitura p {margin:0 !important; font-size:inherit !important; line-height:inherit !important}
+.obs-dois-nota {flex:none; margin:0 !important; color:#617482; font-size:12px !important; line-height:1.35; padding:0 3px}
+.obs-dois-direita {display:flex !important; flex:1; min-height:0; flex-direction:column; gap:12px}
+.obs-dois-bloco {flex:1; display:flex; flex-direction:column; justify-content:center; border:1px solid #d2e1ea; border-radius:8px; padding:12px 14px; color:#294c61; font-size:clamp(14px,0.85vw,18px); line-height:1.4}
+.obs-dois-bloco h6 {margin:0 0 8px; color:#0f3b5f; font-size:1.15em; font-weight:600; line-height:1.25}
+.obs-dois-bloco ul {margin:0 !important; padding-left:18px}
+.obs-dois-bloco li {font-size:inherit !important; line-height:inherit !important; margin:0 0 7px}
+.obs-dois-bloco li:last-child {margin-bottom:0}
+.obs-dois-funciona {background:#f1f7fb}
+.obs-dois-planejar {background:#edf8f6; border-color:#cde4df}
+.obs-dois-cuidados {background:#fff0dc; border-color:#efc18b}
+.obs-dois-pergunta {margin:10px 0 0 !important; padding-top:9px; border-top:1px solid #e4c7a6; font-size:inherit !important; line-height:inherit !important}
+/* O aviso genérico é irmão da grade; este conteúdo adapta-se sem cortes. */
+.obs-estudio[data-obs-delineamento="gradiente"] .tab-pane:has(.obs-gradiente-tipo select option[value="dois_eixos"]:checked) > .obs-layout-aviso,
+.obs-estudio[data-obs-delineamento="gradiente"] .card-body:has(.obs-gradiente-tipo select option[value="dois_eixos"]:checked) > .obs-layout-aviso {display:none !important}
+@media (max-width:900px), (max-height:700px) {
+  .obs-estudio[data-obs-delineamento="gradiente"] .obs-layout-grade:has(.obs-gradiente-tipo select option[value="dois_eixos"]:checked) > .obs-layout-painel {height:auto !important; min-height:var(--obs-layout-altura) !important}
+  .obs-estudio[data-obs-delineamento="gradiente"] .obs-layout-grade:has(.obs-gradiente-tipo select option[value="dois_eixos"]:checked) > .obs-layout-painel > .obs-layout-conteudo {height:auto !important}
+  .obs-dois-imagem {flex:none}
+  .obs-dois-imagem img {height:auto}
+  .obs-dois-direita {justify-content:flex-start}
+  .obs-dois-bloco {flex:none}
+}
+
+/* Preservar a ocultação dos painéis condicionais do Shiny. */
+.obs-dois-esquerda[style*="display: none"],.obs-dois-direita[style*="display: none"] {display:none !important}
+
+.obs-estudio[data-obs-delineamento="gradiente"]:not(:has(select[id$="tipo_gradiente"] option[value="dois_eixos"]:checked)) :is(.obs-dois-esquerda,.obs-dois-direita) {display:none !important}

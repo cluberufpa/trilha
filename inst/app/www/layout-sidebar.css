@@ -33,12 +33,13 @@ body.bslib-page-navbar {
 .trilha-sidebar .navbar-brand {
   display: block; flex-shrink: 0;
   width: 100%; min-width: 0;
-  padding: 5px 8px 4px; margin: 0; height: auto;
+  padding: 26px 8px 4px; margin: 0; height: auto;
 }
 .trilha-marca { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .trilha-marca-logo {
   display: block;
-  width: calc(100% - 8px); max-width: 100%; height: auto; aspect-ratio: 1726 / 670;
+  /* Reduz mais 10% a composição inteira, incluindo o slogan. */
+  width: calc(81.9% - 6.552px); max-width: 100%; height: auto; aspect-ratio: 1726 / 670;
 }
 .trilha-marca-slogan {
   /* O recuo adicional exige apenas 0,3 px a menos no tamanho final da frase. */
@@ -211,24 +212,25 @@ body.bslib-page-navbar {
   font-size: 14.5px; font-weight: 400; line-height: 1.35; white-space: nowrap;
 }
 .trilha-flyout-item > span { flex: 0 0 auto; white-space: nowrap; }
-.trilha-flyout-item > i { width: 20px; flex: 0 0 20px; font-size: 19px; color: #d5edf5; text-align: center; }
+.trilha-flyout-item > i { width: 20px; flex: 0 0 20px; font-size: 19px; color: hsl(var(--trilha-modulo-matiz, 200) 38% 78%); text-align: center; }
 .trilha-flyout-item:hover { background: #244e6d; }
 .trilha-flyout-item.active { background: #086786; color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 #8ce0e1; }
 .trilha-flyout :is(button, input):focus-visible { outline: 2px solid #8ce0e1; outline-offset: -2px; }
 .trilha-flyout-empty { margin: 0; padding: 12px; font-size: 14px; }
 .trilha-flyout-footer { flex-shrink: 0; padding: 6px 12px; border-top: 1px solid #527990; font-size: 11px; color: #b6d5e6; }
-.trilha-toolbar { display: flex; gap: 16px; align-items: center; background: #fff; border-bottom: 1px solid #d6e4ef; padding: 8px 18px; flex-shrink: 0; min-height: 48px; }
-.trilha-toggle { color: #0f3b5f; background: #eef5fa; border: 1px solid #bfd5e3; border-radius: 6px; padding: 6px 10px; }
+.trilha-toggle {
+  position: fixed; top: 5px; left: calc(var(--trilha-rail-width) - 38px);
+  z-index: 1030; width: 32px; height: 30px; padding: 4px;
+  color: #f2f7fb; background: #244e6d; border: 1px solid #527990; border-radius: 6px;
+}
 .trilha-toggle:focus-visible { outline: 3px solid #62b6b7; }
-#trilha-caminho { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
-#trilha-caminho > span + span::before { content: "/"; margin-right: 8px; color: #8ba9bd; }
-#trilha-caminho > span:last-child { font-weight: 600; }
+.trilha-sidebar-collapsed .trilha-toggle { left: 5px; }
+/* O botão continua acessível quando a barra está recolhida. */
+body.bslib-page-navbar.trilha-sidebar-collapsed { padding-top: 40px; }
 body.bslib-page-navbar.trilha-sidebar-collapsed { padding-left: 0 !important; }
 .trilha-sidebar-collapsed .trilha-sidebar { display: none; }
 /* Sem reduzir fontes nem ocultar rótulos. Se faltar espaço físico, os
    contêineres têm rolagem, inclusive horizontal para os nomes integrais. */
 @media (max-width: 600px) {
   body.bslib-page-navbar { --trilha-rail-width: min(300px, 40vw); }
-  .trilha-sidebar { top: 48px !important; height: calc(100dvh - 48px) !important; }
-  .trilha-toolbar { position: relative; z-index: 1030; }
 }

@@ -14,7 +14,6 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
   if (!nav) return;
   const rail = nav.closest(".navbar");
   const toggle = document.getElementById("trilha-toggle-sidebar");
-  const path = document.getElementById("trilha-caminho");
   rail.classList.add("trilha-sidebar");
   rail.setAttribute("aria-label", "Navegação principal");
   const menus = Array.from(nav.querySelectorAll(":scope > li.dropdown"));
@@ -153,24 +152,15 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
     menus.forEach(menu => menu.classList.remove("trilha-active-menu"));
     link.setAttribute("aria-current", "page");
     const menu = link.closest("li.dropdown");
-    const parts = ["Trilha"];
     if (menu) {
       menu.classList.add("trilha-active-menu");
       const heading = menu.querySelector(":scope > .dropdown-toggle");
-      parts.push(heading.dataset.trilhaLabel);
       const note = document.createElement("span");
       note.className = "trilha-active-note";
       note.textContent = "Em uso: " + label(link);
       heading.appendChild(note);
     }
-    parts.push(label(link));
-    path.replaceChildren();
-    parts.forEach(function (part, index) {
-      const span = document.createElement("span");
-      span.textContent = part;
-      if (index === parts.length - 1) span.setAttribute("aria-current", "page");
-      path.appendChild(span);
-    });
+
   }
 
   function visibleButtons() {
@@ -189,6 +179,7 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
     search.hidden = menu.querySelectorAll(".dropdown-menu a[data-bs-toggle='tab']").length < 8;
     empty.hidden = true;
     list.replaceChildren();
+    let moduleIndex = 0;
     Array.from(menu.querySelector(":scope > .dropdown-menu").children).forEach(function (item) {
       const link = item.querySelector("a[data-bs-toggle='tab']");
       const group = item.querySelector(".dropdown-header");
@@ -210,6 +201,10 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
           const copy = icon.cloneNode(true);
           copy.setAttribute("aria-hidden", "true");
           copy.removeAttribute("aria-label");
+          // Alterna tons bem separados; cabeçalhos e busca não mudam a sequência.
+          // O ângulo áureo evita repetir a cor nos menus com muitos módulos.
+          copy.style.setProperty("--trilha-modulo-matiz", String((210 + moduleIndex * 137.508) % 360));
+          moduleIndex += 1;
           button.appendChild(copy);
         }
         const text = document.createElement("span");

@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+<defs>
+  <marker id="seta" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#ea580c"/></marker>
+  <marker id="setaAz" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#10284a"/></marker>
+  <marker id="setaLag" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#c2410c"/></marker>
+</defs>
+<rect width="1536" height="1024" fill="#ffffff"/>
+<rect x="20" y="12" width="1496" height="76" rx="16" fill="#0b3d63" stroke="#0b3d63" stroke-width="0"/>
+<text x="768" y="67" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="44" font-weight="700" fill="#ffffff" text-anchor="middle" >Monitoramento: série com covariável</text>
+<rect x="20" y="98" width="1496" height="52" rx="12" fill="#d6ecfa" stroke="#d6ecfa" stroke-width="0"/>
+<text x="768" y="133" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="27" font-weight="700" fill="#10284a" text-anchor="middle" >A resposta e um fator ambiental medidos juntos ao longo do tempo</text>
+<rect x="20" y="162" width="1496" height="268" rx="14" fill="#f3f9fe" stroke="#5aa9e6" stroke-width="2.5"/>
+<text x="768" y="192" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#10284a" text-anchor="middle" >Covariável (X) e resposta (Y) no mesmo calendário</text>
+<line x1="220" y1="392" x2="1500" y2="392" stroke="#10284a" stroke-width="2.5" marker-end="url(#setaAz)"/>
+<line x1="230.0" y1="206" x2="230.0" y2="398" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="347.5" y="416" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#10284a" text-anchor="middle" >Ano 1</text>
+<line x1="486.3" y1="206" x2="486.3" y2="398" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="603.7" y="416" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#10284a" text-anchor="middle" >Ano 2</text>
+<line x1="742.5" y1="206" x2="742.5" y2="398" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="860.0" y="416" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#10284a" text-anchor="middle" >Ano 3</text>
+<line x1="998.8" y1="206" x2="998.8" y2="398" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="1116.3" y="416" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#10284a" text-anchor="middle" >Ano 4</text>
+<line x1="1255.1" y1="206" x2="1255.1" y2="398" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="1372.5" y="416" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#10284a" text-anchor="middle" >Ano 5</text>
+<text x="212" y="256.5" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#60a5fa" text-anchor="end" >Covariável X</text>
+<rect x="222.5" y="255.5" width="14.9" height="31.5" fill="#60a5fa" opacity="0.75"/>
+<rect x="243.9" y="240.2" width="14.9" height="46.8" fill="#60a5fa" opacity="0.75"/>
+<rect x="265.2" y="234.1" width="14.9" height="52.9" fill="#60a5fa" opacity="0.75"/>
+<rect x="286.6" y="217.0" width="14.9" height="70.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="307.9" y="225.4" width="14.9" height="61.6" fill="#60a5fa" opacity="0.75"/>
+<rect x="329.3" y="238.2" width="14.9" height="48.8" fill="#60a5fa" opacity="0.75"/>
+<rect x="350.7" y="257.2" width="14.9" height="29.8" fill="#60a5fa" opacity="0.75"/>
+<rect x="372.0" y="266.6" width="14.9" height="20.4" fill="#60a5fa" opacity="0.75"/>
+<rect x="393.4" y="283.7" width="14.9" height="3.3" fill="#60a5fa" opacity="0.75"/>
+<rect x="414.7" y="286.6" width="14.9" height="0.4" fill="#60a5fa" opacity="0.75"/>
+<rect x="436.1" y="287.0" width="14.9" height="0.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="457.4" y="278.9" width="14.9" height="8.1" fill="#60a5fa" opacity="0.75"/>
+<rect x="478.8" y="264.4" width="14.9" height="22.6" fill="#60a5fa" opacity="0.75"/>
+<rect x="500.2" y="241.8" width="14.9" height="45.2" fill="#60a5fa" opacity="0.75"/>
+<rect x="521.5" y="243.6" width="14.9" height="43.4" fill="#60a5fa" opacity="0.75"/>
+<rect x="542.9" y="212.4" width="14.9" height="74.6" fill="#60a5fa" opacity="0.75"/>
+<rect x="564.2" y="226.3" width="14.9" height="60.7" fill="#60a5fa" opacity="0.75"/>
+<rect x="585.6" y="239.7" width="14.9" height="47.3" fill="#60a5fa" opacity="0.75"/>
+<rect x="606.9" y="252.9" width="14.9" height="34.1" fill="#60a5fa" opacity="0.75"/>
+<rect x="628.3" y="278.4" width="14.9" height="8.6" fill="#60a5fa" opacity="0.75"/>
+<rect x="649.6" y="287.0" width="14.9" height="0.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="671.0" y="287.0" width="14.9" height="0.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="692.4" y="287.0" width="14.9" height="0.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="713.7" y="265.5" width="14.9" height="21.5" fill="#60a5fa" opacity="0.75"/>
+<rect x="735.1" y="257.3" width="14.9" height="29.7" fill="#60a5fa" opacity="0.75"/>
+<rect x="756.4" y="236.5" width="14.9" height="50.5" fill="#60a5fa" opacity="0.75"/>
+<rect x="777.8" y="233.5" width="14.9" height="53.5" fill="#60a5fa" opacity="0.75"/>
+<rect x="799.1" y="226.1" width="14.9" height="60.9" fill="#60a5fa" opacity="0.75"/>
+<rect x="820.5" y="216.7" width="14.9" height="70.3" fill="#60a5fa" opacity="0.75"/>
+<rect x="841.8" y="243.5" width="14.9" height="43.5" fill="#60a5fa" opacity="0.75"/>
+<rect x="863.2" y="260.7" width="14.9" height="26.3" fill="#60a5fa" opacity="0.75"/>
+<rect x="884.6" y="273.2" width="14.9" height="13.8" fill="#60a5fa" opacity="0.75"/>
+<rect x="905.9" y="280.5" width="14.9" height="6.5" fill="#60a5fa" opacity="0.75"/>
+<rect x="927.3" y="287.0" width="14.9" height="0.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="948.6" y="280.2" width="14.9" height="6.8" fill="#60a5fa" opacity="0.75"/>
+<rect x="970.0" y="274.5" width="14.9" height="12.5" fill="#60a5fa" opacity="0.75"/>
+<rect x="991.3" y="252.7" width="14.9" height="34.3" fill="#60a5fa" opacity="0.75"/>
+<rect x="1012.7" y="246.5" width="14.9" height="40.5" fill="#60a5fa" opacity="0.75"/>
+<rect x="1034.1" y="225.2" width="14.9" height="61.8" fill="#60a5fa" opacity="0.75"/>
+<rect x="1055.4" y="212.4" width="14.9" height="74.6" fill="#60a5fa" opacity="0.75"/>
+<rect x="1076.8" y="227.7" width="14.9" height="59.3" fill="#60a5fa" opacity="0.75"/>
+<rect x="1098.1" y="244.1" width="14.9" height="42.9" fill="#60a5fa" opacity="0.75"/>
+<rect x="1119.5" y="260.9" width="14.9" height="26.1" fill="#60a5fa" opacity="0.75"/>
+<rect x="1140.8" y="279.4" width="14.9" height="7.6" fill="#60a5fa" opacity="0.75"/>
+<rect x="1162.2" y="284.3" width="14.9" height="2.7" fill="#60a5fa" opacity="0.75"/>
+<rect x="1183.5" y="287.0" width="14.9" height="0.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="1204.9" y="287.0" width="14.9" height="0.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="1226.3" y="271.3" width="14.9" height="15.7" fill="#60a5fa" opacity="0.75"/>
+<rect x="1247.6" y="264.9" width="14.9" height="22.1" fill="#60a5fa" opacity="0.75"/>
+<rect x="1269.0" y="249.1" width="14.9" height="37.9" fill="#60a5fa" opacity="0.75"/>
+<rect x="1290.3" y="212.0" width="14.9" height="75.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="1311.7" y="226.2" width="14.9" height="60.8" fill="#60a5fa" opacity="0.75"/>
+<rect x="1333.0" y="217.1" width="14.9" height="69.9" fill="#60a5fa" opacity="0.75"/>
+<rect x="1354.4" y="240.8" width="14.9" height="46.2" fill="#60a5fa" opacity="0.75"/>
+<rect x="1375.7" y="259.5" width="14.9" height="27.5" fill="#60a5fa" opacity="0.75"/>
+<rect x="1397.1" y="272.9" width="14.9" height="14.1" fill="#60a5fa" opacity="0.75"/>
+<rect x="1418.5" y="287.0" width="14.9" height="0.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="1439.8" y="287.0" width="14.9" height="0.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="1461.2" y="287.0" width="14.9" height="0.0" fill="#60a5fa" opacity="0.75"/>
+<rect x="1482.5" y="278.5" width="14.9" height="8.5" fill="#60a5fa" opacity="0.75"/>
+<text x="212" y="343.5" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#c2410c" text-anchor="end" >Resposta Y</text>
+<polyline points="230.0,344.6 251.4,338.1 272.7,333.6 294.1,301.7 315.4,319.5 336.8,304.6 358.1,301.3 379.5,312.4 400.8,325.0 422.2,349.8 443.6,337.3 464.9,360.2 486.3,352.2 507.6,343.1 529.0,331.3 550.3,323.3 571.7,299.0 593.1,307.1 614.4,303.6 635.8,332.1 657.1,328.2 678.5,346.7 699.8,351.2 721.2,356.1 742.5,351.4 763.9,346.8 785.3,333.5 806.6,321.2 828.0,311.8 849.3,310.1 870.7,316.8 892.0,319.9 913.4,341.9 934.7,332.6 956.1,350.7 977.5,349.2 998.8,358.5 1020.2,358.6 1041.5,348.4 1062.9,331.1 1084.2,321.2 1105.6,316.4 1126.9,319.8 1148.3,321.5 1169.7,356.2 1191.0,338.5 1212.4,362.8 1233.7,362.6 1255.1,374.0 1276.4,350.2 1297.8,350.9 1319.2,324.4 1340.5,317.4 1361.9,315.1 1383.2,321.3 1404.6,331.2 1425.9,343.9 1447.3,347.2 1468.6,362.5 1490.0,364.8" fill="none" stroke="#c2410c" stroke-width="2" opacity="0.6"/>
+<circle cx="230.0" cy="344.6" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="251.4" cy="338.1" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="272.7" cy="333.6" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="294.1" cy="301.7" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="315.4" cy="319.5" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="336.8" cy="304.6" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="358.1" cy="301.3" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="379.5" cy="312.4" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="400.8" cy="325.0" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="422.2" cy="349.8" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="443.6" cy="337.3" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="464.9" cy="360.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="486.3" cy="352.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="507.6" cy="343.1" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="529.0" cy="331.3" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="550.3" cy="323.3" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="571.7" cy="299.0" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="593.1" cy="307.1" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="614.4" cy="303.6" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="635.8" cy="332.1" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="657.1" cy="328.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="678.5" cy="346.7" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="699.8" cy="351.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="721.2" cy="356.1" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="742.5" cy="351.4" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="763.9" cy="346.8" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="785.3" cy="333.5" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="806.6" cy="321.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="828.0" cy="311.8" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="849.3" cy="310.1" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="870.7" cy="316.8" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="892.0" cy="319.9" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="913.4" cy="341.9" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="934.7" cy="332.6" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="956.1" cy="350.7" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="977.5" cy="349.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="998.8" cy="358.5" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1020.2" cy="358.6" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1041.5" cy="348.4" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1062.9" cy="331.1" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1084.2" cy="321.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1105.6" cy="316.4" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1126.9" cy="319.8" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1148.3" cy="321.5" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1169.7" cy="356.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1191.0" cy="338.5" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1212.4" cy="362.8" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1233.7" cy="362.6" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1255.1" cy="374.0" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1276.4" cy="350.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1297.8" cy="350.9" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1319.2" cy="324.4" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1340.5" cy="317.4" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1361.9" cy="315.1" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1383.2" cy="321.3" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1404.6" cy="331.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1425.9" cy="343.9" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1447.3" cy="347.2" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1468.6" cy="362.5" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1490.0" cy="364.8" r="4.5" fill="#c2410c" stroke="#ffffff" stroke-width="1"/>
+<circle cx="870.7" cy="316.8" r="10" fill="#c2410c" stroke="#c2410c" stroke-width="3.5"/>
+<line x1="550.3" y1="206" x2="550.3" y2="386" stroke="#c2410c" stroke-width="2" stroke-dasharray="4 4"/>
+<line x1="593.1" y1="206" x2="593.1" y2="386" stroke="#c2410c" stroke-width="2" stroke-dasharray="4 4"/>
+<line x1="550.3" y1="382" x2="591.1" y2="382" stroke="#c2410c" stroke-width="3" marker-end="url(#setaLag)"/>
+<rect x="599.1" y="366" width="91" height="22" rx="5" fill="#ffffff" opacity="0.9"/>
+<text x="604.0508474576271" y="383" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="700" fill="#c2410c" text-anchor="start" >defasagem</text>
+<rect x="20" y="442" width="740" height="240" rx="14" fill="#eef7fd" stroke="#9fd0f0" stroke-width="2.5"/>
+<text x="44" y="478" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="25" font-weight="700" fill="#10284a" text-anchor="start" >O ambiente se associa à resposta?</text>
+<text x="44" y="514" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">X e Y têm escalas compatíveis e pertinência espacial.</tspan></text>
+<text x="44" y="544" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="700">Pergunta: </tspan><tspan font-weight="400">X se associa a Y? com quanto tempo de atraso?</tspan></text>
+<text x="44" y="574" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">O pico de X pode aparecer em Y meses depois.</tspan></text>
+<text x="44" y="604" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="700">Cuidado: </tspan><tspan font-weight="400">duas séries com tendência parecem</tspan></text>
+<text x="44" y="634" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">ligadas sem estar. Avalie ciclo e dependência serial.</tspan></text>
+<rect x="776" y="442" width="740" height="240" rx="14" fill="#f6fbf3" stroke="#7cc46a" stroke-width="2.5"/>
+<text x="1146" y="476" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="25" font-weight="700" fill="#1f5a1a" text-anchor="middle" >Análise: procurar a defasagem</text>
+<text x="1131.0" y="518" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#1f5a1a" text-anchor="middle" >Correlação entre as séries em cada defasagem</text>
+<line x1="846" y1="628" x2="1416" y2="628" stroke="#10284a" stroke-width="2"/>
+<line x1="846" y1="628" x2="846" y2="526" stroke="#10284a" stroke-width="2"/>
+<rect x="872.0" y="620.8" width="63.7" height="7.2" fill="#94a3b8"/>
+<text x="903.9" y="648" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" >0</text>
+<rect x="947.7" y="612.2" width="63.7" height="15.8" fill="#94a3b8"/>
+<text x="979.6" y="648" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" >1</text>
+<rect x="1023.4" y="586.2" width="63.7" height="41.8" fill="#c2410c"/>
+<text x="1055.3" y="648" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" >2</text>
+<rect x="1099.1" y="605.7" width="63.7" height="22.3" fill="#94a3b8"/>
+<text x="1131.0" y="648" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" >3</text>
+<rect x="1174.9" y="619.4" width="63.7" height="8.6" fill="#94a3b8"/>
+<text x="1206.7" y="648" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" >4</text>
+<rect x="1250.6" y="625.1" width="63.7" height="2.9" fill="#94a3b8"/>
+<text x="1282.4" y="648" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" >5</text>
+<rect x="1326.3" y="628.0" width="63.7" height="4.3" fill="#94a3b8"/>
+<text x="1358.1" y="648" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" >6</text>
+<text x="1055.2857142857142" y="578.24" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#c2410c" text-anchor="middle" >pico</text>
+<text x="1422" y="648" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="400" fill="#10284a" text-anchor="start" >meses</text>
+<text x="1146" y="672" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#1f5a1a" text-anchor="middle" font-style="italic">Correlação cruzada, regressão com defasagens ou ARIMAX.</text>
+<rect x="20" y="694" width="1496" height="200" rx="14" fill="#fdf1e3" stroke="#f6c48f" stroke-width="2.5"/>
+<text x="250" y="786" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="34" font-weight="700" fill="#c2410c" text-anchor="middle" >Uma medida da</text>
+<text x="250" y="826" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="34" font-weight="700" fill="#c2410c" text-anchor="middle" >série ampliada</text>
+<circle cx="600" cy="794" r="76" fill="#c2410c" fill-opacity="0.3" stroke="#c2410c" stroke-width="3.5"/>
+<circle cx="570" cy="764" r="15" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<circle cx="608" cy="756" r="15" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<circle cx="638" cy="788" r="15" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<circle cx="562" cy="806" r="15" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<line x1="740" y1="754" x2="648" y2="780" stroke="#10284a" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#setaAz)"/>
+<text x="748" y="760" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#10284a" text-anchor="start" >Coletas do mês</text>
+<text x="748" y="796" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#c2410c" text-anchor="start" >Y no mês 31</text>
+<rect x="1010" y="722" width="486" height="150" rx="12" fill="#fde3c6" stroke="#f6c48f" stroke-width="2"/>
+<text x="1030" y="760" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#c2410c" text-anchor="start" >Cada data tem um par (X, Y)</text>
+<text x="1030" y="794" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">Se justificado, as coletas resumem Y;</tspan></text>
+<text x="1030" y="821" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">X tem fonte e correspondência temporal definidas.</tspan></text>
+<text x="1030" y="848" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">A análise pareia X atrasado com Y.</tspan></text>
+<path d="M870.7,327.8 C870.7,356.8 768,346.8 768,440.0 L768,690 C768,730 683.6,718.0 654.7,739.3" fill="none" stroke="#ea580c" stroke-width="3.5" marker-end="url(#seta)"/>
+<line x1="30" y1="948" x2="96" y2="948" stroke="#1d5fa8" stroke-width="2" opacity="0.6"/>
+<circle cx="36" cy="943.5" r="6" fill="#1d5fa8" stroke="#fff" stroke-width="1"/>
+<circle cx="63" cy="948.0" r="6" fill="#1d5fa8" stroke="#fff" stroke-width="1"/>
+<circle cx="90" cy="952.5" r="6" fill="#1d5fa8" stroke="#fff" stroke-width="1"/>
+<text x="108" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="400" fill="#10284a" text-anchor="start" >Medida da série</text>
+<line x1="282" y1="912" x2="282" y2="988" stroke="#64748b" stroke-width="1.5"/>
+<circle cx="318" cy="948" r="17" fill="none" stroke="#10284a" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="344" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="400" fill="#10284a" text-anchor="start" >Subamostra</text>
+<line x1="472" y1="912" x2="472" y2="988" stroke="#64748b" stroke-width="1.5"/>
+<rect x="494" y="934" width="10" height="28" fill="#60a5fa" opacity="0.75"/>
+<rect x="508" y="944" width="10" height="18" fill="#60a5fa" opacity="0.75"/>
+<text x="530" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="400" fill="#10284a" text-anchor="start" >Covariável</text>
+<rect x="930" y="906" width="586" height="94" rx="12" fill="#d6ecfa" stroke="#d6ecfa" stroke-width="0"/>
+<text x="1223" y="945" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#10284a" text-anchor="middle" >Resposta e ambiente no mesmo calendário.</text>
+<text x="1223" y="976" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#1d5fa8" text-anchor="middle" >A pergunta: X se associa a Y, e com que atraso?</text>
+</svg>

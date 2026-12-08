@@ -39,7 +39,8 @@ testServer(mod_planejamento_observacional_server,
   stopifnot(
     nrow(tab) == 24L,
     all(c("peixe", "sexo", "momento") %in% names(tab)),
-    identical(tab$peixe[1:3], c(1L, 1L, 1L)),
+    identical(tab$peixe[1:3], rep("G01-UA0001", 3L)),
+    length(unique(tab$peixe)) == 8L,
     identical(tab$momento[1:3], c("0", "30", "60 dias")),
     identical(tab$momento[22:24], c("0", "30", "60 dias"))
   )

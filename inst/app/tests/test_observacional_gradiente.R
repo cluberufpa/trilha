@@ -83,7 +83,7 @@ testServer(mod_planejamento_observacional_server,
   tab <- tabela_coleta_dados()
   stopifnot(
     nrow(tab) == 5L,
-    identical(tab$distancia_fonte, c(50, 100, 150, 250, 300)),
+    identical(tab$distancia_fonte, c(300, 50, 150, 250, 100)),
     identical(tab$estacao, sprintf("E%02d", 1:5))
   )
 })
@@ -113,7 +113,7 @@ testServer(mod_planejamento_observacional_server,
 })
 
 # 6. Gradiente em faixas: 3 faixas x 4 UAs, planilha com faixa e valor medido
-#    vazio, ficha como fator ordenado e ANOVA de um fator sugerida.
+#    vazio, faixas na hierarquia e regressão contínua sugerida.
 testServer(mod_planejamento_observacional_server,
            args = list(tipo = "gradiente", ficha_destino_rv = NULL), {
   session$setInputs(
@@ -133,41 +133,41 @@ testServer(mod_planejamento_observacional_server,
   f <- ficha()
   stopifnot(
     identical(f$variante, "faixas"),
-    identical(f$eixos$grupos$nomes, c("Baixa", "Média", "Alta")),
+    identical(f$hierarquia$faixas$nomes, c("Baixa", "Média", "Alta")),
     identical(f$unidade_coluna, "ua"),
-    identical(f$analise_sugerida, "anova_um_fator"),
+    identical(f$analise_sugerida, "regressao_linear_simples"),
     identical(f$n_planejado$total, 12L),
-    identical(f$analises_previstas, "anova_um_fator")
+    identical(f$analises_previstas, "regressao_linear_simples")
   )
   stopifnot(grepl("3 faixas ordenadas", texto_metodologia_artigo_str(), fixed = TRUE))
   stopifnot(inherits(esquema_observacional(), "ggplot"))
   stopifnot(identical(dicionario_dados()$coluna[1:2], c("ua", "faixa")))
 })
 
-# 7. Dois eixos: 4 valores do 1o eixo x 3 do 2o = 12 estacoes, com as duas
+# 7. Dois eixos: quatro pares de valores previstos por UA, com as duas
 #    colunas de eixo, ficha com o 2o eixo e sem analise unica sugerida.
 testServer(mod_planejamento_observacional_server,
            args = list(tipo = "gradiente", ficha_destino_rv = NULL), {
   session$setInputs(
     tipo_gradiente = "dois_eixos", modo_estacoes = "igual", estacao_inicio = 100, estacao_fim = 400, n_estacoes = 4,
     gradiente_nome = "distancia_fonte", gradiente_unidade = "m",
-    gradiente2_nome = "profundidade", gradiente2_unidade = "m", valores_eixo2 = "2, 5, 10",
+    gradiente2_nome = "profundidade", gradiente2_unidade = "m", valores_eixo2 = "2, 5, 10, 4",
     pool_faixas = 1, n_vars_resposta = 1, var_nome_1 = "abundancia", var_unidade_1 = "ind"
   )
   session$flushReact()
   tab <- tabela_coleta_dados()
   stopifnot(
-    nrow(tab) == 12L,
+    nrow(tab) == 4L,
     identical(names(tab)[1:4], c("estacao", "distancia_fonte", "profundidade", "pool")),
-    identical(sort(unique(tab$profundidade)), c(2, 5, 10)),
-    nrow(unique(tab[c("distancia_fonte", "profundidade")])) == 12L
+    identical(sort(unique(tab$profundidade)), c(2, 4, 5, 10)),
+    nrow(unique(tab[c("distancia_fonte", "profundidade")])) == 4L
   )
   f <- ficha()
   stopifnot(identical(f$variante, "dois_eixos"), identical(f$eixos$gradiente2$coluna, "profundidade"),
-    is.null(f$analise_sugerida), identical(f$n_planejado$total, 12L))
+    is.null(f$analise_sugerida), identical(f$n_planejado$total, 4L))
   stopifnot(identical(dicionario_dados()$coluna[1:4], c("estacao", "distancia_fonte", "profundidade", "pool")))
-  stopifnot(grepl("dois gradientes cruzados", texto_metodologia_artigo_str(), fixed = TRUE))
-  stopifnot(inherits(esquema_observacional(), "ggplot"), nrow(estacoes_gradiente()) == 12L)
+  stopifnot(grepl("dois gradientes contínuos", texto_metodologia_artigo_str(), fixed = TRUE))
+  stopifnot(inherits(esquema_observacional(), "ggplot"), nrow(estacoes_gradiente()) == 4L)
   stopifnot(nrow(orientacoes_gradiente()) > 0)
 })
 

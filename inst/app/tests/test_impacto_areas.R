@@ -81,7 +81,7 @@ testServer(mod_planejamento_observacional_server,
       identical(ficha()$hierarquia$plano_areas_impacto, migrado))
   })
 
-testServer(mod_planejamento_observacional_server, args = list(tipo = "impacto"), {
+testServer(mod_planejamento_observacional_server, args = list(tipo = "impacto", plano_impacto_inicial = impacto_plano_novo()), {
   session$setInputs(tipo_impacto = "baci", impacto_antes = 2, impacto_depois = 2,
     impacto_intervalo = 2, n_vars_resposta = 1, var_nome_1 = "oxigenio")
   stopifnot(nrow(tabela_coleta_dados()) == 108L,
@@ -114,7 +114,7 @@ testServer(mod_planejamento_observacional_server, args = list(tipo = "impacto"),
   session$setInputs(area_A002_sitios = 2)
   stopifnot(nrow(tabela_coleta_dados()) == 104L)
   session$setInputs(area_A002_sitios = NULL)
-  stopifnot(inherits(tryCatch(areas_impacto(), error = identity), "shiny.silent.error"))
+  stopifnot(nrow(tabela_coleta_dados()) == 104L) # Remontagem mantém o último valor válido.
   session$setInputs(area_A002_sitios = 2)
   stopifnot(nrow(tabela_coleta_dados()) == 104L)
 })
@@ -131,9 +131,9 @@ testServer(mod_planejamento_observacional_server,
       escala_entre_sub = "10 m", escala_entre_sitios = "500 m", escala_controle = "2 km",
       impacto_criterios = "Habitat comparável", impacto_protocolo = "Coleta padronizada",
       impacto_covariaveis = "Maré", impacto_janela = "Mesma janela", impacto_registro = "")
-    stopifnot(length(pendencias_impacto()) == 0L,
+    stopifnot(all(c("Evento ou intervenção", "Datas das campanhas a definir", "Variáveis de resposta", "Conferir o tipo conforme as quantidades de locais") %in% unname(pendencias_impacto())),
       !"Registro do plano" %in% names(metodologia_impacto_topicos()),
       grepl("1 campanha antes e 1 depois", metodologia_impacto_topicos()[["Calendário"]], fixed = TRUE),
-      grepl("intervalo de 1 mês", metodologia_impacto_topicos()[["Calendário"]], fixed = TRUE))
+      grepl("datas a definir", metodologia_impacto_topicos()[["Calendário"]], fixed = TRUE))
   })
 cat("OK: minuta compacta, calendários efetivos e referências opcionais\n")

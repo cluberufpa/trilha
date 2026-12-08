@@ -84,7 +84,7 @@ async function main() {
     await panel.waitFor({ state: 'hidden' });
     await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Definições'}).click();
     await page.locator('#obs_transversal_comparativo-pergunta').waitFor({ state: 'visible' });
-    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Protocolo e amostragem'}).click();
+    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Plano de Coletas e Medições'}).click();
     await page.locator('#obs_transversal_comparativo-uas_grupo_1').waitFor({ state: 'visible', timeout: 120000 });
     const question = page.locator('#obs_transversal_comparativo-pergunta');
     const units = page.locator('#obs_transversal_comparativo-uas_grupo_1');

@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+<defs>
+  <marker id="seta" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#ea580c"/></marker>
+  <marker id="setaAz" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#10284a"/></marker>
+</defs>
+<rect width="1536" height="1024" fill="#ffffff"/>
+<rect x="20" y="12" width="1496" height="76" rx="16" fill="#0b3d63" stroke="#0b3d63" stroke-width="0"/>
+<text x="768" y="67" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="44" font-weight="700" fill="#ffffff" text-anchor="middle" >CI: mercúrio em peixes de rios com garimpo</text>
+<rect x="20" y="98" width="1496" height="52" rx="12" fill="#d6ecfa" stroke="#d6ecfa" stroke-width="0"/>
+<text x="768" y="133" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="27" font-weight="700" fill="#10284a" text-anchor="middle" >Exemplo I6: Hg total no filé de piranhas, 2 rios de referência e 2 com garimpo</text>
+<rect x="20" y="162" width="680" height="268" rx="14" fill="#e6f4ea" stroke="#7cc492" stroke-width="2.5"/>
+<text x="360.0" y="198" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="28" font-weight="700" fill="#10284a" text-anchor="middle" >Rios de referência</text>
+<rect x="52.0" y="214" width="300.0" height="164" rx="12" fill="#ffffff" stroke="#3a9d5d" stroke-width="3"/>
+<text x="202.0" y="238" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Rio R1</text>
+<rect x="63.0" y="250" width="136.0" height="118" rx="9" fill="#e6f4ea" stroke="#3a9d5d" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="131.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Trecho A</text>
+<circle cx="91.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="91.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P1</text>
+<circle cx="131.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="131.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P2</text>
+<circle cx="171.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="171.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P3</text>
+<rect x="205.0" y="250" width="136.0" height="118" rx="9" fill="#e6f4ea" stroke="#3a9d5d" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="273.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Trecho B</text>
+<circle cx="233.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="233.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P4</text>
+<circle cx="273.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="273.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P5</text>
+<circle cx="313.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="313.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P6</text>
+<rect x="368.0" y="214" width="300.0" height="164" rx="12" fill="#ffffff" stroke="#3a9d5d" stroke-width="3"/>
+<text x="518.0" y="238" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Rio R2</text>
+<rect x="379.0" y="250" width="136.0" height="118" rx="9" fill="#e6f4ea" stroke="#3a9d5d" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="447.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Trecho A</text>
+<circle cx="407.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="407.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P1</text>
+<circle cx="447.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="447.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P2</text>
+<circle cx="487.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="487.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P3</text>
+<rect x="521.0" y="250" width="136.0" height="118" rx="9" fill="#e6f4ea" stroke="#3a9d5d" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="589.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#3a9d5d" text-anchor="middle" >Trecho B</text>
+<circle cx="549.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="549.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P4</text>
+<circle cx="589.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="589.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P5</text>
+<circle cx="629.0" cy="318" r="17" fill="#3a9d5d" stroke="#10284a" stroke-width="2"/>
+<text x="629.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P6</text>
+<text x="360.0" y="410" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="700" fill="#10284a" text-anchor="middle" >Uma única campanha, depois do evento</text>
+<rect x="836" y="162" width="680" height="268" rx="14" fill="#fbe4e3" stroke="#e8908d" stroke-width="2.5"/>
+<text x="1176.0" y="198" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="28" font-weight="700" fill="#10284a" text-anchor="middle" >Rios com garimpo</text>
+<rect x="868.0" y="214" width="300.0" height="164" rx="12" fill="#ffffff" stroke="#d9534f" stroke-width="3"/>
+<text x="1018.0" y="238" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#d9534f" text-anchor="middle" >Rio G1</text>
+<rect x="879.0" y="250" width="136.0" height="118" rx="9" fill="#fbe4e3" stroke="#d9534f" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="947.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#d9534f" text-anchor="middle" >Trecho A</text>
+<circle cx="907.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="907.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P1</text>
+<circle cx="947.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="947.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P2</text>
+<circle cx="987.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="987.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P3</text>
+<rect x="1021.0" y="250" width="136.0" height="118" rx="9" fill="#fbe4e3" stroke="#d9534f" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="1089.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#d9534f" text-anchor="middle" >Trecho B</text>
+<circle cx="1049.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1049.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P4</text>
+<circle cx="1089.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1089.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P5</text>
+<circle cx="1129.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1129.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P6</text>
+<rect x="1184.0" y="214" width="300.0" height="164" rx="12" fill="#ffffff" stroke="#d9534f" stroke-width="3"/>
+<text x="1334.0" y="238" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#d9534f" text-anchor="middle" >Rio G2</text>
+<rect x="1195.0" y="250" width="136.0" height="118" rx="9" fill="#fbe4e3" stroke="#d9534f" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="1263.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#d9534f" text-anchor="middle" >Trecho A</text>
+<circle cx="1223.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1223.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P1</text>
+<circle cx="1263.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1263.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P2</text>
+<circle cx="1303.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1303.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P3</text>
+<rect x="1337.0" y="250" width="136.0" height="118" rx="9" fill="#fbe4e3" stroke="#d9534f" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="1405.0" y="270" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#d9534f" text-anchor="middle" >Trecho B</text>
+<circle cx="1365.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1365.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P4</text>
+<circle cx="1405.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1405.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P5</text>
+<circle cx="1445.0" cy="318" r="17" fill="#d9534f" stroke="#10284a" stroke-width="2"/>
+<text x="1445.0" y="323" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle" >P6</text>
+<text x="1176.0" y="410" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="700" fill="#10284a" text-anchor="middle" >Uma única campanha, depois do evento</text>
+<text x="768" y="312" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="60" font-weight="700" fill="#10284a" text-anchor="middle" >≠</text>
+<text x="768" y="348" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#c2410c" text-anchor="middle" >Já eram</text>
+<text x="768" y="369" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#c2410c" text-anchor="middle" >diferentes</text>
+<text x="768" y="390" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#c2410c" text-anchor="middle" >antes?</text>
+<text x="768" y="200" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#64748b" text-anchor="middle" font-style="italic">Sem</text>
+<text x="768" y="219" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#64748b" text-anchor="middle" font-style="italic">dados de</text>
+<text x="768" y="238" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#64748b" text-anchor="middle" font-style="italic">antes</text>
+<rect x="20" y="442" width="740" height="240" rx="14" fill="#eef7fd" stroke="#9fd0f0" stroke-width="2.5"/>
+<text x="44" y="478" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="27" font-weight="700" fill="#10284a" text-anchor="start" >O garimpo é histórico: não há antes</text>
+<text x="44" y="514" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">Uma campanha em 4 rios (2 por grupo), 2 trechos por rio.</tspan></text>
+<text x="44" y="544" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a">Peixe = unidade observacional; resposta = Hg tecidual.</text>
+<text x="44" y="574" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">Comprimento pode ser covariável; avaliar a relação.</tspan></text>
+<text x="44" y="604" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="700">Cuidado: </tspan><tspan font-weight="400">peixes do mesmo rio não são independentes;</tspan></text>
+<text x="44" y="634" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">a comparação entre bacias se apoia em 2 rios por grupo.</tspan></text>
+<rect x="776" y="442" width="740" height="240" rx="14" fill="#f6fbf3" stroke="#7cc46a" stroke-width="2.5"/>
+<text x="1146" y="476" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#1f5a1a" text-anchor="middle" >Análise: comparação ajustada, se pertinente</text>
+<line x1="906" y1="620" x2="1376" y2="620" stroke="#10284a" stroke-width="2"/>
+<line x1="906" y1="620" x2="906" y2="498" stroke="#10284a" stroke-width="2"/>
+<text x="1141.0" y="642" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" >Comprimento padrão (cm)</text>
+<text x="880" y="562.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#10284a" text-anchor="middle" transform="rotate(-90 880 562.0)">log Hg total</text>
+<line x1="916" y1="606.1" x2="1366" y2="553.9" stroke="#3a9d5d" stroke-width="4"/>
+<circle cx="1126.0" cy="583.8" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="994.6" cy="591.0" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="941.1" cy="603.1" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1302.3" cy="568.1" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1163.0" cy="575.5" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="955.1" cy="603.5" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1223.4" cy="571.2" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1232.2" cy="575.0" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1034.9" cy="598.6" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1143.5" cy="572.8" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1177.6" cy="571.3" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1093.9" cy="581.4" r="5.5" fill="#3a9d5d" stroke="#10284a" stroke-width="1.2"/>
+<line x1="916" y1="571.3" x2="1366" y2="519.1" stroke="#d9534f" stroke-width="4"/>
+<circle cx="979.7" cy="567.3" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1211.6" cy="533.3" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1109.3" cy="555.6" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1046.5" cy="560.9" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1052.4" cy="550.4" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1019.3" cy="553.0" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1294.6" cy="534.6" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1091.9" cy="551.0" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="948.0" cy="568.8" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1305.6" cy="532.4" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1180.2" cy="546.8" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<circle cx="1172.9" cy="535.1" r="5.5" fill="#d9534f" stroke="#10284a" stroke-width="1.2"/>
+<text x="1384" y="524.08" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#d9534f" text-anchor="start" >Garimpo</text>
+<text x="1384" y="558.88" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#3a9d5d" text-anchor="start" >Referência</text>
+<text x="1146" y="672" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#1f5a1a" text-anchor="middle" font-style="italic">Modelo conforme resposta, hierarquia e dependências; verificar estimabilidade.</text>
+<rect x="20" y="694" width="1496" height="200" rx="14" fill="#fdf1e3" stroke="#f6c48f" stroke-width="2.5"/>
+<text x="220" y="806" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="36" font-weight="700" fill="#c2410c" text-anchor="middle" >Uma UA ampliada</text>
+<circle cx="560" cy="800" r="72" fill="#d9534f" fill-opacity="0.4" stroke="#c2410c" stroke-width="3.5"/>
+<circle cx="556" cy="770" r="19" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<circle cx="530" cy="818" r="19" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<circle cx="586" cy="818" r="19" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<line x1="710" y1="770" x2="582" y2="770" stroke="#10284a" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#setaAz)"/>
+<text x="718" y="776" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#10284a" text-anchor="start" >3 réplicas analíticas do filé</text>
+<text x="718" y="812" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#c2410c" text-anchor="start" >Piranha P1, trecho A, rio G1</text>
+<rect x="1010" y="722" width="486" height="150" rx="12" fill="#fde3c6" stroke="#f6c48f" stroke-width="2"/>
+<text x="1030" y="760" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#c2410c" text-anchor="start" >Rio → trecho → peixe → réplica</text>
+<text x="1030" y="794" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">Réplicas medem a bancada; trechos e</tspan></text>
+<text x="1030" y="821" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">peixes descrevem o rio. Nenhum deles</tspan></text>
+<text x="1030" y="848" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">aumenta o número de rios (2 + 2).</tspan></text>
+<circle cx="907.0" cy="318" r="22" fill="none" stroke="#c2410c" stroke-width="3.5"/>
+<path d="M891.0,334 C847.0,388 768,368 768,438 L768,690 C768,730 639.2,724.4 611.8,748.2" fill="none" stroke="#ea580c" stroke-width="3.5" marker-end="url(#seta)"/>
+<circle cx="46" cy="948" r="16" fill="#3a9d5d" stroke="#10284a" stroke-width="2.5"/>
+<text x="70" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="400" fill="#10284a" text-anchor="start" >UA controle</text>
+<circle cx="198" cy="948" r="16" fill="#d9534f" stroke="#10284a" stroke-width="2.5"/>
+<text x="222" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="400" fill="#10284a" text-anchor="start" >UA impacto</text>
+<line x1="336" y1="912" x2="336" y2="988" stroke="#64748b" stroke-width="1.5"/>
+<rect x="354" y="932" width="50" height="32" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="2.5"/>
+<text x="414" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="400" fill="#10284a" text-anchor="start" >Rio</text>
+<rect x="470" y="932" width="46" height="32" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="524" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="400" fill="#10284a" text-anchor="start" >Trecho</text>
+<line x1="608" y1="912" x2="608" y2="988" stroke="#64748b" stroke-width="1.5"/>
+<circle cx="638" cy="948" r="15" fill="none" stroke="#10284a" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="662" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="18" font-weight="400" fill="#10284a" text-anchor="start" >Subamostra</text>
+<rect x="930" y="906" width="586" height="94" rx="12" fill="#d6ecfa" stroke="#d6ecfa" stroke-width="0"/>
+<text x="1223" y="945" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#10284a" text-anchor="middle" >Garimpo contra referência, numa campanha.</text>
+<text x="1223" y="976" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#1d5fa8" text-anchor="middle" >O n que compara bacias é o número de rios.</text>
+<text x="24" y="1010" font-family="Arial" font-size="16" fill="#526776">Ilustração didática: curvas não são resultados calculados nem teste formal.</text></svg>

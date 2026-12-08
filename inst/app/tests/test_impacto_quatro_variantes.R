@@ -1,0 +1,42 @@
+Sys.setlocale('LC_ALL','Portuguese_Brazil.utf8')
+library(shiny)
+`%||%` <- function(a,b) if(is.null(a)||!length(a)) b else a
+source('../../R/escalas_amostrais.R',encoding='UTF-8')
+source('../../R/impacto_areas.R',encoding='UTF-8')
+source('modules/ficha_planejamento.R',encoding='UTF-8')
+source('modules/mod_planejamento_variaveis.R',encoding='UTF-8')
+source('modules/registro_variantes.R',encoding='UTF-8')
+source('modules/mod_planejamento_observacional.R',encoding='UTF-8')
+stopifnot(identical(names(variantes_impacto()),c('baci','baci_assimetrico','ba','ci')))
+u<-xml2::read_html(htmltools::renderTags(mod_planejamento_observacional_ui('i','impacto'))$html)
+ids<-xml2::xml_attr(xml2::xml_find_all(u,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids))
+for(v in variantes_impacto()) for(f in c(v$arquivo,v$exemplo)) stopifnot(file.exists(file.path('www',f)),!is.null(xml2::read_xml(file.path('www',f))))
+testServer(mod_planejamento_observacional_server,args=list(tipo='impacto',ficha_destino_rv=NULL),{
+ session$setInputs(tipo_impacto='baci', impacto_antes=2,impacto_depois=3,impacto_intervalo=2,n_vars_resposta=1,var_nome_1='captura',var_unidade_1='ind.',impacto_evento='Dragagem',impacto_agregacao='Preservar contagem por lance',impacto_revisita='Mesmos sítios')
+ session$flushReact()
+ p<-plano_impacto();codigos<-sitios_impacto()$sitio
+ for(v in names(variantes_impacto())){
+  session$setInputs(tipo_impacto=v);session$flushReact()
+  tab<-tabela_coleta_dados();f<-ficha();r<-resumo_areas_impacto()
+  stopifnot(f$variante==v,is.null(f$analise_sugerida),length(f$analises_previstas)==0,nrow(tab)==sum(r$Linhas),!anyDuplicated(tab$subamostra_id),f$hierarquia$plano_operacional$impacto_evento=='Dragagem',grepl('Dragagem',texto_metodologia_artigo_str()),nrow(orientacoes_impacto())>0)
+  stopifnot(if(v=='ba') all(tab$condicao=='Impacto') else any(tab$condicao=='Referência'))
+  stopifnot(if(v=='ci') all(tab$periodo=='Depois') else all(c('Antes','Depois') %in% tab$periodo))
+ }
+ session$setInputs(tipo_impacto='baci',impacto_n_analiticas=3,impacto_durante='2028-01-10');session$flushReact()
+ stopifnot('Durante' %in% campanhas_impacto()$periodo,nrow(replicas_analiticas_impacto())==3*nrow(tabela_coleta_dados()),!anyDuplicated(replicas_analiticas_impacto()$replica_analitica_id))
+ pasta<-normalizePath('../../outputs/impacto-quatro-variantes')
+ escrever_excel_transversal(tabela_coleta_dados(),orientacoes_impacto(),file.path(pasta,'verificacao.xlsx'),tabelas=list(coleta=tabela_coleta_dados(),areas=resumo_areas_impacto(),replicas_analiticas=replicas_analiticas_impacto()))
+ stopifnot(all(c('coleta','areas','replicas_analiticas') %in% readxl::excel_sheets(file.path(pasta,'verificacao.xlsx'))))
+ for(v in names(variantes_impacto())){
+  session$setInputs(tipo_impacto=v);session$flushReact()
+  r<-resumo_areas_impacto();resumo<-data.frame(Grupo=r$nome,UAs_iniciais=r$n_sitios,Linhas=r$Linhas)
+  escrever_word_transversal(file.path(pasta,paste0(v,'.docx')),'Pergunta de verificação',texto_metodologia_artigo_str(),resumo,dicionario_dados(),cuidados_impacto,tabela_coleta_dados(),esquema_observacional(),longitudinal=TRUE,impacto=TRUE)
+ }
+ session$setInputs(tipo_impacto='baci',adicionar_area_impacto=1);session$flushReact()
+ stopifnot(sum(areas_impacto()$condicao=='Impacto')==2,all(codigos %in% sitios_impacto()$sitio))
+ session$setInputs(tipo_impacto='baci_assimetrico');session$flushReact()
+ stopifnot(tipo_impacto()=='baci_assimetrico',sum(areas_impacto()$condicao=='Impacto')==2)
+ session$setInputs(tipo_impacto='baci',remover_area=tail(plano_impacto()$areas$area_id,1));session$flushReact()
+ session$setInputs(tipo_impacto='baci_assimetrico');session$flushReact();stopifnot(sum(areas_impacto()$condicao=='Impacto')==1)
+})
+cat('OK: quatro variantes, oito SVGs, campos, contagens, códigos e validação assimétrica\n')

@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+<defs>
+  <marker id="seta" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#ea580c"/></marker>
+  <marker id="setaAz" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#10284a"/></marker>
+  <marker id="setaLag" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#c2410c"/></marker>
+</defs>
+<rect width="1536" height="1024" fill="#ffffff"/>
+<rect x="20" y="12" width="1496" height="76" rx="16" fill="#0b3d63" stroke="#0b3d63" stroke-width="0"/>
+<text x="768" y="67" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="44" font-weight="700" fill="#ffffff" text-anchor="middle" >Monitoramento: série única</text>
+<rect x="20" y="98" width="1496" height="52" rx="12" fill="#d6ecfa" stroke="#d6ecfa" stroke-width="0"/>
+<text x="768" y="133" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="27" font-weight="700" fill="#10284a" text-anchor="middle" >Um ponto fixo acompanhado ao longo do tempo</text>
+<rect x="20" y="162" width="1496" height="268" rx="14" fill="#f3f9fe" stroke="#5aa9e6" stroke-width="2.5"/>
+<text x="768" y="192" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="24" font-weight="700" fill="#10284a" text-anchor="middle" >Série mensal de um ponto fixo (cinco anos, 60 medidas)</text>
+<line x1="220" y1="392" x2="1500" y2="392" stroke="#10284a" stroke-width="2.5" marker-end="url(#setaAz)"/>
+<line x1="230.0" y1="206" x2="230.0" y2="398" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="347.5" y="416" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#10284a" text-anchor="middle" >Ano 1</text>
+<line x1="486.3" y1="206" x2="486.3" y2="398" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="603.7" y="416" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#10284a" text-anchor="middle" >Ano 2</text>
+<line x1="742.5" y1="206" x2="742.5" y2="398" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="860.0" y="416" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#10284a" text-anchor="middle" >Ano 3</text>
+<line x1="998.8" y1="206" x2="998.8" y2="398" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="1116.3" y="416" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#10284a" text-anchor="middle" >Ano 4</text>
+<line x1="1255.1" y1="206" x2="1255.1" y2="398" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="1372.5" y="416" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#10284a" text-anchor="middle" >Ano 5</text>
+<text x="212" y="300.0" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#1d5fa8" text-anchor="end" >Ponto fixo</text>
+<polyline points="230.0,309.7 251.4,269.2 272.7,240.5 294.1,243.4 315.4,248.2 336.8,239.8 358.1,250.3 379.5,265.9 400.8,316.9 422.2,334.9 443.6,317.6 464.9,315.4 486.3,287.3 507.6,272.7 529.0,264.6 550.3,251.4 571.7,212.0 593.1,253.4 614.4,276.5 635.8,303.8 657.1,311.9 678.5,328.4 699.8,341.2 721.2,332.7 742.5,313.4 763.9,287.1 785.3,261.0 806.6,256.4 828.0,275.5 849.3,252.3 870.7,295.0 892.0,303.0 913.4,341.7 934.7,341.0 956.1,357.3 977.5,340.3 998.8,287.7 1020.2,306.9 1041.5,274.9 1062.9,285.8 1084.2,268.2 1105.6,263.6 1126.9,289.8 1148.3,307.3 1169.7,333.5 1191.0,364.0 1212.4,351.9 1233.7,363.5 1255.1,315.8 1276.4,323.3 1297.8,287.7 1319.2,280.6 1340.5,264.1 1361.9,289.7 1383.2,287.5 1404.6,324.1 1425.9,330.4 1447.3,355.2 1468.6,367.9 1490.0,374.0" fill="none" stroke="#1d5fa8" stroke-width="2" opacity="0.6"/>
+<circle cx="230.0" cy="309.7" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="251.4" cy="269.2" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="272.7" cy="240.5" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="294.1" cy="243.4" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="315.4" cy="248.2" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="336.8" cy="239.8" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="358.1" cy="250.3" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="379.5" cy="265.9" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="400.8" cy="316.9" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="422.2" cy="334.9" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="443.6" cy="317.6" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="464.9" cy="315.4" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="486.3" cy="287.3" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="507.6" cy="272.7" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="529.0" cy="264.6" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="550.3" cy="251.4" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="571.7" cy="212.0" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="593.1" cy="253.4" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="614.4" cy="276.5" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="635.8" cy="303.8" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="657.1" cy="311.9" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="678.5" cy="328.4" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="699.8" cy="341.2" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="721.2" cy="332.7" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="742.5" cy="313.4" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="763.9" cy="287.1" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="785.3" cy="261.0" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="806.6" cy="256.4" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="828.0" cy="275.5" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="849.3" cy="252.3" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="870.7" cy="295.0" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="892.0" cy="303.0" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="913.4" cy="341.7" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="934.7" cy="341.0" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="956.1" cy="357.3" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="977.5" cy="340.3" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="998.8" cy="287.7" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1020.2" cy="306.9" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1041.5" cy="274.9" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1062.9" cy="285.8" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1084.2" cy="268.2" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1105.6" cy="263.6" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1126.9" cy="289.8" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1148.3" cy="307.3" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1169.7" cy="333.5" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1191.0" cy="364.0" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1212.4" cy="351.9" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1233.7" cy="363.5" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1255.1" cy="315.8" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1276.4" cy="323.3" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1297.8" cy="287.7" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1319.2" cy="280.6" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1340.5" cy="264.1" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1361.9" cy="289.7" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1383.2" cy="287.5" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1404.6" cy="324.1" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1425.9" cy="330.4" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1447.3" cy="355.2" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1468.6" cy="367.9" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="1490.0" cy="374.0" r="5.5" fill="#1d5fa8" stroke="#ffffff" stroke-width="1"/>
+<circle cx="870.7" cy="295.0" r="10" fill="#1d5fa8" stroke="#c2410c" stroke-width="3.5"/>
+<rect x="20" y="442" width="740" height="240" rx="14" fill="#eef7fd" stroke="#9fd0f0" stroke-width="2.5"/>
+<text x="44" y="478" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="27" font-weight="700" fill="#10284a" text-anchor="start" >Um lugar, muitas datas</text>
+<text x="44" y="514" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">Priorize intervalos regulares; registre lacunas,</tspan></text>
+<text x="44" y="544" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">por um período longo o bastante para ver vários ciclos.</tspan></text>
+<text x="44" y="574" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="700">Pergunta: </tspan><tspan font-weight="400">há tendência? qual é o ciclo sazonal?</tspan></text>
+<text x="44" y="604" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="700">Cuidado: </tspan><tspan font-weight="400">medidas vizinhas se parecem (autocorrelação);</tspan></text>
+<text x="44" y="634" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="21" fill="#10284a"><tspan font-weight="400">60 medidas não são 60 réplicas independentes.</tspan></text>
+<rect x="776" y="442" width="740" height="240" rx="14" fill="#f6fbf3" stroke="#7cc46a" stroke-width="2.5"/>
+<text x="1146" y="476" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="25" font-weight="700" fill="#1f5a1a" text-anchor="middle" >Análise: separar tendência e ciclo</text>
+<text x="966.0" y="518" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#1f5a1a" text-anchor="middle" >Tendência</text>
+<line x1="816" y1="628" x2="1116" y2="628" stroke="#10284a" stroke-width="2"/>
+<line x1="816" y1="628" x2="816" y2="526" stroke="#10284a" stroke-width="2"/>
+<polyline points="824.0,554.0 828.8,554.6 833.6,555.2 838.4,555.8 843.3,556.4 848.1,557.1 852.9,557.7 857.7,558.3 862.5,558.9 867.3,559.5 872.1,560.1 876.9,560.7 881.8,561.3 886.6,561.9 891.4,562.5 896.2,563.2 901.0,563.8 905.8,564.4 910.6,565.0 915.5,565.6 920.3,566.2 925.1,566.8 929.9,567.4 934.7,568.0 939.5,568.6 944.3,569.3 949.2,569.9 954.0,570.5 958.8,571.1 963.6,571.7 968.4,572.3 973.2,572.9 978.0,573.5 982.8,574.1 987.7,574.7 992.5,575.4 997.3,576.0 1002.1,576.6 1006.9,577.2 1011.7,577.8 1016.5,578.4 1021.4,579.0 1026.2,579.6 1031.0,580.2 1035.8,580.8 1040.6,581.5 1045.4,582.1 1050.2,582.7 1055.1,583.3 1059.9,583.9 1064.7,584.5 1069.5,585.1 1074.3,585.7 1079.1,586.3 1083.9,586.9 1088.7,587.6 1093.6,588.2 1098.4,588.8 1103.2,589.4 1108.0,590.0" fill="none" stroke="#1d5fa8" stroke-width="4"/>
+<text x="966.0" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="15" font-weight="400" fill="#10284a" text-anchor="middle" >anos</text>
+<text x="1326.0" y="518" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#1f5a1a" text-anchor="middle" >Ciclo sazonal médio</text>
+<line x1="1176" y1="628" x2="1476" y2="628" stroke="#10284a" stroke-width="2"/>
+<line x1="1176" y1="628" x2="1176" y2="526" stroke="#10284a" stroke-width="2"/>
+<polyline points="1184.0,592.0 1209.8,578.0 1235.6,564.0 1261.5,553.8 1287.3,550.0 1313.1,553.8 1338.9,564.0 1364.7,578.0 1390.5,592.0 1416.4,602.2 1442.2,606.0 1468.0,602.2" fill="none" stroke="#1d5fa8" stroke-width="4"/>
+<text x="1184.0" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >J</text>
+<text x="1209.8" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >F</text>
+<text x="1235.6" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >M</text>
+<text x="1261.5" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >A</text>
+<text x="1287.3" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >M</text>
+<text x="1313.1" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >J</text>
+<text x="1338.9" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >J</text>
+<text x="1364.7" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >A</text>
+<text x="1390.5" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >S</text>
+<text x="1416.4" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >O</text>
+<text x="1442.2" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >N</text>
+<text x="1468.0" y="650" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="14" font-weight="700" fill="#10284a" text-anchor="middle" >D</text>
+<text x="1146" y="672" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="16" font-weight="400" fill="#1f5a1a" text-anchor="middle" font-style="italic">STL, GAM, ARIMA ou tendência com cuidado sazonal e serial.</text>
+<rect x="20" y="694" width="1496" height="200" rx="14" fill="#fdf1e3" stroke="#f6c48f" stroke-width="2.5"/>
+<text x="250" y="786" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="34" font-weight="700" fill="#c2410c" text-anchor="middle" >Uma medida da</text>
+<text x="250" y="826" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="34" font-weight="700" fill="#c2410c" text-anchor="middle" >série ampliada</text>
+<circle cx="600" cy="794" r="76" fill="#1d5fa8" fill-opacity="0.3" stroke="#c2410c" stroke-width="3.5"/>
+<circle cx="570" cy="764" r="15" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<circle cx="608" cy="756" r="15" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<circle cx="638" cy="788" r="15" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<circle cx="562" cy="806" r="15" fill="#ffffff" fill-opacity="0.55" stroke="#10284a" stroke-width="2.2" stroke-dasharray="5 4"/>
+<line x1="740" y1="754" x2="648" y2="780" stroke="#10284a" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#setaAz)"/>
+<text x="748" y="760" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="20" font-weight="700" fill="#10284a" text-anchor="start" >Coletas do mês</text>
+<text x="748" y="796" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="700" fill="#c2410c" text-anchor="start" >Ponto fixo, mês 31</text>
+<rect x="1010" y="722" width="486" height="150" rx="12" fill="#fde3c6" stroke="#f6c48f" stroke-width="2"/>
+<text x="1030" y="760" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#c2410c" text-anchor="start" >Agregar exige justificativa e dados originais</text>
+<text x="1030" y="794" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">Podem melhorar a precisão da medida;</tspan></text>
+<text x="1030" y="821" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">não criam novos pontos independentes.</tspan></text>
+<text x="1030" y="848" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" fill="#10284a"><tspan font-weight="400">O que repete é o tempo, não o ponto.</tspan></text>
+<path d="M870.7,306.0 C870.7,335.0 768,325.0 768,440.0 L768,690 C768,730 683.6,718.0 654.7,739.3" fill="none" stroke="#ea580c" stroke-width="3.5" marker-end="url(#seta)"/>
+<line x1="30" y1="948" x2="96" y2="948" stroke="#1d5fa8" stroke-width="2" opacity="0.6"/>
+<circle cx="36" cy="943.5" r="6" fill="#1d5fa8" stroke="#fff" stroke-width="1"/>
+<circle cx="63" cy="948.0" r="6" fill="#1d5fa8" stroke="#fff" stroke-width="1"/>
+<circle cx="90" cy="952.5" r="6" fill="#1d5fa8" stroke="#fff" stroke-width="1"/>
+<text x="108" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="400" fill="#10284a" text-anchor="start" >Medida da série</text>
+<line x1="282" y1="912" x2="282" y2="988" stroke="#64748b" stroke-width="1.5"/>
+<circle cx="318" cy="948" r="17" fill="none" stroke="#10284a" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="344" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="400" fill="#10284a" text-anchor="start" >Subamostra</text>
+<line x1="472" y1="912" x2="472" y2="988" stroke="#64748b" stroke-width="1.5"/>
+<line x1="494" y1="940" x2="494" y2="962" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="508" y="955" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="19" font-weight="400" fill="#10284a" text-anchor="start" >Virada de ano</text>
+<rect x="930" y="906" width="586" height="94" rx="12" fill="#d6ecfa" stroke="#d6ecfa" stroke-width="0"/>
+<text x="1223" y="945" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#10284a" text-anchor="middle" >Um ponto fixo, muitas datas.</text>
+<text x="1223" y="976" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif" font-size="22" font-weight="700" fill="#1d5fa8" text-anchor="middle" >Medida repetida no tempo não é réplica.</text>
+</svg>
