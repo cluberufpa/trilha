@@ -33,7 +33,9 @@ if (file.exists(file.path("..", "..", "R", "descrevendo_dados.R"))) {
     "impacto_inteiro", "impacto_ajustar_sitios", "impacto_plano_novo", "impacto_plano_legado", "impacto_plano_da_ficha",
     "impacto_editar_area", "impacto_adicionar_area", "impacto_remover_area", "impacto_areas_ativas",
     "impacto_sitios_ativos", "impacto_calendario_areas", "impacto_registros_coleta", "impacto_resumo_areas",
-    "desenhar_areas_impacto_svg"
+    "desenhar_areas_impacto_svg",
+    "impacto_ba_coleta", "impacto_ba_svg", "impacto_ba_unidades", "impacto_escrever_word_ba",
+    "impacto_esquema_editavel_svg", "impacto_quantidade_locais", "impacto_subamostras_sitio"
   )
   ns_catalyser <- asNamespace("trilha")
   ausentes_motor <- funcoes_motor[!vapply(
