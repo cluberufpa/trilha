@@ -24,7 +24,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  subamostrasContidas:[...el.querySelectorAll('[data-papel="subamostra"]')].every(c=>{const a=el.querySelector('[data-papel="ampliacao"]');return Math.hypot(+c.getAttribute('cx')-a.getAttribute('cx'),+c.getAttribute('cy')-a.getAttribute('cy')) + +c.getAttribute('r') <= +a.getAttribute('r');}),
  overflow:[...grid.querySelectorAll('p,th,td,h5,select,svg:only-child')].filter(n=>n.getClientRects().length).filter(n=>{const b=rect(n),p=rect(n.closest('.obs-layout-painel'));return b.bottom>p.bottom||b.right>p.right;}).map(n=>n.textContent)};
  });
- assert.equal(await svg.locator('image').getAttribute('href'),'transversal-tempo-referencia.png');
+ assert.equal(await svg.locator('image').getAttribute('href'),'transversal-tempo-referencia.webp');
  assert.equal(await svg.getAttribute('viewBox'),'0 0 1272 784');assert.equal(data.subamostrasContidas,true);assert.deepEqual(data.conflicts,[]);assert.deepEqual(data.overflow,[]);
  for(const k of ['width','height','top','bottom'])assert.ok(Math.abs(data.panels[0][k]-data.panels[1][k])<1,k);
  await page.screenshot({path:`${out}/${width}.png`});if(width>=1200)assert.ok(data.panels[0].bottom<=height-16,'cabe na janela');else if(data.panels[0].bottom>height-16)assert.equal(data.limited,true,'continuação vertical deve ser explícita');

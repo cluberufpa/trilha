@@ -24,7 +24,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  sites:[...el.querySelectorAll('[data-papel="sitio"]')].map(s=>{const r=rect(s.querySelector('rect'));return [...s.querySelectorAll('circle')].every(c=>{const b=rect(c);return b.left>=r.left&&b.right<=r.right&&b.top>=r.top&&b.bottom<=r.bottom;});}),
  overflow:[...grid.querySelectorAll('p,th,td,h5,select,svg:only-child')].filter(n=>n.getClientRects().length).filter(n=>{const b=rect(n),p=rect(n.closest('.obs-layout-painel'));return b.bottom>p.bottom||b.right>p.right;}).map(n=>n.textContent)};
  });
- assert.equal(await svg.locator('image').getAttribute('href'),'transversal-sitios-referencia.png');
+ assert.equal(await svg.locator('image').getAttribute('href'),'transversal-sitios-referencia.webp');
  assert.equal(await svg.getAttribute('viewBox'),'0 100 1536 924');assert.deepEqual(data.conflicts,[]);assert.deepEqual(data.overflow,[]);
  for(const k of ['width','height','top','bottom'])assert.ok(Math.abs(data.panels[0][k]-data.panels[1][k])<1,k);
  await page.screenshot({path:`${out}/${width}.png`});assert.ok(data.panels[0].bottom<=height-16,'cabe na janela');

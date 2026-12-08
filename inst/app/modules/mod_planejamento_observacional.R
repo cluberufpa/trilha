@@ -1472,13 +1472,13 @@ obs_transversal_dois_fatores_figuras_ui <- function(ns) {
   shiny::div(class = "obs-dois-fatores-figuras", "data-obs-navegacao-local" = "true",
     bslib::navset_tab(id = ns("tipo_dois_fatores_figura"),
       bslib::nav_panel("Esquema genérico", value = "generico",
-        figura("transversal-dois-fatores-generico.png",
+        figura("transversal-dois-fatores-generico.webp",
           "Dois fatores cruzados com dois níveis cada e quatro UAs por combinação, totalizando 16 UAs. Ampliação de uma UA com três subamostras previstas.")),
       bslib::nav_panel("Exemplo aplicado", value = "aplicado",
-        figura("transversal-dois-fatores-aplicado.png",
+        figura("transversal-dois-fatores-aplicado.webp",
           "Espécie × sexo: quatro peixes por combinação, total de 16 UAs, três determinações analíticas resumidas em uma média por peixe.")),
       bslib::nav_panel("Sedimentos em estuários", value = "sedimentos",
-        figura("transversal-dois-fatores-sedimentos.png",
+        figura("transversal-dois-fatores-sedimentos.webp",
           "Estuário × ambiente: três estuários, dois sítios por estuário, dois ambientes nos mesmos sítios e três parcelas por ambiente. Uma amostra composta de três porções de sedimento por parcela; 36 parcelas no esquema de Bissoli e Bernardino (2018)."))))
 }
 
@@ -1535,13 +1535,13 @@ obs_transversal_sitios_figuras_ui <- function(ns) {
   shiny::div(class = "obs-sitios-tipo-figuras", "data-obs-navegacao-local" = "true",
     bslib::navset_tab(id = ns("tipo_sitios_figura"),
       bslib::nav_panel("Esquema genérico", value = "generico",
-        figura("transversal-sitios-generico.png",
+        figura("transversal-sitios-generico.webp",
           "Duas categorias, três sítios por categoria e três UAs por sítio. Círculos cheios são UAs; círculos tracejados são subamostras opcionais.")),
       bslib::nav_panel("Fauna associada a algas", value = "laminaria",
-        figura("transversal-sitios-laminaria.png",
+        figura("transversal-sitios-laminaria.webp",
           "Teagle e colaboradores (2018): quatro regiões, três sítios por região e seis estruturas de fixação de Laminaria hyperborea por sítio, totalizando 72 amostras.")),
       bslib::nav_panel("Comunidades do entremarés", value = "entremare",
-        figura("transversal-sitios-entremare.png",
+        figura("transversal-sitios-entremare.webp",
           "Pister (2009): quatro costões naturais e quatro enrocamentos artificiais, com transectos dentro dos sítios e quadrados dentro dos transectos."))))
 }
 
@@ -1670,7 +1670,7 @@ obs_transversal_tipo_ui <- function(ns) {
 # Esquemas ilustrativos do CI: não alteram o cadastro ou as contagens do plano.
 obs_ci_hierarquia_ui <- function(tempo = FALSE) {
   if (tempo) return(shiny::tags$img(
-    src = "impacto-ci-hierarquia-tempo.png",
+    src = "impacto-ci-hierarquia-tempo.webp",
     alt = "Controle–Impacto: hierarquia no tempo e erros comuns",
     style = "display:block;width:88%;height:auto;object-fit:contain;margin-inline:auto;"))
   shiny::tags$svg(
@@ -1678,13 +1678,13 @@ obs_ci_hierarquia_ui <- function(tempo = FALSE) {
     viewBox = if (tempo) "1850 250 1270 1020" else "80 250 1720 1320",
     role = "img", `aria-label` = if (tempo) "A hierarquia no tempo do Controle–Impacto" else "A hierarquia no espaço do Controle–Impacto",
     style = if (tempo) "display:block;width:100%;height:auto;max-height:48vh;" else "display:block;width:100%;height:auto;max-height:65vh;",
-    shiny::tags$image(href = "impacto-ci-referencia.png", x = 0, y = 0, width = 3200, height = 3490))
+    shiny::tags$image(href = "impacto-ci-referencia.webp", x = 0, y = 0, width = 3200, height = 3490))
 }
 
 # Figuras originais fornecidas pelo autor; preservadas integralmente.
 obs_ba_hierarquia_ui <- function(tempo = FALSE) {
   shiny::tags$img(
-    src = if (tempo) "impacto-ba-hierarquia-tempo-qualidade.png" else "impacto-ba-hierarquia-espaco-qualidade.png",
+    src = if (tempo) "impacto-ba-hierarquia-tempo-qualidade.webp" else "impacto-ba-hierarquia-espaco-qualidade.webp",
     alt = if (tempo) "BA: mesmos sítios antes e depois, com tabela ilustrativa de médias por campanha" else "BA: local impactado, sítios e subamostras",
     style = if (tempo) "display:block;width:81%;height:auto;object-fit:contain;margin-inline:auto;" else "display:block;width:90%;height:auto;object-fit:contain;margin-inline:auto;")
 }
@@ -1698,10 +1698,10 @@ obs_baci_hierarquia_ui <- function(tempo = FALSE, assimetrico = FALSE) {
     xmlns = "http://www.w3.org/2000/svg", viewBox = "0 0 1199 1065",
     role = "img", `aria-label` = "BACI simétrico: hierarquia no tempo, antes e depois do evento",
     style = "overflow:hidden;",
-    shiny::tags$image(href = "impacto-baci-hierarquia-tempo.png", x = 0, y = 0, width = 1199, height = 1312)))
+    shiny::tags$image(href = "impacto-baci-hierarquia-tempo.webp", x = 0, y = 0, width = 1199, height = 1312)))
   shiny::tags$img(
     class = if (tempo) "obs-baci-figura-tempo" else "obs-baci-figura-espaco",
-    src = paste0(arquivo, if (tempo) "tempo.png" else "espaco.png"),
+    src = paste0(arquivo, if (tempo) "tempo.webp" else "espaco.webp"),
     alt = if (tempo) "BACI: sítios de impacto e controle acompanhados antes e depois do evento" else "BACI: hierarquia espacial de local, sítios e subamostras de impacto e controle")
 }
 
@@ -2978,16 +2978,16 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
               shiny::selectInput(ns("tipo_gradiente"), "Tipo de estudo de gradiente:",
                 choices = stats::setNames(names(variantes_gradiente()), vapply(variantes_gradiente(), function(v) v$rotulo, character(1))), selected = "continuo", selectize = FALSE),
               shiny::conditionalPanel(sprintf("input['%s'] == 'continuo'", ns("tipo_gradiente")),
-                shiny::a(href = "gradiente-continuo-hierarquia-espaco.png", target = "_blank", rel = "noopener",
-                  shiny::tags$img(class = "obs-gradiente-hierarquia", src = "gradiente-continuo-hierarquia-espaco.png",
+                shiny::a(href = "gradiente-continuo-hierarquia-espaco.webp", target = "_blank", rel = "noopener",
+                  shiny::tags$img(class = "obs-gradiente-hierarquia", src = "gradiente-continuo-hierarquia-espaco.webp",
                     alt = "Hierarquia no espaço: estações distribuídas pelo gradiente de salinidade e subamostras dentro de cada estação."))),
               shiny::conditionalPanel(sprintf("input['%s'] == 'faixas'", ns("tipo_gradiente")),
-                shiny::a(href = "gradiente-faixas-hierarquia-espaco.png", target = "_blank", rel = "noopener",
-                  shiny::tags$img(class = "obs-gradiente-hierarquia", src = "gradiente-faixas-hierarquia-espaco.png",
+                shiny::a(href = "gradiente-faixas-hierarquia-espaco.webp", target = "_blank", rel = "noopener",
+                  shiny::tags$img(class = "obs-gradiente-hierarquia", src = "gradiente-faixas-hierarquia-espaco.webp",
                     alt = "Gradiente em faixas: doze gaiolas distribuídas entre superfície, meia-água e fundo, com profundidade exata por UA, três peixes como subamostras e análise por curva."))),
               shiny::conditionalPanel(sprintf("input['%s'] == 'categoria'", ns("tipo_gradiente")),
                 class = "obs-categoria-esquerda",
-                shiny::a(class = "obs-categoria-imagem", href = "gradiente-categoria-tipo-original.png", target = "_blank", rel = "noopener",
+                shiny::a(class = "obs-categoria-imagem", href = "gradiente-categoria-tipo-original.webp", target = "_blank", rel = "noopener",
                   shiny::tags$img(src = "gradiente-categoria-tipo.webp", width = 1448, height = 1086,
                     alt = "Mesmo gradiente contínuo amostrado em dois grupos, com comparação das curvas de resposta e ampliação de uma unidade amostral com três subamostras.")),
                 shiny::div(class = "obs-categoria-exemplos",
@@ -3011,12 +3011,12 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
                 shiny::p(class = "obs-dois-nota", "Exemplo ilustrativo: as cores não representam resultados observados."))),
             shiny::div(class = "obs-gradiente-tipo-direita",
             shiny::conditionalPanel(sprintf("input['%s'] == 'continuo'", ns("tipo_gradiente")),
-              shiny::a(href = "gradiente-continuo-hierarquia-tempo.png", target = "_blank", rel = "noopener",
-                shiny::tags$img(class = "obs-gradiente-hierarquia", src = "gradiente-continuo-hierarquia-tempo.png",
+              shiny::a(href = "gradiente-continuo-hierarquia-tempo.webp", target = "_blank", rel = "noopener",
+                shiny::tags$img(class = "obs-gradiente-hierarquia", src = "gradiente-continuo-hierarquia-tempo.webp",
                   alt = "Hierarquia no tempo: uma única campanha, com um registro por estação; as demais campanhas não são realizadas."))),
             shiny::conditionalPanel(sprintf("input['%s'] == 'faixas'", ns("tipo_gradiente")),
-              shiny::a(href = "gradiente-faixas-hierarquia-tempo.png", target = "_blank", rel = "noopener",
-                shiny::tags$img(class = "obs-gradiente-hierarquia", src = "gradiente-faixas-hierarquia-tempo.png",
+              shiny::a(href = "gradiente-faixas-hierarquia-tempo.webp", target = "_blank", rel = "noopener",
+                shiny::tags$img(class = "obs-gradiente-hierarquia", src = "gradiente-faixas-hierarquia-tempo.webp",
                   alt = "Hierarquia no tempo do gradiente em faixas: doze gaiolas em uma única campanha, com profundidade exata por UA e subamostras de peixes resumidas pela média."))),
             shiny::conditionalPanel(sprintf("input['%s'] == 'dois_eixos'", ns("tipo_gradiente")),
               class = "obs-dois-direita",
@@ -3872,9 +3872,9 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     })
     if (tipo_resolvido == "impacto") {
       figura_impacto <- shiny::reactive({
-        arquivo <- if (!identical(input$impacto_figura_modo,"exemplo")) "impacto-quatro-referencia.png" else
-          switch(tipo_impacto(),ba="impacto-ba-referencia.png",ci="impacto-ci-referencia.png",
-            baci="impacto-baci-referencia.png",baci_assimetrico="impacto-assimetrico-referencia.png")
+        arquivo <- if (!identical(input$impacto_figura_modo,"exemplo")) "impacto-quatro-referencia.webp" else
+          switch(tipo_impacto(),ba="impacto-ba-referencia.webp",ci="impacto-ci-referencia.webp",
+            baci="impacto-baci-referencia.webp",baci_assimetrico="impacto-assimetrico-referencia.webp")
         shiny::tags$img(src=arquivo,alt="Referência didática de delineamento de impacto",style="display:block;width:100%;height:auto;object-fit:contain;")
       })
       output$desenho_impacto_leitura <- shiny::renderUI(shiny::span(if(ba_embarcacoes()) "As mesmas embarcações, antes e depois; viagens e peixes são níveis internos. O desenho não cria locais ou sítios." else if (tipo_impacto() == "ci")

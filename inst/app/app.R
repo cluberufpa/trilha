@@ -280,7 +280,7 @@ ui <- page_navbar(
       class = "trilha-marca-logo", viewBox = "175 128 1726 670",
       role = "img", `aria-label` = "Trilha — Da pesquisa ao relatório, uma só trilha em R.",
       xmlns = "http://www.w3.org/2000/svg",
-      tags$image(href = "logo_trilha_sidebar_transparente.png", width = "2078", height = "757"),
+      tags$image(href = "logo_trilha_sidebar_transparente.webp", width = "2078", height = "757"),
       tags$defs(tags$path(
         id = "trilha-slogan-caminho",
         d = "M 255 714 C 400 664 475 650 560 657 C 760 668 915 747 1120 748 C 1370 750 1530 673 1770 652 C 1815 648 1850 649 1900 652"
@@ -3345,5 +3345,27 @@ trilha::run_app(launch.browser = TRUE)</pre>
 
 }
 
+# Página pronta, feita uma vez só.
+# O Shiny transforma a interface inteira (75 menus) em HTML a cada vez que
+# alguém abre ou recarrega a página, e isso leva uns 10 segundos. A interface
+# é a mesma para todos, então o HTML é montado na primeira visita e guardado;
+# as seguintes (F5, nova aba, reconexão) saem na hora. As imagens ganham
+# loading="lazy": o navegador só as baixa quando o menu delas é aberto.
+# Se o jeito interno do Shiny mudar numa versão futura, volta-se ao normal.
+pagina_pronta <- NULL
+ui_rapida <- function(req) {
+  if (is.null(pagina_pronta)) {
+    html <- tryCatch(
+      shiny:::renderPage(ui, showcase = 0,
+        testMode = getShinyOption("testmode", default = FALSE)),
+      error = function(e) NULL
+    )
+    if (is.null(html)) return(ui)
+    html <- gsub("<img (?![^>]*\\bloading=)", "<img loading=\"lazy\" ", html, perl = TRUE)
+    pagina_pronta <<- html
+  }
+  shiny::httpResponse(200, content = pagina_pronta)
+}
+
 # Inicializa o app
-shinyApp(ui, server)
+shinyApp(ui_rapida, server)

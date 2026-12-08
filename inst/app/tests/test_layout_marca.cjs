@@ -63,7 +63,7 @@ const reports = [];
       });
       assert.ok(Math.abs(data.zoom-zoom)<.01,'Zoom nativo solicitado.');
       assert.ok(Math.abs(data.rail.width-300)<1,'Largura da sidebar preservada.');
-      assert.equal(data.source,'logo_trilha_sidebar_transparente.png');
+      assert.equal(data.source,'logo_trilha_sidebar_transparente.webp');
       assert.ok(Math.abs(data.logo.width/data.logo.height-data.aspect)<.01,'Proporções preservadas.');
       assert.ok(Math.abs(data.logo.width/((data.rail.width-16)-8)-.819)<.005,'Composição anterior reduzida em mais 10%.');
       assert.ok(Math.abs((data.logo.left-data.rail.left)-(data.rail.right-data.logo.right-data.railBorderRight))<.1,'Margens laterais equilibradas, considerando a borda da sidebar.');

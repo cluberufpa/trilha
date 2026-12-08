@@ -277,7 +277,7 @@ esquema_dois_fatores_referencia_svg <- function() {
 esquema_sitios_referencia_svg <- function() {
   paste0('<figure class="obs-tipo-esquema obs-tipo-esquema-referencia obs-tipo-esquema-sitios">',
     '<svg class="obs-esquema-amplo" data-forma="sitios" viewBox="0 100 1536 924" role="img" aria-label="Habitats natural e alterado, com três sítios independentes por categoria. O sítio é a unidade amostral; os círculos tracejados internos representam subamostras opcionais. Ampliação de um sítio e legendas da figura original." xmlns="http://www.w3.org/2000/svg">',
-    '<image href="transversal-sitios-referencia.png" x="0" y="0" width="1536" height="1024"/>',
+    '<image href="transversal-sitios-referencia.webp" x="0" y="0" width="1536" height="1024"/>',
     '</svg></figure>')
 }
 
@@ -285,7 +285,7 @@ esquema_sitios_referencia_svg <- function() {
 esquema_tempo_referencia_svg <- function() {
   paste0('<figure class="obs-tipo-esquema obs-tipo-esquema-referencia obs-tipo-esquema-tempo">',
     '<svg class="obs-esquema-amplo" data-forma="tempo" viewBox="0 0 1272 784" role="img" aria-label="Transversal repetido: novas unidades amostrais em cada ocasião de coleta. Três tempos com seis UAs distintas por ocasião e ampliação de uma UA com subamostras opcionais. O símbolo de desigualdade indica unidades distintas, não diferença estatística." xmlns="http://www.w3.org/2000/svg">',
-    '<image href="transversal-tempo-referencia.png" x="0" y="0" width="1272" height="784" preserveAspectRatio="xMidYMid meet"/>',
+    '<image href="transversal-tempo-referencia.webp" x="0" y="0" width="1272" height="784" preserveAspectRatio="xMidYMid meet"/>',
     '</svg></figure>')
 }
 esquema_transversal_svg <- function(forma = c("um_fator", "dois_fatores", "sitios", "tempo")) {
@@ -443,20 +443,20 @@ variantes_gradiente <- function() {
     rotulo = rotulo, guia = paste(subtitulo, texto, pergunta, sep = " — "),
     campos = character(),
     esquema = sprintf('<svg viewBox="0 98 1536 926" width="100%%" role="img" aria-label="%s"><image href="%s" width="1536" height="1024"/></svg>', rotulo, arquivo),
-    analises = list(analise_prevista(switch(arquivo, "gradiente-categoria-referencia.png" = "ancova", "gradiente-dois-referencia.png" = "regressao_multipla", "regressao_linear_simples"), analise, TRUE)))
+    analises = list(analise_prevista(switch(arquivo, "gradiente-categoria-referencia.webp" = "ancova", "gradiente-dois-referencia.webp" = "regressao_multipla", "regressao_linear_simples"), analise, TRUE)))
   list(
     continuo = criar("Gradiente contínuo", "UAs distribuídas ao longo de X",
       "As unidades amostrais cobrem um eixo contínuo sem grandes lacunas. Em uma ocasião de coleta, cada UA recebe o X medido no campo e a resposta Y.",
-      "Como Y varia ao longo de X?", "gradiente-continuo-referencia.png", "Regressão linear, NLS ou GAM, conforme a resposta e a relação"),
+      "Como Y varia ao longo de X?", "gradiente-continuo-referencia.webp", "Regressão linear, NLS ou GAM, conforme a resposta e a relação"),
     faixas = criar("Gradiente em faixas", "UAs distribuídas em trechos do gradiente",
       "As faixas organizam a coleta. Mesmo dentro de cada faixa, meça o X exato de cada UA e utilize-o na análise.",
       "Como Y varia com o X medido nas UAs distribuídas entre as faixas?", "gradiente-faixas-referencia.png", "Regressão com X contínuo; termos não lineares quando pertinentes"),
     categoria = criar("Gradiente × categoria", "Comparação de curvas entre grupos",
       "O mesmo gradiente é amostrado em grupos preexistentes com amplitudes comparáveis de X.",
-      "A relação entre X e Y muda entre os grupos?", "gradiente-categoria-referencia.png", "X, grupo e interação; ANCOVA, modelos não lineares ou GAM"),
+      "A relação entre X e Y muda entre os grupos?", "gradiente-categoria-referencia.webp", "X, grupo e interação; ANCOVA, modelos não lineares ou GAM"),
     dois_eixos = criar("Dois gradientes", "UAs distribuídas no plano X1 × X2",
       "Cada UA tem X1 e X2 medidos no campo. Cubra diferentes combinações ambientalmente disponíveis.",
-      "O efeito de X1 sobre Y muda conforme X2?", "gradiente-dois-referencia.png", "Regressão múltipla com interação, polinômios ou GAM bidimensional")
+      "O efeito de X1 sobre Y muda conforme X2?", "gradiente-dois-referencia.webp", "Regressão múltipla com interação, polinômios ou GAM bidimensional")
   )
 }
 

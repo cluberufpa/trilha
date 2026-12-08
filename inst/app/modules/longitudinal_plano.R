@@ -7,9 +7,9 @@ variantes_longitudinal <- function() list(
 longitudinal_figura_ui <- function(variante, aplicado = FALSE, apresentacao = FALSE) {
   if (apresentacao && variante == "um_fator") return(shiny::tags$figure(class = "longitudinal-matriz",
     style = "width:min(100%,max(200px,calc(var(--obs-layout-altura,720px) - 110px)));margin:0 auto;",
-    shiny::tags$img(src = "longitudinal-um-fator-matriz.png", alt = "Três grupos, quatro UAs por grupo, acompanhadas nas mesmas quatro ocasiões; linhas ligam a mesma UA.", style = "display:block;width:100%!important;height:auto!important;max-width:100%!important;max-height:none!important;aspect-ratio:1;object-fit:contain;")))
+    shiny::tags$img(src = "longitudinal-um-fator-matriz.webp", alt = "Três grupos, quatro UAs por grupo, acompanhadas nas mesmas quatro ocasiões; linhas ligam a mesma UA.", style = "display:block;width:100%!important;height:auto!important;max-width:100%!important;max-height:none!important;aspect-ratio:1;object-fit:contain;")))
   if (apresentacao && variante == "sitios_identificados") return(shiny::tags$figure(class = "longitudinal-sitios-referencia",
-    shiny::tags$img(src = "Longitudinal com sítios identificados.png",
+    shiny::tags$img(src = "longitudinal-sitios-identificados-referencia.webp",
       alt = "Categorias A e B, com dois sítios por categoria e três UAs por sítio, acompanhadas nas mesmas quatro ocasiões; ampliação de uma UA com três subamostras ilustrativas.")))
 
   arquivo <- paste0("longitudinal_", variante, if (!aplicado) "_generico" else "", ".svg")
@@ -23,11 +23,11 @@ longitudinal_tipo_figuras_ui <- function(ns, variante) {
     bslib::navset_tab(id = ns("longitudinal_escalonada_figuras"), selected = "generico",
       bslib::nav_panel("Esquema genérico", value = "generico",
         shiny::tags$figure(class = "longitudinal-escalonada-referencia",
-          shiny::tags$img(src = "longitudinal-escalonada-generico.png",
+          shiny::tags$img(src = "longitudinal-escalonada-generico.webp",
             alt = "Grupos A e B com UAs que entram nas coortes C1, C2 e C3; calendário e tempo desde a entrada mostram as mesmas UAs, com subamostras opcionais."))),
       bslib::nav_panel("Exemplo aplicado", value = "aplicado",
         shiny::tags$figure(class = "longitudinal-escalonada-referencia",
-          shiny::tags$img(src = "longitudinal-escalonada-peixes.png",
+          shiny::tags$img(src = "longitudinal-escalonada-peixes.webp",
             alt = "Lotes de peixes em viveiros escavados e tanques-rede, povoados em janeiro, março e maio; os mesmos lotes são acompanhados aos 0, 30, 60 e 90 dias desde o povoamento, com peixes como subamostras."))))))
   if (variante != "sitios_identificados") return(longitudinal_figura_ui(variante, apresentacao = TRUE))
   shiny::div(class = "longitudinal-sitios-abas", `data-obs-navegacao-local` = "true",
@@ -36,7 +36,7 @@ longitudinal_tipo_figuras_ui <- function(ns, variante) {
         longitudinal_figura_ui("sitios_identificados", apresentacao = TRUE)),
       bslib::nav_panel("Exemplo aplicado", value = "aplicado",
         shiny::tags$figure(class = "longitudinal-sitios-referencia",
-          shiny::tags$img(src = "longitudinal-sitios-lanternas.png",
+          shiny::tags$img(src = "longitudinal-sitios-lanternas.webp",
             alt = "Exemplo ilustrativo: lanternas de cultivo acompanhadas em quatro campanhas, agrupadas nos estuários Caeté, Quatipuru, Marapanim e Taperaçu; ostras são subamostras dentro das lanternas.")))))
 }
 

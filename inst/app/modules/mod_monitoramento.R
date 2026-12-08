@@ -2,12 +2,12 @@
 monitoramento_recorte_referencia <- function(inicio, fim, descricao) {
   shiny::div(role = "img", `aria-label` = descricao,
     style = sprintf("position:relative;width:100%%;height:0;padding-top:%.8f%%;overflow:hidden;", 100 * (fim - inicio) / 1665),
-    shiny::tags$img(src = "monit_serie_unica-original.png", alt = "",
+    shiny::tags$img(src = "monit_serie_unica-original.webp", alt = "",
       style = sprintf("position:absolute;left:0;top:0;width:100%%;height:auto;margin-top:-%.8f%%;", 100 * inicio / 1665)))
 }
 
 monitoramento_referencia_ui <- function(arquivo, descricao) {
-  if (identical(arquivo, "monit_serie_unica-original.png")) return(shiny::tagList(
+  if (identical(arquivo, "monit_serie_unica-original.webp")) return(shiny::tagList(
     monitoramento_recorte_referencia(0, 970, descricao),
     monitoramento_recorte_referencia(1790, 2048, "Erros comuns e cuidados na série única")))
   shiny::tags$img(src = arquivo, alt = descricao, style = "width:100%;height:auto;object-fit:contain")
@@ -22,7 +22,7 @@ monitoramento_hierarquia_espacial_ui <- function(reduzir = FALSE) {
     xmlns = "http://www.w3.org/2000/svg", viewBox = "40 130 730 425",
     role = "img", `aria-label` = "Série única: hierarquia no espaço, com P1 em roxo e subamostras em verde-água",
     style = if (reduzir) "display:block;width:80%;height:auto;margin-inline:auto;" else "display:block;width:100%;height:auto;",
-    shiny::tags$image(href = "monit_serie_unica-original.png",
+    shiny::tags$image(href = "monit_serie_unica-original.webp",
       x = "0", y = "0", width = "1665", height = "2048"),
     shiny::tags$rect(x = "326", y = "351", width = "66", height = "40",
       rx = "20", fill = "#EFE7F7", stroke = "#7652A3", `stroke-width` = "2"),
@@ -57,7 +57,7 @@ monitoramento_erros_comuns_ui <- function() {
 # Painel didático próprio das outras duas variantes, sem alterar o plano de coleta.
 monitoramento_painel_espacial_ui <- function(tipo) {
   paralelas <- identical(tipo, "paralelas")
-  arquivo <- if (paralelas) "monit_series_paralelas-original.png" else "monit_covariavel-original.png"
+  arquivo <- if (paralelas) "monit_series_paralelas-original.webp" else "monit_covariavel-original.webp"
   largura <- if (paralelas) 1632 else 1600
   itens <- list(
     c("Local: ", if (paralelas) "a região estudada. A replicação espacial depende da seleção e da independência dos pontos." else "a região estudada. Com um ponto, a associação observada vale para esse ponto.", "#123F60"),

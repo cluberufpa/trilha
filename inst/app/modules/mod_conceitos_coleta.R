@@ -174,7 +174,7 @@ mod_conceitos_coleta_ui <- function(id) {
                 shiny::tags$svg(class = "inicio-logo-trilha", viewBox = "175 128 1726 670",
                   role = "img", `aria-label` = "Trilha — Da pesquisa ao relatório, uma só trilha em R.",
                   xmlns = "http://www.w3.org/2000/svg",
-                  shiny::tags$image(href = "logo_trilha_sidebar_transparente.png", width = "2078", height = "757"),
+                  shiny::tags$image(href = "logo_trilha_sidebar_transparente.webp", width = "2078", height = "757"),
                   shiny::tags$defs(shiny::tags$path(id = ns("inicio-slogan-caminho"),
                     d = "M 255 714 C 400 664 475 650 560 657 C 760 668 915 747 1120 748 C 1370 750 1530 673 1770 652 C 1815 648 1850 649 1900 652")),
                   shiny::tags$text(fill = "#e2eff7", `font-size` = "77", `font-weight` = "500", `font-family` = "Inter, sans-serif", `aria-hidden` = "true",
