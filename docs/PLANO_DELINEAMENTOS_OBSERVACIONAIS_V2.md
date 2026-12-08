@@ -3,6 +3,8 @@
 **Data:** 15/10/2026, horário de Fortaleza.  
 **Estado:** revisão e proposta para decisão do autor; não implementa mudanças na aplicação.  
 **Base inspecionada:** checkout local da TRILHA, HEAD `fa86608`, com alterações locais preexistentes.  
+> Atualização de 15/10/2026: o [piloto de layout e exemplos editáveis do Transversal](REVISAO_TRANSVERSAL_LAYOUT_EXEMPLOS.md) foi implementado após autorização do autor. As demais propostas deste plano continuam pendentes de implementação.
+
 **Documento de origem:** [plano de 15/10](PLANO_DELINEAMENTOS_OBSERVACIONAIS.md), preservado integralmente.
 
 ## 1. Recomendação
