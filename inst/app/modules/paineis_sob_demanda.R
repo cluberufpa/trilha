@@ -1,0 +1,80 @@
+# Painéis montados sob demanda
+#
+# A página da Trilha tem 75 menus. Montar todos de uma vez deixa a abertura
+# lenta: a página fica com uns 20 mil elementos e mais de mil campos que o
+# navegador e o Shiny precisam ligar antes de a tela responder.
+#
+# Um painel declarado com painel_sob_demanda() entra na página vazio, só com
+# um uiOutput. O conteúdo é montado quando o menu é aberto pela primeira vez:
+# o Shiny não calcula saídas escondidas, e o painel fica escondido até ser
+# escolhido. Depois de montado, o conteúdo fica na página até o fim da sessão,
+# com o que o pesquisador digitou; trocar de menu não o refaz.
+#
+# O servidor do módulo continua a ser iniciado normalmente, no server. Por
+# isso só entra aqui um painel cujo servidor aguenta, até o menu ser aberto,
+# campos que ainda não existem (input$x = NULL). Três cuidados:
+# - os valores iniciais que o servidor manda aos campos (update*Input) na
+#   abertura da sessão ficam guardados no navegador e são entregues quando o
+#   painel monta (www/paineis-sob-demanda.js);
+# - saídas que o módulo calcula mesmo escondidas usam nao_suspender(), abaixo;
+# - mensagens próprias (sendCustomMessage) enviadas na abertura se perderiam:
+#   painel que depende delas fica fora (por isso "Como amostrar" é montado
+#   desde o início).
+# Ao pôr um painel novo aqui, compare os valores dos campos com e sem a
+# montagem sob demanda (por exemplo, Shiny.shinyapp.$inputValues no navegador).
+#
+# A árvore de tags de cada painel é feita uma vez por processo e guardada:
+# os ids dos módulos são fixos, então ela é igual para todas as sessões.
+
+.paineis_sob_demanda <- new.env(parent = emptyenv())
+
+# Declara o painel. `conteudo` é uma função sem argumentos que devolve a
+# interface do menu (o que antes ia direto dentro do nav_panel).
+painel_sob_demanda <- function(id, title, icon = NULL, conteudo) {
+  stopifnot(is.character(id), length(id) == 1, is.function(conteudo))
+  assign(id, list(conteudo = conteudo, tags = NULL), envir = .paineis_sob_demanda)
+  bslib::nav_panel(
+    title = title, icon = icon,
+    shiny::uiOutput(paste0("sob_demanda_", id), class = "painel-sob-demanda")
+  )
+}
+
+# Liga, no server, a saída de cada painel declarado. Para cada painel, guarda
+# na sessão um sinal "montado", que passa a TRUE depois que o conteúdo chega
+# ao navegador.
+paineis_sob_demanda_server <- function(output, session = shiny::getDefaultReactiveDomain()) {
+  montados <- list()
+  for (id in ls(.paineis_sob_demanda)) local({
+    pid <- id
+    montado <- shiny::reactiveVal(FALSE)
+    montados[[pid]] <<- montado
+    output[[paste0("sob_demanda_", pid)]] <- shiny::renderUI({
+      painel <- get(pid, envir = .paineis_sob_demanda)
+      if (is.null(painel$tags)) {
+        painel$tags <- shiny::isolate(painel$conteudo())
+        assign(pid, painel, envir = .paineis_sob_demanda)
+      }
+      session$onFlushed(function() montado(TRUE), once = TRUE)
+      painel$tags
+    })
+  })
+  session$userData$paineis_montados <- montados
+  invisible(NULL)
+}
+
+# Substitui outputOptions(output, id, suspendWhenHidden = FALSE) nos módulos
+# dos painéis sob demanda. Essas saídas são calculadas mesmo escondidas (por
+# exemplo, numa subaba ainda não visitada). Num painel ainda não montado, os
+# campos de que elas dependem não existem; calculá-las daria erro e trabalho à
+# toa na abertura da sessão. Então a opção só vale depois que o painel monta.
+# Fora de um painel sob demanda, vale na hora, como antes.
+nao_suspender <- function(output, ids, session = shiny::getDefaultReactiveDomain()) {
+  aplicar <- function() {
+    for (id in ids) shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
+  }
+  raiz <- sub("-.*$", "", session$ns("x"))
+  montado <- session$userData$paineis_montados[[raiz]]
+  if (is.null(montado)) return(aplicar())
+  shiny::observeEvent(montado(), aplicar(), ignoreInit = TRUE, once = TRUE)
+  invisible(NULL)
+}

@@ -55,6 +55,7 @@ if (file.exists(file.path("..", "..", "R", "descrevendo_dados.R"))) {
 }
 
 # Carrega os módulos de análise
+source("modules/paineis_sob_demanda.R", encoding = "UTF-8")
 source("modules/utils_export.R", encoding = "UTF-8")
 source("modules/mod_regression.R", encoding = "UTF-8")
 source("modules/mod_regressao_contagem.R", encoding = "UTF-8")
@@ -306,6 +307,7 @@ ui <- page_navbar(
     tags$head(
     tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=16"),
     tags$script(src = "layout-sidebar.js?v=12", defer = NA),
+    tags$script(src = "paineis-sob-demanda.js?v=1", defer = NA),
     tags$link(rel = "stylesheet", href = "https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap"),
     tags$style(HTML("
       body {
@@ -549,19 +551,19 @@ ui <- page_navbar(
       mod_conceitos_coleta_ui("conceitos_coleta")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Delineamentos observacionais")),
-    planejamento_observacional_painel("transversal_comparativo"),
-    planejamento_observacional_painel("longitudinal"),
-    planejamento_observacional_painel("gradiente"),
-    planejamento_observacional_painel("impacto"),
-    nav_panel(
+    planejamento_observacional_painel("transversal_comparativo", sob_demanda = TRUE),
+    planejamento_observacional_painel("longitudinal", sob_demanda = TRUE),
+    planejamento_observacional_painel("gradiente", sob_demanda = TRUE),
+    planejamento_observacional_painel("impacto", sob_demanda = TRUE),
+    painel_sob_demanda("monitoramento",
       title = "Monitoramento (Séries Temporais)", icon = icon("chart-line"),
-      mod_monitoramento_ui("monitoramento")
+      conteudo = function() mod_monitoramento_ui("monitoramento")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Delineamentos experimentais")),
-    nav_panel(
+    painel_sob_demanda("experimental_dic",
       title = "DIC (Inteiramente Casualizado)",
       icon = icon("dice"),
-      div(class = "planejamento-dic-modulo",
+      conteudo = function() div(class = "planejamento-dic-modulo",
         planejamento_contexto_ui(experimental_tipo_info("DIC")$titulo),
         mod_experimental_design_ui(
           "experimental_dic",
@@ -574,45 +576,45 @@ ui <- page_navbar(
         )
       )
     ),
-    nav_panel(
+    painel_sob_demanda("experimental_dbc",
       title = "DBC (Blocos Casualizados)", icon = icon("layer-group"),
-      div(class = "planejamento-experimental-modulo",
+      conteudo = function() div(class = "planejamento-experimental-modulo",
         planejamento_contexto_ui(experimental_tipo_info("DBC")$titulo),
         mod_experimental_design_ui("experimental_dbc", mod_planejamento_variaveis_ui("variables_exp_dbc", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "DBC",
           ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_dbc"),
           ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_dbc"),
           metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_dbc")))
     ),
-    nav_panel(
+    painel_sob_demanda("experimental_dql",
       title = "DQL (Quadrado Latino)", icon = icon("table-cells"),
-      div(class = "planejamento-experimental-modulo",
+      conteudo = function() div(class = "planejamento-experimental-modulo",
         planejamento_contexto_ui(experimental_tipo_info("DQL")$titulo),
         mod_experimental_design_ui("experimental_dql", mod_planejamento_variaveis_ui("variables_exp_dql", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "DQL",
           ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_dql"),
           ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_dql"),
           metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_dql")))
     ),
-    nav_panel(
+    painel_sob_demanda("experimental_fatorial",
       title = "Fatorial (em DIC)", icon = icon("diagram-project"),
-      div(class = "planejamento-experimental-modulo",
+      conteudo = function() div(class = "planejamento-experimental-modulo",
         planejamento_contexto_ui(experimental_tipo_info("fatorial")$titulo),
         mod_experimental_design_ui("experimental_fatorial", mod_planejamento_variaveis_ui("variables_exp_fatorial", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "fatorial",
           ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_fatorial"),
           ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_fatorial"),
           metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_fatorial")))
     ),
-    nav_panel(
+    painel_sob_demanda("experimental_fatorial_dbc",
       title = "Fatorial (em DBC)", icon = icon("diagram-project"),
-      div(class = "planejamento-experimental-modulo",
+      conteudo = function() div(class = "planejamento-experimental-modulo",
         planejamento_contexto_ui(experimental_tipo_info("fatorial_dbc")$titulo),
         mod_experimental_design_ui("experimental_fatorial_dbc", mod_planejamento_variaveis_ui("variables_exp_fatorial_dbc", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "fatorial_dbc",
           ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_fatorial_dbc"),
           ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_fatorial_dbc"),
           metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_fatorial_dbc")))
     ),
-    nav_panel(
+    painel_sob_demanda("experimental_split_plot",
       title = "Parcelas Subdivididas (Split-Plot)", icon = icon("object-group"),
-      div(class = "planejamento-experimental-modulo",
+      conteudo = function() div(class = "planejamento-experimental-modulo",
         planejamento_contexto_ui(experimental_tipo_info("split_plot")$titulo),
         mod_experimental_design_ui("experimental_split_plot", mod_planejamento_variaveis_ui("variables_exp_split_plot", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "split_plot",
           ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_split_plot"),
@@ -620,11 +622,13 @@ ui <- page_navbar(
           metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_split_plot")))
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Montagem da amostra")),
-    nav_panel(
+    painel_sob_demanda("quantos_coletar",
       title = "Quanto amostrar",
       icon = icon("calculator"),
-      mod_quantos_coletar_ui("quantos_coletar")
+      conteudo = function() mod_quantos_coletar_ui("quantos_coletar")
     ),
+    # Fica montado desde o início: o servidor avisa, na abertura, quais abas
+    # estão liberadas, e o aviso se perderia num painel montado depois.
     nav_panel(
       title = "Como amostrar",
       icon = icon("shuffle"),
@@ -1349,6 +1353,8 @@ ui <- page_navbar(
 )
 # Servidor (Server)
 server <- function(input, output, session) {
+  # Menus de planejamento montados só quando abertos (modules/paineis_sob_demanda.R).
+  paineis_sob_demanda_server(output)
 
   # Reinicializa o selectize do dataset ao mostrar o painel do pacote — sem isto,
   # o selectize nasce dentro de um conditionalPanel oculto e a BUSCA (digitar

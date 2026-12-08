@@ -1,3 +1,5 @@
+# Painéis sob demanda (nao_suspender); no app já vem carregado, nos testes do módulo isolado, não.
+if (!exists("nao_suspender", mode = "function")) source(if (file.exists(file.path("modules", "paineis_sob_demanda.R"))) file.path("modules", "paineis_sob_demanda.R") else file.path("inst", "app", "modules", "paineis_sob_demanda.R"), encoding = "UTF-8")
 # Recortes de apresentação: preservam o arquivo original, sem repetir a orientação em Tipos.
 monitoramento_recorte_referencia <- function(inicio, fim, descricao) {
   shiny::div(role = "img", `aria-label` = descricao,
@@ -1236,13 +1238,17 @@ mod_monitoramento_server <- function(id) {
     # ---- Faixa 3: medidas dinâmicas -----------------------------------------
     # As medidas moram num quadro reativo de nome e unidade; começa com captura em kg.
     medidas_vals <- shiny::reactiveVal(data.frame(nome = "captura", unidade = "kg", nome_coluna = "", stringsAsFactors = FALSE))
-    # Lê o que está digitado nos campos de medida neste momento.
+    # Lê o que está digitado nos campos de medida neste momento. Campo que
+    # ainda não existe na página (tela recém-aberta) mantém o valor guardado.
     ler_medidas <- function() {
-      n <- nrow(shiny::isolate(medidas_vals()))
+      atuais <- shiny::isolate(medidas_vals())
+      n <- nrow(atuais)
+      ler <- function(campo, coluna) vapply(seq_len(n), function(j)
+        shiny::isolate(input[[paste0(campo, j)]]) %||% atuais[[coluna]][j], character(1))
       data.frame(
-        nome = vapply(seq_len(n), function(j) shiny::isolate(input[[paste0("medida_nome_", j)]]) %||% "", character(1)),
-        unidade = vapply(seq_len(n), function(j) shiny::isolate(input[[paste0("medida_unidade_", j)]]) %||% "", character(1)),
-        nome_coluna = vapply(seq_len(n), function(j) shiny::isolate(input[[paste0("medida_coluna_", j)]]) %||% "", character(1)),
+        nome = ler("medida_nome_", "nome"),
+        unidade = ler("medida_unidade_", "unidade"),
+        nome_coluna = ler("medida_coluna_", "nome_coluna"),
         stringsAsFactors = FALSE
       )
     }
@@ -1318,9 +1324,7 @@ mod_monitoramento_server <- function(id) {
 
     # Os controles dinâmicos inicializam mesmo nas subabas ainda não visitadas.
     # Assim, calendário e metodologia recebem os valores padrão do plano inteiro.
-    for (campo in c("ui_inicio", "ui_fim", "ui_locais", "ui_medidas")) {
-      shiny::outputOptions(output, campo, suspendWhenHidden = FALSE)
-    }
+    nao_suspender(output, c("ui_inicio", "ui_fim", "ui_locais", "ui_medidas"))
 
     # ---- Configuração reativa -------------------------------------------------
     # Tudo o que a aba 1 define, reunido e com os nomes de coluna prontos.
@@ -1494,7 +1498,6 @@ mod_monitoramento_server <- function(id) {
       filename = function() paste0("planejamento_monitoramento_", format(Sys.Date(), "%Y-%m-%d"), ".docx"),
       content = function(file) escrever_word_monitoramento(file, cfg())
     )
-    for (id in c("ui_desenho", "ui_protocolo_medidas", "ui_desenho_locais", "metodologia_esquerda", "metodologia_direita"))
-      shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
+    nao_suspender(output, c("ui_desenho", "ui_protocolo_medidas", "ui_desenho_locais", "metodologia_esquerda", "metodologia_direita"))
   })
 }

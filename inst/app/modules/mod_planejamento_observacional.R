@@ -1,3 +1,5 @@
+# Painéis sob demanda (nao_suspender); no app já vem carregado, nos testes do módulo isolado, não.
+if (!exists("nao_suspender", mode = "function")) source(if (file.exists(file.path("modules", "paineis_sob_demanda.R"))) file.path("modules", "paineis_sob_demanda.R") else file.path("inst", "app", "modules", "paineis_sob_demanda.R"), encoding = "UTF-8")
 source(if (file.exists(file.path("modules", "conceitos_planejamento.R"))) file.path("modules", "conceitos_planejamento.R") else file.path("inst", "app", "modules", "conceitos_planejamento.R"), encoding = "UTF-8", local = TRUE)
 source(if (file.exists(file.path("modules", "transversal_sitios_desenho.R"))) file.path("modules", "transversal_sitios_desenho.R") else file.path("inst", "app", "modules", "transversal_sitios_desenho.R"), encoding = "UTF-8", local = TRUE)
 # Módulo de Planejamento de Delineamentos Observacionais — Trilha
@@ -86,24 +88,28 @@ obs_apresentacao_ui <- function(tipo, definicao) {
   } else shiny::div(class = "obs-apresentacao", apresentacao, orientacoes)
 }
 
-planejamento_observacional_painel <- function(tipo) {
+planejamento_observacional_painel <- function(tipo, sob_demanda = FALSE) {
   if (tipo %in% c("transversal", "comparativo")) tipo <- "transversal_comparativo"
   definicao <- catalogo_delineamentos_observacionais()[[tipo]]
   if (is.null(definicao)) stop("Delineamento observacional desconhecido.", call. = FALSE)
-  bslib::nav_panel(
-    title = definicao$titulo,
-    icon = shiny::icon(switch(tipo,
-      transversal_comparativo = "table-columns",
-      longitudinal = "calendar-days",
-      gradiente = "sliders",
-      impacto = "scale-balanced",
-      "clipboard-list"
-    )),
+  icone <- shiny::icon(switch(tipo,
+    transversal_comparativo = "table-columns",
+    longitudinal = "calendar-days",
+    gradiente = "sliders",
+    impacto = "scale-balanced",
+    "clipboard-list"
+  ))
+  conteudo <- function() {
     mod_planejamento_observacional_ui(
       paste0("obs_", tipo), tipo,
       variaveis_ui = NULL
     )
-  )
+  }
+  # No app, o painel é montado quando o menu é aberto (modules/paineis_sob_demanda.R).
+  if (isTRUE(sob_demanda)) {
+    return(painel_sob_demanda(paste0("obs_", tipo), definicao$titulo, icone, conteudo))
+  }
+  bslib::nav_panel(title = definicao$titulo, icon = icone, conteudo())
 }
 
 # Saídas diretas do transversal: planilha para preencher e metodologia editável.
@@ -4365,7 +4371,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
                   onclick = sprintf("Shiny.setInputValue('%s', '%s', {priority:'event'})", ns("remover_area"), id), "×"))))
           })))
       })
-      shiny::outputOptions(output, "areas_impacto_editor", suspendWhenHidden = FALSE)
+      nao_suspender(output, "areas_impacto_editor")
       shiny::observe({
         plano <- shiny::isolate(plano_impacto())
         ids <- estrutura_areas()
@@ -4627,7 +4633,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           shiny::tags$li("Selecione referências fora da influência e ambientalmente comparáveis; registre coordenadas e revisite os mesmos sítios quando pertinente."),
           shiny::tags$li("Sorteie posições dentro dos sítios quando apropriado e registre a justificativa com literatura ou estudo piloto."),
           shiny::tags$li("Colete impacto e controle na mesma janela."),
-          if (movel) shiny::tags$li("Para grupos móveis, o controle pode ser outro estuário; padronize maré, lua e hora do dia e mantenha esforço idêntico (CPUE).")),
+          if (isTRUE(movel)) shiny::tags$li("Para grupos móveis, o controle pode ser outro estuário; padronize maré, lua e hora do dia e mantenha esforço idêntico (CPUE).")),
         shiny::p(class = "small mb-1", shiny::strong("Análise: "), "preserve a hierarquia área → sítio → visita → subamostra. A comparação e o modelo precisam ser adaptados ao tipo de estudo, à distribuição da resposta e às dependências entre áreas e sítios."),
         shiny::p(class = "small text-muted mb-0", nota_escalas_amostrais))
     })
@@ -7524,24 +7530,20 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     )
 
     if (identical(tipo_resolvido, "impacto")) {
-      for (id in c("ba_embarcacoes_editor", "impacto_subsitios_editor", "ui_vars_resposta_campos", "escala_esquema", "escala_tabela", "escala_metodologia", "calendario_metodologia_impacto", "avaliacao_impacto"))
-        shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
+      nao_suspender(output, c("ba_embarcacoes_editor", "impacto_subsitios_editor", "ui_vars_resposta_campos", "escala_esquema", "escala_tabela", "escala_metodologia", "calendario_metodologia_impacto", "avaliacao_impacto"))
     }
     if (identical(tipo_resolvido, "longitudinal")) {
-      for (id in c("ui_vars_resposta_campos", "long_totais", "long_incompatibilidade", "card_modelo_estatistico"))
-        shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
+      nao_suspender(output, c("ui_vars_resposta_campos", "long_totais", "long_incompatibilidade", "card_modelo_estatistico"))
     }
     if (identical(tipo_resolvido, "transversal_comparativo")) {
       # As saídas devem refletir os campos iniciais mesmo antes da visita à subaba.
-      for (id in c("ui_vars_resposta_campos", "ui_amostra_categorias", "sitios_transversal_campos", "aviso_tempo_transversal", "texto_metodologia_artigo",
+      nao_suspender(output, c("ui_vars_resposta_campos", "ui_amostra_categorias", "sitios_transversal_campos", "aviso_tempo_transversal", "texto_metodologia_artigo",
                    "metodologia_transversal_estudo", "metodologia_transversal_coleta", "pendencias_transversal_compacto", "card_modelo_estatistico", "cuidados_transversal_ui", "alerta_pool_diagnostico", "variante_analises"))
-        shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
     }
     # Os recipientes dinâmicos existem antes da primeira visita à aba;
     # o gráfico permanece suspenso enquanto sua aba estiver escondida.
-    for (id in c("esquema_transversal_ui", "resumo_desenho_layout",
+    nao_suspender(output, c("esquema_transversal_ui", "resumo_desenho_layout",
                  "texto_metodologia_parte1", "texto_metodologia_parte2"))
-      shiny::outputOptions(output, id, suspendWhenHidden = FALSE)
     invisible(list(
       pergunta = shiny::reactive(input$pergunta),
       fator_nome = fator_nome_limpo,
