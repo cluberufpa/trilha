@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 155 760 585" role="img" aria-labelledby="title desc">
+<title id="title">O percurso da Trilha</title>
+<desc id="desc">Percurso aberto, em três faixas, com chegada no relatório: planejamento, coleta de dados por observação ou experimento, importação de CSV e XLSX, preparação, exploração, análises estatísticas, Projeto R e relatório.</desc>
+<style>
+text{font-family:Arial,sans-serif;text-anchor:middle;fill:#0f3b5f}
+.label{font-size:19px;font-weight:600}.num{font-size:17px;font-weight:700;fill:#fff}
+.ext{font-size:13px;font-weight:750;stroke:none}.csv{fill:#356e95}.xlsx{fill:#307b67}
+.question{font-size:16px;font-weight:700;fill:#a87526;stroke:none}
+.code{font-size:16px;font-weight:700;fill:#477fa5;stroke:none}
+.r-badge{font-family:Georgia,serif;font-size:24px;font-weight:700;fill:#fff;stroke:none}
+</style>
+<!-- Cada trecho deixa respiro próprio para ícones, numeração e legendas. -->
+<defs><marker id="direcao" viewBox="0 0 14 14" markerWidth="23" markerHeight="23" refX="12" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 13 7 1 13z" fill="#dda242"/></marker></defs>
+<g id="percurso" marker-end="url(#direcao)" fill="none" stroke="#62b6b7" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="9 11">
+<path d="M192 231 H300"/><path d="M432 231 H540"/>
+<path d="M665 244 C747 255 737 425 670 432"/>
+<path d="M550 432 H440"/><path d="M307 432 H210"/>
+<path d="M62 445 C6 480 12 625 70 636"/>
+<path d="M190 636 H324"/>
+</g>
+
+
+
+<g id="etapa-01" transform="translate(130 231)"><circle cx="-65" cy="-52" r="17" fill="#2e7d8f"/><text x="-65" y="-46" class="num">01</text><g class="icone" fill="none" stroke="#2e7d8f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><rect x="-29" y="-33" width="58" height="72" rx="6" fill="#fff"/><path d="M-21 -22h42v53h-42z" fill="#f2f7fb" stroke="none"/><rect x="-14" y="-40" width="28" height="15" rx="5" fill="#cce7df"/><path d="m-20 -5 4 4 7 -9 m-11 24 4 4 7 -9" stroke="#429d81"/><path d="M-3 -5h19 M-3 14h15 M-20 29h21" stroke="#7897aa"/><circle cx="28" cy="-27" r="12" fill="#fff3d9" stroke="#d39a37"/><text class="question" x="28" y="-22">?</text></g>
+<text class="label" x="0" y="69">Planejamento</text>
+<text class="label" x="0" y="92">da pesquisa</text>
+</g>
+<g id="etapa-03" transform="translate(610 231)"><circle cx="-65" cy="-52" r="17" fill="#2e7d8f"/><text x="-65" y="-46" class="num">03</text><g class="icone" fill="none" stroke="#2e7d8f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M-43 -39h35l13 13v57h-48z" fill="#e7f1fb" stroke="#477fa5"/><path d="M-8 -39v13H5" fill="#c1d9ed" stroke="#477fa5"/><text class="ext csv" x="-22" y="-7">CSV</text><path d="M-35 7h24 M-35 16h19" stroke="#91b3cc"/><path d="M-6 -27h34l14 14v55H-6z" fill="#f4fbf7" stroke="#3f927d"/><path d="M28 -27v14h14" fill="#c7e8da" stroke="#3f927d"/><text class="ext xlsx" x="18" y="8">XLSX</text><path d="M4 19h27 M4 28h27 M12 17v15 M23 17v15" stroke="#a2cdbb" stroke-width="1.5"/><path d="M51 5v27 m-8 -8 8 8 8 -8" stroke="#d59a36" stroke-width="3.5"/></g>
+<text class="label" x="0" y="69">Importação</text>
+<text class="label" x="0" y="92">de dados</text>
+</g>
+<g id="etapa-04" transform="translate(610 432)"><circle cx="-65" cy="-52" r="17" fill="#2e7d8f"/><text x="-65" y="-46" class="num">04</text><g class="icone" fill="none" stroke="#2e7d8f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><rect x="-42" y="-33" width="79" height="66" rx="5" fill="#fff"/><path d="M-41 -20v-9q0 -3 4 -3h69q4 0 4 3v9z" fill="#2e7d8f" stroke="none"/><path d="M-40 -4h76 M-40 13h76 M-16 -19v51 M10 -19v51" stroke="#a0bdc7" stroke-width="1.5"/><path d="M-39 -17h21v11h-21z" fill="#d2eadd" stroke="none"/><path d="M-13 -1h20v11h-20z" fill="#f8dfb1" stroke="none"/><path d="M13 16h20v13H13z" fill="#d9d5ec" stroke="none"/><path d="M20 14h33L41 28v14l-8 -5v-9z" fill="#d8ebe9" stroke="#2e7d8f"/></g>
+<text class="label" x="0" y="69">Preparação</text>
+<text class="label" x="0" y="92">de dados</text>
+</g>
+<g id="etapa-05" transform="translate(370 432)"><circle cx="-65" cy="-52" r="17" fill="#2e7d8f"/><text x="-65" y="-46" class="num">05</text><g class="icone" fill="none" stroke="#2e7d8f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="-7" cy="-6" r="31" fill="#e5f1f5"/><circle cx="-7" cy="-6" r="25" fill="#fff" stroke="#9fc9d2" stroke-width="1.5"/><path d="m16 17 25 25" stroke="#1f6075" stroke-width="11"/><path d="m17 16 26 26" stroke="#70abb3" stroke-width="5"/><path d="M-24 10V-21 M-24 10h34" stroke="#b1c9d3" stroke-width="1.5"/><g stroke="none"><circle cx="-18" cy="3" r="3.3" fill="#d78e83"/><circle cx="-9" cy="-11" r="3.3" fill="#8a80b5"/><circle cx="-2" cy="-3" r="3.3" fill="#d8a344"/><circle cx="7" cy="-19" r="3.3" fill="#489e91"/><circle cx="-17" cy="-15" r="3" fill="#689cc2"/></g></g>
+<text class="label" x="0" y="69">Exploração</text>
+<text class="label" x="0" y="92">de dados</text>
+</g>
+<g id="etapa-06" transform="translate(130 432)"><circle cx="-65" cy="-52" r="17" fill="#2e7d8f"/><text x="-65" y="-46" class="num">06</text><g class="icone" fill="none" stroke="#2e7d8f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M-59 -30v62h57 M8 -30v62h54" stroke="#93b3bf" stroke-width="1.8"/><g stroke="#557f90" stroke-width="2"><path d="M-43 -23v48 M-50 -23h14 M-50 25h14"/><rect x="-51" y="-10" width="16" height="23" rx="1" fill="#d9cde9"/><path d="M-51 1h16" stroke="#776395"/><path d="M-17 -32v48 M-24 -32h14 M-24 16h14"/><rect x="-25" y="-22" width="16" height="24" rx="1" fill="#efc8be"/><path d="M-25 -9h16" stroke="#b87568"/></g><path d="M14 19 C25 15 30 -7 51 -22" stroke="#8b78b2" stroke-width="3"/><g stroke="none" fill="#d18d7e"><circle cx="15" cy="12" r="3"/><circle cx="24" cy="11" r="3"/><circle cx="29" cy="-4" r="3"/><circle cx="39" cy="-8" r="3"/><circle cx="47" cy="-24" r="3"/><circle cx="53" cy="-17" r="3"/></g></g>
+<text class="label" x="0" y="69">Análises</text><text class="label" x="0" y="92">estatísticas</text>
+</g>
+<rect x="332" y="573" width="162" height="159" rx="18" fill="#edf7f3" stroke="#b8d9ce" stroke-width="2"/>
+<g id="etapa-08" transform="translate(410 636)"><circle cx="-65" cy="-52" r="17" fill="#2e7d8f"/><text x="-65" y="-46" class="num">08</text><g class="icone" fill="none" stroke="#2e7d8f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M-29 -40H10L30 -20v62h-59z" fill="#fff" stroke="#477fa5"/><path d="M10 -40v20h20" fill="#d1e3ef" stroke="#477fa5"/><path d="M-18 -23h18" stroke="#477fa5" stroke-width="4"/><path d="M-18 -10h35 M-18 -2h29" stroke="#a3b9c7" stroke-width="2"/><path d="M-18 30V12 M-5 30V5 M8 30V16" stroke="#79b3a8" stroke-width="7"/><path d="M-5 30V5" stroke="#d5a34b" stroke-width="7"/><path d="M8 30V16" stroke="#b19acb" stroke-width="7"/></g>
+<text class="label" x="0" y="69">Relatório</text>
+</g>
+<g id="etapa-07" transform="translate(130 636)"><circle cx="-65" cy="-52" r="17" fill="#2e7d8f"/><text x="-65" y="-46" class="num">07</text><g class="icone" fill="none" stroke="#2e7d8f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M-42 -21v-12h29l11 10h40v57h-80z" fill="#c7e0e5"/><path d="M-21 -34h30l12 12v45h-42z" fill="#fff" stroke="#477fa5"/><path d="M9 -34v12h12" fill="#dbe9f3" stroke="#477fa5"/><text class="code" x="-1" y="-10">.R</text><path d="M-43 -5h83l-7 45h-70z" fill="#e0eeeb"/><path d="m-2 5 16 9v18l-16 9 -16 -9V14z" fill="#2e7d8f" stroke="none"/><text class="r-badge" x="-2" y="31">R</text></g>
+<text class="label" x="0" y="69">Projeto R</text>
+</g>
+<g id="etapa-02" transform="translate(370 231)">
+<circle cx="-65" cy="-52" r="17" fill="#2e7d8f"/><text x="-65" y="-46" class="num">02</text>
+<g class="icone" fill="none" stroke="#2e7d8f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-37" y="-30" width="45" height="65" rx="5" fill="#f2f7fb"/>
+<rect x="-26" y="-37" width="23" height="13" rx="4" fill="#cce7df"/>
+<path d="M-27 -10h25 M-27 1h25 M-27 12h17" stroke="#91b3cc"/>
+<path d="M23 -35v23L9 15q-6 13 7 17h22q13 -4 7 -17L31 -12v-23 M19 -35h16" fill="#fff"/>
+<path d="M14 11h26l6 12q1 7 -8 9H16q-8 -3 -5 -10z" fill="#cce7df" stroke="none"/>
+<path d="M20 2h5 M30 18h5" stroke="#429d81"/>
+<circle cx="-15" cy="24" r="3" fill="#dda242" stroke="none"/>
+</g>
+<text class="label" x="0" y="69">Coleta de dados</text>
+<text x="0" y="93" font-size="16">Observação/Experimento</text>
+
+</g>
+</svg>

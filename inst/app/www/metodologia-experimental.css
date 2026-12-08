@@ -1,0 +1,69 @@
+/* Método acadêmico: leitura na aba Metodologia e exportação no Word da ficha. */
+.met-estudio{min-width:0;font-size:15.6px;line-height:1.3;color:#243d4b;}
+/* A regra global das abas usa !important; o aumento fica limitado às subabas do método. */
+.exp-padrao .met-estudio .nav-link{font-size:16.32px!important;}
+.met-estudio .met-texto-painel{padding:8px 0 0;}
+.met-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px;margin:0 0 8px;}
+.met-resumo-item{min-width:0;background:#edf5f6;border-radius:4px;padding:5px 7px;}
+.met-resumo-rotulo{display:block;font-size:14.4px;line-height:1.15;color:#506b78;white-space:normal;overflow-wrap:anywhere;}
+.met-resumo-item strong{display:block;font-size:15.6px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;margin-top:3px;}
+.met-estudio .btn{font-size:14.4px;}
+.met-secoes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;}
+.met-texto-coluna{min-width:0;}
+.met-secao{border-top:1px solid #d9e3e7;padding:8px 0 5px;}
+.met-secao:first-child{border-top:0;padding-top:0;}
+.met-secao-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.met-estudio.exp-dic-metodologia-variaveis h6{font-size:18.24px;font-weight:700;line-height:1.2;color:#0f3b5f;margin:0 0 5px;}
+.met-secao-cabecalho h6{margin:0;}
+.met-secao-texto{font-size:15.6px;line-height:1.35;margin:6px 0 0;}
+.met-secao-texto mark{background:#edf5e8;color:inherit;padding:0 1px;border-radius:2px;}
+.met-rodape{font-size:14.4px;line-height:1.2;color:#647985;margin:8px 0 0;}
+.met-modelo-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;padding-top:10px;}
+.met-modelo-coluna{min-width:0;}
+.met-modelo-coluna>h6:not(:first-child){margin-top:10px;}
+.met-hipotese{border-bottom:1px solid #e2e9ec;padding-bottom:5px;margin-bottom:7px;}
+.met-estudio .met-hipotese h6{font-size:18.24px;margin:5px 0 4px;}
+.met-hipotese p{font-size:14.4px;line-height:1.25;margin:3px 0;}
+.met-hipotese .met-simbolos{font-family:Consolas,monospace;font-size:14.4px;line-height:1.15;color:#49606d;margin:2px 0 5px;padding-left:20px;}
+.met-botoes .shiny-input-container{width:100%!important;margin:0 0 6px;}
+.met-botoes .shiny-options-group{display:flex;gap:4px;flex-wrap:wrap;}
+.met-botoes .radio-inline{display:inline-flex;align-items:center;margin:0;padding:3px 7px;border:1px solid #cadce2;border-radius:4px;font-size:14.4px;line-height:1.2;}
+.met-botoes .radio-inline input{position:static;margin:0 4px 0 0;}
+.met-botoes .radio-inline:has(input:checked){background:#deedf1;border-color:#2e7d8f;}
+.met-equacao{font-family:Cambria,serif;font-size:18.0px;line-height:1.35;font-weight:600;background:#edf5f6;border-radius:4px;padding:6px 8px;margin-bottom:5px;overflow-wrap:anywhere;}
+.met-termos,.met-indices,.met-quadro-nota,.met-nota-controle,.met-nota,.met-pseudorrepeticao{font-size:14.4px;line-height:1.25;margin:4px 0 6px;}
+.met-pseudorrepeticao{background:#fff7e6;border-left:3px solid #d0a457;padding:5px 7px;}
+.met-indices,.met-quadro-nota,.met-nota-controle{color:#5a707d;}
+.met-anova{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14.4px;line-height:1.15;}
+.met-anova th,.met-anova td{border-bottom:1px solid #e1e8eb;padding:3px 5px;text-align:center;}
+.met-anova th:first-child,.met-anova td:first-child{text-align:left;width:62%;overflow-wrap:anywhere;}
+.met-anova th{background:#edf5f6;font-weight:700;}
+.met-anova .met-anova-desdobramento td:first-child{padding-left:19px;color:#4e6c7a;}
+.met-anova .met-anova-total{font-weight:700;}
+.met-ponto{color:#8a9ca5;}
+.met-pressupostos{padding-left:17px;margin:5px 0 0;font-size:14.4px;line-height:1.25;}
+.met-pressupostos li{margin:3px 0;}
+.met-variavel-nome{display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px;min-width:0;}
+.met-variavel-nome .shiny-input-container{min-width:0;width:100%!important;}
+.met-variavel-nome select{padding-left:5px;padding-right:16px;}
+.met-fatores{border-top:1px solid #dde7eb;margin-top:6px;padding-top:5px;}
+.met-fator-linha{display:flex;align-items:center;gap:8px;}
+.met-fator-linha>.shiny-input-container{flex:1;margin:0!important;}
+.met-fator-linha>.shiny-panel-conditional{width:110px;}
+.met-fator-linha>.shiny-panel-conditional:not(.shiny-conditional--shown){display:none;}
+.met-fator-linha label,.met-aviso-fator{font-size:12px;line-height:1.2;}
+.met-estudio .met-fator-linha label,.met-estudio .met-aviso-fator{font-size:14.4px;}
+.met-aviso-fator{margin:5px 0 0;color:#835915;}
+@media(max-width:1100px){.met-secoes,.met-modelo-grade{grid-template-columns:1fr}.met-secoes{gap:8px}}
+
+.met-anova.met-anova-densa{line-height:1.05;}
+.met-anova.met-anova-densa th,.met-anova.met-anova-densa td{padding-top:1px;padding-bottom:1px;}
+
+/* A fonte maior conserva a leitura dos modelos com mais hipóteses na janela. */
+.met-modelo-coluna>h6:not(:first-child){margin-top:8px;}
+.met-hipotese{padding-bottom:2px;margin-bottom:3px;}
+.met-estudio .met-hipotese h6{margin:2px 0;}
+.met-hipotese p{margin:2px 0;line-height:1.2;}
+.met-hipotese .met-simbolos{margin:2px 0;}
+.met-pressupostos,.met-pseudorrepeticao{line-height:1.2;}
+.met-pressupostos li{margin:2px 0;}

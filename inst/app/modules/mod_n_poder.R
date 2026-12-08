@@ -13,11 +13,11 @@
 # esperada), e os cinco cartões de premissas usam a mesma grade interna de
 # duas colunas.
 
-planejamento_contexto_ui <- function(titulo, texto) {
+planejamento_contexto_ui <- function(titulo, texto = NULL) {
   shiny::div(
     class = "alert alert-light border mb-3",
     style = "border-left:4px solid #2E7D8F !important; line-height:1.45;",
-    shiny::tags$b(titulo), shiny::tags$br(), texto
+    shiny::tags$b(titulo), if (!is.null(texto)) shiny::tagList(shiny::tags$br(), texto)
   )
 }
 

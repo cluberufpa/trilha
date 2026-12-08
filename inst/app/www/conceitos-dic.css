@@ -1,0 +1,122 @@
+/* Conceitos de apoio: navegação à esquerda, leitura e esquemas à direita. */
+.dic-apoio { padding: 12px 8px; color: #294c61; }
+.dic-apoio .nav-pills { gap: 4px; }
+.dic-apoio .nav-pills .nav-link {
+  display: flex; align-items: center; gap: 10px; padding: 9px 11px;
+  border-radius: 8px; color: #31576d; font-size: calc(13.5px + 1pt); line-height: 1.35;
+  text-align: left; min-width: 0;
+}
+.dic-apoio .nav-pills .nav-link:hover { background: #edf5f7; }
+.dic-apoio .nav-pills .nav-link.active { background: #0f3b5f; color: #fff; }
+.dic-conceito-numero {
+  display: grid; place-items: center; flex: 0 0 27px; width: 27px; height: 27px;
+  border-radius: 8px; background: #eaf3f5; color: #2e7d8f; font-size: calc(11px + 1pt);
+  font-weight: 750; font-variant-numeric: tabular-nums;
+}
+.dic-apoio .nav-link.active .dic-conceito-numero { color: #fff; background: #ffffff25; }
+.dic-apoio .tab-content { height: auto; min-width: 0; overflow: visible; }
+.dic-conceito { min-width: 0; padding: 0 4px 8px 10px; font-size: calc(14px + 1pt); line-height: 1.5; }
+.dic-conceito-cabecalho { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.dic-conceito-selo { display: grid; place-items: center; width: 45px; height: 45px; flex: 0 0 45px; border-radius: 12px; background: #e6f2f4; color: #2e7d8f; font-size: calc(22px + 1pt); }
+.dic-conceito-sobretitulo { color: #2e7d8f; font-size: calc(11px + 1pt); font-weight: 750; letter-spacing: .08em; }
+.dic-conceito h3 { margin: 3px 0 0; color: #0f3b5f; font-size: calc(22px + 1pt); line-height: 1.25; font-weight: 650; }
+.dic-conceito h4 { margin: 0 0 5px; color: #0f3b5f; font-size: calc(14px + 1pt); font-weight: 700; line-height: 1.4; }
+.dic-conceito h4 i { margin-right: 3px; color: #2e7d8f; }
+.dic-conceito p { margin: 0; }
+.dic-conceito-resumo { color: #0f3b5f; font-size: calc(15px + 1pt); font-weight: 550; }
+.dic-conceito-pontos { margin: 12px 0 14px; padding-left: 20px; }
+.dic-conceito-pontos li + li { margin-top: 6px; }
+.dic-conceito-pontos li::marker { color: #2e7d8f; }
+.dic-conceito-figura { margin: 14px 0; padding: 12px 14px; border: 1px solid #d6e5ea; border-radius: 10px; background: #f5f9fb; }
+.dic-conceito-figura figcaption { margin-top: 9px; color: #526b7a; font-size: calc(12px + 1pt); line-height: 1.4; }
+.dic-conceito-tanques { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; justify-items: center; gap: 3px 10px; }
+.dic-conceito-tanque { display: block; width: 100%; max-width: 96px; height: auto; }
+.dic-conceito-tratamentos, .dic-conceito-fluxo, .dic-conceito-termos { display: flex; gap: 10px; }
+.dic-conceito-tratamentos > div { flex: 1; min-width: 0; padding: 10px; border-top: 3px solid #2e7d8f; background: #fff; border-radius: 5px; }
+.dic-conceito-tratamentos [data-tratamento="B"] { border-color: #b77928; }
+.dic-conceito-tratamentos [data-tratamento="C"] { border-color: #8663a6; }
+.dic-conceito-tratamentos span, .dic-conceito-tratamentos small { display: block; font-size: calc(11px + 1pt); color: #526b7a; }
+.dic-conceito-tratamentos strong { display: block; margin: 3px 0; color: #0f3b5f; font-size: calc(19px + 1pt); }
+.dic-conceito-unidade { display: flex; gap: 20px; align-items: center; }
+.dic-conceito-unidade .dic-conceito-tanque { flex: 0 0 112px; max-width: 112px; }
+.dic-conceito-unidade strong { color: #0f3b5f; font-size: calc(20px + 1pt); }
+.dic-conceito-unidade small { color: #526b7a; }
+.dic-conceito-contagens { display: flex; gap: 16px; }
+.dic-conceito-contagens > div { flex: 1; min-width: 0; }
+.dic-conceito-contagens strong { display: block; color: #0f3b5f; font-size: calc(24px + 1pt); font-variant-numeric: tabular-nums; }
+.dic-conceito-contagens span { display: block; color: #526b7a; font-size: calc(12px + 1pt); }
+.dic-conceito-fluxo > div { display: flex; flex: 1; gap: 8px; align-items: center; min-width: 0; }
+.dic-conceito-fluxo strong { font-size: calc(12px + 1pt); line-height: 1.35; color: #0f3b5f; }
+.dic-passo-numero { display: grid; place-items: center; flex: 0 0 27px; width: 27px; height: 27px; background: #dcecef; color: #286b7a; border-radius: 50%; font-size: calc(12px + 1pt); font-weight: 700; }
+.dic-conceito-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dic-conceito-grade > div { text-align: center; padding: 6px; border: 1px solid #b8d6dd; border-radius: 6px; background: #e8f3f6; }
+.dic-conceito-grade [data-tratamento="B"] { background: #fbf1df; border-color: #e3c58f; }
+.dic-conceito-grade [data-tratamento="C"] { background: #f1ecf8; border-color: #d4c6e5; }
+.dic-conceito-grade small { display: block; font-size: calc(10px + 1pt); color: #526b7a; }
+.dic-conceito-grade strong { color: #0f3b5f; }
+.dic-conceito-tabela-scroll { max-width: 100%; overflow-x: auto; }
+.dic-conceito-tabela { width: 100%; border-collapse: collapse; font-size: calc(12px + 1pt); }
+.dic-conceito-tabela :is(th,td) { padding: 6px 10px; text-align: left; border-bottom: 1px solid #d4e3e8; }
+.dic-conceito-tabela th { color: #0f3b5f; }
+.dic-conceito-tabela em { color: #647c8a; }
+.dic-conceito-tempo > strong { display: block; color: #0f3b5f; margin-bottom: 8px; }
+.dic-conceito-tempo > span { display: block; margin-top: 8px; font-size: calc(12px + 1pt); color: #526b7a; }
+.dic-conceito-equacao { text-align: center; color: #0f3b5f; font: calc(26px + 1pt)/1.5 Cambria, Georgia, serif; margin-bottom: 10px; }
+.dic-conceito-equacao-chave { text-align: center; color: #526b7a; font-size: calc(12px + 1pt); padding-bottom: 10px; }
+.dic-conceito-termos > span { display: flex; flex: 1; flex-direction: column; text-align: center; font-size: calc(11px + 1pt); }
+.dic-conceito-termos strong { color: #2e7d8f; font: calc(20px + 1pt)/1.4 Cambria, Georgia, serif; }
+.dic-conceito-aplicacao { margin: 12px 0; }
+.dic-conceito-cuidado { margin: 12px 0; padding: 10px 12px; border-left: 3px solid #d79a42; border-radius: 0 8px 8px 0; background: #fff7e9; }
+.dic-conceito-cuidado h4 i { color: #a96e1a; }
+.dic-conceito-trilha { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #edf6f2; color: #27584e; }
+.dic-conceito-fontes { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; color: #647c8a; font-size: calc(11px + 1pt); }
+.dic-conceito-fontes a { color: #2e7184; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 767.98px) {
+  .dic-conceito { padding: 12px 0 0; }
+  .dic-apoio .row > [class*="col-"] { width: 100%; }
+  .dic-conceito-tanques { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 479.98px) {
+  .dic-conceito h3 { font-size: calc(20px + 1pt); }
+  .dic-conceito-tratamentos, .dic-conceito-contagens, .dic-conceito-fluxo { flex-direction: column; }
+  .dic-conceito-tanques { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dic-conceito-unidade { gap: 12px; }
+}
+.exp-esquema-blocos { display: grid; gap: 12px; width: 100%; }
+.exp-esquema-bloco { border: 1px solid #cbdde5; padding: 10px 12px; border-radius: 8px; background: #f7fbfc; }
+.exp-esquema-linha { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.exp-esquema-celula { flex: 1; min-width: 45px; text-align: center; padding: 8px; background: #e4f1f4; border: 1px solid #bed7df; border-radius: 6px; color: #0f3b5f; font-weight: 700; }
+.exp-esquema-parcelas { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 8px; }
+.exp-esquema-parcela { border: 2px solid #5597af; border-radius: 6px; padding: 8px; }
+.exp-apoio .dic-conceito-equacao { font-size: calc(clamp(1rem, 1.7vw, 1.45rem) + 1pt); overflow-wrap: anywhere; }
+@media (max-width: 600px) { .exp-esquema-parcelas { grid-template-columns: minmax(0,1fr); } }
+
+/* Experimentais: explicação no conceito 01 e leitura compacta na janela. */
+/* Os seis experimentais mantêm somente o título acima das abas. */
+.planejamento-experimental-modulo > .alert, .planejamento-dic-modulo > .alert { padding: 10px 16px; }
+.exp-estudio .dic-apoio { padding: 4px 4px; }
+.exp-estudio .dic-apoio .dic-conceito { font-size: calc(13px + 1pt); line-height: 1.35; padding-bottom: 0; }
+.exp-estudio .dic-apoio .dic-conceito-cabecalho { gap: 10px; margin-bottom: 8px; }
+.exp-estudio .dic-apoio .dic-conceito-selo { width: 38px; height: 38px; flex-basis: 38px; font-size: calc(20px + 1pt); }
+.exp-estudio .dic-apoio .dic-conceito h3 { font-size: calc(20px + 1pt); }
+.exp-estudio .dic-apoio .dic-conceito h4 { font-size: calc(13px + 1pt); margin-bottom: 4px; }
+.exp-estudio .dic-apoio .dic-conceito-resumo { font-size: calc(14px + 1pt); line-height: 1.4; }
+.exp-estudio .dic-apoio .dic-conceito-pontos { margin: 8px 0; }
+.exp-estudio .dic-apoio .dic-conceito-pontos li + li { margin-top: 4px; }
+.exp-estudio .dic-apoio .dic-conceito-figura { margin: 8px 0; padding: 8px 10px; }
+.exp-estudio .dic-apoio .dic-conceito-figura figcaption { margin-top: 6px; }
+.exp-estudio .dic-apoio .exp-esquema-blocos { gap: 8px; }
+.exp-estudio .dic-apoio .exp-esquema-bloco { padding: 6px 8px; }
+.exp-estudio .dic-apoio .exp-esquema-linha { gap: 5px; margin-top: 5px; }
+.exp-estudio .dic-apoio .exp-esquema-celula { min-width: 30px; padding: 5px; }
+.exp-estudio .dic-apoio .dic-conceito-aplicacao { margin: 8px 0; }
+.exp-estudio .dic-apoio .dic-conceito-cuidado { margin: 8px 0; padding: 7px 10px; }
+.exp-estudio .dic-apoio .dic-conceito-trilha { margin-top: 8px; padding: 7px 10px; }
+.exp-estudio .dic-apoio .dic-conceito-fontes { margin-top: 8px; }
+.exp-estudio .dic-apoio :is(.dic-conceito-numero,.dic-conceito-sobretitulo,.dic-conceito-fontes,.dic-conceito-termos > span,.dic-conceito-unidade small,.dic-conceito-tratamentos small,.dic-conceito-tratamentos span,.dic-conceito-grade small) { font-size: calc(12px + 1pt); }
+@media (min-width: 1100px) {
+  .exp-estudio .dic-apoio .dic-conceito-figura > .exp-esquema-blocos { grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); }
+}
+
+/* Os rótulos dos esquemas SVG acompanham o aumento de um ponto. */
+.exp-estudio .dic-apoio .dic-conceito-tanque text { font-size: calc(12px + 1pt); }

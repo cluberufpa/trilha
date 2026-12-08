@@ -250,6 +250,9 @@ gerar_delineamento_fatorial <- function(fator_a_name, fator_a_levels, fator_b_na
     Repeticao = shuffled_reps,
     stringsAsFactors = FALSE
   )
+  # Mantém os fatores explícitos, sem precisar separar rótulos por hífen.
+  df$Fator_A <- as.character(rep(comb$A, each = reps)[ord])
+  df$Fator_B <- as.character(rep(comb$B, each = reps)[ord])
   
   make_fatorial_label <- function(treat, r_val) {
     parts <- strsplit(treat, "-")[[1]]
@@ -294,6 +297,8 @@ gerar_delineamento_split_plot <- function(fator_main_name, fator_main_levels, fa
   a <- length(fator_main_levels)
   s <- length(fator_sub_levels)
   total_units <- blocks * a * s
+  if (nrows * ncols < total_units) return(list(error = TRUE,
+    message = sprintf("A grade possui %d posições para %d subparcelas. Aumente o número de linhas ou colunas.", nrows * ncols, total_units)))
   
   df_list <- list()
   idx <- 1
@@ -319,6 +324,8 @@ gerar_delineamento_split_plot <- function(fator_main_name, fator_main_levels, fa
     }
   }
   df <- do.call(rbind, df_list)
+  df$Parcela <- sprintf("B%02d_P%02d", df$Bloco, match(df$Fator_Main, fator_main_levels))
+  df$Subparcela <- sprintf("%s_S%02d", df$Parcela, match(df$Fator_Sub, fator_sub_levels))
   
   if (nrows == blocks && ncols == a * s) {
     df$Linha <- df$Bloco
@@ -556,6 +563,13 @@ plotar_croqui <- function(delineamento_res, design_type) {
 # 7. FUNÇÃO DE RELATO TEXTUAL (Quarto / Word)
 # =============================================================================
 relatar_delineamento <- function(r, design_type) {
+  # Mantém o nome explícito no relato dos dois novos fluxos.
+  delineamento_res <- r
+  # Descreve o novo sorteio em blocos sem substituir os relatos existentes.
+  if (identical(design_type, "fatorial_dbc")) return(sprintf("O experimento foi planejado em arranjo fatorial em blocos casualizados, com os fatores '%s' (%s) e '%s' (%s). Cada um dos %d blocos contém todas as %d combinações uma vez, sorteadas dentro do bloco, totalizando %d unidades experimentais. As respostas previstas são: %s. A semente do sorteio foi %d.", delineamento_res$fator_a_name, paste(delineamento_res$fator_a_levels, collapse = ", "), delineamento_res$fator_b_name, paste(delineamento_res$fator_b_levels, collapse = ", "), delineamento_res$blocks, length(delineamento_res$fator_a_levels) * length(delineamento_res$fator_b_levels), nrow(delineamento_res$df), paste(delineamento_res$response_var, collapse = ", "), delineamento_res$seed))
+  # Descreve o mesmo quadrado latino como sequência temporal quando solicitado.
+  if (identical(design_type, "DQL") && identical(delineamento_res$aplicacao, "reversivel")) return(sprintf("O estudo foi planejado como quadrado latino reversível (crossover), com %d unidades identificadas como '%s', acompanhadas em %d períodos. Cada unidade recebe todos os tratamentos uma vez; cada tratamento aparece uma vez em cada período. As durações previstas são: período %s; adaptação %s. As respostas previstas são: %s. O sorteio de linhas, colunas e tratamentos utiliza a semente %d.", length(delineamento_res$levels_vec), delineamento_res$nome_unidade, length(delineamento_res$levels_vec), if (nzchar(delineamento_res$duracao_periodo)) delineamento_res$duracao_periodo else "a definir", if (nzchar(delineamento_res$adaptacao)) delineamento_res$adaptacao else "não informada", paste(delineamento_res$response_var, collapse = ", "), delineamento_res$seed))
+
   factor_text <- ""
   levels_text <- ""
   design_name <- ""
@@ -565,10 +579,13 @@ relatar_delineamento <- function(r, design_type) {
     design_name <- "Delineamento Inteiramente Casualizado (DIC)"
     factor_text <- r$factor_name
     levels_text <- paste(r$levels_vec, collapse = ", ")
+    respostas_texto <- if (length(r$response_var) > 1L) {
+      sprintf("As variáveis de resposta a serem medidas são: %s.", resp_text)
+    } else sprintf("A variável de resposta a ser medida é '%s'.", resp_text)
     
     txt <- sprintf(
-      "O experimento foi planejado utilizando o %s. O estudo avalia o fator '%s' com %d níveis (%s). Cada tratamento possui %d repetições, totalizando %d unidades experimentais. A variável de resposta principal a ser medida é '%s'. A distribuição espacial das unidades foi totalmente casualizada com a semente aleatória %d.",
-      design_name, factor_text, length(r$levels_vec), levels_text, r$reps, nrow(r$df), resp_text, r$seed
+      "O experimento foi planejado utilizando o %s. O estudo avalia o fator '%s' com %d níveis (%s). Cada tratamento possui %d repetições, totalizando %d unidades experimentais. %s A distribuição espacial das unidades foi totalmente casualizada com a semente aleatória %d.",
+      design_name, factor_text, length(r$levels_vec), levels_text, r$reps, nrow(r$df), respostas_texto, r$seed
     )
   } else if (design_type == "DBC") {
     design_name <- "Delineamento em Blocos Casualizados (DBC)"
@@ -576,7 +593,7 @@ relatar_delineamento <- function(r, design_type) {
     levels_text <- paste(r$levels_vec, collapse = ", ")
     
     txt <- sprintf(
-      "O experimento foi planejado sob o %s, indicado para controlar gradientes locais de variabilidade. O estudo avalia o fator '%s' com %d níveis (%s) distribuídos em %d blocos. Cada bloco contém todos os tratamentos em ordem casualizada, totalizando %d unidades experimentais. A variável de resposta avaliada é '%s'. O sorteio foi realizado com a semente aleatória %d.",
+      "O experimento foi planejado sob o %s, indicado para controlar gradientes locais de variabilidade. O estudo avalia o fator '%s' com %d níveis (%s) distribuídos em %d blocos. Cada bloco contém todos os tratamentos em ordem casualizada, totalizando %d unidades experimentais. As respostas previstas são: %s. O sorteio foi realizado com a semente aleatória %d.",
       design_name, factor_text, length(r$levels_vec), levels_text, r$blocks, nrow(r$df), resp_text, r$seed
     )
   } else if (design_type == "DQL") {
@@ -586,7 +603,7 @@ relatar_delineamento <- function(r, design_type) {
     k <- length(r$levels_vec)
     
     txt <- sprintf(
-      "O experimento foi estruturado no %s, indicado para controlar duas fontes independentes de variação local (linhas e colunas). O estudo avalia o fator '%s' com %d níveis (%s) em uma grade de %d linhas por %d colunas, totalizando %d unidades experimentais. Cada tratamento aparece exatamente uma vez em cada linha e em cada coluna. A variável de resposta avaliada é '%s'. O sorteio foi realizado com a semente aleatória %d.",
+      "O experimento foi estruturado no %s, indicado para controlar duas fontes independentes de variação local (linhas e colunas). O estudo avalia o fator '%s' com %d níveis (%s) em uma grade de %d linhas por %d colunas, totalizando %d unidades experimentais. Cada tratamento aparece exatamente uma vez em cada linha e em cada coluna. As respostas previstas são: %s. O sorteio foi realizado com a semente aleatória %d.",
       design_name, factor_text, k, levels_text, k, k, nrow(r$df), resp_text, r$seed
     )
   } else if (design_type == "fatorial") {
@@ -596,7 +613,7 @@ relatar_delineamento <- function(r, design_type) {
     k <- length(r$fator_a_levels) * length(r$fator_b_levels)
     
     txt <- sprintf(
-      "O experimento foi planejado em %s para avaliar a interação entre dois fatores. O Fator A '%s' possui %d níveis (%s) e o Fator B '%s' possui %d níveis (%s), totalizando %d combinações de tratamentos. O experimento conta com %d repetições por combinação, totalizando %d unidades experimentais organizadas de forma casualizada. A variável de resposta avaliada é '%s'. A semente de randomização foi %d.",
+      "O experimento foi planejado em %s para avaliar a interação entre dois fatores. O Fator A '%s' possui %d níveis (%s) e o Fator B '%s' possui %d níveis (%s), totalizando %d combinações de tratamentos. O experimento conta com %d repetições por combinação, totalizando %d unidades experimentais organizadas de forma casualizada. As respostas previstas são: %s. A semente de randomização foi %d.",
       design_name, r$fator_a_name, length(r$fator_a_levels), levels_a, r$fator_b_name, length(r$fator_b_levels), levels_b, k, r$reps, nrow(r$df), resp_text, r$seed
     )
   } else if (design_type == "split_plot") {
@@ -605,8 +622,8 @@ relatar_delineamento <- function(r, design_type) {
     levels_sub <- paste(r$fator_sub_levels, collapse = ", ")
     
     txt <- sprintf(
-      "O experimento foi estruturado em %s. O Fator Principal '%s' possui %d níveis (%s) alocados às parcelas principais, e o Fator Subdividido '%s' possui %d níveis (%s) alocados às subparcelas. O experimento foi conduzido em %d blocos, totalizando %d unidades experimentais. A casualização das parcelas principais ocorreu dentro de cada bloco, e a casualização das subparcelas ocorreu dentro de cada parcela principal. A variável de resposta medida é '%s'. A semente de randomização foi %d.",
-      design_name, r$fator_main_name, length(r$fator_main_levels), levels_main, r$fator_sub_name, length(r$fator_sub_levels), levels_sub, r$blocks, nrow(r$df), resp_text, r$seed
+      "O experimento foi estruturado em %s. O Fator Principal '%s' possui %d níveis (%s) alocados às parcelas principais, e o Fator Subdividido '%s' possui %d níveis (%s) alocados às subparcelas. O experimento foi planejado em %d blocos, totalizando %d parcelas principais e %d subparcelas. A casualização das parcelas principais ocorreu dentro de cada bloco, e a casualização das subparcelas ocorreu dentro de cada parcela principal. As respostas previstas são: %s. A semente de randomização foi %d.",
+      design_name, r$fator_main_name, length(r$fator_main_levels), levels_main, r$fator_sub_name, length(r$fator_sub_levels), levels_sub, r$blocks, r$blocks * length(r$fator_main_levels), nrow(r$df), resp_text, r$seed
     )
   } else {
     txt <- "Planejamento experimental estruturado."

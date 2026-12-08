@@ -1,0 +1,31 @@
+.disposicao-unidades{color:#17384d;min-width:0}
+.disposicao-unidades h6{color:#0f3b5f;font-weight:700;margin:1rem 0 .65rem}
+.disp-cartoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+.disposicao-unidades .disp-cartoes .disp-cartao.btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;min-width:0;min-height:76px;padding:.6rem .2rem;border:1px solid #cdd9df;border-radius:8px;background:#f8fbfc;background-image:none;color:#25485b;font-size:.83rem;white-space:normal}
+.disposicao-unidades .disp-cartoes .disp-cartao.btn>i{font-size:1.2rem;color:#2e7d8f}
+.disposicao-unidades .disp-cartoes .disp-cartao.btn:hover,.disposicao-unidades .disp-cartoes .disp-cartao.btn:focus-visible{border-color:#2e7d8f;outline:2px solid #62b6b7;outline-offset:1px}
+.disposicao-unidades .disp-cartoes .disp-cartao.btn.selecionado{background:#e7f4f4;border:2px solid #2e7d8f;font-weight:700}
+.disposicao-unidades .disp-cartoes .disp-cartao.btn.indisponivel{opacity:.48}
+.disp-ponto{position:absolute;right:.3rem;top:.15rem;font-size:.65rem}
+.disp-disponivel{color:#287a49}
+.disp-alerta{color:#b97b18}
+.disp-indisponivel{color:#7e8990}
+.disp-legenda{font-size:.72rem;margin:.55rem 0}
+.disp-explicacao{background:#f1f7f8;border-left:3px solid #2e7d8f;padding:.6rem .75rem;font-size:.82rem;line-height:1.45;margin:.65rem 0}
+.disp-explicacao.com-alerta{border-left-color:#c88825;background:#fff8e9}
+.disp-explicacao p{margin:0 0 .5rem}
+.disp-explicacao p:last-child{margin-bottom:0}
+.disp-parametros{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.disp-croqui{width:100%;min-width:0;overflow:visible}
+.disp-previa-grade{display:grid;grid-template-columns:minmax(300px,2fr) minmax(0,3fr);gap:1.2rem;align-items:start}
+@media(max-width:900px){.disp-previa-grade{grid-template-columns:1fr}
+}
+
+
+/* O tema Cerulean aplica seu gradiente com prioridade; mantém o estado visual local. */
+.disposicao-unidades .disp-cartoes .disp-cartao.btn{background-image:none!important;}
+
+.disposicao-unidades .disp-cartao .action-label{display:flex;flex-direction:column;align-items:center;gap:.35rem;}
+
+.disposicao-unidades .disp-cartao .action-label>i,.disposicao-unidades .disp-cartao .action-label>svg{font-size:1.2rem;color:#2e7d8f;}
+

@@ -1,0 +1,80 @@
+/* Disposição física nas seis páginas experimentais; fontes mínimas de 12 px. */
+.exp-espacial .exp-dic-planejamento {gap:14px;align-items:start;}
+.exp-espacial .exp-resultados>.card-body,.exp-espacial .tab-pane>.card-body{padding:10px 12px;}
+.exp-espacial .exp-config-compacta {margin:0;min-width:0;}
+.exp-espacial .exp-config-compacta>.card-header{padding:8px 12px;font-size:14px;font-weight:700;}
+.exp-espacial .exp-config-compacta .card-body{padding:6px 12px!important;overflow:visible;}
+.exp-espacial .exp-config-fatores{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px;}
+.exp-espacial .exp-dic-planejamento .shiny-input-container{width:100%;margin-bottom:7px;min-width:0;}
+.exp-espacial .exp-dic-planejamento label{font-size:12px;line-height:1.25;margin-bottom:3px;}
+.exp-espacial .exp-dic-planejamento :is(input.form-control,select.form-control,.selectize-input){min-height:30px;height:30px;padding:4px 8px;font-size:13px;line-height:20px;}
+.exp-espacial .exp-dic-planejamento .selectize-control{margin-bottom:0;}
+.exp-espacial .exp-dic-planejamento .selectize-input{padding-right:25px;}
+.exp-espacial .exp-semente-gerar{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr);gap:10px;align-items:end;margin:2px 0 6px;}
+.exp-espacial .exp-semente-gerar .shiny-input-container{margin:0;}
+.exp-espacial .exp-semente-gerar .btn{min-height:32px;font-size:13px;}
+.exp-espacial .exp-info,.exp-espacial .disp-info{color:#2e7d8f;font-weight:400;cursor:help;font-size:13px;}
+.exp-espacial .disposicao-unidades h6{font-size:13px;margin:8px 0 6px;}
+.exp-espacial .disp-compacta .disp-cartoes{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;}
+.exp-espacial .disp-compacta .disp-cartoes .disp-cartao.btn{min-height:54px;padding:4px 1px;font-size:12px;border-radius:6px;line-height:1.1;}
+.exp-espacial .disp-cartao .action-label{gap:4px;}
+.exp-espacial .disp-cartao .action-label>i,.exp-espacial .disp-cartao .action-label>svg{font-size:18px;}
+.exp-espacial .disp-cartao .action-label>span:not(.disp-ponto){overflow-wrap:normal;font-size:12px;}
+.exp-espacial .disp-ponto{font-size:12px;top:0;right:2px;line-height:1;}
+.exp-espacial .disp-compacta>.shiny-panel-conditional{display:inline-block;vertical-align:top;width:calc(50% - 8px);margin-right:5px;}
+.exp-espacial .disp-compacta>.shiny-panel-conditional:has(.disp-parametros){width:100%;margin-right:0;}
+.exp-espacial .disp-parametros{gap:8px;}
+.exp-espacial .disp-compacta .help-block{font-size:12px;margin:3px 0 5px;line-height:1.25;}
+.exp-espacial .disp-explicacao{font-size:12px;line-height:1.25;margin:6px 0 0;padding:7px 9px;}
+.exp-espacial .disp-explicacao>summary{cursor:pointer;list-style:none;}
+.exp-espacial .disp-explicacao>summary::-webkit-details-marker{display:none;}
+.exp-espacial .disp-explicacao .disp-resumo-texto{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+.exp-espacial .disp-explicacao.com-alerta .disp-resumo-texto{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.exp-espacial .disp-resumo-alerta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
+.exp-espacial .disp-ver-mais{display:block;color:#246a80;text-decoration:underline;line-height:1.1;font-size:12px;margin-top:2px;}
+.exp-espacial .disp-explicacao[open] .disp-resumo-texto,.exp-espacial .disp-explicacao[open] .disp-resumo-alerta{display:none;}
+.exp-espacial .disp-explicacao[open] .disp-ver-mais{font-size:0;}
+.exp-espacial .disp-explicacao[open] .disp-ver-mais:after{content:"ver menos";font-size:12px;}
+.exp-espacial .disp-texto-completo{margin-top:6px;}
+.exp-espacial .exp-crossover-campos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:end;}
+.exp-espacial .exp-crossover-nota{font-size:12px;line-height:1.35;margin:5px 0;}
+.exp-espacial .exp-dic-croqui{min-width:0;}
+.exp-espacial .exp-dic-croqui .shiny-plot-output{min-height:260px;}
+.exp-espacial .exp-ficha-cabecalho{font-size:13px;margin-bottom:8px;}
+@media(max-width:1100px){.exp-espacial .exp-dic-planejamento{grid-template-columns:minmax(0,1fr);} .exp-espacial .exp-dic-croqui .shiny-plot-output{height:450px!important;}}
+
+/* Reserva a margem inferior do cartão externo na altura calculada pelo controlador. */
+.exp-espacial .exp-dic-croqui .shiny-plot-output{height:calc(var(--planejamento-altura-desenho,55dvh) - 38px)!important;}
+
+.exp-espacial .shiny-panel-conditional[hidden]{display:none!important;}
+
+.exp-espacial .disp-linear-campos{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.exp-espacial .disp-compacta>.shiny-panel-conditional.shiny-conditional--shown:has(.disp-linear-campos){width:calc(75% - 8px);}
+.exp-espacial .disp-compacta>.shiny-panel-conditional.shiny-conditional--shown:has(.disp-linear-campos)~.shiny-panel-conditional:has([id$="-quantidade_ui"]){width:calc(25% - 8px);}
+.exp-espacial .disp-compacta:has(input[id$="-tem_grupos"]:checked)>.shiny-panel-conditional:has(.disp-linear-campos){width:100%;}
+.exp-espacial .disp-compacta:has(.shiny-panel-conditional.shiny-conditional--shown [id$="-canto"])>.shiny-panel-conditional:has(.disp-parametros){width:calc(66.66% - 8px);}
+.exp-espacial .disp-compacta>.shiny-panel-conditional:has([id$="-canto"]){width:calc(33.33% - 8px);}
+
+/* Shiny atual controla conditionalPanel pela classe, sem estilos inline. */
+.exp-espacial .disp-compacta>.shiny-panel-conditional:not(.shiny-conditional--shown){display:none;}
+
+/* Observações ficam em uma única linha acima da semente, sem alterar a malha. */
+.exp-espacial .exp-observacoes-linha{display:grid;grid-template-columns:1fr 1fr 1fr 1.1fr;gap:6px;align-items:end;}
+.exp-espacial .exp-observacoes-linha label{min-height:30px;display:block;}
+.exp-espacial .exp-observacoes-linha>.shiny-panel-conditional:not(.shiny-conditional--shown){display:none;}
+.exp-espacial .exp-observacoes-linha:has(>.shiny-panel-conditional:not(.shiny-conditional--shown)){grid-template-columns:repeat(3,minmax(0,1fr));}
+.exp-espacial .exp-observacoes-linha:not(:has(>.shiny-panel-conditional.shiny-conditional--shown)){grid-template-columns:repeat(2,minmax(0,1fr));}
+.exp-espacial .exp-config-compacta .card-body .shiny-input-container{margin-bottom:3px!important;}
+.exp-espacial .exp-observacoes-titulo{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;font-size:13px;line-height:1.2;padding:2px 8px 0;}
+.exp-espacial .exp-avaliacoes-badge{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;border-radius:4px;padding:3px 6px;background:#e7f3f5;color:#215a67;}
+.exp-espacial .exp-repeticoes-nota,.exp-espacial .exp-observacoes-aviso{font-size:12px;line-height:1.25;margin:4px 8px;}
+.exp-espacial .exp-observacoes-aviso{color:#805a13;}
+.exp-espacial .exp-conceito-observacoes{font-size:13px;margin:0 0 8px;padding:8px 12px;background:#eff7f8;border-radius:5px;}
+.exp-espacial .exp-conceito-observacoes summary{cursor:pointer;font-weight:600;}
+.exp-espacial .exp-conceito-observacoes p{margin:8px 0 0;}
+@media(max-width:1100px){.exp-espacial .exp-observacoes-linha{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+
+/* O segundo fator e os blocos pedem menos intervalo, mantendo fontes e controles. */
+.exp-espacial.exp-fatorial_dbc .exp-config-compacta .card-body{padding:2px 12px!important;}
+.exp-espacial.exp-fatorial_dbc .exp-dic-planejamento label{margin-bottom:1px!important;}

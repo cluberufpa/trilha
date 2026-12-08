@@ -1,0 +1,378 @@
+{
+  "experimental": [
+    {
+      "numero": 1,
+      "titulo": "Redes sobre árvores no campo",
+      "selo": null,
+      "texto": "Escolho 20 árvores semelhantes e **sorteio 10** para receber uma rede que impede a visita de aves. As outras 10 ficam descobertas. Depois, comparo a produção de frutos entre os dois grupos.",
+      "chave": [
+        {
+          "rotulo": "Tratamento",
+          "texto": "com rede ou sem rede"
+        },
+        {
+          "rotulo": "Unidade experimental",
+          "texto": "a árvore"
+        },
+        {
+          "rotulo": "Sorteio",
+          "texto": "quais árvores recebem a rede"
+        }
+      ],
+      "cor_forte": "#2E7D8F",
+      "cor_clara": "#E3F1F2",
+      "svg": "exemplos_svg/exp_01_redes-sobre-arvores-no-campo.svg"
+    },
+    {
+      "numero": 2,
+      "titulo": "Rações em tanques de cultivo",
+      "selo": null,
+      "texto": "Tenho 12 tanques iguais e **sorteio** quais recebem cada uma de três rações, quatro tanques por ração. Ao final do cultivo, comparo o ganho de peso dos peixes.",
+      "chave": [
+        {
+          "rotulo": "Tratamento",
+          "texto": "ração A, B ou C"
+        },
+        {
+          "rotulo": "Unidade experimental",
+          "texto": "o tanque, e não o peixe, porque todos os peixes de um tanque recebem a mesma ração"
+        },
+        {
+          "rotulo": "Sorteio",
+          "texto": "a ração de cada tanque"
+        }
+      ],
+      "cor_forte": "#2F6FA8",
+      "cor_clara": "#E6F0F8",
+      "svg": "exemplos_svg/exp_02_racoes-em-tanques-de-cultivo.svg"
+    },
+    {
+      "numero": 3,
+      "titulo": "Densidade de estocagem em gaiolas",
+      "selo": null,
+      "texto": "Instalo 12 gaiolas no rio e povoo cada uma com tambaquis em densidade baixa, média ou alta, **sorteando** a densidade de cada gaiola. Comparo a sobrevivência e o crescimento.",
+      "chave": [
+        {
+          "rotulo": "Tratamento",
+          "texto": "densidade baixa, média ou alta"
+        },
+        {
+          "rotulo": "Unidade experimental",
+          "texto": "a gaiola"
+        },
+        {
+          "rotulo": "Sorteio",
+          "texto": "a densidade de cada gaiola"
+        }
+      ],
+      "cor_forte": "#4F8A3B",
+      "cor_clara": "#EAF3E2",
+      "svg": "exemplos_svg/exp_03_densidade-de-estocagem-em-gaiolas.svg"
+    },
+    {
+      "numero": 4,
+      "titulo": "Remoção de algas no costão rochoso",
+      "selo": null,
+      "texto": "Marco 16 quadrados no costão e **sorteio 8** para raspar as algas; os outros 8 ficam intactos. Acompanho, mês a mês, quais organismos recolonizam a rocha.",
+      "chave": [
+        {
+          "rotulo": "Tratamento",
+          "texto": "raspado ou intacto"
+        },
+        {
+          "rotulo": "Unidade experimental",
+          "texto": "o quadrado"
+        },
+        {
+          "rotulo": "Sorteio",
+          "texto": "quais quadrados são raspados"
+        }
+      ],
+      "cor_forte": "#C27A1F",
+      "cor_clara": "#FCF1E1",
+      "svg": "exemplos_svg/exp_04_remocao-de-algas-no-costao-rochoso.svg"
+    },
+    {
+      "numero": 5,
+      "titulo": "Concentração de sal na salga",
+      "selo": null,
+      "texto": "Separo 30 filés de pescada e **sorteio** cada um para uma de três concentrações de sal. Depois da salga, comparo a umidade final dos filés.",
+      "chave": [
+        {
+          "rotulo": "Tratamento",
+          "texto": "5, 10 ou 15 % de sal"
+        },
+        {
+          "rotulo": "Unidade experimental",
+          "texto": "o filé"
+        },
+        {
+          "rotulo": "Sorteio",
+          "texto": "a concentração de cada filé"
+        }
+      ],
+      "cor_forte": "#D0573A",
+      "cor_clara": "#FBE7E1",
+      "svg": "exemplos_svg/exp_05_concentracao-de-sal-na-salga.svg"
+    },
+    {
+      "numero": 6,
+      "titulo": "Armadilhas com e sem isca",
+      "selo": "sutil: parece observacional",
+      "texto": "Na praia lamosa, instalo 20 armadilhas iguais e **sorteio 10 para receber isca** de peixe. No dia seguinte, comparo quantos siris cada grupo capturou. A armadilha é só o método de coleta; **a isca é o tratamento**.",
+      "chave": [
+        {
+          "rotulo": "Tratamento",
+          "texto": "com isca ou sem isca"
+        },
+        {
+          "rotulo": "Unidade experimental",
+          "texto": "a armadilha"
+        },
+        {
+          "rotulo": "Sorteio",
+          "texto": "quais armadilhas recebem isca"
+        }
+      ],
+      "cor_forte": "#6B5BA8",
+      "cor_clara": "#EEEBF7",
+      "svg": "exemplos_svg/exp_06_armadilhas-com-e-sem-isca.svg"
+    },
+    {
+      "numero": 7,
+      "titulo": "Transplante de ostras entre estuários",
+      "selo": "sutil: parece observacional",
+      "texto": "Coleto ostras de um único estuário e **sorteio** metade para continuar ali e metade para ser levada a outro estuário. Eu decidi o ambiente de cada ostra, por isso é experimento. Com apenas dois estuários, porém, cada ambiente tem **uma única réplica**.",
+      "chave": [
+        {
+          "rotulo": "Tratamento",
+          "texto": "ficar na origem ou ser transplantada"
+        },
+        {
+          "rotulo": "Unidade experimental",
+          "texto": "a ostra (ou o lote de ostras)"
+        },
+        {
+          "rotulo": "Sorteio",
+          "texto": "o destino de cada ostra"
+        }
+      ],
+      "cor_forte": "#0F3B5F",
+      "cor_clara": "#E8EEF4",
+      "svg": "exemplos_svg/exp_07_transplante-de-ostras-entre-estuarios.svg"
+    },
+    {
+      "numero": 8,
+      "titulo": "Quatro espécies de ostras em blocos",
+      "selo": "sutil: parece observacional",
+      "texto": "Em quatro pontos do mesmo estuário, monto um grupo de quatro mesas. Em cada ponto, **sorteio** qual mesa recebe cada uma das quatro espécies, todas com sementes de mesma origem e tamanho. Comparo qual espécie cresce mais **neste estuário**. Não criei as espécies, mas **decidi onde cada uma cresce**.",
+      "chave": [
+        {
+          "rotulo": "Tratamento",
+          "texto": "a espécie (A, B, C ou D)"
+        },
+        {
+          "rotulo": "Unidade experimental",
+          "texto": "a mesa"
+        },
+        {
+          "rotulo": "Bloco",
+          "texto": "o ponto do estuário, que controla a variação entre locais"
+        },
+        {
+          "rotulo": "Sorteio",
+          "texto": "a espécie de cada mesa, dentro de cada ponto"
+        }
+      ],
+      "cor_forte": "#8A5A44",
+      "cor_clara": "#F4EAE4",
+      "svg": "exemplos_svg/exp_08_quatro-especies-de-ostras-em-blocos.svg"
+    }
+  ],
+  "observacional": [
+    {
+      "numero": 1,
+      "titulo": "Mesas de ostras em estuários diferentes",
+      "selo": "sutil: parece experimento",
+      "texto": "Instalo mesas com ostras de tamanho inicial semelhante em três estuários e comparo o crescimento. As ostras revelam o ambiente, mas a diferença entre os estuários **já existia**.",
+      "chave": [
+        {
+          "rotulo": "Condição comparada",
+          "texto": "o estuário, que não foi sorteado"
+        },
+        {
+          "rotulo": "Unidade amostral",
+          "texto": "a mesa"
+        },
+        {
+          "rotulo": "Atenção",
+          "texto": "instalar mesas não cria tratamento"
+        }
+      ],
+      "cor_forte": "#2E7D8F",
+      "cor_clara": "#E3F1F2",
+      "svg": "exemplos_svg/obs_01_mesas-de-ostras-em-estuarios-diferentes.svg"
+    },
+    {
+      "numero": 2,
+      "titulo": "Armadilhas luminosas para camarões",
+      "selo": "sutil: parece experimento",
+      "texto": "Coloco armadilhas tipo lanterna, todas iguais, em quatro pontos do estuário e comparo a abundância de camarões. Os pontos **já diferiam** em salinidade, profundidade e correnteza.",
+      "chave": [
+        {
+          "rotulo": "Condição comparada",
+          "texto": "o ponto do estuário"
+        },
+        {
+          "rotulo": "Unidade amostral",
+          "texto": "a armadilha em cada ponto"
+        },
+        {
+          "rotulo": "Atenção",
+          "texto": "a armadilha é igual em todos os pontos, então não é tratamento"
+        }
+      ],
+      "cor_forte": "#2F6FA8",
+      "cor_clara": "#E6F0F8",
+      "svg": "exemplos_svg/obs_02_armadilhas-luminosas-para-camaroes.svg"
+    },
+    {
+      "numero": 3,
+      "titulo": "Peixes no desembarque",
+      "selo": null,
+      "texto": "Meço o comprimento dos peixes que chegam das embarcações no porto e comparo a época seca com a chuvosa. Eu **não escolhi** onde, como nem quando eles foram pescados.",
+      "chave": [
+        {
+          "rotulo": "Condição comparada",
+          "texto": "a estação do ano"
+        },
+        {
+          "rotulo": "Unidade amostral",
+          "texto": "o desembarque de cada barco"
+        },
+        {
+          "rotulo": "Cuidado",
+          "texto": "barcos, redes e pesqueiros também mudam entre as estações"
+        }
+      ],
+      "cor_forte": "#4F8A3B",
+      "cor_clara": "#EAF3E2",
+      "svg": "exemplos_svg/obs_03_peixes-no-desembarque.svg"
+    },
+    {
+      "numero": 4,
+      "titulo": "Rochedos expostos e abrigados",
+      "selo": null,
+      "texto": "Amostro organismos com quadrados em rochedos expostos às ondas e em rochedos abrigados. A exposição às ondas **é uma característica do lugar**, não foi criada por mim.",
+      "chave": [
+        {
+          "rotulo": "Condição comparada",
+          "texto": "a exposição às ondas"
+        },
+        {
+          "rotulo": "Unidade amostral",
+          "texto": "o rochedo"
+        },
+        {
+          "rotulo": "Subamostra",
+          "texto": "os quadrados de cada rochedo, que viram uma média"
+        }
+      ],
+      "cor_forte": "#C27A1F",
+      "cor_clara": "#FCF1E1",
+      "svg": "exemplos_svg/obs_04_rochedos-expostos-e-abrigados.svg"
+    },
+    {
+      "numero": 5,
+      "titulo": "Pescado em feiras de municípios",
+      "selo": null,
+      "texto": "Compro peixes em feiras de três municípios e comparo indicadores de frescor. **Não interfiro** no modo como cada feira conserva o produto.",
+      "chave": [
+        {
+          "rotulo": "Condição comparada",
+          "texto": "o município"
+        },
+        {
+          "rotulo": "Unidade amostral",
+          "texto": "a banca onde o peixe foi comprado"
+        },
+        {
+          "rotulo": "Cuidado",
+          "texto": "feiras diferem em gelo, transporte e origem do pescado"
+        }
+      ],
+      "cor_forte": "#D0573A",
+      "cor_clara": "#FBE7E1",
+      "svg": "exemplos_svg/obs_05_pescado-em-feiras-de-municipios.svg"
+    },
+    {
+      "numero": 6,
+      "titulo": "Caranguejos numa área de manguezal",
+      "selo": "monitoramento",
+      "texto": "Delimito uma área de 50 m × 50 m no manguezal e, a cada dois meses, coleto caranguejos de tamanho comercial para analisar a composição lipídica. As diferenças entre coletas vêm das estações e do ciclo de vida, **não de algo que eu apliquei**.",
+      "chave": [
+        {
+          "rotulo": "Condição comparada",
+          "texto": "a data de coleta"
+        },
+        {
+          "rotulo": "Unidade amostral",
+          "texto": "a coleta na área"
+        },
+        {
+          "rotulo": "Cuidado",
+          "texto": "há uma só área; os caranguejos são réplicas daquela data, não do manguezal"
+        }
+      ],
+      "cor_forte": "#6B5BA8",
+      "cor_clara": "#EEEBF7",
+      "svg": "exemplos_svg/obs_06_caranguejos-numa-area-de-manguezal.svg"
+    },
+    {
+      "numero": 7,
+      "titulo": "Mercúrio em peixes e garimpo",
+      "selo": null,
+      "texto": "Coleto peixes em rios com garimpo e em rios sem garimpo e comparo a concentração de mercúrio no músculo. Sortear rios para receber garimpo seria **antiético e inviável**, por isso o estudo só pode ser observacional.",
+      "chave": [
+        {
+          "rotulo": "Condição comparada",
+          "texto": "presença de garimpo"
+        },
+        {
+          "rotulo": "Unidade amostral",
+          "texto": "o rio"
+        },
+        {
+          "rotulo": "Cuidado",
+          "texto": "os rios podem diferir também em solo, vazão e espécies"
+        }
+      ],
+      "cor_forte": "#0F3B5F",
+      "cor_clara": "#E8EEF4",
+      "svg": "exemplos_svg/obs_07_mercurio-em-peixes-e-garimpo.svg"
+    },
+    {
+      "numero": 8,
+      "titulo": "Quatro espécies de ostras onde já vivem",
+      "selo": "sutil: parece experimento",
+      "texto": "Coleto ostras de quatro espécies nos lugares onde cada uma vive naturalmente e comparo o crescimento. A pergunta é a mesma do exemplo experimental com blocos, mas aqui **cada espécie está no seu próprio ambiente**, e eu não decidi onde nenhuma delas cresce.",
+      "chave": [
+        {
+          "rotulo": "Condição comparada",
+          "texto": "a espécie, junto com o ambiente onde ela vive"
+        },
+        {
+          "rotulo": "Unidade amostral",
+          "texto": "o banco natural de cada espécie"
+        },
+        {
+          "rotulo": "Cuidado",
+          "texto": "não dá para separar o efeito da espécie do efeito do lugar"
+        }
+      ],
+      "cor_forte": "#8A5A44",
+      "cor_clara": "#F4EAE4",
+      "svg": "exemplos_svg/obs_08_quatro-especies-de-ostras-onde-ja-vivem.svg"
+    }
+  ]
+}

@@ -298,21 +298,14 @@ ui <- page_navbar(
     secondary = "#6c757d"
   ),
   header = tagList(
-    div(
-      class = "trilha-toolbar",
-      tags$button(
-        id = "trilha-toggle-sidebar", type = "button", class = "trilha-toggle",
-        `aria-controls` = "main_navbar", `aria-expanded` = "true",
-        `aria-label` = "Recolher barra lateral", icon("bars")
-      ),
-      tags$nav(
-        id = "trilha-caminho", `aria-label` = "Caminho de navegação",
-        `aria-live` = "polite"
-      )
+    tags$button(
+      id = "trilha-toggle-sidebar", type = "button", class = "trilha-toggle",
+      `aria-controls` = "main_navbar", `aria-expanded` = "true",
+      `aria-label` = "Recolher barra lateral", icon("bars")
     ),
     tags$head(
-    tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=13"),
-    tags$script(src = "layout-sidebar.js?v=10", defer = NA),
+    tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=16"),
+    tags$script(src = "layout-sidebar.js?v=12", defer = NA),
     tags$link(rel = "stylesheet", href = "https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap"),
     tags$style(HTML("
       body {
@@ -567,31 +560,64 @@ ui <- page_navbar(
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Delineamentos experimentais")),
     nav_panel(
       title = "DIC (Inteiramente Casualizado)",
-      icon = icon("flask"),
-      tagList(
-        planejamento_contexto_ui("Como distribuir tratamentos?", "Organize as unidades e os tratamentos no croqui. Depois, abra a aba Variáveis do experimento para preparar a coleta. A análise precisa respeitar o delineamento escolhido."),
+      icon = icon("dice"),
+      div(class = "planejamento-dic-modulo",
+        planejamento_contexto_ui(experimental_tipo_info("DIC")$titulo),
         mod_experimental_design_ui(
           "experimental_dic",
-          variaveis_ui = mod_planejamento_variaveis_ui("variables_exp_dic", experimental = TRUE),
-          tipo_fixo = "DIC"
+          variaveis_ui = mod_planejamento_variaveis_ui("variables_exp_dic", experimental = TRUE,
+            em_colunas = TRUE, incluir_downloads = FALSE),
+          tipo_fixo = "DIC",
+          ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_dic"),
+          ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_dic"),
+          metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_dic")
         )
       )
     ),
     nav_panel(
-      title = "DBC (Blocos Casualizados)", icon = icon("flask"),
-      mod_experimental_design_ui("experimental_dbc", mod_planejamento_variaveis_ui("variables_exp_dbc", experimental = TRUE), tipo_fixo = "DBC")
+      title = "DBC (Blocos Casualizados)", icon = icon("layer-group"),
+      div(class = "planejamento-experimental-modulo",
+        planejamento_contexto_ui(experimental_tipo_info("DBC")$titulo),
+        mod_experimental_design_ui("experimental_dbc", mod_planejamento_variaveis_ui("variables_exp_dbc", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "DBC",
+          ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_dbc"),
+          ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_dbc"),
+          metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_dbc")))
     ),
     nav_panel(
-      title = "DQL (Quadrado Latino)", icon = icon("flask"),
-      mod_experimental_design_ui("experimental_dql", mod_planejamento_variaveis_ui("variables_exp_dql", experimental = TRUE), tipo_fixo = "DQL")
+      title = "DQL (Quadrado Latino)", icon = icon("table-cells"),
+      div(class = "planejamento-experimental-modulo",
+        planejamento_contexto_ui(experimental_tipo_info("DQL")$titulo),
+        mod_experimental_design_ui("experimental_dql", mod_planejamento_variaveis_ui("variables_exp_dql", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "DQL",
+          ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_dql"),
+          ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_dql"),
+          metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_dql")))
     ),
     nav_panel(
-      title = "Fatorial (em DIC)", icon = icon("flask"),
-      mod_experimental_design_ui("experimental_fatorial", mod_planejamento_variaveis_ui("variables_exp_fatorial", experimental = TRUE), tipo_fixo = "fatorial")
+      title = "Fatorial (em DIC)", icon = icon("diagram-project"),
+      div(class = "planejamento-experimental-modulo",
+        planejamento_contexto_ui(experimental_tipo_info("fatorial")$titulo),
+        mod_experimental_design_ui("experimental_fatorial", mod_planejamento_variaveis_ui("variables_exp_fatorial", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "fatorial",
+          ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_fatorial"),
+          ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_fatorial"),
+          metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_fatorial")))
     ),
     nav_panel(
-      title = "Parcelas Subdivididas (Split-Plot)", icon = icon("flask"),
-      mod_experimental_design_ui("experimental_split_plot", mod_planejamento_variaveis_ui("variables_exp_split_plot", experimental = TRUE), tipo_fixo = "split_plot")
+      title = "Fatorial (em DBC)", icon = icon("diagram-project"),
+      div(class = "planejamento-experimental-modulo",
+        planejamento_contexto_ui(experimental_tipo_info("fatorial_dbc")$titulo),
+        mod_experimental_design_ui("experimental_fatorial_dbc", mod_planejamento_variaveis_ui("variables_exp_fatorial_dbc", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "fatorial_dbc",
+          ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_fatorial_dbc"),
+          ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_fatorial_dbc"),
+          metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_fatorial_dbc")))
+    ),
+    nav_panel(
+      title = "Parcelas Subdivididas (Split-Plot)", icon = icon("object-group"),
+      div(class = "planejamento-experimental-modulo",
+        planejamento_contexto_ui(experimental_tipo_info("split_plot")$titulo),
+        mod_experimental_design_ui("experimental_split_plot", mod_planejamento_variaveis_ui("variables_exp_split_plot", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "split_plot",
+          ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_split_plot"),
+          ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_split_plot"),
+          metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_split_plot")))
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Montagem da amostra")),
     nav_panel(
@@ -3154,7 +3180,9 @@ trilha::run_app(launch.browser = TRUE)</pre>
   mod_n_proporcao_server("quantos_coletar-proporcao", ficha_destino_rv = ficha_delineamento_rv)
   mod_n_duas_prop_server("quantos_coletar-duas_prop", ficha_destino_rv = ficha_delineamento_rv)
   mod_n_correlacao_server("quantos_coletar-correlacao", ficha_destino_rv = ficha_delineamento_rv)
-  mod_conceitos_coleta_server("conceitos_coleta")
+  mod_conceitos_coleta_server("conceitos_coleta", on_abrir = function(alvo) {
+    bslib::nav_select("main_navbar", selected = alvo, session = session)
+  })
   # A contingência agora é uma etapa reproduzível da receita de uma Base
   # Derivada; o fluxo legado de "tabela preparada" fica desativado.
   contingency_shared <- NULL
@@ -3284,6 +3312,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
     dbc = mod_experimental_design_server("experimental_dbc"),
     dql = mod_experimental_design_server("experimental_dql"),
     fatorial = mod_experimental_design_server("experimental_fatorial"),
+    fatorial_dbc = mod_experimental_design_server("experimental_fatorial_dbc"),
     split_plot = mod_experimental_design_server("experimental_split_plot")
   )
   for (tipo in names(catalogo_delineamentos_observacionais())) {
@@ -3297,10 +3326,15 @@ trilha::run_app(launch.browser = TRUE)</pre>
     )
   }
   mod_monitoramento_server("monitoramento")
+  respostas_planejadas <- setNames(lapply(names(delineamentos_experimentais), function(chave) {
+    id_resposta <- paste0("experimental_", chave, "-response_var")
+    reactive(input[[id_resposta]])
+  }), names(delineamentos_experimentais))
   for (tipo in names(delineamentos_experimentais)) {
     mod_planejamento_variaveis_server(
       paste0("variables_exp_", tipo), delineamentos_experimentais[[tipo]],
-      ficha_destino_rv = ficha_delineamento_rv
+      ficha_destino_rv = ficha_delineamento_rv, em_colunas = TRUE,
+      respostas_rv = respostas_planejadas[[tipo]]
     )
   }
   

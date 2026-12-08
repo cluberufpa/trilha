@@ -190,7 +190,7 @@ ficha_aviso_analise_ui <- function(ficha, analise_id) {
 ficha_nome_delineamento <- function(tipo) {
   if (is.null(tipo) || !nzchar(tipo)) return(NULL)
   observacionais <- if (exists("catalogo_delineamentos_observacionais")) catalogo_delineamentos_observacionais() else list()
-  experimentais <- c(dic = "DIC", dbc = "DBC", dql = "Quadrado latino", fatorial = "Fatorial",
+  experimentais <- c(dic = "DIC", dbc = "DBC", dql = "Quadrado latino", fatorial = "Fatorial", fatorial_dbc = "Fatorial em DBC",
                      split_plot = "Parcelas subdivididas")
   outros <- c(monitoramento = "Monitoramento (série temporal)")
   if (tipo %in% names(observacionais)) return(observacionais[[tipo]]$titulo)
