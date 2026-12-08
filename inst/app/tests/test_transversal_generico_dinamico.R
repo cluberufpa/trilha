@@ -1,4 +1,6 @@
 # Executar da raiz: Rscript inst/app/tests/test_transversal_generico_dinamico.R
+source("R/impacto_areas.R", encoding = "UTF-8")
+source("R/escalas_amostrais.R", encoding = "UTF-8")
 source("inst/app/modules/mod_planejamento_observacional.R", encoding = "UTF-8")
 r <- data.frame(Grupo = c("Água & solo", "Grupo <B>", "Grupo C"),
   UAs = c(2L, 8L, 17L), check.names = FALSE)

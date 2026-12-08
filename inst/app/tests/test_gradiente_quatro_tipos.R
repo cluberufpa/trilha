@@ -1,6 +1,8 @@
 Sys.setlocale('LC_ALL', 'Portuguese_Brazil.utf8')
 library(shiny)
 `%||%` <- function(a,b) if(is.null(a)||!length(a)) b else a
+source('../../R/impacto_areas.R',encoding='UTF-8')
+source('../../R/escalas_amostrais.R',encoding='UTF-8')
 source('modules/ficha_planejamento.R',encoding='UTF-8')
 source('modules/mod_planejamento_variaveis.R',encoding='UTF-8')
 source('modules/registro_variantes.R',encoding='UTF-8')

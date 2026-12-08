@@ -1,4 +1,6 @@
 # Executar da raiz de TRILHA. Verifica posição e unicidade dos campos movidos.
+source("R/impacto_areas.R", encoding = "UTF-8")
+source("R/escalas_amostrais.R", encoding = "UTF-8")
 source("inst/app/modules/registro_variantes.R", encoding = "UTF-8")
 source("inst/app/modules/mod_planejamento_observacional.R", encoding = "UTF-8")
 ui <- mod_planejamento_observacional_ui("teste", tipo = "transversal_comparativo")
@@ -27,12 +29,12 @@ stopifnot(all(paste0("teste-", c("pergunta", "tipo_unidade", "amostras_compostas
 ids <- xml2::xml_attr(xml2::xml_find_all(doc, "//*[@id]"), "id")
 stopifnot(!any(paste0("teste-", c("exemplo_transversal", "usar_exemplo_transversal",
   "confirmar_exemplo_transversal", "previa_exemplo_transversal", "estado_exemplo_transversal")) %in% ids))
-exemplos <- xml2::xml_find_all(doc, "//ul[@class='obs-exemplos-orientacao']/li")
-stopifnot(identical(xml2::xml_attr(exemplos, "data-variante"), names(variantes_transversal())),
-  length(xml2::xml_find_all(exemplos, ".//input|.//select|.//button|.//a")) == 0L)
+# A lista de exemplos da aba Tipo saiu a pedido do autor (16/10/2026, ver
+# docs/REVISAO_TRANSVERSAL_LAYOUT_EXEMPLOS.md); os exemplos ficam no seletor.
+stopifnot(length(xml2::xml_find_all(doc, "//ul[@class='obs-exemplos-orientacao']")) == 0L)
 rotulos <- function(id) trimws(xml2::xml_text(xml2::xml_find_all(doc, sprintf("//*[@id='%s']/li/a", id))))
 stopifnot(
-  identical(rotulos("teste-etapas"), c("Tipo", "Definições", "Desenho", "Tabelas de coleta", "Metodologia", "Resumo")),
+  identical(rotulos("teste-etapas"), c("Tipo", "Definições", "Desenho", "Tabelas de coleta", "Metodologia", "Resumo", "Conceitos de apoio")),
   identical(rotulos("teste-definicoes_transversal"), c("Grupos e Quantidades", "Plano de Coletas e Medições")),
   identical(rotulos("teste-metodologia_transversal"), c("Texto metodológico", "Modelo e cuidados")))
 stopifnot(!anyDuplicated(ids),

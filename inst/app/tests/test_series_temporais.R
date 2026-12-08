@@ -26,7 +26,7 @@ serie_anchova <- .serie_preparar(anchova, "data", "desembarque_lb", "mensal")
 stopifnot(
   nrow(anchova) == 252L,
   identical(range(anchova$data), as.Date(c("1971-01-01", "1991-12-01"))),
-  identical(stats::frequency(serie_anchova$ts), 12L),
+  stats::frequency(serie_anchova$ts) == 12,
   length(serie_anchova$ts) == 252L,
   serie_anchova$ausentes_interpolados == 0L
 )

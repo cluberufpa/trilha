@@ -1,5 +1,7 @@
 # Executar da raiz de TRILHA. O texto livre acompanha o plano somente quando ativo.
 library(shiny)
+source("R/impacto_areas.R", encoding = "UTF-8")
+source("R/escalas_amostrais.R", encoding = "UTF-8")
 source("inst/app/modules/ficha_planejamento.R", encoding = "UTF-8")
 source("inst/app/modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 source("inst/app/modules/registro_variantes.R", encoding = "UTF-8")

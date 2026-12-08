@@ -1,4 +1,6 @@
 # Executar da raiz. Mede os textos renderizados, não apenas as coordenadas previstas.
+source("R/impacto_areas.R", encoding = "UTF-8")
+source("R/escalas_amostrais.R", encoding = "UTF-8")
 source("inst/app/modules/mod_planejamento_observacional.R", encoding = "UTF-8")
 destino <- Sys.getenv("TRANSVERSAL_DESENHO_DESTINO", "outputs/transversal-desenho-revisao")
 dir.create(destino, recursive = TRUE, showWarnings = FALSE)

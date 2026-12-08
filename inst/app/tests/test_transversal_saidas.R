@@ -1,6 +1,8 @@
 # Executar de catalyser/inst/app. Exercita o formulário e as duas saídas reais.
 library(shiny)
 if (!exists("%||%")) `%||%` <- function(a, b) if (is.null(a) || !length(a)) b else a
+source("../../R/impacto_areas.R", encoding = "UTF-8")
+source("../../R/escalas_amostrais.R", encoding = "UTF-8")
 source("modules/ficha_planejamento.R", encoding = "UTF-8")
 source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 source("modules/registro_variantes.R", encoding = "UTF-8")
@@ -42,7 +44,7 @@ testServer(mod_planejamento_observacional_server,
       nrow(openxlsx::read.xlsx(excel, sheet = "coleta")) == 25L)
     conteudo <- officer::docx_summary(officer::read_docx(word))$text
     stopifnot(any(grepl("Distribuição prevista", conteudo)),
-      any(grepl("50 unidades físicas", conteudo)),
+      any(grepl("50 itens ou unidades físicas", conteudo)),
       any(grepl("bexiga natatória", conteudo, fixed = TRUE)),
       any(grepl("Planilha de coleta", conteudo)))
     # O Word contém a figura e duas seções horizontais, seguidas de retrato.
@@ -202,9 +204,11 @@ testServer(mod_planejamento_observacional_server,
     identical(tabela_coleta_dados()$sitio, c("M1", "M2", "P1", "P2", "P3")),
     "sitio" %in% dicionario_dados()$coluna,
     identical(ficha()$hierarquia$sitios_por_categoria$Manguezal, c("M1", "M2")),
-    grepl("M1, M2", texto_metodologia_artigo_str(), fixed = TRUE))
+    grepl("M1: 1 UAs; M2: 1 UAs", texto_metodologia_artigo_str(), fixed = TRUE))
+  # Sítios aninhados (17/10/2026): o mesmo código em categorias diferentes
+  # indica lugares distintos, e a planilha continua com uma linha por UA.
   session$setInputs(sitios_categoria_2 = "M1, P2, P3")
-  stopifnot(inherits(try(tabela_coleta_dados(), silent = TRUE), "try-error"))
+  stopifnot(nrow(tabela_coleta_dados()) == 5L)
   session$setInputs(sitios_categoria_2 = "P1, P2, P3", tipo_transversal = "um_fator",
     amostras_compostas = TRUE, pool_grupo_1 = 2, pool_grupo_2 = 3)
   stopifnot(sum(resumo_transversal()[["Itens previstos"]]) == 13L,

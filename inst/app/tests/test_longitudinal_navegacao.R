@@ -1,4 +1,6 @@
 Sys.setlocale('LC_ALL','Portuguese_Brazil.utf8')
+source("R/impacto_areas.R", encoding = "UTF-8")
+source("R/escalas_amostrais.R", encoding = "UTF-8")
 source('inst/app/modules/registro_variantes.R',encoding='UTF-8')
 source('inst/app/modules/mod_planejamento_observacional.R',encoding='UTF-8')
 doc <- xml2::read_html(htmltools::renderTags(mod_planejamento_observacional_ui('l','longitudinal'))$html)

@@ -4,6 +4,8 @@
 # delineamentos seguem como antes.
 library(shiny)
 if (!exists("%||%")) `%||%` <- function(a, b) if (is.null(a) || !length(a)) b else a
+source("../../R/impacto_areas.R", encoding = "UTF-8")
+source("../../R/escalas_amostrais.R", encoding = "UTF-8")
 source(file.path("modules", "ficha_planejamento.R"), encoding = "UTF-8")
 source(file.path("modules", "mod_planejamento_variaveis.R"), encoding = "UTF-8")
 source(file.path("modules", "registro_variantes.R"), encoding = "UTF-8")

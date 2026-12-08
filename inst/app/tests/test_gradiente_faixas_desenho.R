@@ -50,15 +50,20 @@ testServer(mod_planejamento_observacional_server,
     gradiente_n_sub = 3, n_vars_resposta = 1, var_nome_1 = 'biomassa')
   session$flushReact()
   html <- output$gradiente_desenho_espaco$html
+  # A tela mostra o desenho de posições (gradiente_faixas_posicoes_svg): um
+  # círculo por estação dentro da sua faixa. As subamostras não são desenhadas
+  # uma a uma; o total delas aparece na lista "Quantidades do plano".
   d <- xml2::read_html(html)
-  stopifnot(length(xml2::xml_find_all(d, '//*[@class="gradiente-ua"]')) == 9L,
-    length(xml2::xml_find_all(d, '//*[@class="gradiente-subamostra"]')) == 27L,
+  stopifnot(length(xml2::xml_find_all(d, '//*[@class="gradiente-estacao"]')) == 9L,
+    length(xml2::xml_find_all(d, '//*[@class="gradiente-faixa"]')) == 3L,
+    grepl('9 UAs = 9 linhas por campanha. 27 medidas internas', html, fixed = TRUE),
     nrow(tabela_coleta_dados()) == 9L, all(tabela_coleta_dados()[[gradiente_coluna()]] == ''))
   session$setInputs(uas_por_faixa = '1, 2, 3', gradiente_n_sub = 5)
   session$flushReact()
-  d <- xml2::read_html(output$gradiente_desenho_espaco$html)
-  stopifnot(length(xml2::xml_find_all(d, '//*[@class="gradiente-ua"]')) == 6L,
-    length(xml2::xml_find_all(d, '//*[@class="gradiente-subamostra"]')) == 30L)
+  html <- output$gradiente_desenho_espaco$html
+  d <- xml2::read_html(html)
+  stopifnot(length(xml2::xml_find_all(d, '//*[@class="gradiente-estacao"]')) == 6L,
+    grepl('6 UAs = 6 linhas por campanha. 30 medidas internas', html, fixed = TRUE))
   session$setInputs(tipo_gradiente = 'continuo', n_estacoes = 8,
     modo_estacoes = 'igual', estacao_inicio = 50, estacao_fim = 400)
   session$flushReact()
