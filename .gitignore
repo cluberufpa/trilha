@@ -35,3 +35,11 @@ docs/prompts_busca/resultados/*/*
 !docs/prompts_busca/resultados/*/RESULTADO_BUSCA.md
 !docs/prompts_busca/resultados/*/PARECER.md
 !docs/prompts_busca/resultados/*/APROFUNDAMENTO*.md
+
+# Rascunhos locais de agentes (capturas, perfis de navegador, prévias): não versionar
+outputs/
+tmp/
+tmp_*.xlsx
+
+# Livros de consulta (PDFs de terceiros): ficam só no computador
+docs/Livros_Buscas/

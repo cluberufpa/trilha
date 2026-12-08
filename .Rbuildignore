@@ -28,3 +28,9 @@
 ^LICENSE\.md$
 ^instalar_trilha\.R$
 ^\.claude$
+^outputs$
+^tmp$
+^tmp_.*\.xlsx$
+^tools$
+^AGENTS\.md$
+^ARQUITETURA\.md$
