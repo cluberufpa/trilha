@@ -146,8 +146,8 @@ metodologia_dic_ui <- function(especificacao = NULL, plano = NULL, ..., conteudo
 }
 
 # Exportação nativa em R: não depende de uma instalação externa do Quarto.
-metodologia_dic_exportar_docx <- function(conteudo, arquivo) {
-  if (!is.null(conteudo$secoes)) return(metodologia_experimental_exportar_docx(conteudo, arquivo, incluir_modelo = TRUE))
+metodologia_dic_exportar_docx <- function(conteudo, arquivo, plano = NULL, ficha = NULL) {
+  if (!is.null(conteudo$secoes)) return(metodologia_experimental_exportar_docx(conteudo, arquivo, incluir_modelo = TRUE, plano = plano, ficha = ficha))
   doc <- officer::read_docx()
   doc <- officer::body_add_fpar(doc, officer::fpar(
     officer::ftext(paste("Planejamento experimental —", conteudo$sigla),

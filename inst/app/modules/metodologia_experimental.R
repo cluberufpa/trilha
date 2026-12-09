@@ -364,13 +364,205 @@ metodo_nota_controle <- function(c) {
 }
 metodo_texto_completo <- function(conteudo) paste(paste(conteudo$secoes$titulos, conteudo$secoes$texto, sep = "\n"), collapse = "\n\n")
 
-metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_modelo = FALSE) {
+# ---- Relatório Word do planejamento experimental ------------------------------
+# O relatório reúne o que o pesquisador leva para o campo: o croqui com a
+# disposição sorteada, a tabela dos tratamentos com as cores do croqui, as
+# variáveis de resposta, a ficha de coleta e o texto do método.
+
+# Clareia uma cor misturando-a com branco, para o fundo das linhas da ficha.
+relatorio_exp_cor_clara <- function(cor, branco = 0.55) {
+  m <- grDevices::col2rgb(cor) / 255
+  m <- m * (1 - branco) + branco
+  grDevices::rgb(m[1, ], m[2, ], m[3, ])
+}
+
+# Tabela no tema Ocean: cabeçalho NAVY, Calibri, largura da página.
+relatorio_exp_tabela <- function(df, tamanho = 9) {
+  ft <- flextable::flextable(df)
+  ft <- flextable::font(ft, fontname = "Calibri", part = "all")
+  ft <- flextable::fontsize(ft, size = tamanho, part = "all")
+  ft <- flextable::bold(ft, part = "header")
+  ft <- flextable::color(ft, color = "white", part = "header")
+  ft <- flextable::bg(ft, bg = "#0F3B5F", part = "header")
+  borda <- officer::fp_border(color = "#C9D3DC", width = 0.5)
+  ft <- flextable::border_remove(ft)
+  ft <- flextable::hline(ft, border = borda, part = "body")
+  ft <- flextable::hline_bottom(ft, border = officer::fp_border(color = "#0F3B5F", width = 1), part = "body")
+  ft <- flextable::align(ft, align = "center", part = "all")
+  ft <- flextable::padding(ft, padding.top = 2, padding.bottom = 2, part = "all")
+  flextable::set_table_properties(ft, layout = "autofit", width = 1)
+}
+
+# Coluna da tabela cujos valores dão a cor do croqui (tratamento, fator A ou subparcela).
+relatorio_exp_coluna_cor <- function(df, cores) {
+  if (is.null(cores) || !length(cores) || !nrow(df)) return(NULL)
+  for (nome in names(df)) {
+    v <- as.character(df[[nome]]); v <- v[!is.na(v)]
+    if (length(v) && all(is.element(v, names(cores)))) return(nome)
+  }
+  NULL
+}
+
+# Pinta cada linha com a cor clara do tratamento e a célula da chave com a cor do croqui.
+relatorio_exp_colorir <- function(ft, df, cores) {
+  chave <- relatorio_exp_coluna_cor(df, cores)
+  if (is.null(chave)) return(ft)
+  valores <- as.character(df[[chave]])
+  for (i in seq_len(nrow(df))) {
+    cor <- cores[[valores[i]]]
+    ft <- flextable::bg(ft, i = i, bg = relatorio_exp_cor_clara(cor), part = "body")
+    ft <- flextable::bg(ft, i = i, j = chave, bg = cor, part = "body")
+  }
+  flextable::bold(ft, j = chave, part = "body")
+}
+
+# Desenha o croqui num PNG e devolve largura e altura (polegadas) para o Word.
+relatorio_exp_croqui_png <- function(plano, arquivo) {
+  reversivel <- identical(plano$design_type, "DQL") && identical(plano$aplicacao, "reversivel")
+  grafico <- if (reversivel) plotar_dql_reversivel(plano) else
+    plotar_disposicao(plano$geometria, largura = 900, observacoes = plano$observacoes)
+  # O título do Word e a legenda já dizem o que é; o título do gráfico seria cortado nos croquis estreitos.
+  grafico <- grafico + ggplot2::labs(title = NULL, subtitle = NULL)
+  proporcao <- tryCatch({
+    painel <- ggplot2::ggplot_build(grafico)$layout$panel_params[[1]]
+    diff(painel$y.range) / diff(painel$x.range)
+  }, error = function(e) 0.65)
+  if (!is.finite(proporcao) || proporcao <= 0) proporcao <- 0.65
+  # Cabe na mesma página do título e da legenda: altura até 4,8 polegadas,
+  # estreitando a figura quando o croqui é alto.
+  largura <- 6.3; altura_max <- 4.8
+  altura <- largura * proporcao * 0.92 + 1.3
+  if (altura > altura_max) {
+    largura <- max(3.8, (altura_max - 1.3) / (proporcao * 0.92))
+    altura <- altura_max
+  }
+  altura <- max(3.6, altura)
+  ggplot2::ggsave(arquivo, grafico, width = largura, height = altura, dpi = 200, bg = "white")
+  c(largura, altura)
+}
+
+metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_modelo = FALSE, plano = NULL, ficha = NULL) {
   if (is.null(conteudo$secoes)) stop("Complete a configuração antes de baixar o método.")
   doc <- officer::read_docx()
+  doc <- officer::body_set_default_section(doc, officer::prop_section(
+    page_size = officer::page_size(width = 8.27, height = 11.69),
+    page_margins = officer::page_mar(top = 0.98, bottom = 0.79, left = 0.98, right = 0.79)))
   paragrafo <- function(texto, titulo = FALSE) {
-    doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = "Calibri", font.size = if (titulo) 13 else 12, bold = titulo, color = if (titulo) "#0F3B5F" else "#222222")), fp_p = officer::fp_par(text.align = if (titulo) "left" else "justify", keep_with_next = titulo || startsWith(texto, "H₀:"))))
+    doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = if (titulo) "Cambria" else "Calibri", font.size = if (titulo) 13 else 11, bold = titulo, color = if (titulo) "#0F3B5F" else "#222222")), fp_p = officer::fp_par(text.align = if (titulo) "left" else "justify", padding.top = if (titulo) 10 else 2, padding.bottom = if (titulo) 4 else 4, keep_with_next = titulo || startsWith(texto, "H₀:"))))
   }
-  paragrafo(paste(if (incluir_modelo) "Relatório do planejamento experimental:" else "Método experimental:", conteudo$sigla), TRUE)
+  legenda <- function(texto) {
+    doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = "Calibri", font.size = 9.5, italic = TRUE, color = "#4A5560")), fp_p = officer::fp_par(text.align = "left", padding.top = 2, padding.bottom = 8, keep_with_next = TRUE)))
+  }
+  nota <- function(texto) {
+    doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = "Calibri", font.size = 9, color = "#4A5560")), fp_p = officer::fp_par(text.align = "justify", padding.top = 4, padding.bottom = 6)))
+  }
+  tabela <- function(ft) doc <<- flextable::body_add_flextable(doc, ft, align = "center")
+  relatorio <- incluir_modelo && !is.null(plano)
+  if (relatorio) {
+    info <- experimental_tipo_info(plano$design_type)
+    doc <- officer::body_add_fpar(doc, officer::fpar(officer::ftext("Relatório do planejamento experimental",
+      officer::fp_text(font.family = "Cambria", font.size = 20, bold = TRUE, color = "#0F3B5F"))))
+    doc <- officer::body_add_fpar(doc, officer::fpar(officer::ftext(info$titulo,
+      officer::fp_text(font.family = "Calibri", font.size = 13, color = "#2E7D8F")), fp_p = officer::fp_par(padding.bottom = 2)))
+    doc <- officer::body_add_fpar(doc, officer::fpar(officer::ftext(paste("Gerado pela Trilha em", format(Sys.Date(), "%d/%m/%Y")),
+      officer::fp_text(font.family = "Calibri", font.size = 9, color = "#4A5560")), fp_p = officer::fp_par(padding.bottom = 10)))
+
+    # Resumo do planejamento em duas colunas.
+    coleta <- plano$coleta_espacial
+    respostas <- conteudo$especificacao
+    nomes_resp <- ifelse(nzchar(trimws(respostas$nome_extenso)), respostas$nome_extenso, respostas$nome_reduzido)
+    reversivel <- identical(plano$design_type, "DQL") && identical(plano$aplicacao, "reversivel")
+    tratamentos <- unique(as.character(plano$df$Tratamento))
+    # Na ordem em que os níveis foram digitados, não na ordem do sorteio.
+    ordem <- if (!is.null(plano$levels_vec) && all(is.element(tratamentos, plano$levels_vec))) plano$levels_vec else sort(tratamentos)
+    tratamentos <- intersect(ordem, tratamentos)
+    m <- plano$metadados_coleta
+    itens <- c(
+      "Delineamento" = info$titulo,
+      "Tratamentos" = paste0(length(tratamentos), " (", paste(tratamentos, collapse = ", "), ")"),
+      "Unidades experimentais (UEs)" = if (reversivel) "" else as.character(length(unique(plano$df$UE))),
+      "Unidades acompanhadas" = if (reversivel) paste(length(plano$levels_vec), "(cada uma recebe todos os tratamentos, um por período)") else "",
+      "Períodos" = if (reversivel) as.character(length(plano$levels_vec)) else "",
+      "Disposição" = if (!is.null(m$Disposição)) m$Disposição else "",
+      "Semente do sorteio" = as.character(plano$seed),
+      "Variáveis de resposta" = paste(nomes_resp, collapse = ", "))
+    if (isTRUE(plano$observacoes$ativa)) itens <- c(itens, "Registros por UE" = experimental_resumo_observacoes(plano))
+    if (identical(plano$design_type, "DIC") && !is.null(plano$reps)) itens <- append(itens, c("Repetições por tratamento" = as.character(plano$reps)), after = 2)
+    itens <- itens[nzchar(itens)]
+    resumo <- data.frame(Item = names(itens), Valor = unname(itens), check.names = FALSE)
+    ft <- relatorio_exp_tabela(resumo, 10)
+    ft <- flextable::delete_part(ft, part = "header")
+    ft <- flextable::bold(ft, j = 1)
+    ft <- flextable::color(ft, j = 1, color = "#0F3B5F")
+    ft <- flextable::bg(ft, j = 1, bg = "#E8F1F3")
+    ft <- flextable::align(ft, align = "left", part = "all")
+    ft <- flextable::hline_top(ft, border = officer::fp_border(color = "#0F3B5F", width = 1), part = "body")
+    paragrafo("Resumo do planejamento", TRUE)
+    tabela(ft)
+
+    # Croqui.
+    cores <- plano$geometria$metadados$cores
+    if (is.null(cores)) cores <- plano$level_colors
+    imagem <- tempfile(fileext = ".png"); on.exit(unlink(imagem), add = TRUE)
+    tamanho <- tryCatch(relatorio_exp_croqui_png(plano, imagem), error = function(e) NULL)
+    if (!is.null(tamanho)) {
+      paragrafo("Esquema de distribuição das unidades", TRUE)
+      doc <- officer::body_add_img(doc, imagem, width = tamanho[1], height = tamanho[2], style = "centered")
+      legenda(if (reversivel) sprintf("Figura 1. Sequência dos tratamentos no crossover (semente %s): cada unidade recebe um tratamento em cada período, e as cores identificam os tratamentos.", plano$seed) else
+        sprintf("Figura 1. Croqui da área experimental, com as unidades dispostas em %s (semente %s). As cores identificam os tratamentos e os números indicam a ordem de coleta.",
+          tolower(if (!is.null(m$Disposição)) m$Disposição else "grade"), plano$seed))
+    }
+
+    # Tratamentos, com as cores do croqui.
+    if (!is.null(coleta) && "Tratamento" %in% names(coleta)) {
+      contagem <- table(factor(coleta$Tratamento, levels = intersect(c(tratamentos, sort(unique(coleta$Tratamento))), unique(coleta$Tratamento))))
+      fatores <- setdiff(names(coleta), c("UE", "Bloco", "Linha", "Coluna", "Parcela", "Subparcela", "Posição", "Tratamento", "Coleta"))
+      # Só entram as colunas que são atributo do tratamento (fatores de um fatorial), não bloco, período ou unidade.
+      fatores <- fatores[vapply(fatores, function(f) all(!is.na(coleta[[f]])) && all(tapply(coleta[[f]], coleta$Tratamento, function(x) length(unique(x))) == 1L), logical(1))]
+      trat <- unique(coleta[, c(fatores, "Tratamento"), drop = FALSE])
+      trat <- trat[match(names(contagem), trat$Tratamento), , drop = FALSE]
+      trat[[if (reversivel) "Avaliações (unidade × período)" else "Unidades experimentais"]] <- as.integer(contagem)
+      rownames(trat) <- NULL
+      paragrafo("Tratamentos", TRUE)
+      legenda(if (reversivel) "Tabela 1. Tratamentos e número de avaliações de cada um. As cores são as mesmas do esquema." else "Tabela 1. Tratamentos e número de unidades experimentais. As cores são as mesmas do croqui.")
+      tabela(relatorio_exp_colorir(relatorio_exp_tabela(trat, 10), trat, cores))
+    }
+
+    # Variáveis de resposta.
+    variaveis <- data.frame(
+      "Variável" = nomes_resp,
+      "Coluna na planilha" = respostas$nome_reduzido,
+      "Tipo" = respostas$tipo,
+      "Unidade" = respostas$unidade,
+      "Faixa ou níveis" = respostas$faixa_ou_niveis,
+      "Descrição" = respostas$descricao, check.names = FALSE)
+    variaveis[] <- lapply(variaveis, function(x) { x <- as.character(x); x[is.na(x)] <- ""; x })
+    manter <- vapply(variaveis, function(x) any(nzchar(trimws(x))), logical(1)); manter[1:3] <- TRUE
+    variaveis <- variaveis[, manter, drop = FALSE]
+    paragrafo("Variáveis de resposta", TRUE)
+    legenda("Tabela 2. Variáveis que serão medidas em cada unidade experimental.")
+    ft <- relatorio_exp_tabela(variaveis, 10)
+    ft <- flextable::align(ft, j = intersect(c("Variável", "Descrição"), names(variaveis)), align = "left", part = "all")
+    tabela(ft)
+
+    # Ficha de campo.
+    if (!is.null(ficha) && nrow(ficha)) {
+      ficha <- as.data.frame(ficha, check.names = FALSE)
+      ficha[] <- lapply(ficha, function(x) { x <- as.character(x); x[is.na(x)] <- ""; x })
+      limite <- 150L
+      mostrar <- utils::head(ficha, limite)
+      paragrafo("Ficha de campo", TRUE)
+      legenda(sprintf("Tabela 3. Ficha de coleta na ordem do croqui. As colunas de resposta (%s) ficam em branco para preencher no campo.",
+        paste(intersect(respostas$nome_reduzido, names(ficha)), collapse = ", ")))
+      ft <- relatorio_exp_tabela(mostrar, if (ncol(mostrar) > 8) 8 else 9)
+      ft <- relatorio_exp_colorir(ft, mostrar, cores)
+      tabela(ft)
+      if (nrow(ficha) > limite) nota(sprintf("A ficha completa tem %d linhas; aqui aparecem as %d primeiras. A planilha de coleta (.xlsx) traz todas.", nrow(ficha), limite))
+      else nota("A mesma ficha sai na planilha de coleta (.xlsx), pronta para digitar e importar na Trilha.")
+    }
+  } else {
+    paragrafo(paste(if (incluir_modelo) "Relatório do planejamento experimental:" else "Método experimental:", conteudo$sigla), TRUE)
+  }
   if (incluir_modelo) paragrafo("Metodologia", TRUE)
   for (i in seq_along(conteudo$secoes$texto)) {
     paragrafo(conteudo$secoes$titulos[i], TRUE)
@@ -380,10 +572,22 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
     paragrafo("Modelo e hipóteses", TRUE)
     if (any(conteudo$especificacao$tipo == "Quantitativa contínua")) {
     paragrafo("Referência de ANOVA para as variáveis quantitativas contínuas.")
-    paragrafo(conteudo$modelo$equacao)
+    doc <- officer::body_add_fpar(doc, officer::fpar(officer::ftext(conteudo$modelo$equacao, officer::fp_text(font.family = "Cambria Math", font.size = 14)), fp_p = officer::fp_par(text.align = "center", padding.top = 4, padding.bottom = 4)))
     paragrafo(paste(paste(names(conteudo$modelo$termos), conteudo$modelo$termos, sep = ": "), collapse = "; "))
     paragrafo(conteudo$modelo$indices)
-    if (!is.null(conteudo$quadro$tabela)) doc <- officer::body_add_table(doc, conteudo$quadro$tabela[, c("Fonte", "GL", "SQ", "QM", "F")])
+    if (!is.null(conteudo$quadro$tabela)) {
+      quadro <- conteudo$quadro$tabela[, c("Fonte", "GL", "SQ", "QM", "F")]
+      names(quadro)[1] <- "Fonte de variação"
+      quadro[] <- lapply(quadro, as.character)
+      if (relatorio) legenda("Quadro da ANOVA previsto: os graus de liberdade já são conhecidos; SQ, QM e F saem dos dados.")
+      ft <- relatorio_exp_tabela(quadro, 10)
+      ft <- flextable::align(ft, j = 1, align = "left", part = "all")
+      if (!is.null(conteudo$quadro$tabela$tipo)) {
+        totais <- which(conteudo$quadro$tabela$tipo %in% c("total"))
+        if (length(totais)) ft <- flextable::bold(ft, i = totais, part = "body")
+      }
+      tabela(ft)
+    }
     paragrafo(conteudo$quadro$nota)
     }
     for (i in seq_len(nrow(conteudo$especificacao))) {
@@ -396,6 +600,7 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
     paragrafo("Pressupostos", TRUE)
     itens <- if (any(conteudo$especificacao$tipo == "Quantitativa contínua")) conteudo$pressupostos_metodo else c("Preservar a independência entre UEs e a dependência dos registros da mesma UE.", "Avaliar distribuição e dispersão conforme a família escolhida.")
     for (item in itens) paragrafo(item)
+    if (relatorio) nota("Texto do planejamento, escrito antes da coleta: adapte-o ao protocolo efetivamente realizado.")
   }
   gerado <- tempfile(fileext = ".docx"); on.exit(unlink(gerado), add = TRUE)
   print(doc, target = gerado)

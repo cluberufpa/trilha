@@ -895,7 +895,7 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
         if (em_colunas && !is.null(delineamento_rv)) {
           conteudo <- metodologia_conteudo()
           req(!is.null(conteudo))
-          metodologia_dic_exportar_docx(conteudo, file)
+          metodologia_dic_exportar_docx(conteudo, file, plano = delineamento_rv(), ficha = planilha())
           return(invisible(NULL))
         }
         pasta <- tempfile("planejamento_variaveis_")
