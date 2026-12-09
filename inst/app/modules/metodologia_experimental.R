@@ -419,24 +419,27 @@ relatorio_exp_colorir <- function(ft, df, cores) {
 # Desenha o croqui num PNG e devolve largura e altura (polegadas) para o Word.
 relatorio_exp_croqui_png <- function(plano, arquivo) {
   reversivel <- identical(plano$design_type, "DQL") && identical(plano$aplicacao, "reversivel")
+  # Até 4 linhas de unidades, 4,8 polegadas de altura; cada linha a mais ganha meia
+  # polegada, para os números não encostarem nos círculos de baixo (máximo de 8).
+  linhas <- if (reversivel || is.null(plano$geometria$dados$y)) 4L else length(unique(round(plano$geometria$dados$y, 3)))
+  largura <- 6.3
+  altura <- min(8, 4.8 + 0.5 * max(0, linhas - 4))
+  # Desenha para essa área (96 pontos por polegada), como a tela faz com o painel:
+  # na grade, serpentina e estante, as colunas se espalham pela largura.
   grafico <- if (reversivel) plotar_dql_reversivel(plano) else
-    plotar_disposicao(plano$geometria, largura = 900, observacoes = plano$observacoes)
-  # O título do Word e a legenda já dizem o que é; o título do gráfico seria cortado nos croquis estreitos.
+    plotar_disposicao(plano$geometria, largura = largura * 96, altura = altura * 96, observacoes = plano$observacoes)
+  # O título do Word e a legenda já dizem o que é.
   grafico <- grafico + ggplot2::labs(title = NULL, subtitle = NULL)
+  # Nas disposições que não se espalham (linear, agrupamentos, anéis), a altura segue o desenho.
   proporcao <- tryCatch({
     painel <- ggplot2::ggplot_build(grafico)$layout$panel_params[[1]]
     diff(painel$y.range) / diff(painel$x.range)
-  }, error = function(e) 0.65)
-  if (!is.finite(proporcao) || proporcao <= 0) proporcao <- 0.65
-  # Cabe na mesma página do título e da legenda: altura até 4,8 polegadas,
-  # estreitando a figura quando o croqui é alto.
-  largura <- 6.3; altura_max <- 4.8
-  altura <- largura * proporcao * 0.92 + 1.3
-  if (altura > altura_max) {
-    largura <- max(3.8, (altura_max - 1.3) / (proporcao * 0.92))
-    altura <- altura_max
+  }, error = function(e) NA_real_)
+  if (is.finite(proporcao) && proporcao > 0) {
+    necessaria <- largura * proporcao * 0.92 + 1.3
+    if (necessaria < altura) altura <- max(3.6, necessaria)
+    if (necessaria > altura) largura <- max(3.8, (altura - 1.3) / (proporcao * 0.92))
   }
-  altura <- max(3.6, altura)
   ggplot2::ggsave(arquivo, grafico, width = largura, height = altura, dpi = 200, bg = "white")
   c(largura, altura)
 }
@@ -450,8 +453,9 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
   paragrafo <- function(texto, titulo = FALSE) {
     doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = if (titulo) "Cambria" else "Calibri", font.size = if (titulo) 13 else 11, bold = titulo, color = if (titulo) "#0F3B5F" else "#222222")), fp_p = officer::fp_par(text.align = if (titulo) "left" else "justify", padding.top = if (titulo) 10 else 2, padding.bottom = if (titulo) 4 else 4, keep_with_next = titulo || startsWith(texto, "H₀:"))))
   }
-  legenda <- function(texto) {
-    doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = "Calibri", font.size = 9.5, italic = TRUE, color = "#4A5560")), fp_p = officer::fp_par(text.align = "left", padding.top = 2, padding.bottom = 8, keep_with_next = TRUE)))
+  # A legenda de tabela vem antes dela e fica presa a ela; a de figura vem depois e não se prende ao que segue.
+  legenda <- function(texto, presa = TRUE) {
+    doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = "Calibri", font.size = 9.5, italic = TRUE, color = "#4A5560")), fp_p = officer::fp_par(text.align = "left", padding.top = 2, padding.bottom = 8, keep_with_next = presa)))
   }
   nota <- function(texto) {
     doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = "Calibri", font.size = 9, color = "#4A5560")), fp_p = officer::fp_par(text.align = "justify", padding.top = 4, padding.bottom = 6)))
@@ -507,10 +511,12 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
     tamanho <- tryCatch(relatorio_exp_croqui_png(plano, imagem), error = function(e) NULL)
     if (!is.null(tamanho)) {
       paragrafo("Esquema de distribuição das unidades", TRUE)
-      doc <- officer::body_add_img(doc, imagem, width = tamanho[1], height = tamanho[2], style = "centered")
+      # A figura fica presa à legenda: se não couberem juntas, passam juntas para a página seguinte.
+      doc <- officer::body_add_fpar(doc, officer::fpar(officer::external_img(imagem, width = tamanho[1], height = tamanho[2]),
+        fp_p = officer::fp_par(text.align = "center", keep_with_next = TRUE)))
       legenda(if (reversivel) sprintf("Figura 1. Sequência dos tratamentos no crossover (semente %s): cada unidade recebe um tratamento em cada período, e as cores identificam os tratamentos.", plano$seed) else
         sprintf("Figura 1. Croqui da área experimental, com as unidades dispostas em %s (semente %s). As cores identificam os tratamentos e os números indicam a ordem de coleta.",
-          tolower(if (!is.null(m$Disposição)) m$Disposição else "grade"), plano$seed))
+          tolower(if (!is.null(m$Disposição)) m$Disposição else "grade"), plano$seed), presa = FALSE)
     }
 
     # Tratamentos, com as cores do croqui.
