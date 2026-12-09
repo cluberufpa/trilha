@@ -14,8 +14,8 @@
 # abertura da sessão: aí o servidor tem de aguentar, até o menu ser aberto,
 # campos que ainda não existem (input$x = NULL). Ou com iniciar_sob_demanda(),
 # no fim deste arquivo, só quando o menu é aberto: é o caso dos menus de
-# planejamento, porque cada saída registrada pesa em toda mensagem do
-# navegador, aberta ou não. Três cuidados:
+# planejamento e de análise, porque iniciar todos os módulos na abertura da
+# sessão custa caro a todo aluno, até ao que nunca abre o menu. Três cuidados:
 # - os valores iniciais que o servidor manda aos campos (update*Input) na
 #   abertura da sessão ficam guardados no navegador e são entregues quando o
 #   painel monta (www/paineis-sob-demanda.js);
@@ -84,22 +84,37 @@ nao_suspender <- function(output, ids, session = shiny::getDefaultReactiveDomain
   invisible(NULL)
 }
 
-# Inicia o servidor de um painel sob demanda só quando o menu é aberto.
-# Cada saída que um módulo registra tem um custo em toda mensagem que o
-# navegador manda ao servidor (o Shiny confere, uma por uma, quais estão
-# escondidas). Os menus de planejamento registram umas 800 saídas; iniciá-los
-# só quando abertos deixa toda a sessão mais leve, não só a abertura.
-# `iniciar` é uma função sem argumentos que chama os *_server do painel.
+# Inicia o servidor de um painel sob demanda só quando o menu é aberto, depois
+# de os campos do painel chegarem ao servidor. `iniciar` é uma função sem
+# argumentos que chama os *_server do painel (no app.R, um bloco por menu:
+# seletor de base, análise e registro, na mesma ordem de antes).
 # Só serve para módulo que não devolve nada usado fora do próprio painel e
 # que não escreve em valores compartilhados sem um clique do pesquisador.
 iniciar_sob_demanda <- function(id, iniciar, session = shiny::getDefaultReactiveDomain()) {
   stopifnot(is.function(iniciar))
   montado <- session$userData$paineis_montados[[id]]
   if (is.null(montado)) return(invisible(iniciar()))
-  vigia <- shiny::observe({
-    if (!isTRUE(montado())) return()
-    vigia$destroy()
+  iniciado <- FALSE
+  comecar <- function() {
+    if (iniciado) return(invisible(NULL))
+    iniciado <<- TRUE
+    aviso$destroy()
+    reserva$destroy()
     shiny::isolate(iniciar())
+  }
+  # O navegador avisa quando os campos do painel já estão ligados
+  # (www/paineis-sob-demanda.js): o módulo começa vendo os valores deles,
+  # como acontecia quando tudo nascia na abertura da sessão.
+  aviso <- shiny::observeEvent(session$input$sob_demanda_pronto, {
+    if (identical(session$input$sob_demanda_pronto, id)) comecar()
+  })
+  # Reserva: se o aviso não chegar, o módulo começa 3 s depois de o painel montar.
+  vezes <- 0L
+  reserva <- shiny::observe({
+    if (!isTRUE(montado())) return()
+    vezes <<- vezes + 1L
+    if (vezes == 1L) return(shiny::invalidateLater(3000))
+    comecar()
   })
   invisible(NULL)
 }

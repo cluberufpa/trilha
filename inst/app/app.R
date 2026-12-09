@@ -309,7 +309,7 @@ ui <- page_navbar(
     tags$head(
     tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=16"),
     tags$script(src = "layout-sidebar.js?v=12", defer = NA),
-    tags$script(src = "paineis-sob-demanda.js?v=1", defer = NA),
+    tags$script(src = "paineis-sob-demanda.js?v=2", defer = NA),
     tags$link(rel = "stylesheet", href = "https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap"),
     tags$style(HTML("
       body {
@@ -870,26 +870,22 @@ ui <- page_navbar(
     title = HTML("Frequências<br>e Proporções"),
     icon = icon("chart-pie", class = "cor-menu-frequencias"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Proporções")),
-    nav_panel(
-      title = "Uma proporção",
-      icon = icon("percent"),
-      mod_proporcoes_ui("proporcao_uma", "uma")
+    painel_sob_demanda("proporcao_uma",
+      title = "Uma proporção", icon = icon("percent"),
+      conteudo = function() mod_proporcoes_ui("proporcao_uma", "uma")
     ),
-    nav_panel(
-      title = "Duas proporções",
-      icon = icon("scale-balanced"),
-      mod_proporcoes_ui("proporcao_duas", "duas")
+    painel_sob_demanda("proporcao_duas",
+      title = "Duas proporções", icon = icon("scale-balanced"),
+      conteudo = function() mod_proporcoes_ui("proporcao_duas", "duas")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Tabelas de frequência")),
-    nav_panel(
-      title = "Qui-quadrado (aderência)",
-      icon = icon("bullseye"),
-      mod_proporcoes_ui("qui_aderencia", "aderencia")
+    painel_sob_demanda("qui_aderencia",
+      title = "Qui-quadrado (aderência)", icon = icon("bullseye"),
+      conteudo = function() mod_proporcoes_ui("qui_aderencia", "aderencia")
     ),
-    nav_panel(
-      title = "Qui-quadrado de independência",
-      icon = icon("table-cells"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_np_qui",
+      title = "Qui-quadrado de independência", icon = icon("table-cells"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_np_qui",
         tagList(
           mod_seletor_base_analise_ui("base_np_qui"),
@@ -906,10 +902,9 @@ ui <- page_navbar(
       )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Dados pareados")),
-    nav_panel(
-      title = "McNemar (pares binários)",
-      icon = icon("right-left"),
-      mod_pareados_categoricos_ui("mcnemar", "mcnemar")
+    painel_sob_demanda("mcnemar",
+      title = "McNemar (pares binários)", icon = icon("right-left"),
+      conteudo = function() mod_pareados_categoricos_ui("mcnemar", "mcnemar")
     )
   ),
 
@@ -918,10 +913,9 @@ ui <- page_navbar(
     title = HTML("Testes<br>Paramétricos"),
     icon = icon("chart-column", class = "cor-menu-parametricos"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Comparação de médias")),
-    nav_panel(
-      title = "Teste t de Student",
-      icon = icon("arrows-left-right"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_parametric",
+      title = "Teste t de Student", icon = icon("arrows-left-right"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_parametric",
         tagList(
           mod_seletor_base_analise_ui("base_parametric"),
@@ -930,10 +924,9 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_parametric")
       )
     ),
-    nav_panel(
-      title = "ANOVA de um fator",
-      icon = icon("sliders"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_anova",
+      title = "ANOVA de um fator", icon = icon("sliders"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_anova",
         tagList(
           mod_seletor_base_analise_ui("base_anova"),
@@ -942,10 +935,9 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_anova")
       )
     ),
-    nav_panel(
-      title = "ANOVA com subamostras",
-      icon = icon("layer-group"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_anova_mista",
+      title = "ANOVA com subamostras", icon = icon("layer-group"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_anova_mista",
         tagList(
           mod_seletor_base_analise_ui("base_anova_mista"),
@@ -954,16 +946,14 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_anova_mista")
       )
     ),
-    nav_panel(
-      title = "ANOVA de medidas repetidas",
-      icon = icon("arrows-rotate"),
-      mod_parametrico_complementar_ui("anova_repetidas", "anova_medidas_repetidas")
+    painel_sob_demanda("anova_repetidas",
+      title = "ANOVA de medidas repetidas", icon = icon("arrows-rotate"),
+      conteudo = function() mod_parametrico_complementar_ui("anova_repetidas", "anova_medidas_repetidas")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Modelos com mais de um fator")),
-    nav_panel(
-      title = "ANOVA a dois fatores",
-      icon = icon("table-cells-large"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_anova2",
+      title = "ANOVA a dois fatores", icon = icon("table-cells-large"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_anova2",
         tagList(
           mod_seletor_base_analise_ui("base_anova2"),
@@ -972,21 +962,18 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_anova2")
       )
     ),
-    nav_panel(
-      title = "ANCOVA (Análise de Covariância)",
-      icon = icon("chart-line"),
-      mod_ancova_ui("ancova")
+    painel_sob_demanda("ancova",
+      title = "ANCOVA (Análise de Covariância)", icon = icon("chart-line"),
+      conteudo = function() mod_ancova_ui("ancova")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Comparação de variâncias")),
-    nav_panel(
-      title = "Qui-quadrado para variância",
-      icon = icon("square-root-variable"),
-      mod_parametrico_complementar_ui("qui_variancia", "qui_quadrado_variancia")
+    painel_sob_demanda("qui_variancia",
+      title = "Qui-quadrado para variância", icon = icon("square-root-variable"),
+      conteudo = function() mod_parametrico_complementar_ui("qui_variancia", "qui_quadrado_variancia")
     ),
-    nav_panel(
-      title = "Teste F para duas variâncias",
-      icon = icon("scale-balanced"),
-      mod_parametrico_complementar_ui("teste_f_variancias", "teste_f_variancias")
+    painel_sob_demanda("teste_f_variancias",
+      title = "Teste F para duas variâncias", icon = icon("scale-balanced"),
+      conteudo = function() mod_parametrico_complementar_ui("teste_f_variancias", "teste_f_variancias")
     )
   ),
 
@@ -995,10 +982,9 @@ ui <- page_navbar(
     title = HTML("Testes Não<br>Paramétricos"),
     icon = icon("arrow-down-1-9", class = "cor-menu-naoparametricos"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Duas amostras")),
-    nav_panel(
-      title = "Mann-Whitney (2 grupos)",
-      icon = icon("arrows-left-right"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_np_mw",
+      title = "Mann-Whitney (2 grupos)", icon = icon("arrows-left-right"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_np_mw",
         tagList(
           mod_seletor_base_analise_ui("base_np_mw"),
@@ -1007,16 +993,14 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_np_mw")
       )
     ),
-    nav_panel(
-      title = "Wilcoxon (pareado)",
-      icon = icon("shuffle"),
-      mod_nonparametric_ui("np_wil", "wilcoxon")
+    painel_sob_demanda("np_wil",
+      title = "Wilcoxon (pareado)", icon = icon("shuffle"),
+      conteudo = function() mod_nonparametric_ui("np_wil", "wilcoxon")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Três ou mais amostras")),
-    nav_panel(
-      title = "Kruskal-Wallis (k grupos)",
-      icon = icon("arrows-up-down"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_np_kw",
+      title = "Kruskal-Wallis (k grupos)", icon = icon("arrows-up-down"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_np_kw",
         tagList(
           mod_seletor_base_analise_ui("base_np_kw"),
@@ -1025,10 +1009,9 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_np_kw")
       )
     ),
-    nav_panel(
-      title = "Friedman (k grupos pareados)",
-      icon = icon("arrows-rotate"),
-      mod_pareados_categoricos_ui("friedman", "friedman")
+    painel_sob_demanda("friedman",
+      title = "Friedman (k grupos pareados)", icon = icon("arrows-rotate"),
+      conteudo = function() mod_pareados_categoricos_ui("friedman", "friedman")
     )
   ),
 
@@ -1037,17 +1020,15 @@ ui <- page_navbar(
     title = HTML("Regressões<br>Lineares e MLG"),
     icon = icone_regressao_menu(),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Associação")),
-    nav_panel(
-      title = "Correlação",
-      icon = icon("braille"),
-      # PENDENCIA-V2: ligar Inserir análise (registro de execução) e seletor de base ao módulo Correlação.
+    painel_sob_demanda("correlacao",
+      title = "Correlação", icon = icon("braille"),
+      conteudo = function() # PENDENCIA-V2: ligar Inserir análise (registro de execução) e seletor de base ao módulo Correlação.
       mod_correlacao_ui("correlacao")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta numérica")),
-    nav_panel(
-      title = "Linear Simples",
-      icon = icon("chart-line"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_regression",
+      title = "Linear Simples", icon = icon("chart-line"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_regression",
         tagList(
           mod_seletor_base_analise_ui("base_regression"),
@@ -1076,25 +1057,22 @@ ui <- page_navbar(
       )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta binária")),
-    nav_panel(
-      title = "Logística Binária",
-      icon = icon("chart-line"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_logistic_regression",
+      title = "Logística Binária", icon = icon("chart-line"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_logistic_regression",
         mod_regression_ui("logistic_regression", is_logistic = TRUE),
         mod_registrar_execucao_ui("registrar_logistic")
       )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta de contagem")),
-    nav_panel(
-      title = "Poisson",
-      icon = icon("hashtag"),
-      mod_regressao_contagem_ui("regressao_poisson", "poisson")
+    painel_sob_demanda("regressao_poisson",
+      title = "Poisson", icon = icon("hashtag"),
+      conteudo = function() mod_regressao_contagem_ui("regressao_poisson", "poisson")
     ),
-    nav_panel(
-      title = "Binomial Negativa",
-      icon = icon("chart-column"),
-      mod_regressao_contagem_ui("regressao_binomial_negativa", "binomial_negativa")
+    painel_sob_demanda("regressao_binomial_negativa",
+      title = "Binomial Negativa", icon = icon("chart-column"),
+      conteudo = function() mod_regressao_contagem_ui("regressao_binomial_negativa", "binomial_negativa")
     )
   ),
 
@@ -1103,41 +1081,34 @@ ui <- page_navbar(
     title = HTML("Regressão<br>Não Linear"),
     icon = icone_regressao_menu(curva = TRUE),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Escolher a curva")),
-    nav_panel(
-      title = "Descobrindo o Modelo",
-      icon = icon("magnifying-glass-chart"),
-      mod_model_discovery_ui("discovery")
+    painel_sob_demanda("discovery",
+      title = "Descobrindo o Modelo", icon = icon("magnifying-glass-chart"),
+      conteudo = function() mod_model_discovery_ui("discovery")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Ajustar a curva")),
-    nav_panel(
-      title = "Curva Exponencial",
-      icon = icon("arrow-trend-up"),
-      mod_nonlinear_ui("exponencial", "exponencial")
+    painel_sob_demanda("exponencial",
+      title = "Curva Exponencial", icon = icon("arrow-trend-up"),
+      conteudo = function() mod_nonlinear_ui("exponencial", "exponencial")
     ),
-    nav_panel(
-      title = "Curva de Modelo de Potência",
-      icon = icon("circle-nodes"),
-      mod_nonlinear_ui("potencia", "potencia")
+    painel_sob_demanda("potencia",
+      title = "Curva de Modelo de Potência", icon = icon("circle-nodes"),
+      conteudo = function() mod_nonlinear_ui("potencia", "potencia")
     ),
-    nav_panel(
-      title = "Curva de Crescimento de Peixes",
-      icon = icon("fish"),
-      mod_nonlinear_ui("von_bertalanffy", "von_bertalanffy")
+    painel_sob_demanda("von_bertalanffy",
+      title = "Curva de Crescimento de Peixes", icon = icon("fish"),
+      conteudo = function() mod_nonlinear_ui("von_bertalanffy", "von_bertalanffy")
     ),
-    nav_panel(
-      title = "Curva Polinomial",
-      icon = icon("chart-area"),
-      mod_nonlinear_ui("polinomial", "polinomial")
+    painel_sob_demanda("polinomial",
+      title = "Curva Polinomial", icon = icon("chart-area"),
+      conteudo = function() mod_nonlinear_ui("polinomial", "polinomial")
     ),
-    nav_panel(
-      title = "Curva Logarítmica",
-      icon = icon("chart-simple"),
-      mod_nonlinear_ui("logaritmica", "logaritmica")
+    painel_sob_demanda("logaritmica",
+      title = "Curva Logarítmica", icon = icon("chart-simple"),
+      conteudo = function() mod_nonlinear_ui("logaritmica", "logaritmica")
     ),
-    nav_panel(
-      title = "Curva Logística",
-      icon = icon("chart-line"),
-      mod_nonlinear_ui("logistico", "logistico")
+    painel_sob_demanda("logistico",
+      title = "Curva Logística", icon = icon("chart-line"),
+      conteudo = function() mod_nonlinear_ui("logistico", "logistico")
     )
   ),
 
@@ -1145,20 +1116,17 @@ ui <- page_navbar(
   nav_menu(
     title = HTML("Séries<br>Temporais"),
     icon = icon("chart-line", class = "cor-menu-temporais"),
-    nav_panel(
-      title = "Visualizar e suavizar",
-      icon = icon("chart-line"),
-      mod_series_temporais_ui("series_visualizar", "visualizar")
+    painel_sob_demanda("series_visualizar",
+      title = "Visualizar e suavizar", icon = icon("chart-line"),
+      conteudo = function() mod_series_temporais_ui("series_visualizar", "visualizar")
     ),
-    nav_panel(
-      title = "Decomposição",
-      icon = icon("layer-group"),
-      mod_series_temporais_ui("series_decompor", "decompor")
+    painel_sob_demanda("series_decompor",
+      title = "Decomposição", icon = icon("layer-group"),
+      conteudo = function() mod_series_temporais_ui("series_decompor", "decompor")
     ),
-    nav_panel(
-      title = "Autocorrelação",
-      icon = icon("wave-square"),
-      mod_series_temporais_ui("series_autocorrelacao", "autocorrelacao")
+    painel_sob_demanda("series_autocorrelacao",
+      title = "Autocorrelação", icon = icon("wave-square"),
+      conteudo = function() mod_series_temporais_ui("series_autocorrelacao", "autocorrelacao")
     ),
     nav_panel(
       title = "Previsão (introdução)",
@@ -1177,10 +1145,9 @@ ui <- page_navbar(
     title = HTML("Estatística<br>Multivariada"),
     icon = icon("diagram-project", class = "cor-menu-multivariada"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Reduzir dimensão")),
-    nav_panel(
-      title = "PCA (Componentes Principais)",
-      icon = icon("diagram-project"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_pca",
+      title = "PCA (Componentes Principais)", icon = icon("diagram-project"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_pca",
         tagList(
           mod_seletor_base_analise_ui("base_pca"),
@@ -1190,10 +1157,9 @@ ui <- page_navbar(
       )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Agrupar")),
-    nav_panel(
-      title = "Análise de Agrupamentos (Clustering)",
-      icon = icon("bezier-curve"),
-      mod_analise_registravel_ui(
+    painel_sob_demanda("fluxo_hca",
+      title = "Análise de Agrupamentos (Clustering)", icon = icon("bezier-curve"),
+      conteudo = function() mod_analise_registravel_ui(
         "fluxo_hca",
         tagList(
           mod_seletor_base_analise_ui("base_hca"),
@@ -1235,15 +1201,13 @@ ui <- page_navbar(
     title = HTML("Mapear e<br>Analisar"),
     icon = icon("map", class = "cor-menu-mapas"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Mapeando valores")),
-    nav_panel(
-      title = "Coroplético (Brasil por Estado)",
-      icon = icon("map-location-dot"),
-      mod_mapa_ui("mapa")
+    painel_sob_demanda("mapa",
+      title = "Coroplético (Brasil por Estado)", icon = icon("map-location-dot"),
+      conteudo = function() mod_mapa_ui("mapa")
     ),
-    nav_panel(
-      title = "Bolhas proporcionais",
-      icon = icon("circle-dot"),
-      mod_mapa_pontos_ui("mapa_bolhas", "bolhas")
+    painel_sob_demanda("mapa_bolhas",
+      title = "Bolhas proporcionais", icon = icon("circle-dot"),
+      conteudo = function() mod_mapa_pontos_ui("mapa_bolhas", "bolhas")
     ),
     nav_panel(
       title = "Densidade de ocorrências",
@@ -3021,89 +2985,49 @@ trilha::run_app(launch.browser = TRUE)</pre>
   # Fase 3B.3: um resolvedor leve por análise. Ele só oferece a base
   # compartilhada e ramos cujo preparo já foi finalizado e recalculado. Não há
   # replay aqui: o módulo recebe o data.frame pronto do cache da Fase 3A.1.
-  seletor_regression <- mod_seletor_base_analise_server(
-    "base_regression", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, finalidade_preferida = "geral",
-    nome_analise = "A Regressão Linear"
-  )
-  seletor_parametric <- mod_seletor_base_analise_server(
-    "base_parametric", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, finalidade_preferida = "geral",
-    nome_analise = "O Teste t"
-  )
   seletor_lines <- mod_seletor_base_analise_server(
     "base_lines", dados_analise, registro_bases_rv, cache_bases_rv,
     revisao_dados_analise_rv, finalidade_preferida = "graficos",
     nome_analise = "O Gráfico de Linhas"
   )
-  seletor_np_qui <- mod_seletor_base_analise_server(
-    "base_np_qui", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, finalidade_preferida = "qui_quadrado",
-    nome_analise = "O Qui-quadrado"
-  )
-  seletor_np_mw <- mod_seletor_base_analise_server(
-    "base_np_mw", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, nome_analise = "O Mann-Whitney"
-  )
-  seletor_np_kw <- mod_seletor_base_analise_server(
-    "base_np_kw", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, nome_analise = "O Kruskal-Wallis"
-  )
-  seletor_anova <- mod_seletor_base_analise_server(
-    "base_anova", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, finalidade_preferida = "anova",
-    nome_analise = "A ANOVA"
-  )
-  seletor_anova_mista <- mod_seletor_base_analise_server(
-    "base_anova_mista", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, finalidade_preferida = "anova",
-    nome_analise = "A ANOVA com subamostras"
-  )
-  seletor_anova2 <- mod_seletor_base_analise_server(
-    "base_anova2", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, finalidade_preferida = "anova",
-    nome_analise = "A ANOVA de dois fatores"
-  )
-  seletor_pca <- mod_seletor_base_analise_server(
-    "base_pca", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, finalidade_preferida = "multivariada",
-    nome_analise = "A PCA"
-  )
-  seletor_hca <- mod_seletor_base_analise_server(
-    "base_hca", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, finalidade_preferida = "multivariada",
-    nome_analise = "A Análise de Agrupamentos"
-  )
 
-  regressao_linear <- mod_regression_server(
-    "regression", seletor_regression$dados, import_info,
-    base_contexto_externo = seletor_regression$contexto
-  )
   
   # --- CHAMADA DOS MÓDULOS DE REGRESSÃO NÃO LINEAR ---
-  mod_nonlinear_server("exponencial", dados_analise, import_info, "exponencial")
-  mod_nonlinear_server("potencia", dados_analise, import_info, "potencia")
-  mod_nonlinear_server("von_bertalanffy", dados_analise, import_info, "von_bertalanffy")
-  mod_nonlinear_server("polinomial", dados_analise, import_info, "polinomial")
-  mod_nonlinear_server("logaritmica", dados_analise, import_info, "logaritmica")
-  mod_nonlinear_server("logistico", dados_analise, import_info, "logistico")
-  regressao_logistica <- mod_regression_server(
-    "logistic_regression", dados_analise, import_info, is_logistic = TRUE,
-    registro_bases_rv = registro_bases_rv,
-    cache_bases_rv = cache_bases_rv,
-    revisao_origem_rv = revisao_dados_analise_rv
-  )
-  regressao_poisson <- mod_regressao_contagem_server(
-    "regressao_poisson", "poisson", dados_analise,
-    registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
-    registro_execucoes_rv, contador_execucoes_rv
-  )
-  regressao_binomial_negativa <- mod_regressao_contagem_server(
-    "regressao_binomial_negativa", "binomial_negativa", dados_analise,
-    registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
-    registro_execucoes_rv, contador_execucoes_rv
-  )
-  mod_model_discovery_server("discovery", dados_analise, import_info)
+  iniciar_sob_demanda("exponencial", function() {
+    mod_nonlinear_server("exponencial", dados_analise, import_info, "exponencial")
+  })
+  iniciar_sob_demanda("potencia", function() {
+    mod_nonlinear_server("potencia", dados_analise, import_info, "potencia")
+  })
+  iniciar_sob_demanda("von_bertalanffy", function() {
+    mod_nonlinear_server("von_bertalanffy", dados_analise, import_info, "von_bertalanffy")
+  })
+  iniciar_sob_demanda("polinomial", function() {
+    mod_nonlinear_server("polinomial", dados_analise, import_info, "polinomial")
+  })
+  iniciar_sob_demanda("logaritmica", function() {
+    mod_nonlinear_server("logaritmica", dados_analise, import_info, "logaritmica")
+  })
+  iniciar_sob_demanda("logistico", function() {
+    mod_nonlinear_server("logistico", dados_analise, import_info, "logistico")
+  })
+  iniciar_sob_demanda("regressao_poisson", function() {
+    regressao_poisson <- mod_regressao_contagem_server(
+      "regressao_poisson", "poisson", dados_analise,
+      registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
+      registro_execucoes_rv, contador_execucoes_rv
+    )
+  })
+  iniciar_sob_demanda("regressao_binomial_negativa", function() {
+    regressao_binomial_negativa <- mod_regressao_contagem_server(
+      "regressao_binomial_negativa", "binomial_negativa", dados_analise,
+      registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
+      registro_execucoes_rv, contador_execucoes_rv
+    )
+  })
+  iniciar_sob_demanda("discovery", function() {
+    mod_model_discovery_server("discovery", dados_analise, import_info)
+  })
 
   # --- CHAMADAS DOS MÓDULOS DE DESCRIÇÃO DE DADOS ---
   ficha_exploracao_rv <- reactiveVal(list())
@@ -3114,22 +3038,30 @@ trilha::run_app(launch.browser = TRUE)</pre>
       contador_execucoes_rv, ficha_rv = ficha_exploracao_rv
     )
   })
-  proporcao_uma <- mod_proporcoes_server(
-    "proporcao_uma", "uma", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
-  )
-  proporcao_duas <- mod_proporcoes_server(
-    "proporcao_duas", "duas", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
-  )
-  qui_aderencia <- mod_proporcoes_server(
-    "qui_aderencia", "aderencia", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
-  )
-  mod_pareados_categoricos_server(
-    "mcnemar", "mcnemar", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
-  )
+  iniciar_sob_demanda("proporcao_uma", function() {
+    proporcao_uma <- mod_proporcoes_server(
+      "proporcao_uma", "uma", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
+    )
+  })
+  iniciar_sob_demanda("proporcao_duas", function() {
+    proporcao_duas <- mod_proporcoes_server(
+      "proporcao_duas", "duas", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
+    )
+  })
+  iniciar_sob_demanda("qui_aderencia", function() {
+    qui_aderencia <- mod_proporcoes_server(
+      "qui_aderencia", "aderencia", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
+    )
+  })
+  iniciar_sob_demanda("mcnemar", function() {
+    mod_pareados_categoricos_server(
+      "mcnemar", "mcnemar", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
+    )
+  })
   grafico_linhas <- mod_lines_server("lines", seletor_lines$dados, import_info)
   mod_exploracao_visual_server("visual_histograma", dados_analise, "histograma", ficha_rv = ficha_exploracao_rv)
   mod_exploracao_visual_server("visual_caixa", dados_analise, "caixa_violino", ficha_rv = ficha_exploracao_rv)
@@ -3137,13 +3069,25 @@ trilha::run_app(launch.browser = TRUE)</pre>
   mod_exploracao_visual_server("visual_barras", dados_analise, "barras", ficha_rv = ficha_exploracao_rv)
   mod_exploracao_visual_server("visual_matriz", dados_analise, "matriz", ficha_rv = ficha_exploracao_rv)
   mod_exploracao_visual_server("visual_calor", dados_analise, "calor", ficha_rv = ficha_exploracao_rv)
-  mod_mapa_server("mapa", dados_analise, import_info)
+  iniciar_sob_demanda("mapa", function() {
+    mod_mapa_server("mapa", dados_analise, import_info)
+  })
   mod_mapa_pontos_server("mapa_pontos", dados_analise, import_info, "pontos")
-  mod_mapa_pontos_server("mapa_bolhas", dados_analise, import_info, "bolhas")
-  mod_series_temporais_server("series_visualizar", dados_analise, import_info)
-  mod_series_temporais_server("series_decompor", dados_analise, import_info)
-  mod_series_temporais_server("series_autocorrelacao", dados_analise, import_info)
-  mod_correlacao_server("correlacao", dados_analise, import_info)
+  iniciar_sob_demanda("mapa_bolhas", function() {
+    mod_mapa_pontos_server("mapa_bolhas", dados_analise, import_info, "bolhas")
+  })
+  iniciar_sob_demanda("series_visualizar", function() {
+    mod_series_temporais_server("series_visualizar", dados_analise, import_info)
+  })
+  iniciar_sob_demanda("series_decompor", function() {
+    mod_series_temporais_server("series_decompor", dados_analise, import_info)
+  })
+  iniciar_sob_demanda("series_autocorrelacao", function() {
+    mod_series_temporais_server("series_autocorrelacao", dados_analise, import_info)
+  })
+  iniciar_sob_demanda("correlacao", function() {
+    mod_correlacao_server("correlacao", dados_analise, import_info)
+  })
   comunicacao_resultados <- mod_comunicacao_server(
     "comunicacao", dados_analise, import_info,
     registro_execucoes_rv, registro_bases_rv, cache_bases_rv,
@@ -3160,22 +3104,27 @@ trilha::run_app(launch.browser = TRUE)</pre>
   mod_lab_teste_t_server("lab_teste_t")
 
   # --- CHAMADA DO MÓDULO PARAMÉTRICO ---
-  teste_t <- mod_parametric_server("parametric", seletor_parametric$dados, import_info)
-  mod_parametrico_complementar_server(
-    "anova_repetidas", "anova_medidas_repetidas", dados_analise,
-    registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
-    registro_execucoes_rv, contador_execucoes_rv
-  )
-  mod_parametrico_complementar_server(
-    "qui_variancia", "qui_quadrado_variancia", dados_analise,
-    registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
-    registro_execucoes_rv, contador_execucoes_rv
-  )
-  mod_parametrico_complementar_server(
-    "teste_f_variancias", "teste_f_variancias", dados_analise,
-    registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
-    registro_execucoes_rv, contador_execucoes_rv
-  )
+  iniciar_sob_demanda("anova_repetidas", function() {
+    mod_parametrico_complementar_server(
+      "anova_repetidas", "anova_medidas_repetidas", dados_analise,
+      registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
+      registro_execucoes_rv, contador_execucoes_rv
+    )
+  })
+  iniciar_sob_demanda("qui_variancia", function() {
+    mod_parametrico_complementar_server(
+      "qui_variancia", "qui_quadrado_variancia", dados_analise,
+      registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
+      registro_execucoes_rv, contador_execucoes_rv
+    )
+  })
+  iniciar_sob_demanda("teste_f_variancias", function() {
+    mod_parametrico_complementar_server(
+      "teste_f_variancias", "teste_f_variancias", dados_analise,
+      registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
+      registro_execucoes_rv, contador_execucoes_rv
+    )
+  })
 
   # --- CHAMADAS DOS NOVOS MÓDULOS ---
   # Como sortear a amostra: sorteio sobre o marco amostral, antes da coleta.
@@ -3237,88 +3186,175 @@ trilha::run_app(launch.browser = TRUE)</pre>
     "bases_derivadas", dados_analise, registro_bases_rv, cache_bases_rv,
     revisao_dados_analise_rv, codigo_compartilhada_rv = preparo_compartilhado$codigo
   )
-  anova_resultado <- mod_anova_server("anova", seletor_anova$dados, import_info, ficha_rv = ficha_delineamento_rv)
-  anova_mista_resultado <- mod_anova_mista_server(
-    "anova_mista", seletor_anova_mista$dados, ficha_delineamento_rv
-  )
-  anova2_resultado <- mod_anova_dois_fatores_server("anova2", seletor_anova2$dados, import_info)
-  mod_ancova_server("ancova", dados_analise, import_info)
+  iniciar_sob_demanda("ancova", function() {
+    mod_ancova_server("ancova", dados_analise, import_info)
+  })
 
   # --- MÓDULOS DE TESTES NÃO PARAMÉTRICOS (um por item de menu; qui-quadrado usa a tabela preparada) ---
-  qui_quadrado <- mod_nonparametric_server("np_qui", seletor_np_qui$dados, import_info, contingency_shared, "quiquadrado")
-  mann_whitney <- mod_nonparametric_server("np_mw", seletor_np_mw$dados, import_info, contingency_shared, "mannwhitney")
-  mod_nonparametric_server("np_wil", dados_analise, import_info, contingency_shared, "wilcoxon")
-  kruskal_wallis <- mod_nonparametric_server("np_kw", seletor_np_kw$dados, import_info, contingency_shared, "kruskal")
-  mod_pareados_categoricos_server(
-    "friedman", "friedman", dados_analise, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
-  )
-  pca_resultado <- mod_pca_server("pca", seletor_pca$dados, import_info)
-  hca_resultado <- mod_hca_server("hca", seletor_hca$dados, import_info)
+  iniciar_sob_demanda("np_wil", function() {
+    mod_nonparametric_server("np_wil", dados_analise, import_info, contingency_shared, "wilcoxon")
+  })
+  iniciar_sob_demanda("friedman", function() {
+    mod_pareados_categoricos_server(
+      "friedman", "friedman", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
+    )
+  })
 
   # Fase 3C: o registro só acontece por clique. Cada módulo fornece um estado
   # leve; o registrador acrescenta o vínculo com a base e congela os parâmetros.
-  registro_regression <- mod_registrar_execucao_server(
-    "registrar_regression", regressao_linear$estado_execucao, seletor_regression$contexto,
-    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-    registro_bases_rv, cache_bases_rv, "regression", "A Regressão Linear"
-  )
-  registro_logistic <- mod_registrar_execucao_server(
-    "registrar_logistic", regressao_logistica$estado_execucao, regressao_logistica$base_contexto,
-    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-    registro_bases_rv, cache_bases_rv, "logistic_regression", "A Regressão Logística Binária"
-  )
-  registro_parametric <- mod_registrar_execucao_server(
-    "registrar_parametric", teste_t$estado_execucao, seletor_parametric$contexto,
-    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-    registro_bases_rv, cache_bases_rv, "parametric", "O Teste t"
-  )
+  iniciar_sob_demanda("fluxo_regression", function() {
+    seletor_regression <- mod_seletor_base_analise_server(
+      "base_regression", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral",
+      nome_analise = "A Regressão Linear"
+    )
+    regressao_linear <- mod_regression_server(
+      "regression", seletor_regression$dados, import_info,
+      base_contexto_externo = seletor_regression$contexto
+    )
+    registro_regression <- mod_registrar_execucao_server(
+      "registrar_regression", regressao_linear$estado_execucao, seletor_regression$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "regression", "A Regressão Linear"
+    )
+  })
+  iniciar_sob_demanda("fluxo_logistic_regression", function() {
+    regressao_logistica <- mod_regression_server(
+      "logistic_regression", dados_analise, import_info, is_logistic = TRUE,
+      registro_bases_rv = registro_bases_rv,
+      cache_bases_rv = cache_bases_rv,
+      revisao_origem_rv = revisao_dados_analise_rv
+    )
+    registro_logistic <- mod_registrar_execucao_server(
+      "registrar_logistic", regressao_logistica$estado_execucao, regressao_logistica$base_contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "logistic_regression", "A Regressão Logística Binária"
+    )
+  })
+  iniciar_sob_demanda("fluxo_parametric", function() {
+    seletor_parametric <- mod_seletor_base_analise_server(
+      "base_parametric", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral",
+      nome_analise = "O Teste t"
+    )
+    teste_t <- mod_parametric_server("parametric", seletor_parametric$dados, import_info)
+    registro_parametric <- mod_registrar_execucao_server(
+      "registrar_parametric", teste_t$estado_execucao, seletor_parametric$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "parametric", "O Teste t"
+    )
+  })
   registro_lines <- mod_registrar_execucao_server(
     "registrar_lines", grafico_linhas$estado_execucao, seletor_lines$contexto,
     registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
     registro_bases_rv, cache_bases_rv, "lines", "O Gráfico de Linhas"
   )
-  registro_np_qui <- mod_registrar_execucao_server(
-    "registrar_np_qui", qui_quadrado$estado_execucao, seletor_np_qui$contexto,
-    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-    registro_bases_rv, cache_bases_rv, "np_qui_quadrado", "O Qui-quadrado"
-  )
-  registro_np_mw <- mod_registrar_execucao_server(
-    "registrar_np_mw", mann_whitney$estado_execucao, seletor_np_mw$contexto,
-    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-    registro_bases_rv, cache_bases_rv, "np_mann_whitney", "O Mann-Whitney"
-  )
-  registro_np_kw <- mod_registrar_execucao_server(
-    "registrar_np_kw", kruskal_wallis$estado_execucao, seletor_np_kw$contexto,
-    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-    registro_bases_rv, cache_bases_rv, "np_kruskal_wallis", "O Kruskal-Wallis"
-  )
-  registro_anova <- mod_registrar_execucao_server(
-    "registrar_anova", anova_resultado$estado_execucao, seletor_anova$contexto,
-    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-    registro_bases_rv, cache_bases_rv, "anova", "A ANOVA"
-  )
-  registro_anova_mista <- mod_registrar_execucao_server(
-    "registrar_anova_mista", anova_mista_resultado$estado_execucao,
-    seletor_anova_mista$contexto, registro_execucoes_rv, contador_execucoes_rv,
-    revisao_dados_analise_rv, registro_bases_rv, cache_bases_rv,
-    "anova_mista", "A ANOVA com subamostras"
-  )
-  registro_anova2 <- mod_registrar_execucao_server(
-    "registrar_anova2", anova2_resultado$estado_execucao, seletor_anova2$contexto,
-    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-    registro_bases_rv, cache_bases_rv, "anova_dois_fatores", "A ANOVA de dois fatores"
-  )
-  registro_pca <- mod_registrar_execucao_server(
-    "registrar_pca", pca_resultado$estado_execucao, seletor_pca$contexto,
-    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-    registro_bases_rv, cache_bases_rv, "pca", "A PCA"
-  )
-  registro_hca <- mod_registrar_execucao_server(
-    "registrar_hca", hca_resultado$estado_execucao, seletor_hca$contexto,
-    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-    registro_bases_rv, cache_bases_rv, "hca", "A Análise de Agrupamentos"
-  )
+  iniciar_sob_demanda("fluxo_np_qui", function() {
+    seletor_np_qui <- mod_seletor_base_analise_server(
+      "base_np_qui", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "qui_quadrado",
+      nome_analise = "O Qui-quadrado"
+    )
+    qui_quadrado <- mod_nonparametric_server("np_qui", seletor_np_qui$dados, import_info, contingency_shared, "quiquadrado")
+    registro_np_qui <- mod_registrar_execucao_server(
+      "registrar_np_qui", qui_quadrado$estado_execucao, seletor_np_qui$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "np_qui_quadrado", "O Qui-quadrado"
+    )
+  })
+  iniciar_sob_demanda("fluxo_np_mw", function() {
+    seletor_np_mw <- mod_seletor_base_analise_server(
+      "base_np_mw", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, nome_analise = "O Mann-Whitney"
+    )
+    mann_whitney <- mod_nonparametric_server("np_mw", seletor_np_mw$dados, import_info, contingency_shared, "mannwhitney")
+    registro_np_mw <- mod_registrar_execucao_server(
+      "registrar_np_mw", mann_whitney$estado_execucao, seletor_np_mw$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "np_mann_whitney", "O Mann-Whitney"
+    )
+  })
+  iniciar_sob_demanda("fluxo_np_kw", function() {
+    seletor_np_kw <- mod_seletor_base_analise_server(
+      "base_np_kw", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, nome_analise = "O Kruskal-Wallis"
+    )
+    kruskal_wallis <- mod_nonparametric_server("np_kw", seletor_np_kw$dados, import_info, contingency_shared, "kruskal")
+    registro_np_kw <- mod_registrar_execucao_server(
+      "registrar_np_kw", kruskal_wallis$estado_execucao, seletor_np_kw$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "np_kruskal_wallis", "O Kruskal-Wallis"
+    )
+  })
+  iniciar_sob_demanda("fluxo_anova", function() {
+    seletor_anova <- mod_seletor_base_analise_server(
+      "base_anova", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "anova",
+      nome_analise = "A ANOVA"
+    )
+    anova_resultado <- mod_anova_server("anova", seletor_anova$dados, import_info, ficha_rv = ficha_delineamento_rv)
+    registro_anova <- mod_registrar_execucao_server(
+      "registrar_anova", anova_resultado$estado_execucao, seletor_anova$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "anova", "A ANOVA"
+    )
+  })
+  iniciar_sob_demanda("fluxo_anova_mista", function() {
+    seletor_anova_mista <- mod_seletor_base_analise_server(
+      "base_anova_mista", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "anova",
+      nome_analise = "A ANOVA com subamostras"
+    )
+    anova_mista_resultado <- mod_anova_mista_server(
+      "anova_mista", seletor_anova_mista$dados, ficha_delineamento_rv
+    )
+    registro_anova_mista <- mod_registrar_execucao_server(
+      "registrar_anova_mista", anova_mista_resultado$estado_execucao,
+      seletor_anova_mista$contexto, registro_execucoes_rv, contador_execucoes_rv,
+      revisao_dados_analise_rv, registro_bases_rv, cache_bases_rv,
+      "anova_mista", "A ANOVA com subamostras"
+    )
+  })
+  iniciar_sob_demanda("fluxo_anova2", function() {
+    seletor_anova2 <- mod_seletor_base_analise_server(
+      "base_anova2", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "anova",
+      nome_analise = "A ANOVA de dois fatores"
+    )
+    anova2_resultado <- mod_anova_dois_fatores_server("anova2", seletor_anova2$dados, import_info)
+    registro_anova2 <- mod_registrar_execucao_server(
+      "registrar_anova2", anova2_resultado$estado_execucao, seletor_anova2$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "anova_dois_fatores", "A ANOVA de dois fatores"
+    )
+  })
+  iniciar_sob_demanda("fluxo_pca", function() {
+    seletor_pca <- mod_seletor_base_analise_server(
+      "base_pca", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "multivariada",
+      nome_analise = "A PCA"
+    )
+    pca_resultado <- mod_pca_server("pca", seletor_pca$dados, import_info)
+    registro_pca <- mod_registrar_execucao_server(
+      "registrar_pca", pca_resultado$estado_execucao, seletor_pca$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "pca", "A PCA"
+    )
+  })
+  iniciar_sob_demanda("fluxo_hca", function() {
+    seletor_hca <- mod_seletor_base_analise_server(
+      "base_hca", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "multivariada",
+      nome_analise = "A Análise de Agrupamentos"
+    )
+    hca_resultado <- mod_hca_server("hca", seletor_hca$dados, import_info)
+    registro_hca <- mod_registrar_execucao_server(
+      "registrar_hca", hca_resultado$estado_execucao, seletor_hca$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "hca", "A Análise de Agrupamentos"
+    )
+  })
   # Cada delineamento experimental e cada estudo observacional mora num menu
   # sob demanda com a sua ficha de variáveis; os dois servidores começam juntos
   # quando o menu é aberto.
