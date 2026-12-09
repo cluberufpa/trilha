@@ -3181,13 +3181,17 @@ trilha::run_app(launch.browser = TRUE)</pre>
   # Como sortear a amostra: sorteio sobre o marco amostral, antes da coleta.
   # O mesmo resultado alimenta a ficha de coleta dos delineamentos observacionais.
   sorteio_planejado <- mod_sortear_amostra_server("sortear_amostra", ficha_destino_rv = ficha_delineamento_rv)
-  mod_quantos_coletar_server("quantos_coletar", ficha_rv = ficha_delineamento_rv)
-  mod_n_poder_server("quantos_coletar-poder", ficha_destino_rv = ficha_delineamento_rv)
-  # As quatro abas novas do Quanto amostrar, todas gravando na mesma ficha.
-  mod_n_media_server("quantos_coletar-media", ficha_destino_rv = ficha_delineamento_rv)
-  mod_n_proporcao_server("quantos_coletar-proporcao", ficha_destino_rv = ficha_delineamento_rv)
-  mod_n_duas_prop_server("quantos_coletar-duas_prop", ficha_destino_rv = ficha_delineamento_rv)
-  mod_n_correlacao_server("quantos_coletar-correlacao", ficha_destino_rv = ficha_delineamento_rv)
+  # Menus de planejamento sob demanda: o servidor só começa quando o menu é
+  # aberto (iniciar_sob_demanda, em modules/paineis_sob_demanda.R).
+  iniciar_sob_demanda("quantos_coletar", function() {
+    mod_quantos_coletar_server("quantos_coletar", ficha_rv = ficha_delineamento_rv)
+    mod_n_poder_server("quantos_coletar-poder", ficha_destino_rv = ficha_delineamento_rv)
+    # As quatro abas novas do Quanto amostrar, todas gravando na mesma ficha.
+    mod_n_media_server("quantos_coletar-media", ficha_destino_rv = ficha_delineamento_rv)
+    mod_n_proporcao_server("quantos_coletar-proporcao", ficha_destino_rv = ficha_delineamento_rv)
+    mod_n_duas_prop_server("quantos_coletar-duas_prop", ficha_destino_rv = ficha_delineamento_rv)
+    mod_n_correlacao_server("quantos_coletar-correlacao", ficha_destino_rv = ficha_delineamento_rv)
+  })
   mod_conceitos_coleta_server("conceitos_coleta", on_abrir = function(alvo) {
     bslib::nav_select("main_navbar", selected = alvo, session = session)
   })
@@ -3315,36 +3319,35 @@ trilha::run_app(launch.browser = TRUE)</pre>
     registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
     registro_bases_rv, cache_bases_rv, "hca", "A Análise de Agrupamentos"
   )
-  delineamentos_experimentais <- list(
-    dic = mod_experimental_design_server("experimental_dic"),
-    dbc = mod_experimental_design_server("experimental_dbc"),
-    dql = mod_experimental_design_server("experimental_dql"),
-    fatorial = mod_experimental_design_server("experimental_fatorial"),
-    fatorial_dbc = mod_experimental_design_server("experimental_fatorial_dbc"),
-    split_plot = mod_experimental_design_server("experimental_split_plot")
-  )
-  for (tipo in names(catalogo_delineamentos_observacionais())) {
-    mod_planejamento_observacional_server(
-      paste0("obs_", tipo), tipo, ficha_destino_rv = ficha_delineamento_rv
-    )
-    mod_planejamento_variaveis_server(
-      paste0("variables_obs_", tipo),
-      estrutura_rv = sorteio_planejado,
-      ficha_destino_rv = ficha_delineamento_rv
-    )
-  }
-  mod_monitoramento_server("monitoramento")
-  respostas_planejadas <- setNames(lapply(names(delineamentos_experimentais), function(chave) {
-    id_resposta <- paste0("experimental_", chave, "-response_var")
-    reactive(input[[id_resposta]])
-  }), names(delineamentos_experimentais))
-  for (tipo in names(delineamentos_experimentais)) {
-    mod_planejamento_variaveis_server(
-      paste0("variables_exp_", tipo), delineamentos_experimentais[[tipo]],
-      ficha_destino_rv = ficha_delineamento_rv, em_colunas = TRUE,
-      respostas_rv = respostas_planejadas[[tipo]]
-    )
-  }
+  # Cada delineamento experimental e cada estudo observacional mora num menu
+  # sob demanda com a sua ficha de variáveis; os dois servidores começam juntos
+  # quando o menu é aberto.
+  for (tipo in c("dic", "dbc", "dql", "fatorial", "fatorial_dbc", "split_plot")) local({
+    chave <- tipo
+    iniciar_sob_demanda(paste0("experimental_", chave), function() {
+      delineamento <- mod_experimental_design_server(paste0("experimental_", chave))
+      id_resposta <- paste0("experimental_", chave, "-response_var")
+      mod_planejamento_variaveis_server(
+        paste0("variables_exp_", chave), delineamento,
+        ficha_destino_rv = ficha_delineamento_rv, em_colunas = TRUE,
+        respostas_rv = reactive(input[[id_resposta]])
+      )
+    })
+  })
+  for (tipo in names(catalogo_delineamentos_observacionais())) local({
+    chave <- tipo
+    iniciar_sob_demanda(paste0("obs_", chave), function() {
+      mod_planejamento_observacional_server(
+        paste0("obs_", chave), chave, ficha_destino_rv = ficha_delineamento_rv
+      )
+      mod_planejamento_variaveis_server(
+        paste0("variables_obs_", chave),
+        estrutura_rv = sorteio_planejado,
+        ficha_destino_rv = ficha_delineamento_rv
+      )
+    })
+  })
+  iniciar_sob_demanda("monitoramento", function() mod_monitoramento_server("monitoramento"))
   
   # Zera as renomeações de colunas ao carregar ou trocar o conjunto de dados
   observeEvent(raw_data(), {

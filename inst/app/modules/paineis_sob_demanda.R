@@ -10,9 +10,12 @@
 # escolhido. Depois de montado, o conteúdo fica na página até o fim da sessão,
 # com o que o pesquisador digitou; trocar de menu não o refaz.
 #
-# O servidor do módulo continua a ser iniciado normalmente, no server. Por
-# isso só entra aqui um painel cujo servidor aguenta, até o menu ser aberto,
-# campos que ainda não existem (input$x = NULL). Três cuidados:
+# O servidor do módulo pode nascer de dois jeitos. Normalmente, no server, na
+# abertura da sessão: aí o servidor tem de aguentar, até o menu ser aberto,
+# campos que ainda não existem (input$x = NULL). Ou com iniciar_sob_demanda(),
+# no fim deste arquivo, só quando o menu é aberto: é o caso dos menus de
+# planejamento, porque cada saída registrada pesa em toda mensagem do
+# navegador, aberta ou não. Três cuidados:
 # - os valores iniciais que o servidor manda aos campos (update*Input) na
 #   abertura da sessão ficam guardados no navegador e são entregues quando o
 #   painel monta (www/paineis-sob-demanda.js);
@@ -74,7 +77,29 @@ nao_suspender <- function(output, ids, session = shiny::getDefaultReactiveDomain
   }
   raiz <- sub("-.*$", "", session$ns("x"))
   montado <- session$userData$paineis_montados[[raiz]]
-  if (is.null(montado)) return(aplicar())
+  # Fora de um painel sob demanda, ou com o módulo iniciado depois de o painel
+  # montar (iniciar_sob_demanda), a opção vale na hora.
+  if (is.null(montado) || isTRUE(shiny::isolate(montado()))) return(aplicar())
   shiny::observeEvent(montado(), aplicar(), ignoreInit = TRUE, once = TRUE)
+  invisible(NULL)
+}
+
+# Inicia o servidor de um painel sob demanda só quando o menu é aberto.
+# Cada saída que um módulo registra tem um custo em toda mensagem que o
+# navegador manda ao servidor (o Shiny confere, uma por uma, quais estão
+# escondidas). Os menus de planejamento registram umas 800 saídas; iniciá-los
+# só quando abertos deixa toda a sessão mais leve, não só a abertura.
+# `iniciar` é uma função sem argumentos que chama os *_server do painel.
+# Só serve para módulo que não devolve nada usado fora do próprio painel e
+# que não escreve em valores compartilhados sem um clique do pesquisador.
+iniciar_sob_demanda <- function(id, iniciar, session = shiny::getDefaultReactiveDomain()) {
+  stopifnot(is.function(iniciar))
+  montado <- session$userData$paineis_montados[[id]]
+  if (is.null(montado)) return(invisible(iniciar()))
+  vigia <- shiny::observe({
+    if (!isTRUE(montado())) return()
+    vigia$destroy()
+    shiny::isolate(iniciar())
+  })
   invisible(NULL)
 }
