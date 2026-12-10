@@ -22,6 +22,7 @@ mod_lab_teste_t_ui <- function(id) {
           shiny::sliderInput(ns("media_b"), "Média:", min = 0, max = 25, value = 13, step = 0.5, width = "100%"),
           shiny::sliderInput(ns("desvio_b"), "Desvio-padrão:", min = 0.2, max = 8, value = 2, step = 0.1, width = "100%")
         ),
+        lab_barra_ui(ns),
         shiny::actionButton(ns("nova_simulacao"), "Nova simulação", icon = shiny::icon("rotate")),
         shiny::tags$hr(),
         shiny::p(class = "small text-muted mb-0", "Compare médias e variações dos dois grupos. O teste t de Welch acomoda desvios-padrão diferentes.")
@@ -60,26 +61,11 @@ mod_lab_teste_t_server <- function(id) {
       list(dados = dados, t = unname(teste$statistic), gl = unname(teste$parameter), p = teste$p.value)
     })
 
+    output$explica_barra <- shiny::renderUI(lab_barra_explicacao(input$barra))
+
     output$grafico <- shiny::renderPlot({
       sim <- simulacao()
-      medias_observadas <- stats::aggregate(valor ~ grupo, data = sim$dados, FUN = mean)
-
-      ggplot2::ggplot(sim$dados, ggplot2::aes(x = grupo, y = valor, colour = grupo)) +
-        ggplot2::geom_jitter(width = 0.12, alpha = 0.65, size = 2.1, show.legend = FALSE) +
-        ggplot2::geom_point(data = medias_observadas, ggplot2::aes(x = grupo, y = valor),
-          inherit.aes = FALSE, shape = 18, size = 3.8, colour = "#E76F51") +
-        ggplot2::scale_colour_manual(values = c("Grupo A" = "#0F3B5F", "Grupo B" = "#2E7D8F")) +
-        ggplot2::labs(
-          title = "Teste t de Welch em dados simulados",
-          subtitle = "Losangos corais mostram as médias observadas dos dois grupos.",
-          x = NULL, y = "Valor simulado"
-        ) +
-        ggplot2::theme_minimal(base_size = 13) +
-        ggplot2::theme(
-          plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F"),
-          plot.subtitle = ggplot2::element_text(colour = "#495057"),
-          panel.grid.minor = ggplot2::element_blank()
-        )
+      lab_grafico_grupos(sim$dados, input$barra, c("#0F3B5F", "#2E7D8F"), "Teste t de Welch em dados simulados")
     })
 
     output$curva_t <- shiny::renderPlot({

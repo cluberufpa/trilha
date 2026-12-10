@@ -15,6 +15,7 @@ mod_lab_anova_ui <- function(id) {
         shiny::sliderInput(ns("grupos"), "Número de grupos:", min = 2, max = 5, value = 3, step = 1),
         shiny::sliderInput(ns("n_por_grupo"), "Observações em cada grupo:", min = 3, max = 50, value = 12, step = 1),
         shiny::uiOutput(ns("medias_ui")),
+        lab_barra_ui(ns),
         shiny::actionButton(ns("nova_simulacao"), "Nova simulação", icon = shiny::icon("rotate")),
         shiny::tags$hr(),
         shiny::p(class = "small text-muted mb-0", "Cada grupo tem sua própria média e variação. A ANOVA de Welch acomoda desvios-padrão diferentes.")
@@ -89,26 +90,12 @@ mod_lab_anova_server <- function(id) {
       )
     })
 
+    output$explica_barra <- shiny::renderUI(lab_barra_explicacao(input$barra))
+
     output$grafico <- shiny::renderPlot({
       sim <- simulacao()
-      medias_observadas <- stats::aggregate(valor ~ grupo, data = sim$dados, FUN = mean)
-
-      ggplot2::ggplot(sim$dados, ggplot2::aes(x = grupo, y = valor, colour = grupo)) +
-        ggplot2::geom_jitter(width = 0.12, alpha = 0.65, size = 2.1, show.legend = FALSE) +
-        ggplot2::geom_point(data = medias_observadas, ggplot2::aes(x = grupo, y = valor),
-          inherit.aes = FALSE, shape = 18, size = 3.8, colour = "#E76F51") +
-        ggplot2::scale_colour_manual(values = rep(c("#0F3B5F", "#2E7D8F", "#62B6B7", "#E89B3C", "#E76F51"), length.out = input$grupos)) +
-        ggplot2::labs(
-          title = "ANOVA de Welch em dados simulados",
-          subtitle = "Losangos corais mostram as médias observadas de cada grupo.",
-          x = NULL, y = "Valor simulado"
-        ) +
-        ggplot2::theme_minimal(base_size = 13) +
-        ggplot2::theme(
-          plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F"),
-          plot.subtitle = ggplot2::element_text(colour = "#495057"),
-          panel.grid.minor = ggplot2::element_blank()
-        )
+      lab_grafico_grupos(sim$dados, input$barra, c("#0F3B5F", "#2E7D8F", "#62B6B7", "#E89B3C", "#E76F51"),
+        "ANOVA de Welch em dados simulados")
     })
 
     output$curva_f <- shiny::renderPlot({

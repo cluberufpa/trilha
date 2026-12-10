@@ -7,6 +7,55 @@
 lab_num <- function(x, casas = 2) formatC(x, format = "f", digits = casas, decimal.mark = ",")
 lab_p <- function(p) if (is.na(p)) "p = NA" else if (p < 0.001) "p < 0,001" else paste("p =", lab_num(p, 3))
 
+# Seletor da barra em torno da média, comum aos simuladores do teste t e da ANOVA.
+lab_barra_ui <- function(ns) {
+  shiny::tagList(
+    shiny::radioButtons(ns("barra"), "Barra em torno da média:",
+      choices = c("Erro-padrão (EP)" = "ep", "Desvio-padrão (DP)" = "dp", "Intervalo de confiança de 95%" = "ic"),
+      selected = "ep"),
+    shiny::uiOutput(ns("explica_barra")))
+}
+
+# O que a barra mede, para o aluno comparar as três escolhas.
+lab_barra_explicacao <- function(barra) {
+  if (is.null(barra)) barra <- "ep"
+  texto <- switch(barra,
+    ep = "EP = DP / √n: mostra a precisão da média. Aumente as observações e veja a barra encolher.",
+    dp = "DP: mostra o espalhamento dos dados. Aumentar as observações não o diminui.",
+    ic = "IC 95% ≈ média ± t × EP: faixa plausível para a média verdadeira de cada grupo.")
+  shiny::p(class = "small text-muted", style = "margin-top:-6px;", texto)
+}
+
+# Pontos de cada grupo à esquerda; média (losango coral) e barra à direita, sem se cobrirem.
+lab_grafico_grupos <- function(dados, barra, cores, titulo) {
+  if (is.null(barra)) barra <- "ep"
+  grupos <- levels(dados$grupo)
+  resumo <- do.call(rbind, lapply(split(dados$valor, dados$grupo), function(v) {
+    n <- length(v); dp <- stats::sd(v); ep <- dp / sqrt(n)
+    data.frame(media = mean(v), meia = switch(barra, ep = ep, dp = dp, ic = stats::qt(0.975, n - 1) * ep))
+  }))
+  resumo$x <- match(rownames(resumo), grupos) + 0.2
+  # O espalhamento lateral é fixo (sem sorteio), para não mexer nos números aleatórios.
+  ordem <- stats::ave(seq_len(nrow(dados)), dados$grupo, FUN = seq_along)
+  dados$x <- as.integer(dados$grupo) - 0.15 + ((ordem %% 7) / 6 - 0.5) * 0.16
+  nome_barra <- switch(barra, ep = "± 1 erro-padrão", dp = "± 1 desvio-padrão", ic = "intervalo de confiança de 95%")
+  ggplot2::ggplot() +
+    ggplot2::geom_point(data = dados, ggplot2::aes(x = x, y = valor, colour = grupo), alpha = 0.6, size = 2.1, show.legend = FALSE) +
+    ggplot2::geom_errorbar(data = resumo, ggplot2::aes(x = x, ymin = media - meia, ymax = media + meia),
+      width = 0.12, linewidth = 0.9, colour = "#E76F51") +
+    ggplot2::geom_point(data = resumo, ggplot2::aes(x = x, y = media), shape = 18, size = 4.2, colour = "#E76F51") +
+    ggplot2::scale_colour_manual(values = rep(cores, length.out = length(grupos))) +
+    ggplot2::scale_x_continuous(breaks = seq_along(grupos), labels = grupos, limits = c(0.55, length(grupos) + 0.45)) +
+    ggplot2::labs(title = titulo, subtitle = paste0("Losango coral: média do grupo; barra: ", nome_barra, "."),
+      x = NULL, y = "Valor simulado") +
+    ggplot2::theme_minimal(base_size = 13) +
+    ggplot2::theme(
+      plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F"),
+      plot.subtitle = ggplot2::element_text(colour = "#495057"),
+      panel.grid.minor = ggplot2::element_blank(),
+      panel.grid.major.x = ggplot2::element_blank())
+}
+
 lab_placeholder <- function(titulo, desc, icone = "flask") {
   bslib::card(
     bslib::card_header(shiny::tagList(shiny::icon(icone), " ", titulo)),
