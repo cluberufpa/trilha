@@ -20,6 +20,8 @@ instalar_trilha <- function(iniciar = FALSE) {
   options(repos = c(CRAN = "https://cloud.r-project.org"))
   # NUNCA compilar da fonte (sem Rtools, sem o prompt "compilar?"): so binarios prontos.
   options(install.packages.check.source = "no")
+  # Wi-Fi de sala de aula e lento: 60 s (o padrao) nao bastam para os pacotes maiores.
+  options(timeout = max(600, getOption("timeout")))
   .win_mac <- .Platform$OS.type == "windows" || identical(Sys.info()[["sysname"]], "Darwin")
   tipo_pkg <- if (.win_mac) "binary" else getOption("pkgType")
 
@@ -45,6 +47,31 @@ instalar_trilha <- function(iniciar = FALSE) {
     return(invisible(FALSE))
   }
   cat(sprintf("%s R compativel (>= 4.3.0).\n", OK))
+  # O CRAN so publica pacotes novos para Windows nas duas versoes mais recentes do R.
+  if (rv < "4.5.0") {
+    cat(sprintf("%s Aviso: com R anterior a 4.5, o CRAN ja nao publica versoes novas dos pacotes.\n", SETA))
+    cat("   Se a instalacao falhar, instale o R mais recente em https://cran.r-project.org\n")
+  }
+
+  # Num R instalado em "Arquivos de Programas", a pasta de pacotes do R nao aceita
+  # gravacao e o install.packages() pergunta se pode usar uma pasta pessoal; quem
+  # responde "nao" fica sem nada. A pasta pessoal e criada aqui, sem pergunta.
+  if (file.access(.libPaths()[1], 2) != 0) {
+    pessoal <- path.expand(strsplit(Sys.getenv("R_LIBS_USER"), .Platform$path.sep)[[1]][1])
+    if (!is.na(pessoal) && nzchar(pessoal)) {
+      dir.create(pessoal, recursive = TRUE, showWarnings = FALSE)
+      .libPaths(c(pessoal, .libPaths()))
+    }
+  }
+  cat(sprintf("%s Pacotes serao gravados em: %s\n", SETA, .libPaths()[1]))
+
+  # Uma instalacao interrompida (internet caiu, RStudio fechado) deixa uma pasta
+  # 00LOCK que trava as seguintes com "failed to lock directory". Limpa antes.
+  travas <- Sys.glob(file.path(.libPaths()[1], "00LOCK*"))
+  if (length(travas)) {
+    unlink(travas, recursive = TRUE, force = TRUE)
+    cat(sprintf("%s Limpas %d trava(s) de uma instalacao interrompida.\n", OK, length(travas)))
+  }
 
   # No Windows, um pacote em uso nesta sessão não pode ser substituído: a
   # instalação falha e a versão antiga continua. Pede para reiniciar o R antes.
@@ -154,6 +181,28 @@ instalar_trilha <- function(iniciar = FALSE) {
     )
   }
 
+  # --- Conferencia: nenhuma dependencia pode ficar para tras ----------------
+  # Com muitos alunos na mesma rede, um download pode cair no meio ("Failure
+  # when receiving data from the peer"). O install.packages() so avisa, e o
+  # pacote que dependia do que faltou fica instalado, mas nao abre. Aqui se
+  # procuram as dependencias que faltam e se baixam de novo, ate 3 vezes.
+  dependencias_faltando <- function() {
+    ip <- utils::installed.packages()
+    alvo <- intersect(c("trilha", "clara", "EAPADados", cran), rownames(ip))
+    if (!length(alvo)) return(character(0))
+    deps <- tools::package_dependencies(alvo, db = ip, which = c("Depends", "Imports"), recursive = TRUE)
+    setdiff(unique(unlist(deps)), c(rownames(ip), "R"))
+  }
+  faltando <- dependencias_faltando()
+  rodada <- 0
+  while (length(faltando) && rodada < 3) {
+    rodada <- rodada + 1
+    cat(sprintf("\n  %s Baixando de novo %d dependencia(s) que falharam: %s\n", SETA, length(faltando), paste(faltando, collapse = ", ")))
+    try(install.packages(faltando, quiet = TRUE, type = tipo_pkg))
+    faltando <- dependencias_faltando()
+  }
+  if (length(faltando) == 0) cat(sprintf("\n  %s Todas as dependencias conferidas.\n", OK))
+
   # --- 5. Extras opcionais (so avisa) ---------------------------------------
   secao("4/4  Extras opcionais (Mapear e Analisar, Series Temporais)")
   op <- c("sf","geobr","ggspatial","hexbin","PMCMRplus","tsibble","feasts","fabletools")
@@ -169,7 +218,7 @@ instalar_trilha <- function(iniciar = FALSE) {
   # --- Resumo ---------------------------------------------------------------
   secao("Resumo")
   falhou <- c(falhas_cran, if (!ok_dados) "EAPADados", if (!ok_clara) "clara",
-              if (!ok_ide) "trilha")
+              if (!ok_ide) "trilha", faltando)
   if (length(falhou) == 0) {
     cat(sprintf("\n  %s Tudo pronto! Para abrir a Trilha, rode:\n\n", OK))
     cat("      trilha::run_app(launch.browser = TRUE)\n\n")

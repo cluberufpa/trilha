@@ -26,6 +26,8 @@ A plataforma é dividida em módulos analíticos completos e independentes:
 
 ## 🛠️ Instalação
 
+**Alunos:** sigam o roteiro passo a passo em [COMO_INSTALAR.md](COMO_INSTALAR.md).
+
 Antes de atualizar a Trilha, se ela já foi usada nesta sessão, reinicie o R
 (no RStudio: **Session > Restart R**, ou **Ctrl+Shift+F10**). Se você já atualizou
 sem reiniciar e aparece “objeto não encontrado” ao abrir, reinicie o R e execute
@@ -44,7 +46,7 @@ Ou, pela interface do RStudio: baixe o arquivo `instalar_trilha.R`, abra-o e cli
 trilha::run_app(launch.browser = TRUE)
 ```
 
-É necessário ter R >= 4.3 instalado e internet para a instalação. Não é necessário instalar Git.
+É necessário ter R >= 4.3 instalado (recomendado R 4.5 ou mais novo, porque o CRAN só publica pacotes novos para Windows nas duas versões mais recentes do R) e internet para a instalação. Não é necessário instalar Git. Se um download cair no meio, o instalador confere as dependências no fim e baixa de novo o que faltou.
 
 ### Alternativa: instalação manual com `remotes`
 
