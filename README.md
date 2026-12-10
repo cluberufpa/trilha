@@ -26,7 +26,13 @@ A plataforma é dividida em módulos analíticos completos e independentes:
 
 ## 🛠️ Instalação
 
-**Alunos:** sigam o roteiro passo a passo em [COMO_INSTALAR.md](COMO_INSTALAR.md).
+**Alunos:** sigam o roteiro passo a passo em [como_instalar_trilha.qmd](como_instalar_trilha.qmd).
+Para baixá-lo e abri-lo no RStudio (depois, clique em **Visual** no canto superior
+esquerdo do editor), rode no Console:
+
+```r
+download.file("https://raw.githubusercontent.com/cluberufpa/trilha/main/como_instalar_trilha.qmd", "como_instalar_trilha.qmd", mode = "wb"); file.edit("como_instalar_trilha.qmd")
+```
 
 Antes de atualizar a Trilha, se ela já foi usada nesta sessão, reinicie o R
 (no RStudio: **Session > Restart R**, ou **Ctrl+Shift+F10**). Se você já atualizou

@@ -108,15 +108,25 @@ instalar_trilha <- function(iniciar = FALSE) {
         install.packages(nomes[i], quiet = TRUE, type = tipo_pkg)
       }
     }
-    remotes::install_url(
-      sprintf("https://github.com/%s/archive/refs/heads/%s.tar.gz", repo, ramo),
-      dependencies = FALSE, upgrade = "never", build = FALSE, quiet = TRUE
-    )
     # O install_url() só avisa quando a instalação falha; a versão antiga
-    # continua lá e parece que deu certo. Por isso confere a versão gravada.
+    # continua lá e parece que deu certo. Por isso confere a versão gravada,
+    # e tenta de novo até 3 vezes: com a turma toda na mesma rede, o
+    # download do GitHub também cai no meio.
     alvo <- read.dcf(url(endereco_desc), fields = c("Package", "Version"))
+    gravada <- function() {
+      v <- tryCatch(utils::packageVersion(alvo[1, "Package"]), error = function(e) NULL)
+      !is.null(v) && v >= base::package_version(alvo[1, "Version"])
+    }
+    for (tentativa in 1:3) {
+      if (tentativa > 1) cat(sprintf("       (o download caiu; tentativa %d de 3)\n", tentativa))
+      try(remotes::install_url(
+        sprintf("https://github.com/%s/archive/refs/heads/%s.tar.gz", repo, ramo),
+        dependencies = FALSE, upgrade = "never", build = FALSE, quiet = TRUE
+      ), silent = TRUE)
+      if (gravada()) break
+    }
     instalada <- tryCatch(utils::packageVersion(alvo[1, "Package"]), error = function(e) NULL)
-    if (is.null(instalada) || instalada < base::package_version(alvo[1, "Version"])) {
+    if (!gravada()) {
       stop(sprintf("a versão %s não foi gravada (continua a %s). Feche o RStudio, abra de novo e rode este instalador.",
         alvo[1, "Version"], if (is.null(instalada)) "nenhuma" else as.character(instalada)))
     }
@@ -193,13 +203,16 @@ instalar_trilha <- function(iniciar = FALSE) {
     deps <- tools::package_dependencies(alvo, db = ip, which = c("Depends", "Imports"), recursive = TRUE)
     setdiff(unique(unlist(deps)), c(rownames(ip), "R"))
   }
-  faltando <- dependencias_faltando()
+  # EAPADados, clara e trilha nao estao no CRAN: se faltarem, ja contam como
+  # falha no passo 3, e o aluno roda o instalador de novo.
+  dependencias_faltando_cran <- function() setdiff(dependencias_faltando(), github_proprios)
+  faltando <- dependencias_faltando_cran()
   rodada <- 0
   while (length(faltando) && rodada < 3) {
     rodada <- rodada + 1
     cat(sprintf("\n  %s Baixando de novo %d dependencia(s) que falharam: %s\n", SETA, length(faltando), paste(faltando, collapse = ", ")))
     try(install.packages(faltando, quiet = TRUE, type = tipo_pkg))
-    faltando <- dependencias_faltando()
+    faltando <- dependencias_faltando_cran()
   }
   if (length(faltando) == 0) cat(sprintf("\n  %s Todas as dependencias conferidas.\n", OK))
 
@@ -217,8 +230,8 @@ instalar_trilha <- function(iniciar = FALSE) {
 
   # --- Resumo ---------------------------------------------------------------
   secao("Resumo")
-  falhou <- c(falhas_cran, if (!ok_dados) "EAPADados", if (!ok_clara) "clara",
-              if (!ok_ide) "trilha", faltando)
+  falhou <- unique(c(falhas_cran, if (!ok_dados) "EAPADados", if (!ok_clara) "clara",
+              if (!ok_ide) "trilha", faltando))
   if (length(falhou) == 0) {
     cat(sprintf("\n  %s Tudo pronto! Para abrir a Trilha, rode:\n\n", OK))
     cat("      trilha::run_app(launch.browser = TRUE)\n\n")

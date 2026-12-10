@@ -1,0 +1,79 @@
+---
+title: "Como instalar a Trilha"
+subtitle: "Roteiro para os alunos"
+lang: pt-BR
+format: html
+---
+
+<!-- Leia este arquivo no modo Visual do RStudio: botão "Visual", no canto
+superior esquerdo do editor. Os comandos estão nos blocos cinza: clique na
+seta verde (▶) no canto direito de cada bloco para rodá-lo. -->
+
+Leva de 5 a 15 minutos, conforme a internet. **Não é preciso desinstalar nada**,
+nem instalar Rtools, Git ou outro programa.
+
+Os comandos estão nos blocos cinza. Para rodar um bloco, clique na **seta verde
+(▶)** no canto direito dele. Se preferir, copie a linha, cole no **Console** e
+tecle Enter.
+
+## 1. Confira a versão do R
+
+A Trilha pede o **R 4.5 ou mais novo**. Rode o bloco abaixo:
+
+```{r}
+#| eval: false
+R.version.string
+```
+
+Se a versão for menor que 4.5, instale o R mais recente por cima, sem apagar o
+antigo: <https://cran.r-project.org/bin/windows/base/>. Depois, no RStudio,
+confira em **Tools \> Global Options \> General \> R version** se ele está
+usando o R novo.
+
+## 2. Comece com o R limpo
+
+Reinicie o R: menu **Session \> Restart R** (ou **Ctrl+Shift+F10**). Se a Trilha
+estiver aberta no navegador, feche-a antes.
+
+## 3. Rode o instalador
+
+```{r}
+#| eval: false
+source("https://raw.githubusercontent.com/cluberufpa/trilha/main/instalar_trilha.R")
+```
+
+Espere. O instalador baixa os pacotes do R (são mais de 200), os dados do curso
+(EAPADados), a ClaRa e a Trilha. Muitas linhas passam pela tela, algumas em
+vermelho: é normal. O que vale é o **Resumo**, no fim.
+
+## 4. Leia o Resumo
+
+-   **"✓ Tudo pronto!"**: está instalado. Vá para o passo 5.
+-   **"✗ Não foi possível instalar: ..."**: rode o bloco do passo 3 de novo. Ele
+    aproveita o que já baixou e tenta só o que faltou.
+
+## 5. Abra a Trilha
+
+```{r}
+#| eval: false
+trilha::run_app()
+```
+
+A Trilha abre no navegador. Para fechá-la, feche a aba e, no RStudio, clique no
+botão vermelho **Stop** do Console (ou tecle Esc). Nas próximas aulas, basta o
+passo 5.
+
+## Se aparecer uma destas mensagens
+
+| Mensagem | O que fazer |
+|------------------------------------|------------------------------------|
+| Uma faixa amarela pedindo para instalar **rmarkdown** ou **knitr** | Clique em **Install**. |
+| "Updating Loaded Packages" ou "Do you want to restart R prior to install?" | Clique em **Yes**. Quando o R reiniciar, rode de novo o bloco do passo 3. |
+| "Rtools is required to build R packages" | Ignore. A Trilha não precisa do Rtools; **não instale nada**. |
+| "Would you like to use a personal library instead?" | Clique em **Yes** (e em **Yes** de novo, se perguntar se pode criar a pasta). |
+| "cannot remove prior installation", "Permission denied" ou "Estes pacotes estão abertos nesta sessão" | Feche o RStudio por completo, abra de novo e rode o passo 3. |
+| "Failure when receiving data from the peer" ou "Timeout" | A internet caiu no meio. Rode o passo 3 de novo. |
+| "não há nenhum pacote chamado 'trilha'" (ao abrir) | A instalação não terminou. Rode o passo 3 e espere o "Tudo pronto!". |
+
+Se nada disso resolver, tire uma foto do **Resumo** (o fim do que apareceu no
+Console) e mande ao professor.
