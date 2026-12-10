@@ -6,8 +6,10 @@
 mod_lab_teste_t_ui <- function(id) {
   ns <- shiny::NS(id)
 
+  # fill = FALSE: os cartões ficam com a altura do conteúdo. Presos à altura da
+  # janela (padrão), em telas de 768 px o gráfico encolhia e os controles se sobrepunham.
   bslib::layout_columns(
-    col_widths = c(5, 4, 3),
+    col_widths = c(5, 4, 3), fill = FALSE,
     bslib::card(
       bslib::card_header(shiny::tagList(shiny::icon("sliders"), " Experimente")),
       bslib::card_body(
@@ -31,14 +33,14 @@ mod_lab_teste_t_ui <- function(id) {
     bslib::card(
       bslib::card_header(shiny::tagList(shiny::icon("chart-column"), " Dados artificiais e resultado")),
       bslib::card_body(
-        shiny::plotOutput(ns("grafico"), height = "365px"),
+        shiny::plotOutput(ns("grafico"), height = "365px", fill = FALSE),
         shiny::uiOutput(ns("leitura"))
       )
     ),
     bslib::card(
       bslib::card_header(shiny::tagList(shiny::icon("chart-area"), " Distribuição t")),
       bslib::card_body(
-        shiny::plotOutput(ns("curva_t"), height = "365px"),
+        shiny::plotOutput(ns("curva_t"), height = "365px", fill = FALSE),
         shiny::p(class = "small text-muted mb-0", "Âmbar: limites críticos teóricos para α = 5% bilateral. Coral: t obtido nesta simulação. A curva representa H0.")
       )
     )
@@ -58,14 +60,15 @@ mod_lab_teste_t_server <- function(id) {
         )
       )
       teste <- stats::t.test(valor ~ grupo, data = dados, var.equal = FALSE)
-      list(dados = dados, t = unname(teste$statistic), gl = unname(teste$parameter), p = teste$p.value)
+      list(dados = dados, t = unname(teste$statistic), gl = unname(teste$parameter), p = teste$p.value,
+        desvios = c(input$desvio_a, input$desvio_b))
     })
 
     output$explica_barra <- shiny::renderUI(lab_barra_explicacao(input$barra))
 
     output$grafico <- shiny::renderPlot({
       sim <- simulacao()
-      lab_grafico_grupos(sim$dados, input$barra, c("#0F3B5F", "#2E7D8F"), "Teste t de Welch em dados simulados")
+      lab_grafico_grupos(sim$dados, input$barra, c("#0F3B5F", "#2E7D8F"), "Teste t de Welch")
     })
 
     output$curva_t <- shiny::renderPlot({
@@ -96,6 +99,7 @@ mod_lab_teste_t_server <- function(id) {
       shiny::tags$div(
         class = if (significativo) "alert alert-success mt-2 mb-0" else "alert alert-light border mt-2 mb-0",
         shiny::tags$p(style = "margin-bottom: 6px;", shiny::tags$b(paste0("t(", lab_num(sim$gl, 1), ") = ", lab_num(sim$t), "; ", lab_p(sim$p), ". ")), leitura),
+        lab_comparar_desvios(sim$dados, sim$desvios),
         shiny::tags$p(style = "margin-bottom: 0; font-size: 0.9rem;", "Estes dados existem apenas para experimentar o raciocínio do teste t; não são resultados da sua pesquisa.")
       )
     })

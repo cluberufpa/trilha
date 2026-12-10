@@ -7,8 +7,10 @@
 mod_lab_anova_ui <- function(id) {
   ns <- shiny::NS(id)
 
+  # fill = FALSE: os cartões ficam com a altura do conteúdo. Presos à altura da
+  # janela (padrão), em telas de 768 px o gráfico encolhia e os controles se sobrepunham.
   bslib::layout_columns(
-    col_widths = c(5, 4, 3),
+    col_widths = c(5, 4, 3), fill = FALSE,
     bslib::card(
       bslib::card_header(shiny::tagList(shiny::icon("sliders"), " Experimente")),
       bslib::card_body(
@@ -24,14 +26,14 @@ mod_lab_anova_ui <- function(id) {
     bslib::card(
       bslib::card_header(shiny::tagList(shiny::icon("chart-column"), " Dados artificiais e resultado")),
       bslib::card_body(
-        shiny::plotOutput(ns("grafico"), height = "365px"),
+        shiny::plotOutput(ns("grafico"), height = "365px", fill = FALSE),
         shiny::uiOutput(ns("leitura"))
       )
     ),
     bslib::card(
       bslib::card_header(shiny::tagList(shiny::icon("chart-area"), " Distribuição F")),
       bslib::card_body(
-        shiny::plotOutput(ns("curva_f"), height = "365px"),
+        shiny::plotOutput(ns("curva_f"), height = "365px", fill = FALSE),
         shiny::p(class = "small text-muted mb-0", "Âmbar: F crítico teórico para α = 5%. Coral: F obtido nesta simulação. A curva representa H0.")
       )
     )
@@ -95,7 +97,7 @@ mod_lab_anova_server <- function(id) {
     output$grafico <- shiny::renderPlot({
       sim <- simulacao()
       lab_grafico_grupos(sim$dados, input$barra, c("#0F3B5F", "#2E7D8F", "#62B6B7", "#E89B3C", "#E76F51"),
-        "ANOVA de Welch em dados simulados")
+        "ANOVA de Welch")
     })
 
     output$curva_f <- shiny::renderPlot({
@@ -129,6 +131,7 @@ mod_lab_anova_server <- function(id) {
       shiny::tags$div(
         class = if (significativo) "alert alert-success mt-2 mb-0" else "alert alert-light border mt-2 mb-0",
         shiny::tags$p(style = "margin-bottom: 6px;", shiny::tags$b(paste0("F = ", lab_num(sim$f), "; ", lab_p(sim$p), ". ")), leitura),
+        lab_comparar_desvios(sim$dados, sim$desvios),
         shiny::tags$p(style = "margin-bottom: 0; font-size: 0.9rem;", "Estes dados existem só para aprender o raciocínio da ANOVA; não são resultados da sua pesquisa.")
       )
     })

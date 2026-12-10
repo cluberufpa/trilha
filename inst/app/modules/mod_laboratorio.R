@@ -49,7 +49,7 @@ lab_grafico_grupos <- function(dados, barra, cores, titulo) {
     ggplot2::geom_point(data = resumo, ggplot2::aes(x = x, y = media), shape = 23, size = 3.6, fill = "#E76F51", colour = "black", stroke = 0.6) +
     ggplot2::scale_colour_manual(values = rep(cores, length.out = length(grupos))) +
     ggplot2::scale_x_continuous(breaks = seq_along(grupos), labels = grupos, limits = c(0.5, length(grupos) + 0.5)) +
-    ggplot2::labs(title = titulo, subtitle = paste0("Losango coral: média do grupo; barra preta: ", nome_barra, "."),
+    ggplot2::labs(title = titulo, subtitle = paste0("Losango coral: média do grupo.\nBarra preta: ", nome_barra, "."),
       x = NULL, y = "Valor simulado") +
     ggplot2::theme_minimal(base_size = 13) +
     ggplot2::theme(
@@ -57,6 +57,16 @@ lab_grafico_grupos <- function(dados, barra, cores, titulo) {
       plot.subtitle = ggplot2::element_text(colour = "#495057"),
       panel.grid.minor = ggplot2::element_blank(),
       panel.grid.major.x = ggplot2::element_blank())
+}
+
+# Compara, em texto, o DP de cada grupo na amostra sorteada com o DP escolhido no controle.
+# Explica por que as barras de grupos com o mesmo DP escolhido saem de tamanhos diferentes.
+lab_comparar_desvios <- function(dados, desvios) {
+  observados <- vapply(split(dados$valor, dados$grupo), stats::sd, numeric(1))
+  partes <- paste0(names(observados), ": ", lab_num(observados), " (", lab_num(desvios[seq_along(observados)]), ")")
+  shiny::tags$p(style = "margin-bottom: 6px; font-size: 0.9rem;",
+    shiny::tags$b("Desvio-padrão desta amostra (escolhido no controle): "), paste0(paste(partes, collapse = " · "), ". ",
+    "Com poucas observações, o desvio da amostra se afasta bastante do escolhido, e a barra muda de tamanho; aumente as observações e veja os valores se aproximarem."))
 }
 
 lab_placeholder <- function(titulo, desc, icone = "flask") {
