@@ -115,9 +115,9 @@ mod_lab_tlc_server <- function(id) {
         shiny::tags$p(style = "margin-bottom: 6px;", shiny::tags$b("O que observar: "), perto_da_normal),
         shiny::tags$p(
           style = "margin-bottom: 0; font-size: 0.9rem;",
-          sprintf(
-            "A média das médias foi %.3f; a média verdadeira da população é %.3f. O desvio das médias simuladas foi %.3f, próximo do erro-padrão teórico de %.3f.",
-            media_observada, sim$media_teorica, desvio_observado, sim$erro_padrao_teorico
+          paste0(
+            "A média das médias foi ", lab_num(media_observada, 3), "; a média verdadeira da população é ", lab_num(sim$media_teorica, 3),
+            ". O desvio das médias simuladas foi ", lab_num(desvio_observado, 3), ", próximo do erro-padrão teórico de ", lab_num(sim$erro_padrao_teorico, 3), "."
           )
         )
       )

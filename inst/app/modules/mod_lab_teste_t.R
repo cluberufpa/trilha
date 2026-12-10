@@ -92,7 +92,7 @@ mod_lab_teste_t_server <- function(id) {
         ggplot2::geom_line(colour = "#0F3B5F", linewidth = 1) +
         ggplot2::geom_vline(xintercept = c(-critico, critico), colour = "#E89B3C", linewidth = 1, linetype = "dashed") +
         ggplot2::geom_vline(xintercept = sim$t, colour = "#E76F51", linewidth = 1) +
-        ggplot2::labs(title = "t sob H0", subtitle = sprintf("Limites = ±%.2f  |  t simulado = %.2f", critico, sim$t),
+        ggplot2::labs(title = "t sob H0", subtitle = paste0("Limites = ±", lab_num(critico), "  |  t simulado = ", lab_num(sim$t)),
           x = "t", y = "Densidade") +
         ggplot2::theme_minimal(base_size = 12) +
         ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F"),
@@ -109,7 +109,7 @@ mod_lab_teste_t_server <- function(id) {
       }
       shiny::tags$div(
         class = if (significativo) "alert alert-success mt-2 mb-0" else "alert alert-light border mt-2 mb-0",
-        shiny::tags$p(style = "margin-bottom: 6px;", shiny::tags$b(sprintf("t(%.1f) = %.2f; p = %.4f. ", sim$gl, sim$t, sim$p)), leitura),
+        shiny::tags$p(style = "margin-bottom: 6px;", shiny::tags$b(paste0("t(", lab_num(sim$gl, 1), ") = ", lab_num(sim$t), "; ", lab_p(sim$p), ". ")), leitura),
         shiny::tags$p(style = "margin-bottom: 0; font-size: 0.9rem;", "Estes dados existem apenas para experimentar o raciocínio do teste t; não são resultados da sua pesquisa.")
       )
     })

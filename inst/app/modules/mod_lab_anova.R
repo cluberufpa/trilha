@@ -123,7 +123,7 @@ mod_lab_anova_server <- function(id) {
         ggplot2::geom_line(colour = "#0F3B5F", linewidth = 1) +
         ggplot2::geom_vline(xintercept = critico, colour = "#E89B3C", linewidth = 1, linetype = "dashed") +
         ggplot2::geom_vline(xintercept = sim$f, colour = "#E76F51", linewidth = 1) +
-        ggplot2::labs(title = "F sob H0", subtitle = sprintf("F crítico = %.2f  |  F simulado = %.2f", critico, sim$f),
+        ggplot2::labs(title = "F sob H0", subtitle = paste0("F crítico = ", lab_num(critico), "  |  F simulado = ", lab_num(sim$f)),
           x = "F", y = "Densidade") +
         ggplot2::theme_minimal(base_size = 12) +
         ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F"),
@@ -141,7 +141,7 @@ mod_lab_anova_server <- function(id) {
 
       shiny::tags$div(
         class = if (significativo) "alert alert-success mt-2 mb-0" else "alert alert-light border mt-2 mb-0",
-        shiny::tags$p(style = "margin-bottom: 6px;", shiny::tags$b(sprintf("F = %.2f; p = %.4f. ", sim$f, sim$p)), leitura),
+        shiny::tags$p(style = "margin-bottom: 6px;", shiny::tags$b(paste0("F = ", lab_num(sim$f), "; ", lab_p(sim$p), ". ")), leitura),
         shiny::tags$p(style = "margin-bottom: 0; font-size: 0.9rem;", "Estes dados existem só para aprender o raciocínio da ANOVA; não são resultados da sua pesquisa.")
       )
     })

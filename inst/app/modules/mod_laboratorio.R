@@ -3,6 +3,10 @@
 # Cada item pode ter `grupo`; os cabeçalhos do menu nascem daí.
 # PENDENCIA-V2: os itens com status "Em construção" (placeholders) viram visualizadores; ver Pendencias_CatalyseR.md.
 
+# Números dos simuladores no padrão da Trilha: vírgula decimal e p como no relatório.
+lab_num <- function(x, casas = 2) formatC(x, format = "f", digits = casas, decimal.mark = ",")
+lab_p <- function(p) if (is.na(p)) "p = NA" else if (p < 0.001) "p < 0,001" else paste("p =", lab_num(p, 3))
+
 lab_placeholder <- function(titulo, desc, icone = "flask") {
   bslib::card(
     bslib::card_header(shiny::tagList(shiny::icon(icone), " ", titulo)),
