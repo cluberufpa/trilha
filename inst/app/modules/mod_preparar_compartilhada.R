@@ -23,7 +23,7 @@ mod_preparar_compartilhada_ui <- function(id) {
             card_body(fill = FALSE, fillable = FALSE,
               div(class = "compartilhada-etapas",
                 div(class = "compartilhada-escolhas",
-                  selectizeInput(ns("grupo"), "Grupo de ações:", c("Limpeza" = "limpeza", "Cálculos e transformações" = "calculos", "Variáveis e categorias" = "variaveis"), options = list(dropdownParent = "body")),
+                  selectizeInput(ns("grupo"), "Grupo de ações:", c("Limpeza" = "limpeza", "Cálculos e transformações" = "calculos", "Variáveis e categorias" = "variaveis"), selected = "variaveis", options = list(dropdownParent = "body")),
                   conditionalPanel(condition = tratamento, controles$selecao, controles$colunas)),
                 div(class = "compartilhada-parametros",
                   conditionalPanel(condition = tratamento, controles$parametros, controles$adicionar,
@@ -60,7 +60,7 @@ mod_preparar_compartilhada_ui <- function(id) {
 
 mod_preparar_compartilhada_server <- function(id, dados_analise, replay_res, pipeline_rv, base_externa_rv, organizacao, import_info = NULL) {
   moduleServer(id, function(input, output, session) {
-    grupo <- reactive(input$grupo %||% "limpeza")
+    grupo <- reactive(input$grupo %||% "variaveis")
     output$resumo <- renderUI({
       d <- dados_analise(); req(d)
       span(class = "badge text-bg-light border p-2", sprintf("%d linhas · %d variáveis · %d etapas", nrow(d), ncol(d), length(pipeline_rv())))
