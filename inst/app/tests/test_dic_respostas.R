@@ -86,6 +86,15 @@ testServer(mod_planejamento_variaveis_server,
     session$setInputs(n_variaveis = 4)
     session$flushReact()
     stopifnot(nrow(especificacao()) == 4L, all(especificacao()$papel == "Resposta"))
+
+    # Renomear uma resposta sem mudar a quantidade: o navegador não reenvia o
+    # número (já era 3), e pedir mais variáveis depois tem de funcionar.
+    session$setInputs(n_variaveis = 3)
+    respostas("Peso, Comprimento total, Produtividade")
+    session$flushReact()
+    session$setInputs(n_variaveis = 5)
+    session$flushReact()
+    stopifnot(nrow(especificacao()) == 5L, especificacao()$nome_extenso[[2]] == "Comprimento total")
   })
 
 testServer(mod_experimental_design_server, {

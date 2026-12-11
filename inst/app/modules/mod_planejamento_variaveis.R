@@ -265,7 +265,6 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
     ordem_dic <- reactiveVal(NULL)
     revisao_dic <- reactiveVal(0L)
     nomes_dic <- character()
-    numero_pendente_dic <- NULL
     observadores_dic <- list()
     campos_dic <- c(nome_ = "nome_extenso", reduzido_ = "nome_reduzido", tipo_ = "tipo",
       unidade_ = "unidade", faixa_ = "faixa_ou_niveis", descricao_ = "descricao", artigo_ = "artigo")
@@ -290,7 +289,8 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
         cadastro_dic(novo$cadastro)
         ordem_dic(novo$ordem)
         revisao_dic(isolate(revisao_dic()) + 1L)
-        numero_pendente_dic <<- length(nomes)
+        # Sem esperar a confirmação do navegador: quando o número já era esse
+        # (ao renomear uma resposta), ele não responde, e a espera travava o campo.
         updateNumericInput(session, "n_variaveis", value = length(nomes), min = length(nomes), max = max(20L, length(nomes)))
       }, priority = 100)
 
@@ -300,13 +300,8 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
         if (is.null(ordem)) return()
         n <- as.integer(input$n_variaveis)
         if (is.na(n) || n < 1L) return()
-        if (!is.null(numero_pendente_dic)) {
-          if (n == numero_pendente_dic) numero_pendente_dic <<- NULL
-          return()
-        }
         minimo <- length(nomes_dic)
         if (n < minimo) {
-          numero_pendente_dic <<- minimo
           updateNumericInput(session, "n_variaveis", value = minimo)
           return()
         }
