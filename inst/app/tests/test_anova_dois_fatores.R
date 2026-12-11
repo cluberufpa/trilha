@@ -108,4 +108,61 @@ stopifnot(
   inherits(replay$objeto, "aov")
 )
 
+# ---- DBC: uma parcela por tratamento × bloco ------------------------------
+# O fatorial recusa esses dados (não há repetição na célula); o modo DBC ajusta
+# o modelo aditivo resposta ~ bloco + tratamento e precisa bater com o aov().
+set.seed(11)
+dbc <- expand.grid(racao = paste0("R", 1:5), tanque = paste0("B", 1:4),
+                   stringsAsFactors = FALSE)
+dbc$ganho_g <- 50 + c(0, 3, 6, 6.5, 10)[match(dbc$racao, paste0("R", 1:5))] +
+  c(-4, -1, 1, 4)[match(dbc$tanque, paste0("B", 1:4))] + stats::rnorm(20, 0, 1.5)
+
+stopifnot(grepl("pelo menos duas", anova2_validar_entrada(dbc, "ganho_g", "racao", "tanque")))
+tela_dbc <- calcular_anova_dbc(dbc, "ganho_g", "racao", "tanque")
+referencia <- summary(stats::aov(ganho_g ~ tanque + racao, data = dbc))[[1]]
+stopifnot(
+  identical(tela_dbc$delineamento, "dbc"),
+  nrow(tela_dbc$tabela) == 4L,
+  isTRUE(all.equal(tela_dbc$tabela$F[1:2], unname(referencia$`F value`[1:2]))),
+  isTRUE(all.equal(tela_dbc$p_a, unname(referencia$`Pr(>F)`[2]))),
+  nrow(arrumar_medias_dbc(tela_dbc)) == 5L,
+  all(nzchar(arrumar_medias_dbc(tela_dbc)$Letras)),
+  nrow(tela_dbc$pressupostos) == 3L,
+  nrow(tela_dbc$comparacoes) == 10L,
+  identical(names(arrumar_medias_dbc(tela_dbc))[1], "racao"),
+  identical(tela_dbc$efeito$Efeito, c("Blocos (tanque)", "Tratamentos (racao)")),
+  inherits(grafico_medias_dbc(tela_dbc), "ggplot"),
+  inherits(grafico_blocos_dbc(tela_dbc), "ggplot"),
+  grepl("blocos", tela_dbc$narrativa, fixed = TRUE)
+)
+
+execucao_dbc <- list(
+  id = "execucao_0002", tipo = "anova_dois_fatores",
+  titulo = "ANOVA em DBC",
+  parametros = list(delineamento = "dbc", resposta = "ganho_g",
+                    fator_a = "racao", fator_b = "tanque", nivel_confianca = 0.95)
+)
+replay_dbc <- trilha_executar(execucao_dbc, dbc)
+stopifnot(
+  identical(replay_dbc$delineamento, "dbc"),
+  isTRUE(all.equal(replay_dbc$tabela$F[1:2], tela_dbc$tabela$F[1:2])),
+  identical(replay_dbc$celulas$Letras, arrumar_medias_dbc(tela_dbc)$Letras),
+  inherits(replay_dbc$grafico, "ggplot"),
+  inherits(replay_dbc$grafico_combinacoes, "ggplot"),
+  inherits(replay_dbc$objeto, "aov")
+)
+
+# O código de estudo que vai para o analise.R roda e dá o mesmo modelo.
+codigo_dbc <- exportacao_codigo_estudo(execucao_dbc, incluir_carregamento = FALSE,
+                                       incluir_cabecalho = FALSE)
+ambiente <- new.env()
+ambiente$dados <- dbc
+invisible(utils::capture.output(eval(parse(text = codigo_dbc), envir = ambiente)))
+stopifnot(
+  isTRUE(all.equal(ambiente$tabela_dbc[[1]]$`F value`[1:2], tela_dbc$tabela$F[1:2])),
+  isTRUE(all.equal(ambiente$cv_percentual, tela_dbc$cv)),
+  grepl("blocos", exportacao_pergunta(execucao_dbc), fixed = TRUE)
+)
+
 cat("OK: ANOVA a dois fatores calculada e documentada com o salvelino real\n")
+cat("OK: ANOVA em DBC (bloco + tratamento) na tela, no pacote e no código exportado\n")

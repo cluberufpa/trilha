@@ -399,3 +399,280 @@ grafico_diagnosticos_anova_dois_fatores <- function(r, tipo = c("residuos", "qq"
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::labs(title = "Resíduos versus ajustados", x = "Valores ajustados", y = "Resíduos")
 }
+
+# ---- DBC: delineamento em blocos casualizados --------------------------------
+#
+# No DBC cada tratamento aparece uma vez em cada bloco (uma parcela por célula),
+# então não há repetição dentro da célula para estimar a interação. O modelo é
+# aditivo: resposta ~ bloco + tratamento. O bloco entra primeiro para que, se
+# faltar alguma parcela, a soma de quadrados do tratamento já venha ajustada
+# aos blocos. O resultado tem a mesma forma do fatorial, para a tela, a
+# Comunicação e o Projeto R usarem os mesmos componentes.
+
+anova_dbc_validar_entrada <- function(df, dep_var, tratamento, bloco) {
+  if (!is.data.frame(df)) return("A base precisa ser um data.frame.")
+  ausentes <- setdiff(c(dep_var, tratamento, bloco), names(df))
+  if (length(ausentes)) {
+    return(sprintf("A base não contém: %s.", paste(ausentes, collapse = ", ")))
+  }
+  if (!is.numeric(df[[dep_var]])) {
+    return(sprintf("A resposta '%s' precisa ser numérica.", dep_var))
+  }
+  if (length(unique(c(dep_var, tratamento, bloco))) < 3L) {
+    return("A resposta, o tratamento e o bloco precisam ser variáveis diferentes.")
+  }
+  completos <- stats::complete.cases(df[c(dep_var, tratamento, bloco)])
+  dt <- droplevels(as.factor(df[[tratamento]][completos]))
+  db <- droplevels(as.factor(df[[bloco]][completos]))
+  if (nlevels(dt) < 2L) return("O tratamento precisa ter pelo menos dois níveis com dados.")
+  if (nlevels(db) < 2L) return("O DBC precisa de pelo menos dois blocos com dados.")
+  if (sum(completos) - nlevels(dt) - nlevels(db) + 1L < 1L) {
+    return("Há poucas parcelas para estimar o resíduo do DBC.")
+  }
+  NULL
+}
+
+calcular_anova_dbc <- function(df, dep_var, tratamento, bloco,
+                               nivel_confianca = 0.95) {
+  mensagem <- anova_dbc_validar_entrada(df, dep_var, tratamento, bloco)
+  if (!is.null(mensagem)) stop(mensagem, call. = FALSE)
+  conf <- as.numeric(nivel_confianca)
+  if (!is.finite(conf) || conf <= 0 || conf >= 1) conf <- 0.95
+
+  completos <- stats::complete.cases(df[c(dep_var, tratamento, bloco)])
+  d <- data.frame(
+    resposta = as.numeric(df[[dep_var]][completos]),
+    fator_a = droplevels(as.factor(df[[tratamento]][completos])),
+    fator_b = droplevels(as.factor(df[[bloco]][completos]))
+  )
+  excluidos <- sum(!completos)
+  niveis_a <- levels(d$fator_a)
+  niveis_b <- levels(d$fator_b)
+  contagens <- table(d$fator_a, d$fator_b)
+  vazias <- sum(contagens == 0L)
+  completo <- all(contagens == 1L)
+
+  # Modelo aditivo: bloco primeiro, tratamento ajustado aos blocos.
+  modelo <- stats::aov(resposta ~ fator_b + fator_a, data = d)
+  an <- summary(modelo)[[1]]
+  nomes_an <- trimws(rownames(an))
+  linhas <- match(c("fator_b", "fator_a"), nomes_an)
+  residuo <- match("Residuals", nomes_an)
+  df_ef <- as.numeric(an$Df[linhas])
+  ss_ef <- as.numeric(an$`Sum Sq`[linhas])
+  qm_ef <- as.numeric(an$`Mean Sq`[linhas])
+  f_ef <- as.numeric(an$`F value`[linhas])
+  p_ef <- as.numeric(an$`Pr(>F)`[linhas])
+  df_res <- as.numeric(an$Df[residuo])
+  ss_res <- as.numeric(an$`Sum Sq`[residuo])
+  qm_res <- as.numeric(an$`Mean Sq`[residuo])
+  ss_total <- sum((d$resposta - mean(d$resposta))^2)
+  cv <- 100 * sqrt(qm_res) / mean(d$resposta)
+
+  tabela <- data.frame(
+    `Fonte de variação` = c(sprintf("Blocos (%s)", bloco),
+                            sprintf("Tratamentos (%s)", tratamento),
+                            "Resíduos", "Total"),
+    `Graus de liberdade` = c(df_ef, df_res, nrow(d) - 1L),
+    `Soma de quadrados` = c(ss_ef, ss_res, ss_total),
+    `Quadrado médio` = c(qm_ef, qm_res, NA_real_),
+    `F` = c(f_ef, NA_real_, NA_real_),
+    `p-valor` = c(p_ef, NA_real_, NA_real_),
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+
+  # Tukey entre tratamentos, já descontado o efeito dos blocos.
+  tukey <- tryCatch(stats::TukeyHSD(modelo, which = "fator_a", conf.level = conf),
+                    error = function(e) NULL)
+  comparacoes <- NULL
+  letras <- stats::setNames(rep("", length(niveis_a)), niveis_a)
+  medias_brutas <- tapply(d$resposta, d$fator_a, mean)
+  if (!is.null(tukey)) {
+    bruto <- as.data.frame(tukey[[1]])
+    comparacoes <- data.frame(
+      `Comparação` = rownames(bruto),
+      `Diferença estimada` = bruto$diff,
+      `IC inferior` = bruto$lwr, `IC superior` = bruto$upr,
+      `p ajustado` = bruto$`p adj`,
+      check.names = FALSE, stringsAsFactors = FALSE, row.names = NULL
+    )
+    funcao_letras <- if (exists("anova_letras_tukey", mode = "function")) {
+      get("anova_letras_tukey", mode = "function")
+    } else NULL
+    if (!is.null(funcao_letras)) {
+      pares <- utils::combn(niveis_a, 2)
+      letras <- tryCatch(
+        funcao_letras(pares[c(2, 1), , drop = FALSE], bruto$`p adj`,
+                      medias_brutas, alfa = 1 - conf)[niveis_a],
+        error = function(e) letras
+      )
+    }
+  }
+
+  # Médias por tratamento; o IC usa o QM do resíduo do DBC (variância comum).
+  t_crit <- stats::qt(1 - (1 - conf) / 2, df = df_res)
+  celulas <- do.call(rbind, lapply(niveis_a, function(a) {
+    valores <- d$resposta[d$fator_a == a]
+    n <- length(valores)
+    media <- mean(valores)
+    margem <- t_crit * sqrt(qm_res / n)
+    data.frame(fator_a = a, fator_b = "todos os blocos", n = n, media = media,
+               desvio = stats::sd(valores),
+               ic_inferior = media - margem, ic_superior = media + margem,
+               letras = unname(letras[[a]]), stringsAsFactors = FALSE)
+  }))
+  rownames(celulas) <- NULL
+
+  efeito <- data.frame(
+    Efeito = c(sprintf("Blocos (%s)", bloco), sprintf("Tratamentos (%s)", tratamento)),
+    `Eta² parcial` = ss_ef / (ss_ef + ss_res),
+    `Ômega²` = (ss_ef - df_ef * qm_res) / (ss_total + qm_res),
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+
+  residuos <- stats::residuals(modelo)
+  ajustados <- stats::fitted(modelo)
+  shapiro <- if (length(residuos) >= 3L && length(residuos) <= 5000L) {
+    tryCatch(stats::shapiro.test(residuos), error = function(e) NULL)
+  } else NULL
+  levene <- if (requireNamespace("car", quietly = TRUE)) {
+    tryCatch(car::leveneTest(residuos, d$fator_a, center = stats::median),
+             error = function(e) NULL)
+  } else NULL
+  # Aditividade de Tukey (1 grau de liberdade): o efeito do tratamento é o
+  # mesmo em todos os blocos? É o pressuposto que substitui a interação.
+  aditividade <- tryCatch({
+    if (df_res < 2L) stop("poucos graus de liberdade")
+    d$.ajustado2 <- ajustados^2
+    m1 <- stats::lm(resposta ~ fator_b + fator_a + .ajustado2, data = d)
+    cmp <- stats::anova(stats::lm(resposta ~ fator_b + fator_a, data = d), m1)
+    c(f = cmp$F[2], p = cmp$`Pr(>F)`[2])
+  }, error = function(e) c(f = NA_real_, p = NA_real_))
+  pressupostos <- data.frame(
+    Pressuposto = c(
+      "Normalidade dos resíduos (Shapiro-Wilk)",
+      "Homogeneidade das variâncias entre tratamentos (Levene nos resíduos)",
+      "Aditividade bloco + tratamento (Tukey, 1 g.l.)"
+    ),
+    Estatística = c(
+      if (is.null(shapiro)) NA_real_ else unname(as.numeric(shapiro$statistic)),
+      if (is.null(levene)) NA_real_ else suppressWarnings(as.numeric(levene[["F value"]][1])),
+      unname(aditividade[["f"]])
+    ),
+    `p-valor` = c(
+      if (is.null(shapiro)) NA_real_ else unname(as.numeric(shapiro$p.value)),
+      if (is.null(levene)) NA_real_ else suppressWarnings(as.numeric(levene[["Pr(>F)"]][1])),
+      unname(aditividade[["p"]])
+    ),
+    check.names = FALSE, stringsAsFactors = FALSE
+  )
+
+  p_trat <- p_ef[2]
+  p_bloco <- p_ef[1]
+  narrativa <- paste0(
+    sprintf("A pergunta foi se '%s' difere entre os tratamentos de '%s', controlando a variação entre os blocos de '%s' (delineamento em blocos casualizados, DBC). ",
+            dep_var, tratamento, bloco),
+    sprintf("Entraram %d parcelas: %d tratamentos em %d blocos", nrow(d),
+            length(niveis_a), length(niveis_b)),
+    if (excluidos > 0) sprintf("; %d linha(s) foram excluídas por dados faltantes. ", excluidos) else ". ",
+    if (completo) "Cada tratamento aparece uma vez em cada bloco. " else
+      sprintf("Atenção: os blocos não estão completos e equilibrados (%d combinação(ões) tratamento × bloco sem parcela). ", vazias),
+    sprintf("O efeito dos tratamentos foi %s (F = %s; p %s). ",
+            if (is.na(p_trat)) "não estimado" else if (p_trat < 1 - conf) "significativo" else "não significativo",
+            anova2_num(f_ef[2]), if (is.na(p_trat)) "-" else if (p_trat < 0.001) "< 0,001" else paste("=", anova2_p(p_trat))),
+    sprintf("A diferença entre blocos %s (F = %s; p %s), %s. ",
+            if (is.na(p_bloco)) "não foi estimada" else if (p_bloco < 1 - conf) "foi significativa" else "não foi significativa",
+            anova2_num(f_ef[1]), if (is.na(p_bloco)) "-" else if (p_bloco < 0.001) "< 0,001" else paste("=", anova2_p(p_bloco)),
+            if (!is.na(p_bloco) && p_bloco < 1 - conf) "o que mostra que o bloqueio valeu a pena" else "o que sugere que o bloqueio foi pouco útil neste ensaio"),
+    sprintf("O coeficiente de variação do experimento foi de %s%%. ", anova2_num(cv, 1L)),
+    "No DBC não se testa interação: o modelo supõe que o efeito do tratamento é o mesmo em todos os blocos (aditividade)."
+  )
+
+  console <- c(
+    utils::capture.output(print(summary(modelo))),
+    sprintf("CV (%%) = %s", anova2_num(cv, 2L)),
+    "",
+    if (is.null(shapiro)) "Shapiro-Wilk não calculado." else utils::capture.output(print(shapiro)),
+    "",
+    if (is.null(levene)) "Levene indisponível (pacote 'car' ausente)." else utils::capture.output(print(levene)),
+    "",
+    if (is.null(tukey)) "Tukey dos tratamentos indisponível." else utils::capture.output(print(tukey))
+  )
+
+  list(
+    delineamento = "dbc",
+    dados = d, dep_var = dep_var, fator_a = tratamento, fator_b = bloco,
+    nivel_confianca = conf, n = nrow(d), excluidos = excluidos,
+    n_niveis_a = length(niveis_a), n_niveis_b = length(niveis_b),
+    niveis_a = niveis_a, niveis_b = niveis_b,
+    tamanhos_celula = stats::setNames(celulas$n, celulas$fator_a),
+    delineamento_balanceado = completo,
+    modelo = modelo, tabela = tabela, celulas = celulas, efeito = efeito,
+    pressupostos = pressupostos, comparacoes = comparacoes,
+    residuos = residuos, ajustados = ajustados, cv = cv,
+    df_a = df_ef[2], df_b = df_ef[1], df_interacao = NA_real_,
+    f_a = f_ef[2], f_b = f_ef[1], f_interacao = NA_real_,
+    p_a = p_trat, p_b = p_bloco, p_interacao = NA_real_,
+    narrativa = narrativa, console = console
+  )
+}
+
+arrumar_medias_dbc <- function(r) {
+  medias <- data.frame(
+    tratamento = r$celulas$fator_a,
+    n = r$celulas$n,
+    `Média` = r$celulas$media,
+    `DP` = r$celulas$desvio,
+    `IC inferior` = r$celulas$ic_inferior,
+    `IC superior` = r$celulas$ic_superior,
+    Letras = r$celulas$letras,
+    check.names = FALSE
+  )
+  names(medias)[1] <- r$fator_a
+  medias
+}
+
+# Médias dos tratamentos com IC e letras do Tukey.
+grafico_medias_dbc <- function(r, titulo = NULL, rotulo_x = NULL,
+                               rotulo_y = NULL, tema = "minimal") {
+  if (!requireNamespace("ggplot2", quietly = TRUE)) return(NULL)
+  d <- r$celulas
+  d$fator_a <- factor(d$fator_a, levels = r$niveis_a)
+  ggplot2::ggplot(d, ggplot2::aes(x = fator_a, y = media)) +
+    ggplot2::geom_col(fill = "#2E7D8F", width = 0.62, colour = "white") +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = ic_inferior, ymax = ic_superior),
+                           width = 0.15, linewidth = 0.7, colour = "#0F3B5F") +
+    ggplot2::geom_text(ggplot2::aes(y = ic_superior, label = letras),
+                       vjust = -0.6, size = 4, colour = "#0F3B5F", fontface = "bold") +
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.02, 0.15))) +
+    ggplot2::expand_limits(y = 0) +
+    anova2_tema_ocean(tema) +
+    ggplot2::labs(
+      title = titulo %||% sprintf("Médias de %s por %s (DBC)", r$dep_var, r$fator_a),
+      subtitle = sprintf("Hastes = IC %.0f%%; letras iguais = sem diferença (Tukey)",
+                         100 * r$nivel_confianca),
+      x = rotulo_x %||% r$fator_a, y = rotulo_y %||% r$dep_var
+    )
+}
+
+# Um perfil por bloco: linhas paralelas indicam que o efeito do tratamento é
+# o mesmo em todos os blocos (aditividade); cruzamentos fortes pedem cautela.
+grafico_blocos_dbc <- function(r, rotulo_x = NULL, rotulo_y = NULL,
+                               tema = "minimal") {
+  if (!requireNamespace("ggplot2", quietly = TRUE)) return(NULL)
+  d <- stats::aggregate(resposta ~ fator_a + fator_b, data = r$dados, FUN = mean)
+  d$fator_a <- factor(d$fator_a, levels = r$niveis_a)
+  d$fator_b <- factor(d$fator_b, levels = r$niveis_b)
+  cores <- anova2_paleta_ocean(length(r$niveis_b), r$niveis_b)
+  ggplot2::ggplot(d, ggplot2::aes(x = fator_a, y = resposta, colour = fator_b,
+                                  group = fator_b)) +
+    ggplot2::geom_line(linewidth = 0.9) +
+    ggplot2::geom_point(size = 2.6) +
+    ggplot2::scale_colour_manual(values = cores) +
+    anova2_tema_ocean(tema) +
+    ggplot2::labs(
+      title = sprintf("Perfis dos blocos: %s", r$fator_b),
+      subtitle = "Linhas paralelas = efeito do tratamento igual em todos os blocos",
+      x = rotulo_x %||% r$fator_a, y = rotulo_y %||% r$dep_var, colour = r$fator_b
+    )
+}

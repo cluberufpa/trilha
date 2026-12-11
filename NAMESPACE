@@ -3,6 +3,7 @@
 export(converter_datas)
 export(run_app)
 export(trilha_anova)
+export(trilha_anova_dbc)
 export(trilha_anova_dois_fatores)
 export(trilha_anova_medidas_repetidas)
 export(trilha_anova_mista)

@@ -22,6 +22,17 @@ mod_anova_dois_fatores_ui <- function(id) {
       card(
         card_header("Configuração do modelo"),
         card_body(
+          radioButtons(
+            ns("delineamento"), "Delineamento:",
+            choices = c("Fatorial A × B (com repetições)" = "fatorial",
+                        "Blocos casualizados — DBC (tratamento + bloco)" = "dbc"),
+            selected = "fatorial"
+          ),
+          conditionalPanel(
+            condition = sprintf("input['%s'] == 'dbc'", ns("delineamento")),
+            helpText("No DBC cada tratamento aparece uma vez em cada bloco. O modelo é resposta ~ bloco + tratamento, sem interação. Em Tratamento e Bloco, escolha as colunas da sua planilha (por exemplo, suplementação e tipo de tubérculo); os resultados usam esses nomes.",
+                     style = "font-size: 0.8rem;")
+          ),
           selectInput(ns("var_y"), "Variável resposta (Y — numérica):", choices = NULL),
           selectInput(ns("var_a"), "Fator A:", choices = NULL),
           selectInput(ns("var_b"), "Fator B:", choices = NULL),
@@ -59,8 +70,16 @@ mod_anova_dois_fatores_ui <- function(id) {
                       choices = c("Mínimo" = "minimal", "Clássico" = "classic",
                                   "Preto e Branco" = "bw", "Cinza" = "gray",
                                   "Light" = "light"), selected = "minimal"),
-          helpText("A interação é lida pelo cruzamento das linhas: linhas não paralelas sugerem que o efeito de um fator depende do outro.",
-                   style = "font-size: 0.8rem;")
+          conditionalPanel(
+            condition = sprintf("input['%s'] != 'dbc'", ns("delineamento")),
+            helpText("A interação é lida pelo cruzamento das linhas: linhas não paralelas sugerem que o efeito de um fator depende do outro.",
+                     style = "font-size: 0.8rem;")
+          ),
+          conditionalPanel(
+            condition = sprintf("input['%s'] == 'dbc'", ns("delineamento")),
+            helpText("No perfil dos blocos, linhas mais ou menos paralelas indicam aditividade: o efeito do tratamento é o mesmo em todos os blocos.",
+                     style = "font-size: 0.8rem;")
+          )
         )
       )
     )
@@ -72,6 +91,18 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info) {
     ns <- session$ns
     revisao_execucao <- execucao_revisao_dados(data_rv)
     gatilho_execucao <- reactiveVal(0L)
+
+    eh_dbc <- reactive(identical(input$delineamento, "dbc"))
+
+    observeEvent(input$delineamento, {
+      if (eh_dbc()) {
+        updateSelectInput(session, "var_a", label = "Tratamento:")
+        updateSelectInput(session, "var_b", label = "Bloco:")
+      } else {
+        updateSelectInput(session, "var_a", label = "Fator A:")
+        updateSelectInput(session, "var_b", label = "Fator B:")
+      }
+    }, ignoreInit = TRUE)
 
     observe({
       df <- data_rv()
@@ -109,7 +140,7 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info) {
       req(input$var_y, input$var_a, input$var_b)
       execucao_assinatura(
         input,
-        c("var_y", "var_a", "var_b", "conf_level", "graph_theme",
+        c("delineamento", "var_y", "var_a", "var_b", "conf_level", "graph_theme",
           "custom_title", "custom_label_x", "custom_label_y"),
         revisao_execucao()
       )
@@ -118,8 +149,17 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info) {
     result_rv <- eventReactive(gatilho_execucao(), {
       df <- data_rv()
       req(df, input$var_y, input$var_a, input$var_b)
+      if (eh_dbc()) {
+        return(calcular_anova_dbc(df, input$var_y, input$var_a, input$var_b,
+                                  nivel_confianca = nivel_confianca()))
+      }
       mensagem <- anova2_validar_entrada(df, input$var_y, input$var_a, input$var_b)
-      if (!is.null(mensagem)) stop(mensagem, call. = FALSE)
+      if (!is.null(mensagem)) {
+        if (grepl("pelo menos duas observações", mensagem, fixed = TRUE)) {
+          mensagem <- paste(mensagem, "Se cada tratamento aparece uma só vez em cada bloco, o delineamento é um DBC: escolha \"Blocos casualizados — DBC\" acima.")
+        }
+        stop(mensagem, call. = FALSE)
+      }
       calcular_anova_dois_fatores(
         df, input$var_y, input$var_a, input$var_b,
         nivel_confianca = nivel_confianca()
@@ -134,6 +174,26 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info) {
 
     output$principal_ui <- renderUI({
       r <- result_rv(); req(r)
+      if (identical(r$delineamento, "dbc")) {
+        return(tagList(
+          anova2_titulo_secao("Narrativa automática"),
+          div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
+              relatar_anova_dois_fatores(r)),
+          if (!isTRUE(r$delineamento_balanceado)) div(
+            class = "alert alert-warning py-2 small",
+            "Os blocos não estão completos (há combinação tratamento × bloco sem parcela ou com mais de uma). O modelo aditivo roda, mas registre essa limitação."
+          ),
+          hr(),
+          anova2_titulo_secao(sprintf("Médias por %s", r$fator_a)),
+          tableOutput(ns("celulas_table")),
+          hr(),
+          layout_columns(
+            col_widths = c(6, 6),
+            plotOutput(ns("interacao_plot"), height = "400px"),
+            plotOutput(ns("combinacoes_plot"), height = "400px")
+          )
+        ))
+      }
       tagList(
         anova2_titulo_secao("Narrativa automática"),
         div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
@@ -166,11 +226,21 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info) {
 
     output$celulas_table <- renderTable({
       r <- result_rv(); req(r)
+      if (identical(r$delineamento, "dbc")) return(arrumar_medias_dbc(r))
       arrumar_celulas_anova_dois_fatores(r)
     }, striped = TRUE, hover = TRUE, bordered = TRUE)
 
     output$interacao_plot <- renderPlot({
       r <- result_rv(); req(r)
+      if (identical(r$delineamento, "dbc")) {
+        return(grafico_medias_dbc(
+          r,
+          titulo = if (nzchar(input$custom_title %||% "")) input$custom_title else NULL,
+          rotulo_x = if (nzchar(input$custom_label_x %||% "")) input$custom_label_x else NULL,
+          rotulo_y = if (nzchar(input$custom_label_y %||% "")) input$custom_label_y else NULL,
+          tema = input$graph_theme %||% "minimal"
+        ))
+      }
       grafico_anova_dois_fatores(
         r,
         titulo = if (nzchar(input$custom_title %||% "")) input$custom_title else NULL,
@@ -182,6 +252,14 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info) {
 
     output$combinacoes_plot <- renderPlot({
       r <- result_rv(); req(r)
+      if (identical(r$delineamento, "dbc")) {
+        return(grafico_blocos_dbc(
+          r,
+          rotulo_x = if (nzchar(input$custom_label_x %||% "")) input$custom_label_x else NULL,
+          rotulo_y = if (nzchar(input$custom_label_y %||% "")) input$custom_label_y else NULL,
+          tema = input$graph_theme %||% "minimal"
+        ))
+      }
       grafico_combinacoes_anova_dois_fatores(
         r,
         rotulo_x = if (nzchar(input$custom_label_x %||% "")) input$custom_label_x else NULL,
@@ -197,7 +275,9 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info) {
         tableOutput(ns("anova_table")),
         anova2_titulo_secao("Tamanhos de efeito"),
         tableOutput(ns("efeito_table")),
-        anova2_titulo_secao("Comparações entre células (Tukey)"),
+        anova2_titulo_secao(if (identical(r$delineamento, "dbc"))
+          sprintf("Comparações entre os níveis de %s (Tukey, descontados os blocos de %s)", r$fator_a, r$fator_b) else
+          "Comparações entre células (Tukey)"),
         tableOutput(ns("comparacoes_table"))
       )
     })
@@ -246,8 +326,11 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info) {
         analise_id = "anova_dois_fatores",
         tipo = "anova_dois_fatores",
         titulo = if (nzchar(input$custom_title %||% "")) input$custom_title else
+          if (identical(r$delineamento, "dbc"))
+            sprintf("ANOVA em DBC: %s por %s (blocos: %s)", r$dep_var, r$fator_a, r$fator_b) else
           sprintf("ANOVA de dois fatores: %s por %s e %s", r$dep_var, r$fator_a, r$fator_b),
         parametros = list(
+          delineamento = r$delineamento %||% "fatorial",
           resposta = r$dep_var,
           fator_a = r$fator_a,
           fator_b = r$fator_b,
