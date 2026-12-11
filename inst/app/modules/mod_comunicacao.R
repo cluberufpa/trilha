@@ -340,7 +340,7 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
         item <- estado$itens[[execucao_id]]
         dependencia <- dependencias[[execucao_id]] %||% "Não verificada"
         # O console fica fora da lista: não é conteúdo de relatório.
-        rotulos <- comunicacao_rotulos_saidas[
+        rotulos <- comunicacao_rotulos_execucao(execucao)[
           intersect(execucao$saidas_disponiveis, comunicacao_saidas_relatorio())
         ]
         rotulos <- rotulos[!is.na(rotulos)]
@@ -530,7 +530,7 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
                 item$titulo, " ", tags$code(item$base_objeto), br(),
                 tags$small(
                   class = "text-muted",
-                  paste(unname(comunicacao_rotulos_saidas[item$saidas_word]), collapse = " · ")
+                  paste(unname(comunicacao_rotulos_execucao(item)[item$saidas_word]), collapse = " · ")
                 )
               )
             }))

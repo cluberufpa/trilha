@@ -1129,8 +1129,11 @@ exportacao_figuras_estudo_t <- list(
 )
 
 exportacao_trecho_componente <- function(variavel, execucao_id, componente,
-                                         raiz_chunk = NULL, tipo = NULL) {
-  rotulo <- as.list(comunicacao_rotulos_saidas)[[componente]] %||% exportacao_figuras_estudo_t[[componente]] %||% componente
+                                         raiz_chunk = NULL, tipo = NULL,
+                                        execucao = NULL) {
+  rotulos <- if (is.null(execucao)) comunicacao_rotulos_saidas else
+    comunicacao_rotulos_execucao(execucao)
+  rotulo <- as.list(rotulos)[[componente]] %||% exportacao_figuras_estudo_t[[componente]] %||% componente
   nome <- exportacao_nome_componente(execucao_id, componente, raiz_chunk, tipo)
   expressao <- if (identical(componente, "console")) {
     sprintf(
@@ -1152,8 +1155,11 @@ exportacao_trecho_componente <- function(variavel, execucao_id, componente,
 # O chunk do componente no relatório: um título de terceiro nível e a casca.
 # `results: asis` porque trilha_mostrar() escreve markdown direto.
 exportacao_chunk_componente <- function(execucao_id, componente,
-                                        raiz_chunk = NULL, tipo = NULL) {
-  rotulo <- as.list(comunicacao_rotulos_saidas)[[componente]] %||% exportacao_figuras_estudo_t[[componente]] %||% componente
+                                        raiz_chunk = NULL, tipo = NULL,
+                                        execucao = NULL) {
+  rotulos <- if (is.null(execucao)) comunicacao_rotulos_saidas else
+    comunicacao_rotulos_execucao(execucao)
+  rotulo <- as.list(rotulos)[[componente]] %||% exportacao_figuras_estudo_t[[componente]] %||% componente
   nome <- exportacao_nome_componente(execucao_id, componente, raiz_chunk, tipo)
   c(
     sprintf("### %s", rotulo),
@@ -4047,7 +4053,7 @@ exportacao_gerar_script <- function(manifesto, nome_projeto = "projeto",
       linhas <- c(
         linhas,
         exportacao_trecho_componente(variavel, item$id, componente,
-                                     raiz_chunk = raiz, tipo = item$tipo),
+                                     raiz_chunk = raiz, tipo = item$tipo, execucao = item),
         ""
       )
     }
@@ -4306,7 +4312,7 @@ exportacao_gerar_qmd <- function(manifesto, titulo_projeto = "Relatório de aná
     componentes_estudo <- intersect(item$saidas_word, c("pressupostos", "diagnosticos"))
     for (componente in componentes_estudo) {
       linhas <- c(linhas, exportacao_chunk_componente(item$id, componente,
-        raiz_chunk = raiz, tipo = item$tipo))
+        raiz_chunk = raiz, tipo = item$tipo, execucao = item))
     }
     if (item$tipo %in% c("teste_t_two_ind", "regressao_linear")) {
       linhas <- c(linhas, ':::: {.content-visible when-format="html"}', "",
@@ -4316,7 +4322,7 @@ exportacao_gerar_qmd <- function(manifesto, titulo_projeto = "Relatório de aná
       figuras <- setdiff(names(exportacao_figuras_estudo_t),
         if (identical(item$tipo, "teste_t_two_ind")) "grafico_influencia" else "grafico_caixa")
       for (componente in figuras) {
-        linhas <- c(linhas, exportacao_chunk_componente(item$id, componente, raiz_chunk = raiz, tipo = item$tipo))
+        linhas <- c(linhas, exportacao_chunk_componente(item$id, componente, raiz_chunk = raiz, tipo = item$tipo, execucao = item))
       }
       linhas <- c(linhas, "::::", "")
     }
@@ -4325,7 +4331,7 @@ exportacao_gerar_qmd <- function(manifesto, titulo_projeto = "Relatório de aná
       linhas <- c(
         linhas,
         exportacao_chunk_componente(item$id, componente,
-                                    raiz_chunk = raiz, tipo = item$tipo)
+                                    raiz_chunk = raiz, tipo = item$tipo, execucao = item)
       )
     }
 

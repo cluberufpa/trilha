@@ -8,6 +8,26 @@
 
 comunicacao_rotulos_saidas <- execucoes_rotulos_saidas
 
+# Rótulos de uma execução específica. A maioria das análises usa os rótulos
+# gerais acima; o DBC (ANOVA de dois fatores com delineamento = "dbc") não tem
+# células nem combinações, então ganha títulos próprios, com os nomes das
+# colunas da planilha.
+comunicacao_rotulos_execucao <- function(execucao) {
+  rotulos <- comunicacao_rotulos_saidas
+  p <- execucao$parametros %||% list()
+  if (identical(execucao$tipo, "anova_dois_fatores") &&
+      identical(as.character(p$delineamento %||% ""), "dbc")) {
+    tratamento <- as.character(p$fator_a %||% "tratamento")
+    bloco <- as.character(p$fator_b %||% "bloco")
+    rotulos[["tabela"]] <- "Tabela da ANOVA em blocos casualizados (DBC)"
+    rotulos[["celulas"]] <- sprintf("Médias dos tratamentos (%s)", tratamento)
+    rotulos[["comparacoes"]] <- sprintf("Comparações entre os tratamentos de %s (Tukey)", tratamento)
+    rotulos[["grafico"]] <- sprintf("Gráfico das médias de %s", tratamento)
+    rotulos[["grafico_combinacoes"]] <- sprintf("Perfis dos blocos (%s)", bloco)
+  }
+  rotulos
+}
+
 # O console cru NAO entra no relatorio. Ele continua existindo na interface,
 # para o aluno reconhecer a saida do R sem a camada da Trilha, e continua no
 # objeto do replay para quem quiser inspecionar. Mas nao e oferecido como

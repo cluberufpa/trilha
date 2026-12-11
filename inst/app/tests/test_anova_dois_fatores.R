@@ -164,5 +164,16 @@ stopifnot(
   grepl("blocos", exportacao_pergunta(execucao_dbc), fixed = TRUE)
 )
 
+# No Word, os títulos do DBC não falam de células nem de combinações.
+rotulos_dbc <- comunicacao_rotulos_execucao(execucao_dbc)
+titulo_medias <- exportacao_chunk_componente("execucao_0002", "celulas",
+  raiz_chunk = "anova2-ganho-g", tipo = "anova_dois_fatores", execucao = execucao_dbc)[1]
+stopifnot(
+  identical(unname(rotulos_dbc[["celulas"]]), "Médias dos tratamentos (racao)"),
+  identical(unname(rotulos_dbc[["grafico_combinacoes"]]), "Perfis dos blocos (tanque)"),
+  identical(titulo_medias, "### Médias dos tratamentos (racao)"),
+  identical(unname(comunicacao_rotulos_execucao(execucao_anova2)[["celulas"]]), "Médias por célula")
+)
+
 cat("OK: ANOVA a dois fatores calculada e documentada com o salvelino real\n")
 cat("OK: ANOVA em DBC (bloco + tratamento) na tela, no pacote e no código exportado\n")
