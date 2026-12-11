@@ -292,8 +292,8 @@ mod_experimental_design_server <- function(id) {
     # Armazena o resultado do delineamento gerado
     delineamento_rv <- reactiveVal(NULL)
     
-    # Evento de geração do croqui
-    observeEvent(input$btn_generate, {
+    # Geração do croqui: sorteia com os valores atuais do formulário.
+    gerar_croqui <- function(avisar = TRUE) {
       type <- input$design_type
       resp <- parse_levels(input$response_var)   # vetor: uma coluna por resposta
       if (length(resp) == 0) resp <- "Resposta"
@@ -409,23 +409,23 @@ mod_experimental_design_server <- function(id) {
           updateNumericInput(session, "espacial-linhas", value = res$nrows)
           # A edição posterior dessas dimensões apenas redesenha.
           updateNumericInput(session, "espacial-colunas", value = res$ncols)
-          showNotification("Croqui gerado com sucesso!", type = "message")
+          if (avisar) showNotification("Croqui gerado com sucesso!", type = "message")
         }
       }
-    })
-    
-    # Forçar a primeira geração por padrão se estiver vazio
+    }
+    observeEvent(input$btn_generate, gerar_croqui())
+
+    # Primeiro croqui: o painel já abre com o sorteio dos valores iniciais.
+    # (O antigo "clique simulado" mudava o valor do botão pelo servidor, o que
+    # um actionButton não aceita; com os menus montados sob demanda, o painel
+    # abria em branco até o primeiro clique.) Só observa se ainda não há croqui
+    # e se o formulário já chegou do navegador; o sorteio em si fica isolado,
+    # para editar os campos depois não sortear de novo.
     observe({
-      if (is.null(delineamento_rv())) {
-        # Dispara o clique inicial simulado
-        click("btn_generate")
+      if (is.null(delineamento_rv()) && !is.null(input$design_type) && !is.null(input$seed)) {
+        isolate(gerar_croqui(avisar = FALSE))
       }
     })
-    
-    # Auxiliar para clique simulado inicial
-    click <- function(id) {
-      session$sendInputMessage(id, list(value = input[[id]] + 1))
-    }
 
     # A escolha do tipo também atualiza o croqui, a ficha e a descrição. Os
     # controles visíveis já mudam no navegador; esta reinicialização aplica os

@@ -223,7 +223,7 @@ metodo_modelo <- function(c) {
   equacao <- switch(c$tipo, DIC = "yᵢⱼ = μ + τᵢ + εᵢⱼ", DBC = "yᵢⱼ = μ + τᵢ + βⱼ + εᵢⱼ", DQL = if (c$reversivel) "yᵢⱼₖ = μ + αᵢ + πⱼ + τₖ + εᵢⱼₖ" else "yᵢⱼₖ = μ + λᵢ + γⱼ + τₖ + εᵢⱼₖ", fatorial = "yᵢⱼₖ = μ + αᵢ + βⱼ + (αβ)ᵢⱼ + εᵢⱼₖ", fatorial_dbc = "yᵢⱼₖ = μ + αᵢ + βⱼ + (αβ)ᵢⱼ + ρₖ + εᵢⱼₖ", split_plot = paste0("yᵢⱼₖ = μ + ", if (c$em_blocos) "ρₖ + " else "", "αᵢ + δᵢₖ + βⱼ + (αβ)ᵢⱼ + εᵢⱼₖ"))
   termos <- c("y" = if (identical(c$tipo, "split_plot")) "resposta da subparcela" else paste("resposta", if (c$artigo_ue == "a") "da" else "do", c$ue), "μ" = "média geral")
   if (c$fatorial) termos <- c(termos, "αᵢ" = paste("efeito de", c$fatores[[1]]$nome), "βⱼ" = paste("efeito de", c$fatores[[2]]$nome), "(αβ)ᵢⱼ" = "interação entre os dois fatores") else termos <- c(termos, "τ" = paste("efeito de", tolower(c$fatores[[1]]$nome)))
-  if (c$em_blocos) termos <- c(termos, stats::setNames("efeito do bloco", if (c$fatorial) "ρₖ" else "βⱼ"))
+  if (c$em_blocos) termos <- c(termos, stats::setNames("efeito do bloco", if (c$fatorial) "ρₖ" else "β"))
   if (identical(c$tipo, "DQL")) termos <- c(termos, if (c$reversivel) c("αᵢ" = paste("efeito", if (c$artigo_ue == "a") "da" else "do", c$ue), "πⱼ" = "efeito do período") else c("λᵢ" = "efeito da linha", "γⱼ" = "efeito da coluna"))
   if (identical(c$tipo, "split_plot")) termos <- c(termos, "δᵢₖ" = "erro entre parcelas", "εᵢⱼₖ" = "erro entre subparcelas") else termos <- c(termos, "ε" = "erro experimental")
   indices <- if (c$fatorial) sprintf("i = 1, …, %d (%s); j = 1, …, %d (%s); k = 1, …, %d (%s).", c$a, c$fatores[[1]]$nome, c$b, c$fatores[[2]]$nome, c$r, if (c$em_blocos) "blocos" else "repetições") else if (identical(c$tipo, "DQL")) sprintf("i, j, k = 1, …, %d (%s).", c$a, if (c$reversivel) paste(c$ues, "períodos e tratamentos", sep = ", ") else "linhas, colunas e tratamentos") else sprintf("i = 1, …, %d (tratamentos); j = 1, …, %d (%s).", c$t, c$r, if (c$em_blocos) "blocos" else "repetições")
@@ -450,8 +450,8 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
   doc <- officer::body_set_default_section(doc, officer::prop_section(
     page_size = officer::page_size(width = 8.27, height = 11.69),
     page_margins = officer::page_mar(top = 0.98, bottom = 0.79, left = 0.98, right = 0.79)))
-  paragrafo <- function(texto, titulo = FALSE) {
-    doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = if (titulo) "Cambria" else "Calibri", font.size = if (titulo) 13 else 11, bold = titulo, color = if (titulo) "#0F3B5F" else "#222222")), fp_p = officer::fp_par(text.align = if (titulo) "left" else "justify", padding.top = if (titulo) 10 else 2, padding.bottom = if (titulo) 4 else 4, keep_with_next = titulo || startsWith(texto, "H₀:"))))
+  paragrafo <- function(texto, titulo = FALSE, preso = FALSE) {
+    doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = if (titulo) "Cambria" else "Calibri", font.size = if (titulo) 13 else 11, bold = titulo, color = if (titulo) "#0F3B5F" else "#222222")), fp_p = officer::fp_par(text.align = if (titulo) "left" else "justify", padding.top = if (titulo) 10 else 2, padding.bottom = if (titulo) 4 else 4, keep_with_next = preso || titulo || startsWith(texto, "H₀:"))))
   }
   # A legenda de tabela vem antes dela e fica presa a ela; a de figura vem depois e não se prende ao que segue.
   legenda <- function(texto, presa = TRUE) {
@@ -460,7 +460,11 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
   nota <- function(texto) {
     doc <<- officer::body_add_fpar(doc, officer::fpar(officer::ftext(texto, officer::fp_text(font.family = "Calibri", font.size = 9, color = "#4A5560")), fp_p = officer::fp_par(text.align = "justify", padding.top = 4, padding.bottom = 6)))
   }
-  tabela <- function(ft) doc <<- flextable::body_add_flextable(doc, ft, align = "center")
+  # Tabelas curtas não se partem entre páginas; a ficha, longa, pode seguir na próxima.
+  tabela <- function(ft, junta = TRUE) {
+    if (junta) ft <- flextable::paginate(ft, init = TRUE, hdr_ftr = TRUE)
+    doc <<- flextable::body_add_flextable(doc, ft, align = "center")
+  }
   relatorio <- incluir_modelo && !is.null(plano)
   if (relatorio) {
     info <- experimental_tipo_info(plano$design_type)
@@ -492,6 +496,14 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
       "Variáveis de resposta" = paste(nomes_resp, collapse = ", "))
     if (isTRUE(plano$observacoes$ativa)) itens <- c(itens, "Registros por UE" = experimental_resumo_observacoes(plano))
     if (identical(plano$design_type, "DIC") && !is.null(plano$reps)) itens <- append(itens, c("Repetições por tratamento" = as.character(plano$reps)), after = 2)
+    # No DBC, o bloco faz o papel da repetição: cada bloco recebe todos os tratamentos uma vez.
+    em_blocos <- is.element(plano$design_type, c("DBC", "fatorial_dbc")) && "Bloco" %in% names(plano$df)
+    if (em_blocos) {
+      n_blocos <- length(unique(plano$df$Bloco))
+      itens <- append(itens, c("Blocos" = sprintf("%d (cada bloco recebe %s %d %s uma vez)", n_blocos,
+        if (identical(plano$design_type, "DBC")) "os" else "as", length(tratamentos),
+        if (identical(plano$design_type, "DBC")) "tratamentos" else "combinações")), after = 2)
+    }
     itens <- itens[nzchar(itens)]
     resumo <- data.frame(Item = names(itens), Valor = unname(itens), check.names = FALSE)
     ft <- relatorio_exp_tabela(resumo, 10)
@@ -514,9 +526,14 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
       # A figura fica presa à legenda: se não couberem juntas, passam juntas para a página seguinte.
       doc <- officer::body_add_fpar(doc, officer::fpar(officer::external_img(imagem, width = tamanho[1], height = tamanho[2]),
         fp_p = officer::fp_par(text.align = "center", keep_with_next = TRUE)))
-      legenda(if (reversivel) sprintf("Figura 1. Sequência dos tratamentos no crossover (semente %s): cada unidade recebe um tratamento em cada período, e as cores identificam os tratamentos.", plano$seed) else
+      texto_figura <- if (reversivel) sprintf("Figura 1. Sequência dos tratamentos no crossover (semente %s): cada unidade recebe um tratamento em cada período, e as cores identificam os tratamentos.", plano$seed) else
         sprintf("Figura 1. Croqui da área experimental, com as unidades dispostas em %s (semente %s). As cores identificam os tratamentos e os números indicam a ordem de coleta.",
-          tolower(if (!is.null(m$Disposição)) m$Disposição else "grade"), plano$seed), presa = FALSE)
+          tolower(if (!is.null(m$Disposição)) m$Disposição else "grade"), plano$seed)
+      # No DBC, o croqui desenha cada bloco dentro de um contorno tracejado.
+      if (em_blocos && isTRUE(plano$geometria$metadados$tem_grupos))
+        texto_figura <- paste(texto_figura, "Os contornos tracejados delimitam os blocos; cada bloco tem uma unidade de cada",
+          if (identical(plano$design_type, "DBC")) "tratamento." else "combinação.")
+      legenda(texto_figura, presa = FALSE)
     }
 
     # Tratamentos, com as cores do croqui.
@@ -557,12 +574,20 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
       ficha[] <- lapply(ficha, function(x) { x <- as.character(x); x[is.na(x)] <- ""; x })
       limite <- 150L
       mostrar <- utils::head(ficha, limite)
+      # No DBC, uma linha escura marca a passagem de um bloco para o outro.
+      trocas <- integer()
+      if (em_blocos && "Bloco" %in% names(mostrar) && nrow(mostrar) > 1) {
+        bloco <- mostrar$Bloco
+        trocas <- which(bloco[-1] != bloco[-length(bloco)])
+      }
       paragrafo("Ficha de campo", TRUE)
-      legenda(sprintf("Tabela 3. Ficha de coleta na ordem do croqui. As colunas de resposta (%s) ficam em branco para preencher no campo.",
-        paste(intersect(respostas$nome_reduzido, names(ficha)), collapse = ", ")))
+      legenda(paste0(sprintf("Tabela 3. Ficha de coleta na ordem do croqui. As colunas de resposta (%s) ficam em branco para preencher no campo.",
+        paste(intersect(respostas$nome_reduzido, names(ficha)), collapse = ", ")),
+        if (length(trocas)) " Uma linha escura separa os blocos." else ""))
       ft <- relatorio_exp_tabela(mostrar, if (ncol(mostrar) > 8) 8 else 9)
       ft <- relatorio_exp_colorir(ft, mostrar, cores)
-      tabela(ft)
+      if (length(trocas)) ft <- flextable::hline(ft, i = trocas, border = officer::fp_border(color = "#0F3B5F", width = 1.5), part = "body")
+      tabela(ft, junta = FALSE)
       if (nrow(ficha) > limite) nota(sprintf("A ficha completa tem %d linhas; aqui aparecem as %d primeiras. A planilha de coleta (.xlsx) traz todas.", nrow(ficha), limite))
       else nota("A mesma ficha sai na planilha de coleta (.xlsx), pronta para digitar e importar na Trilha.")
     }
@@ -605,7 +630,8 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
     }
     paragrafo("Pressupostos", TRUE)
     itens <- if (any(conteudo$especificacao$tipo == "Quantitativa contínua")) conteudo$pressupostos_metodo else c("Preservar a independência entre UEs e a dependência dos registros da mesma UE.", "Avaliar distribuição e dispersão conforme a família escolhida.")
-    for (item in itens) paragrafo(item)
+    # A lista de pressupostos fica inteira na mesma página.
+    for (i in seq_along(itens)) paragrafo(itens[i], preso = i < length(itens))
     if (relatorio) nota("Texto do planejamento, escrito antes da coleta: adapte-o ao protocolo efetivamente realizado.")
   }
   gerado <- tempfile(fileext = ".docx"); on.exit(unlink(gerado), add = TRUE)

@@ -10,6 +10,7 @@ source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 
 casos <- list(
   DIC = list(design_type = "DIC", dic_factor_name = "Ração", dic_levels = "R1, R2, R3, R4", dic_reps = 5, dic_nrows = 5, dic_ncols = 4),
+  DBC = list(design_type = "DBC", dbc_factor_name = "Ração", dbc_levels = "R1, R2, R3, R4", dbc_blocks = 4, dbc_nrows = 4, dbc_ncols = 4),
   fatorial = list(design_type = "fatorial", fat_factor_a_name = "Ração", fat_factor_a_levels = "A1, A2", fat_factor_b_name = "Densidade", fat_factor_b_levels = "B1, B2, B3", fat_reps = 3, fat_nrows = 6, fat_ncols = 3),
   DQL_reversivel = list(design_type = "DQL", dql_factor_name = "Ração", dql_levels = "A, B, C", dql_aplicacao = "reversivel", dql_unidade = "Vaca"))
 for (nome in names(casos)) {
@@ -38,6 +39,14 @@ for (nome in names(casos)) {
       all(c("Peso", "Comprimento") %in% texto$text[texto$content_type == "table cell"]),
       # A célula do tratamento leva a mesma cor do croqui.
       all(vapply(toupper(sub("#", "", cores)), function(cor) grepl(cor, xml, fixed = TRUE), logical(1))))
+    if (nome == "DBC") {
+      # O resumo diz quantos blocos há; a legenda do croqui e a da ficha explicam como os blocos aparecem.
+      celulas <- texto$text[texto$content_type == "table cell"]
+      stopifnot("Blocos" %in% celulas, "4 (cada bloco recebe os 4 tratamentos uma vez)" %in% celulas,
+        any(grepl("contornos tracejados delimitam os blocos", texto$text, fixed = TRUE)),
+        any(grepl("Uma linha escura separa os blocos", texto$text, fixed = TRUE)),
+        any(grepl("β: efeito do bloco", texto$text, fixed = TRUE)))
+    }
     if (nome == "DQL_reversivel") {
       # A tabela dos tratamentos não repete período nem unidade, que variam dentro do tratamento.
       celulas <- texto[texto$content_type == "table cell", ]
