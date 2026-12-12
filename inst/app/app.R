@@ -108,6 +108,7 @@ source("modules/mod_laboratorio.R", encoding = "UTF-8")
 source("modules/mod_lab_tlc.R", encoding = "UTF-8")
 source("modules/mod_lab_anova.R", encoding = "UTF-8")
 source("modules/mod_lab_teste_t.R", encoding = "UTF-8")
+source("modules/mod_lab_modelo_linear.R", encoding = "UTF-8")
 source("modules/mod_ancova.R", encoding = "UTF-8")
 source("modules/mod_descrevendo_dados.R", encoding = "UTF-8")
 source("modules/mod_proporcoes.R", encoding = "UTF-8")
@@ -3102,6 +3103,8 @@ trilha::run_app(launch.browser = TRUE)</pre>
   mod_lab_tlc_server("lab_tlc")
   mod_lab_anova_server("lab_anova")
   mod_lab_teste_t_server("lab_teste_t")
+  mod_lab_ml_dois_server("lab_ml_dois")
+  mod_lab_ml_saltos_server("lab_ml_saltos")
 
   # --- CHAMADA DO MÓDULO PARAMÉTRICO ---
   iniciar_sob_demanda("anova_repetidas", function() {
