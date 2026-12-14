@@ -68,12 +68,17 @@ lab_slider <- function(session, input, id, padrao, min, max, passo) {
 
 # Uma linha por grupo: nome, média e, com desvios diferentes, o DP do grupo.
 # Com desvios iguais, um só slider de DP vale para todos e fica acima da tabela.
+# Os títulos dizem "da população" (μ, σ): são os parâmetros de onde a amostra sai,
+# não o que a amostra mostra, e o painel de resultado compara um com o outro.
 lab_grupos_ui <- function(session, input, rotulos, medias_padrao, desvios_padrao, diferentes) {
   classe <- paste("lab-grupo-linha", if (diferentes) "lab-com-dp" else "")
   shiny::tagList(
-    if (!diferentes) shiny::div(class = "lab-grupo-linha lab-dp-comum", shiny::span(class = "lab-grupo-nome", "DP (todos)"),
-      lab_slider(session, input, "desvio", 2, 0.2, 8, 0.1)),
-    shiny::div(class = paste(classe, "lab-grupo-cabecalho"), shiny::span(""), shiny::span("Média"), if (diferentes) shiny::span("Desvio-padrão")),
+    if (!diferentes) shiny::tagList(
+      shiny::div(class = "lab-grupo-linha lab-grupo-cabecalho", shiny::span(""), shiny::span("DP da população (σ)")),
+      shiny::div(class = "lab-grupo-linha lab-dp-comum", shiny::span(class = "lab-grupo-nome", "Todos"),
+        lab_slider(session, input, "desvio", 2, 0.2, 8, 0.1))),
+    shiny::div(class = paste(classe, "lab-grupo-cabecalho"), shiny::span(""), shiny::span("Média da população (μ)"),
+      if (diferentes) shiny::span("DP da população (σ)")),
     lapply(seq_along(rotulos), function(i) shiny::div(class = classe,
       shiny::span(class = "lab-grupo-nome", rotulos[i]),
       lab_slider(session, input, paste0("media_", i), medias_padrao[i], 0, 25, 0.5),
@@ -184,16 +189,27 @@ lab_motivo_teste <- function(cenario, dois) {
 lab_pressupostos_ui <- function(dados, cenario, testes) {
   pr <- lab_pressupostos(dados)
   ok <- function(p) is.finite(p) && p >= 0.05
-  linha <- function(titulo, valor, bom, texto) shiny::div(class = "lab-pressuposto",
-    shiny::div(class = "lab-pressuposto-titulo", shiny::icon(if (bom) "circle-check" else "triangle-exclamation",
-      style = paste0("color:", if (bom) "#2E7D8F" else "#E76F51")), " ", titulo),
+  # estado: "bom" (check), "alerta" (triângulo, só quando o teste detecta o problema)
+  # ou "cautela" (informação: o teste não detectou, mas não detectar não é provar).
+  linha <- function(titulo, valor, estado, texto) shiny::div(class = "lab-pressuposto",
+    shiny::div(class = "lab-pressuposto-titulo", shiny::icon(
+      switch(estado, bom = "circle-check", alerta = "triangle-exclamation", "circle-info"),
+      style = paste0("color:", switch(estado, bom = "#2E7D8F", alerta = "#E76F51", "#6C757D"))), " ", titulo),
     shiny::div(class = "small", shiny::tags$b(valor), " ", texto))
+  # Com poucas observações, os dois testes de pressuposto quase nunca acusam nada.
+  poucas <- nrow(dados) < 30
+  normal <- if (!ok(pr$shapiro)) list("alerta", "Os resíduos fogem da normal.")
+    else if (poucas) list("cautela", "Nada contra a normal, mas com poucas observações o teste tem pouco poder para perceber outra forma.")
+    else list("bom", "Nada contra a normal.")
+  # Levene: p sozinho engana com n pequeno; a razão entre DPs ajuda a ler o "não detectou".
+  espalhamento <- if (!ok(pr$levene)) list("alerta", "Levene detectou espalhamentos diferentes entre os grupos.")
+    else if (pr$razao <= 2) list("bom", "Nada contra a igualdade dos espalhamentos.")
+    else list("cautela", "Levene não detectou diferença, mas a razão entre DPs é alta. Com poucas observações por grupo, o teste tem pouco poder para perceber espalhamentos diferentes.")
   tab <- testes$tabela
   shiny::tagList(
-    linha("Normalidade dos resíduos", paste0("Shapiro-Wilk (resíduo ÷ DP do grupo): ", lab_p(pr$shapiro), "."), ok(pr$shapiro),
-      if (ok(pr$shapiro)) "Nada contra a normal." else "Fogem da normal."),
-    linha("Homocedasticidade", paste0("Levene: ", lab_p(pr$levene), "."), ok(pr$levene),
-      paste0("Maior DP ÷ menor = ", lab_num(pr$razao), if (ok(pr$levene)) "; espalhamentos parecidos." else "; espalhamentos diferentes.")),
+    linha("Normalidade dos resíduos", paste0("Shapiro-Wilk (resíduo ÷ DP do grupo): ", lab_p(pr$shapiro), "."), normal[[1]], normal[[2]]),
+    linha("Homocedasticidade", paste0("Levene: ", lab_p(pr$levene), "."), espalhamento[[1]],
+      paste0("Maior DP ÷ menor = ", lab_num(pr$razao), ". ", espalhamento[[2]])),
     shiny::tags$table(class = "table table-sm lab-testes mb-1",
       shiny::tags$thead(shiny::tags$tr(shiny::tags$th("Teste"), shiny::tags$th("Estatística"), shiny::tags$th("p"))),
       shiny::tags$tbody(lapply(seq_len(nrow(tab)), function(i) shiny::tags$tr(
@@ -209,14 +225,20 @@ lab_leitura_ui <- function(dados, cenario, testes, desvios) {
   p <- testes$tabela$p[i]
   significativo <- is.finite(p) && p < 0.05
   shiny::tags$div(
-    class = if (significativo) "alert alert-success mt-2 mb-0" else "alert alert-light border mt-2 mb-0",
+    class = if (significativo) "lab-leitura alert alert-success mt-1 mb-0" else "lab-leitura alert alert-light border mt-1 mb-0",
     shiny::tags$p(style = "margin-bottom: 4px;", shiny::tags$b(paste0(testes$tabela$teste[i], ": ", testes$tabela$estatistica[i], "; ", lab_p(p), ". ")),
       if (significativo) "A diferença entre as médias é grande em relação à variação dentro dos grupos: há evidência contra a hipótese de médias iguais."
       else "A diferença entre as médias não se destacou da variação dentro dos grupos. Isso não prova médias iguais; só falta evidência contra elas."),
     if (!cenario$fiel) {
-      observados <- vapply(split(dados$valor, dados$grupo), stats::sd, numeric(1))
-      shiny::tags$p(style = "margin-bottom: 0; font-size: 0.8rem;", shiny::tags$b("DP da amostra (escolhido): "),
-        paste(paste0(sub("Grupo ", "", names(observados)), " ", lab_num(observados), " (", lab_num(desvios[seq_along(observados)]), ")"), collapse = " · "))
+      # Na amostra, entre parênteses o valor escolhido para a população.
+      por_grupo <- function(observados, escolhidos) paste(paste0(sub("Grupo ", "", names(observados)), " ",
+        lab_num(observados), " (", lab_num(escolhidos[seq_along(observados)]), ")"), collapse = " · ")
+      grupos <- split(dados$valor, dados$grupo)
+      shiny::tagList(
+        shiny::tags$p(class = "lab-amostra-linha", shiny::tags$b("Média da amostra (escolhida): "),
+          por_grupo(vapply(grupos, mean, numeric(1)), cenario$medias)),
+        shiny::tags$p(class = "lab-amostra-linha", shiny::tags$b("DP da amostra (escolhido): "),
+          por_grupo(vapply(grupos, stats::sd, numeric(1)), desvios)))
     })
 }
 
@@ -249,9 +271,20 @@ lab_grafico_grupos <- function(dados, barra, cores, titulo, cenario = NULL) {
       data.frame(grupo = grupos[i], x = c(base, base + largura, base), y = cenario$medias[i] + cenario$desvios[i] * c(z[1], z, z[length(z)]))
     }))
     curvas$grupo <- factor(curvas$grupo, levels = grupos)
+    # Onde caem cerca de 95% das médias de amostras de tamanho n: μ ± 1,96·σ/√n.
+    # Só a população (μ, σ) e o n entram aqui, nunca a amostra: a faixa encolhe
+    # quando n cresce, e o losango de cada sorteio cai dentro dela quase sempre.
+    meia_faixa <- 1.96 * cenario$desvios / sqrt(cenario$n)
+    esperado <- data.frame(x = seq_along(grupos), mu = cenario$medias,
+      baixo = cenario$medias - meia_faixa, alto = cenario$medias + meia_faixa)
     grafico <- grafico + ggplot2::geom_polygon(data = curvas, ggplot2::aes(x = x, y = y, fill = grupo, group = grupo),
       alpha = 0.28, colour = "#4F5963", linewidth = 0.35, show.legend = FALSE) +
-      ggplot2::scale_fill_manual(values = cores)
+      ggplot2::scale_fill_manual(values = cores) +
+      ggplot2::geom_rect(data = esperado, ggplot2::aes(xmin = x + 0.005, xmax = x + 0.06, ymin = baixo, ymax = alto),
+        fill = "#6C757D", alpha = 0.35, inherit.aes = FALSE) +
+      # Média verdadeira: do losango até o pico da curva, para medir a distância entre os dois.
+      ggplot2::geom_segment(data = esperado, ggplot2::aes(x = x - 0.26, xend = x + 0.38, y = mu, yend = mu),
+        colour = "#495057", linewidth = 0.55, linetype = "22", inherit.aes = FALSE)
   }
   grafico +
     ggplot2::geom_point(data = dados, ggplot2::aes(x = x, y = valor, colour = grupo), alpha = 0.55, size = 2, show.legend = FALSE) +
@@ -260,14 +293,29 @@ lab_grafico_grupos <- function(dados, barra, cores, titulo, cenario = NULL) {
     ggplot2::geom_point(data = resumo, ggplot2::aes(x = x, y = media), shape = 23, size = 3.4, fill = "#E76F51", colour = "black", stroke = 0.6) +
     ggplot2::scale_colour_manual(values = cores) +
     ggplot2::scale_x_continuous(breaks = seq_along(grupos), labels = grupos, limits = c(0.5, length(grupos) + 0.5)) +
-    ggplot2::labs(title = titulo, subtitle = paste0(if (com_curva) "Pontos: amostra. Curva: a população de onde ela saiu.\n" else "",
-      "Losango coral: média do grupo. Barra preta: ", nome_barra, "."), x = NULL, y = "Valor simulado") +
+    # Com a curva (simuladores), a legenda é longa e vai em HTML abaixo do gráfico
+    # (lab_legenda_grafico), que quebra a linha conforme a largura; o título repetiria a aba.
+    ggplot2::labs(title = if (com_curva) NULL else titulo,
+      subtitle = if (com_curva) NULL else paste0("Losango coral: média do grupo. Barra preta: ", nome_barra, "."),
+      x = NULL, y = "Valor simulado") +
     ggplot2::theme_minimal(base_size = 13) +
     ggplot2::theme(
       plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F"),
       plot.subtitle = ggplot2::element_text(colour = "#495057", size = 10.5),
       panel.grid.minor = ggplot2::element_blank(),
       panel.grid.major.x = ggplot2::element_blank())
+}
+
+# Legenda do gráfico "Amostra e população": o que vem da população (curva, μ, faixa)
+# e o que vem da amostra (pontos, losango, barra). O fim muda com a barra escolhida.
+lab_legenda_grafico <- function(barra) {
+  if (is.null(barra)) barra <- "ep"
+  shiny::p(class = "lab-legenda",
+    "Curva: população (μ e σ escolhidos). Traço tracejado: média verdadeira (μ). ",
+    "Faixa sombreada: onde caem cerca de 95% das médias de amostras desse tamanho. ",
+    "Pontos: amostra sorteada. Losango e barra: calculados a partir dos pontos ",
+    switch(barra, ep = "(barra: ± 1 erro-padrão).", dp = "(barra: ± 1 desvio-padrão).",
+      ic = "(barra: intervalo de confiança de 95% da média)."))
 }
 
 # Curva da estatística sob H0 (t ou F), com o valor crítico e o valor obtido.
@@ -310,7 +358,8 @@ lab_simulador_layout <- function(ns, controles) {
       bslib::card_header(shiny::tagList(shiny::icon("chart-column"), " Amostra e população")),
       bslib::card_body(
         lab_barra_linha_ui(ns),
-        shiny::plotOutput(ns("grafico"), height = "300px", fill = FALSE),
+        shiny::plotOutput(ns("grafico"), height = "240px", fill = FALSE),
+        shiny::uiOutput(ns("legenda")),
         shiny::uiOutput(ns("leitura")))),
     bslib::card(
       bslib::card_header(shiny::tagList(shiny::icon("list-check"), " Pressupostos e testes")),
@@ -332,7 +381,7 @@ lab_simulador_layout <- function(ns, controles) {
       .lab-simulador .lab-barra-linha { display:flex; align-items:center; gap:10px; }
       .lab-simulador .lab-barra-linha .form-group { margin: 0; display:flex; align-items:center; gap:6px; flex: none; }
       .lab-simulador .lab-barra-linha select { width: 200px; }
-      .lab-simulador .lab-barra-linha p { margin: 0 !important; font-size: 0.78rem; line-height: 1.2; }
+      .lab-simulador .lab-barra-linha p { margin: 0 !important; font-size: 0.74rem; line-height: 1.2; }
       .lab-simulador .lab-cenario-titulo { color:#0F3B5F; font-weight:700; margin:2px 0 -4px; }
       .lab-simulador .form-group { margin-bottom: 4px; }
       .lab-simulador .control-label { margin-bottom: 0; }
@@ -348,6 +397,9 @@ lab_simulador_layout <- function(ns, controles) {
       .lab-simulador .lab-grupo-nome { font-weight: 700; color:#0F3B5F; font-size: 0.85rem; }
       .lab-simulador .lab-grupo-cabecalho span { font-size: 0.8rem; font-weight: 700; color:#495057; text-align:center; }
       .lab-simulador .lab-dp-comum { margin-bottom: 2px; }
+      .lab-simulador .lab-amostra-linha { margin: 0; font-size: 0.78rem; line-height: 1.3; }
+      .lab-simulador .lab-legenda { margin: -4px 0 0; font-size: 0.74rem; line-height: 1.25; color: #495057; }
+      .lab-simulador .lab-leitura.alert { padding: 6px 10px; font-size: 0.9rem; line-height: 1.35; }
       .lab-pressuposto-titulo { font-weight: 700; color:#0F3B5F; font-size: 0.92rem; }
       .lab-testes { font-size: 0.85rem; margin-top: 4px; }
       .lab-testes td, .lab-testes th { padding: 3px 4px; }
@@ -366,6 +418,7 @@ lab_simulador_saidas <- function(input, output, cenario, semente, cores, titulo)
     s <- simulacao()
     lab_grafico_grupos(s$dados, input$barra, cores, titulo, s$cenario)
   })
+  output$legenda <- shiny::renderUI(lab_legenda_grafico(input$barra))
   output$leitura <- shiny::renderUI({
     s <- simulacao()
     lab_leitura_ui(s$dados, s$cenario, s$testes, s$cenario$desvios)

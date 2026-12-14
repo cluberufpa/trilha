@@ -43,6 +43,29 @@ testServer(mod_lab_anova_server, {
   html <- as.character(lab_pressupostos_ui(s$dados, s$cenario, s$testes))
   stopifnot(grepl("Shapiro-Wilk", html), grepl("Levene", html), grepl("indicado", html))
 })
+# Levene em três casos: detectou (alerta); não detectou com DPs parecidos (ok);
+# não detectou com razão alta (cautela, sem o ícone de alerta).
+local({
+  cen <- function(n, dp) list(rotulos = paste("Grupo", 1:3), medias = c(8, 10, 12), desvios = dp, n = n,
+    forma = "normal", iguais = length(unique(dp)) == 1, fiel = FALSE, rodada = 0)
+  html <- function(c) { d <- lab_simular_cenario(c, 20260922L); as.character(lab_pressupostos_ui(d, c, lab_testes(d, c))) }
+  iguais <- html(cen(12, rep(2, 3))); pequeno <- html(cen(4, c(1, 3, 7))); grande <- html(cen(30, c(1, 3, 7)))
+  stopifnot(grepl("Nada contra a igualdade dos espalhamentos", iguais), !grepl("triangle-exclamation", iguais),
+    grepl("Levene não detectou diferença, mas a razão entre DPs é alta", pequeno), !grepl("triangle-exclamation", pequeno),
+    grepl("pouco poder para perceber outra forma", pequeno),
+    grepl("Levene detectou espalhamentos diferentes", grande), grepl("triangle-exclamation", grande))
+  # Leitura com sorteio: média da amostra acima do DP, com o valor escolhido entre parênteses.
+  c <- cen(12, rep(2, 3)); d <- lab_simular_cenario(c, 20260922L)
+  leitura <- as.character(lab_leitura_ui(d, c, lab_testes(d, c), c$desvios))
+  stopifnot(grepl("Média da amostra \\(escolhida\\):\\s*</b>\\s*1 7,09 \\(8,00\\)", leitura),
+    regexpr("Média da amostra", leitura) < regexpr("DP da amostra", leitura))
+  # Faixa das médias: μ ± 1,96·σ/√n, só da população; encolhe com n.
+  faixa <- function(n) { c <- cen(n, c(1, 3, 7)); b <- ggplot2::layer_data(lab_grafico_grupos(lab_simular_cenario(c, 1L), "ep", "#000", "x", c), 2); b$ymax - b$ymin }
+  stopifnot(isTRUE(all.equal(faixa(4), 2 * 1.96 * c(1, 3, 7) / 2)), all(faixa(30) < faixa(4)))
+  stopifnot(grepl("± 1 erro-padrão", as.character(lab_legenda_grafico("ep"))),
+    grepl("intervalo de confiança de 95%", as.character(lab_legenda_grafico("ic"))))
+})
+cat("OK: Levene em três casos, média da amostra na leitura, faixa das médias e legenda.\n")
 cat("OK: ANOVA — amostra fiel, nova simulação, variação de amostragem, 4 grupos, Welch e formas não normais.\n")
 
 testServer(mod_lab_teste_t_server, {
