@@ -198,8 +198,6 @@ lab_ml_rodape <- function(ns) {
     shiny::actionButton(ns("nova_simulacao"), "Nova simulação", icon = shiny::icon("rotate"), class = "btn-primary btn-sm"))
 }
 
-lab_ml_valor <- function(input, id, padrao) { v <- input[[id]]; if (is.null(v)) padrao else v }
-
 # ---- Aba "Dois grupos" ----------------------------------------------------------
 
 mod_lab_ml_dois_ui <- function(id) {
@@ -219,9 +217,9 @@ mod_lab_ml_dois_server <- function(id) {
   shiny::moduleServer(id, function(input, output, session) {
     rotulos <- c("Controle", "Ração nova")
     resultado <- shiny::reactive({
-      dados <- lab_ml_dados(rotulos, c(lab_ml_valor(input, "media_1", 300), lab_ml_valor(input, "media_2", 330)),
-        lab_ml_valor(input, "desvio", 25), lab_ml_valor(input, "n_por_grupo", 10),
-        fiel = !isTRUE(input$sorteio), rodada = lab_ml_valor(input, "nova_simulacao", 0), semente = 20261212L)
+      dados <- lab_ml_dados(rotulos, c(lab_valor(input, "media_1", 300), lab_valor(input, "media_2", 330)),
+        lab_valor(input, "desvio", 25), lab_valor(input, "n_por_grupo", 10),
+        fiel = !isTRUE(input$sorteio), rodada = lab_valor(input, "nova_simulacao", 0), semente = 20261212L)
       lab_ml_dois(dados)
     })
     output$grafico <- shiny::renderPlot(lab_ml_grafico_dois(resultado(), rotulos, reta = !isFALSE(input$reta)))
@@ -276,7 +274,7 @@ mod_lab_ml_saltos_ui <- function(id) {
 mod_lab_ml_saltos_server <- function(id) {
   shiny::moduleServer(id, function(input, output, session) {
     medias_padrao <- c(300, 330, 315, 285)
-    rotulos <- shiny::reactive(lab_ml_racoes[seq_len(as.integer(lab_ml_valor(input, "grupos", 4)))])
+    rotulos <- shiny::reactive(lab_ml_racoes[seq_len(as.integer(lab_valor(input, "grupos", 4)))])
     output$medias_ui <- shiny::renderUI(shiny::tagList(
       shiny::div(class = "control-label", style = "font-weight:700; font-size:0.9rem;", "Média de cada ração (g):"),
       lapply(seq_along(rotulos()), function(i) shiny::div(class = "lab-grupo-linha",
@@ -290,9 +288,9 @@ mod_lab_ml_saltos_server <- function(id) {
     })
     dados <- shiny::reactive({
       k <- length(rotulos())
-      medias <- vapply(seq_len(k), function(i) lab_ml_valor(input, paste0("media_", i), medias_padrao[i]), numeric(1))
-      lab_ml_dados(rotulos(), medias, lab_ml_valor(input, "desvio", 25), lab_ml_valor(input, "n_por_grupo", 8),
-        fiel = !isTRUE(input$sorteio), rodada = lab_ml_valor(input, "nova_simulacao", 0), semente = 20261213L)
+      medias <- vapply(seq_len(k), function(i) lab_valor(input, paste0("media_", i), medias_padrao[i]), numeric(1))
+      lab_ml_dados(rotulos(), medias, lab_valor(input, "desvio", 25), lab_valor(input, "n_por_grupo", 8),
+        fiel = !isTRUE(input$sorteio), rodada = lab_valor(input, "nova_simulacao", 0), semente = 20261213L)
     })
     resultado <- shiny::reactive(lab_ml_saltos(dados(), input$referencia))
     output$grafico <- shiny::renderPlot(lab_ml_grafico_saltos(dados(), resultado()))

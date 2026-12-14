@@ -7,6 +7,13 @@
 lab_num <- function(x, casas = 2) formatC(x, format = "f", digits = casas, decimal.mark = ",")
 lab_p <- function(p) if (is.na(p)) "p = NA" else if (p < 0.001) "p < 0,001" else paste("p =", lab_num(p, 3))
 
+# Valor de um controle dos simuladores, ou o padrão enquanto ele ainda não existe
+# (os controles nascem dentro de renderUI e chegam vazios na primeira rodada).
+lab_valor <- function(input, id, padrao) {
+  valor <- input[[id]]
+  if (is.null(valor)) padrao else valor
+}
+
 # Seletor da barra em torno da média, comum aos simuladores do teste t e da ANOVA.
 lab_barra_ui <- function(ns) {
   shiny::tagList(
@@ -61,8 +68,7 @@ lab_barra_linha_ui <- function(ns) {
 
 # Um slider sem rótulo, guardando o valor já escolhido (o rótulo vem da linha do grupo).
 lab_slider <- function(session, input, id, padrao, min, max, passo) {
-  atual <- shiny::isolate(input[[id]])
-  if (is.null(atual)) atual <- padrao
+  atual <- shiny::isolate(lab_valor(input, id, padrao))
   shiny::sliderInput(session$ns(id), NULL, min = min, max = max, value = atual, step = passo, width = "100%")
 }
 
@@ -96,14 +102,13 @@ lab_cenario_server <- function(input, output, session, rotulos, medias_padrao, d
   output$explica_barra <- shiny::renderUI(lab_barra_explicacao(input$barra))
   shiny::reactive({
     k <- length(rotulos())
-    valor <- function(id, padrao) { v <- input[[id]]; if (is.null(v)) padrao else v }
-    medias <- vapply(seq_len(k), function(i) valor(paste0("media_", i), medias_padrao[i]), numeric(1))
+    medias <- vapply(seq_len(k), function(i) lab_valor(input, paste0("media_", i), medias_padrao[i]), numeric(1))
     desvios <- if (identical(input$variancias, "diferentes"))
-      vapply(seq_len(k), function(i) valor(paste0("desvio_", i), desvios_padrao[i]), numeric(1))
-    else rep(valor("desvio", 2), k)
-    list(rotulos = rotulos(), medias = medias, desvios = desvios, n = valor("n_por_grupo", 12),
-      forma = valor("forma", "normal"), iguais = !identical(input$variancias, "diferentes"),
-      fiel = !isTRUE(input$sorteio), rodada = valor("nova_simulacao", 0))
+      vapply(seq_len(k), function(i) lab_valor(input, paste0("desvio_", i), desvios_padrao[i]), numeric(1))
+    else rep(lab_valor(input, "desvio", 2), k)
+    list(rotulos = rotulos(), medias = medias, desvios = desvios, n = lab_valor(input, "n_por_grupo", 12),
+      forma = lab_valor(input, "forma", "normal"), iguais = !identical(input$variancias, "diferentes"),
+      fiel = !isTRUE(input$sorteio), rodada = lab_valor(input, "nova_simulacao", 0))
   })
 }
 
