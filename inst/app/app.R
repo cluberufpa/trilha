@@ -953,7 +953,7 @@ ui <- page_navbar(
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Modelos com mais de um fator")),
     painel_sob_demanda("fluxo_anova2",
-      title = "ANOVA a dois fatores", icon = icon("table-cells-large"),
+      title = "ANOVA fatorial, DBC e DQL", icon = icon("table-cells-large"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_anova2",
         tagList(
@@ -3323,13 +3323,14 @@ trilha::run_app(launch.browser = TRUE)</pre>
     seletor_anova2 <- mod_seletor_base_analise_server(
       "base_anova2", dados_analise, registro_bases_rv, cache_bases_rv,
       revisao_dados_analise_rv, finalidade_preferida = "anova",
-      nome_analise = "A ANOVA de dois fatores"
+      nome_analise = "A ANOVA"
     )
-    anova2_resultado <- mod_anova_dois_fatores_server("anova2", seletor_anova2$dados, import_info)
+    anova2_resultado <- mod_anova_dois_fatores_server("anova2", seletor_anova2$dados, import_info,
+                                                      ficha_rv = ficha_delineamento_rv)
     registro_anova2 <- mod_registrar_execucao_server(
       "registrar_anova2", anova2_resultado$estado_execucao, seletor_anova2$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-      registro_bases_rv, cache_bases_rv, "anova_dois_fatores", "A ANOVA de dois fatores"
+      registro_bases_rv, cache_bases_rv, "anova_dois_fatores", "A ANOVA"
     )
   })
   iniciar_sob_demanda("fluxo_pca", function() {

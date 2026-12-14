@@ -428,11 +428,15 @@ exportacao_pergunta <- function(execucao) {
   p <- execucao$parametros %||% list()
   switch(
     as.character(execucao$tipo %||% ""),
-    anova_dois_fatores = if (identical(p$delineamento, "dbc"))
-      sprintf("'%s' difere entre os tratamentos de '%s', descontada a variação entre os blocos de '%s'?",
-              p$resposta, p$fator_a, p$fator_b) else
+    anova_dois_fatores = switch(as.character(p$delineamento %||% "fatorial"),
+      dbc = sprintf("'%s' difere entre os tratamentos de '%s', descontada a variação entre os blocos de '%s'?",
+                    p$resposta, p$fator_a, p$bloco %||% p$fator_b),
+      dql = sprintf("'%s' difere entre os tratamentos de '%s', descontadas as linhas de '%s' e as colunas de '%s'?",
+                    p$resposta, p$fator_a, p$linha, p$coluna),
+      fatorial_dbc = sprintf("'%s' varia conforme '%s' e '%s', descontados os blocos de '%s'?",
+                             p$resposta, p$fator_a, p$fator_b, p$bloco),
       sprintf("'%s' varia conforme '%s' e '%s'?",
-              p$resposta, p$fator_a, p$fator_b),
+              p$resposta, p$fator_a, p$fator_b)),
     anova_um_fator = sprintf("a média de '%s' difere entre os grupos de '%s'?",
                              p$resposta, p$fator),
     anova_mista_subamostras = sprintf(
@@ -484,6 +488,116 @@ exportacao_identificacao_documento <- function(globais = list(), titulo_padrao,
     )), use.names = FALSE)
   ) else "author: []"
   list(titulo = titulo, subtitulo = subtitulo, autores_yaml = author_yaml)
+}
+
+# Código de estudo da ANOVA de experimentos (tipo "anova_dois_fatores"): o
+# que o aluno escreveria no RStudio para cada delineamento. As colunas da
+# planilha ganham nomes curtos de papel (resposta, tratamento, bloco...), para
+# a fórmula do modelo se ler como a do livro.
+exportacao_codigo_anova_experimento <- function(p, texto_r, numero_r) {
+  delineamento <- as.character(p$delineamento %||% "fatorial")
+  fatorial <- delineamento %in% c("fatorial", "fatorial_dbc")
+  bloco <- p$bloco %||% p$fator_b
+  papeis <- switch(delineamento,
+    fatorial = c(fator_a = p$fator_a, fator_b = p$fator_b),
+    fatorial_dbc = c(bloco = p$bloco, fator_a = p$fator_a, fator_b = p$fator_b),
+    dbc = c(bloco = bloco, tratamento = p$fator_a),
+    dql = c(linha = p$linha, coluna = p$coluna, tratamento = p$fator_a)
+  )
+  formula <- switch(delineamento,
+    fatorial = "resposta ~ fator_a * fator_b",
+    fatorial_dbc = "resposta ~ bloco + fator_a * fator_b",
+    dbc = "resposta ~ bloco + tratamento",
+    dql = "resposta ~ linha + coluna + tratamento"
+  )
+  explicacao <- switch(delineamento,
+    fatorial = "#    Fatorial: os dois fatores e a interação entre eles.",
+    fatorial_dbc = "#    Fatorial em blocos: o bloco desconta a variação do local; depois, A, B e A × B.",
+    dbc = "#    DBC: o bloco desconta a variação do local; sem interação (aditividade).",
+    dql = "#    DQL: linha e coluna descontam duas fontes de variação; sem interação."
+  )
+  c(
+    "# 1. Declarar as colunas da planilha e o nível de confiança.",
+    sprintf("variavel_resposta <- %s", texto_r(p$resposta)),
+    vapply(names(papeis), function(papel)
+      sprintf("variavel_%s <- %s", papel, texto_r(papeis[[papel]])), character(1),
+      USE.NAMES = FALSE),
+    sprintf("nivel_confianca <- %s", numero_r(p$nivel_confianca %||% 0.95)),
+    "",
+    "# 2. Manter casos completos e dar a cada coluna o nome do seu papel.",
+    sprintf("colunas_anova <- c(variavel_resposta, %s)",
+            paste0("variavel_", names(papeis), collapse = ", ")),
+    "dados_anova <- dados[stats::complete.cases(dados[colunas_anova]), colunas_anova, drop = FALSE]",
+    sprintf("names(dados_anova) <- %s", texto_r(c("resposta", names(papeis)))),
+    vapply(names(papeis), function(papel)
+      sprintf("dados_anova$%s <- droplevels(as.factor(dados_anova$%s))", papel, papel),
+      character(1), USE.NAMES = FALSE),
+    switch(delineamento,
+      fatorial = "table(dados_anova$fator_a, dados_anova$fator_b)  # repetições por célula",
+      fatorial_dbc = "table(dados_anova$fator_a, dados_anova$fator_b)  # uma parcela por bloco em cada célula",
+      dbc = "table(dados_anova$tratamento, dados_anova$bloco)  # uma parcela por célula",
+      dql = "table(dados_anova$linha, dados_anova$coluna)  # uma parcela por célula do quadrado"),
+    "",
+    "# 3. Ajustar o modelo do delineamento.",
+    explicacao,
+    sprintf("modelo_anova <- stats::aov(%s, data = dados_anova)", formula),
+    "",
+    "# 4. Tabela da ANOVA com somas de quadrados do Tipo II: não dependem da",
+    "#    ordem dos fatores quando faltam parcelas; com dados completos, dão o",
+    "#    mesmo que summary(modelo_anova).",
+    "tabela_anova <- car::Anova(modelo_anova, type = 2)",
+    "",
+    "# 5. Coeficiente de variação: raiz do QM do resíduo sobre a média geral.",
+    "qm_residuo <- tabela_anova['Residuals', 'Sum Sq'] / tabela_anova['Residuals', 'Df']",
+    "cv_percentual <- 100 * sqrt(qm_residuo) / mean(dados_anova$resposta)",
+    "",
+    if (fatorial) c(
+      "# 6. A interação decide como comparar as médias (Tukey pelo emmeans).",
+      "#    Com interação, compara-se um fator dentro de cada nível do outro",
+      "#    (desdobramento); sem ela, cada fator pela média sobre o outro.",
+      "p_interacao <- tabela_anova['fator_a:fator_b', 'Pr(>F)']",
+      "if (p_interacao < 1 - nivel_confianca) {",
+      "  medias_a <- emmeans::emmeans(modelo_anova, ~ fator_a | fator_b, level = nivel_confianca)",
+      "  medias_b <- emmeans::emmeans(modelo_anova, ~ fator_b | fator_a, level = nivel_confianca)",
+      "} else {",
+      "  # O emmeans avisa 'involvement in interactions' porque o modelo tem a",
+      "  # interação; como ela não foi significativa, a média sobre o outro fator vale.",
+      "  medias_a <- emmeans::emmeans(modelo_anova, ~ fator_a, level = nivel_confianca)",
+      "  medias_b <- emmeans::emmeans(modelo_anova, ~ fator_b, level = nivel_confianca)",
+      "}",
+      "tukey_a <- pairs(medias_a, adjust = 'tukey')",
+      "tukey_b <- pairs(medias_b, adjust = 'tukey')"
+    ) else c(
+      "# 6. Médias dos tratamentos, já descontados os efeitos de controle, e",
+      "#    Tukey entre elas (emmeans).",
+      "medias_tratamentos <- emmeans::emmeans(modelo_anova, ~ tratamento, level = nivel_confianca)",
+      "tukey_tratamentos <- pairs(medias_tratamentos, adjust = 'tukey')"
+    ),
+    "",
+    "# 7. Pressupostos: normalidade dos resíduos e variâncias iguais.",
+    "teste_shapiro <- stats::shapiro.test(stats::residuals(modelo_anova))",
+    switch(delineamento,
+      fatorial = "teste_levene <- car::leveneTest(dados_anova$resposta, interaction(dados_anova$fator_a, dados_anova$fator_b), center = stats::median)",
+      fatorial_dbc = "teste_levene <- car::leveneTest(stats::residuals(modelo_anova), interaction(dados_anova$fator_a, dados_anova$fator_b), center = stats::median)",
+      "teste_levene <- car::leveneTest(stats::residuals(modelo_anova), dados_anova$tratamento, center = stats::median)"),
+    if (!fatorial) c(
+      "#    Aditividade de Tukey (1 g.l.): o efeito do tratamento é o mesmo em",
+      "#    todo o experimento? Um p pequeno pede cautela com o modelo aditivo.",
+      "dados_anova$ajustado2 <- stats::fitted(modelo_anova)^2",
+      "teste_aditividade <- stats::anova(",
+      sprintf("  stats::lm(%s, data = dados_anova),", formula),
+      sprintf("  stats::lm(%s + ajustado2, data = dados_anova)", formula),
+      ")"
+    ),
+    "",
+    "tabela_anova",
+    "cv_percentual",
+    if (fatorial) c("medias_a", "medias_b", "tukey_a", "tukey_b") else
+      c("medias_tratamentos", "tukey_tratamentos"),
+    "teste_shapiro",
+    "teste_levene",
+    if (!fatorial) "teste_aditividade"
+  )
 }
 
 exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
@@ -775,86 +889,7 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       "nlme::VarCorr(modelo_misto)",
       "summary(modelo_ingenuo)"
     ),
-    anova_dois_fatores = if (identical(p$delineamento, "dbc")) c(
-      "# 1. Declarar a resposta, o tratamento, o bloco e o nível de confiança.",
-      "#    No DBC cada tratamento aparece uma vez em cada bloco.",
-      sprintf("variavel_resposta <- %s", texto_r(p$resposta)),
-      sprintf("variavel_tratamento <- %s", texto_r(p$fator_a)),
-      sprintf("variavel_bloco <- %s", texto_r(p$fator_b)),
-      sprintf("nivel_confianca <- %s", numero_r(p$nivel_confianca %||% 0.95)),
-      "",
-      "# 2. Manter casos completos e transformar tratamento e bloco em categorias.",
-      "colunas_dbc <- c(variavel_resposta, variavel_tratamento, variavel_bloco)",
-      "dados_dbc <- dados[stats::complete.cases(dados[colunas_dbc]), colunas_dbc, drop = FALSE]",
-      "names(dados_dbc) <- c('resposta', 'tratamento', 'bloco')",
-      "dados_dbc$tratamento <- droplevels(as.factor(dados_dbc$tratamento))",
-      "dados_dbc$bloco <- droplevels(as.factor(dados_dbc$bloco))",
-      "table(dados_dbc$tratamento, dados_dbc$bloco)  # uma parcela por célula",
-      "",
-      "# 3. Ajustar o modelo aditivo do DBC: bloco + tratamento, sem interação.",
-      "#    O bloco vem primeiro para o tratamento sair já descontado dos blocos.",
-      "modelo_dbc <- stats::aov(resposta ~ bloco + tratamento, data = dados_dbc)",
-      "tabela_dbc <- summary(modelo_dbc)",
-      "",
-      "# 4. Coeficiente de variação do experimento: raiz do QM do resíduo sobre a média.",
-      "qm_residuo <- tabela_dbc[[1]][['Mean Sq']][3]",
-      "cv_percentual <- 100 * sqrt(qm_residuo) / mean(dados_dbc$resposta)",
-      "",
-      "# 5. Médias por tratamento e Tukey entre tratamentos.",
-      "medias_tratamentos <- tapply(dados_dbc$resposta, dados_dbc$tratamento, mean)",
-      "comparacoes_tukey <- stats::TukeyHSD(modelo_dbc, which = 'tratamento', conf.level = nivel_confianca)",
-      "",
-      "# 6. Pressupostos: normalidade dos resíduos, variâncias iguais entre",
-      "#    tratamentos e aditividade (o efeito do tratamento é o mesmo em todos os blocos).",
-      "teste_shapiro <- stats::shapiro.test(stats::residuals(modelo_dbc))",
-      "teste_levene <- car::leveneTest(stats::residuals(modelo_dbc), dados_dbc$tratamento, center = stats::median)",
-      "dados_dbc$ajustado2 <- stats::fitted(modelo_dbc)^2",
-      "teste_aditividade <- stats::anova(",
-      "  stats::lm(resposta ~ bloco + tratamento, data = dados_dbc),",
-      "  stats::lm(resposta ~ bloco + tratamento + ajustado2, data = dados_dbc)",
-      ")",
-      "",
-      "tabela_dbc",
-      "cv_percentual",
-      "medias_tratamentos",
-      "comparacoes_tukey",
-      "teste_shapiro",
-      "teste_levene",
-      "teste_aditividade"
-    ) else c(
-      "# 1. Declarar a resposta, os dois fatores e o nível de confiança.",
-      sprintf("variavel_resposta <- %s", texto_r(p$resposta)),
-      sprintf("variavel_fator_a <- %s", texto_r(p$fator_a)),
-      sprintf("variavel_fator_b <- %s", texto_r(p$fator_b)),
-      sprintf("nivel_confianca <- %s", numero_r(p$nivel_confianca %||% 0.95)),
-      "",
-      "# 2. Manter casos completos e transformar os fatores em categorias.",
-      "colunas_anova2 <- c(variavel_resposta, variavel_fator_a, variavel_fator_b)",
-      "dados_anova2 <- dados[stats::complete.cases(dados[colunas_anova2]), , drop = FALSE]",
-      "dados_anova2[[variavel_fator_a]] <- droplevels(as.factor(dados_anova2[[variavel_fator_a]]))",
-      "dados_anova2[[variavel_fator_b]] <- droplevels(as.factor(dados_anova2[[variavel_fator_b]]))",
-      "",
-      "# 3. Ajustar a ANOVA fatorial com interação.",
-      "dados_anova2$.anova2_resposta <- dados_anova2[[variavel_resposta]]",
-      "dados_anova2$.anova2_fator_a <- dados_anova2[[variavel_fator_a]]",
-      "dados_anova2$.anova2_fator_b <- dados_anova2[[variavel_fator_b]]",
-      "modelo_anova2 <- stats::aov(.anova2_resposta ~ .anova2_fator_a * .anova2_fator_b, data = dados_anova2)",
-      "tabela_anova2 <- summary(modelo_anova2)",
-      "",
-      "# 4. Resumir médias por célula e comparar células.",
-      "medias_celulas <- aggregate(dados_anova2[[variavel_resposta]], dados_anova2[c(variavel_fator_a, variavel_fator_b)], function(x) c(n = length(x), media = mean(x), dp = stats::sd(x)))",
-      "comparacoes_tukey <- stats::TukeyHSD(modelo_anova2, which = '.anova2_fator_a:.anova2_fator_b', conf.level = nivel_confianca)",
-      "",
-      "# 5. Verificar pressupostos antes de interpretar os efeitos.",
-      "teste_shapiro <- stats::shapiro.test(stats::residuals(modelo_anova2))",
-      "teste_levene <- if (requireNamespace('car', quietly = TRUE)) car::leveneTest(dados_anova2[[variavel_resposta]], interaction(dados_anova2[[variavel_fator_a]], dados_anova2[[variavel_fator_b]]), center = stats::median) else NULL",
-      "",
-      "tabela_anova2",
-      "medias_celulas",
-      "comparacoes_tukey",
-      "teste_shapiro",
-      "teste_levene"
-    ),
+    anova_dois_fatores = exportacao_codigo_anova_experimento(p, texto_r, numero_r),
     grafico_linhas = c(
       "# 1. Declarar as variáveis e os textos do gráfico.",
       sprintf("variavel_x <- %s", texto_r(p$x)),
@@ -1032,7 +1067,7 @@ exportacao_sufixo_componente <- function(tipo, componente) {
   especificos <- if (identical(tipo, "anova_um_fator")) {
     c(tabela = "modelo", comparacoes = "tukey", descritivos = "resumo-grupos")
   } else if (identical(tipo, "anova_dois_fatores")) {
-    c(tabela = "modelo", celulas = "celulas", efeito = "efeitos",
+    c(tabela = "modelo", celulas = "celulas", medias = "medias", efeito = "efeitos",
       comparacoes = "tukey", grafico_combinacoes = "combinacoes")
   } else {
     c(comparacoes = "comparacoes", descritivos = "resumo-grupos")
@@ -1097,6 +1132,7 @@ exportacao_comentario_componente <- function(componente, rotulo) {
     narrativa = "O texto em português, pronto para o relatório.",
     descritivos = "Resumo por grupo: n, média e desvio padrão.",
     tabela = "A tabela do modelo ajustado.",
+    medias = "Médias com letras: letras iguais, sem diferença pelo Tukey.",
     comparacoes = "Comparações par a par: quem difere de quem.",
     grafico = "O gráfico, como apareceu na Trilha.",
     pressupostos = "Os testes de pressupostos do modelo.",

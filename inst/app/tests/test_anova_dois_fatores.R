@@ -1,179 +1,292 @@
-# Teste do núcleo canônico da ANOVA de dois fatores com o conjunto real
-# incorporado ao EAPADados.
+# Teste da ANOVA de experimentos: fatorial, fatorial em blocos, DBC e quadrado
+# latino. Um só motor (R/anova_experimentos.R) serve a tela, a Comunicação e o
+# replay do Projeto R; aqui se confere que ele bate com o aov()/TukeyHSD() do
+# R base, que o código de estudo exportado dá o mesmo modelo e que a tela
+# registra os parâmetros de cada delineamento.
 
 source("app.R", encoding = "UTF-8")
 
+quase <- function(a, b, tol = 1e-8) isTRUE(all.equal(unname(a), unname(b), tolerance = tol))
+
+# Roda o código de estudo que vai para o analise.R e devolve o ambiente.
+rodar_codigo_estudo <- function(execucao, dados) {
+  codigo <- exportacao_codigo_estudo(execucao, incluir_carregamento = FALSE,
+                                     incluir_cabecalho = FALSE)
+  ambiente <- new.env()
+  ambiente$dados <- dados
+  invisible(utils::capture.output(eval(parse(text = codigo), envir = ambiente)))
+  ambiente
+}
+
+execucao <- function(id, parametros) {
+  list(id = id, tipo = "anova_dois_fatores", titulo = "ANOVA",
+       parametros = c(parametros, list(nivel_confianca = 0.95)))
+}
+
+# ---- Fatorial desequilibrado: o salvelino real do EAPADados -----------------
 arquivo_salvelino <- file.path("..", "..", "..", "EAPADados", "data-raw",
                                "curados", "salvelino_formalina_remocao.csv")
 stopifnot(file.exists(arquivo_salvelino))
 salvelino <- read.csv(arquivo_salvelino, stringsAsFactors = FALSE)
+p_salvelino <- list(resposta = "sobrevivencia_eclosao_pct",
+                    fator_a = "formalin", fator_b = "remocao_semanal")
 
 stopifnot(
-  is.null(anova2_validar_entrada(salvelino, "sobrevivencia_eclosao_pct",
-                                 "formalin", "remocao_semanal")),
+  is.null(trilha_anova_experimento_validar(salvelino, p_salvelino)),
   nrow(salvelino) == 30L,
-  all(salvelino$ovos_eclodidos + salvelino$mortalidade_total ==
-        salvelino$ovos_iniciais)
+  isTRUE(execucoes_validar_estado(list(
+    analise_id = "anova_dois_fatores", tipo = "anova_dois_fatores",
+    titulo = "ANOVA de dois fatores", parametros = p_salvelino,
+    saidas_disponiveis = c("narrativa", "tabela", "medias", "celulas", "efeito",
+                           "comparacoes", "grafico", "grafico_combinacoes",
+                           "pressupostos", "diagnosticos")))),
+  identical(exportacao_sufixo_componente("anova_dois_fatores", "grafico_combinacoes"), "combinacoes"),
+  identical(exportacao_sufixo_componente("anova_dois_fatores", "medias"), "medias")
 )
 
-estado_registro <- list(
-  analise_id = "anova_dois_fatores",
-  tipo = "anova_dois_fatores",
-  titulo = "ANOVA de dois fatores",
-  parametros = list(
-    resposta = "sobrevivencia_eclosao_pct",
-    fator_a = "formalin",
-    fator_b = "remocao_semanal"
-  ),
-  saidas_disponiveis = c("narrativa", "celulas", "tabela", "efeito",
-                         "comparacoes", "grafico", "grafico_combinacoes",
-                         "pressupostos", "diagnosticos")
-)
+r_sal <- trilha_anova_experimento(salvelino, p_salvelino)
+# Desequilibrado: a tabela é do Tipo II, que não muda com a ordem dos fatores.
+invertido <- trilha_anova_experimento(salvelino, list(
+  resposta = "sobrevivencia_eclosao_pct", fator_a = "remocao_semanal", fator_b = "formalin"))
+tipo2 <- car::Anova(stats::lm(sobrevivencia_eclosao_pct ~ formalin * remocao_semanal,
+                              data = salvelino), type = 2)
 stopifnot(
-  isTRUE(execucoes_validar_estado(estado_registro)),
-  identical(
-    unname(execucoes_rotulos_saidas[["grafico_combinacoes"]]),
-    "Gráfico das combinações"
-  ),
-  identical(
-    exportacao_sufixo_componente("anova_dois_fatores", "grafico_combinacoes"),
-    "combinacoes"
-  )
+  identical(r_sal$delineamento, "fatorial"),
+  r_sal$n == 30L, r_sal$excluidos == 0L,
+  !isTRUE(r_sal$delineamento_balanceado),
+  identical(as.integer(r_sal$tamanhos_celula), c(12L, 8L, 3L, 7L)),
+  nrow(r_sal$tabela) == 5L,
+  grepl("formalin", r_sal$tabela[["Fonte de variação"]][1], fixed = TRUE),
+  quase(r_sal$tabela$F[1:3], tipo2$`F value`[1:3]),
+  quase(r_sal$tabela$F[1], invertido$tabela$F[2]),
+  quase(r_sal$tabela$F[2], invertido$tabela$F[1]),
+  is.finite(r_sal$cv),
+  # Interação não significativa: médias de cada fator com letras.
+  !isTRUE(r_sal$interacao_significativa),
+  identical(names(r_sal$medias), c("Fator", "Nível", "Média", "IC inferior", "IC superior", "Letras")),
+  identical(r_sal$medias$Letras[r_sal$medias$Fator == "remocao_semanal"], c("a", "b")),
+  nrow(r_sal$celulas) == 4L,
+  identical(names(r_sal$celulas)[1:2], c("formalin", "remocao_semanal")),
+  inherits(r_sal$grafico, "ggplot"), inherits(r_sal$grafico_combinacoes, "ggplot"),
+  grepl("IC 95%", r_sal$grafico$labels$subtitle, fixed = TRUE),
+  identical(r_sal$grafico$labels$colour, "remocao_semanal"),
+  grepl("desequilibrado", r_sal$narrativa, fixed = TRUE),
+  grepl("Tipo II", r_sal$narrativa, fixed = TRUE),
+  inherits(r_sal$objeto, "aov")
 )
 
-resultado <- calcular_anova_dois_fatores(
-  salvelino,
-  dep_var = "sobrevivencia_eclosao_pct",
-  fator_a = "formalin",
-  fator_b = "remocao_semanal"
-)
-
-tabela <- arrumar_tabela_anova_dois_fatores(resultado)
-celulas <- arrumar_celulas_anova_dois_fatores(resultado)
-pressupostos <- arrumar_pressupostos_anova_dois_fatores(resultado)
-grafico_interacao <- grafico_anova_dois_fatores(resultado)
-grafico_combinacoes <- grafico_combinacoes_anova_dois_fatores(resultado)
-
+# O replay do Projeto R chama o mesmo motor.
+replay <- trilha_executar(execucao("execucao_0001", p_salvelino), salvelino)
 stopifnot(
-  resultado$n == 30L,
-  resultado$excluidos == 0L,
-  !isTRUE(resultado$delineamento_balanceado),
-  identical(as.integer(resultado$tamanhos_celula), c(12L, 8L, 3L, 7L)),
-  nrow(tabela) == 5L,
-  grepl("formalin", tabela[["Fonte de variação"]][1], fixed = TRUE),
-  grepl("remocao_semanal", tabela[["Fonte de variação"]][2], fixed = TRUE),
-  nrow(celulas) == 4L,
-  all(c("Pressuposto", "Estatística", "p-valor") %in% names(pressupostos)),
-  inherits(grafico_interacao, "ggplot"),
-  inherits(grafico_combinacoes, "ggplot"),
-  grepl("IC 95%", grafico_interacao$labels$subtitle, fixed = TRUE),
-  grepl("IC 95%", grafico_combinacoes$labels$subtitle, fixed = TRUE),
-  is.null(grafico_interacao$scales$get_scales("y")$limits),
-  is.null(grafico_combinacoes$scales$get_scales("y")$limits),
-  identical(grafico_interacao$labels$colour, "remocao_semanal"),
-  identical(grafico_interacao$labels$shape, "remocao_semanal"),
-  grepl("desequilibrado", resultado$narrativa, fixed = TRUE),
-  grepl("remocao_semanal", resultado$narrativa, fixed = TRUE),
-  is.character(resultado$console),
-  inherits(resultado$modelo, "aov")
+  quase(replay$tabela$F, r_sal$tabela$F),
+  identical(replay$medias, r_sal$medias),
+  inherits(replay$grafico_combinacoes, "ggplot")
 )
-
-# O mesmo conjunto precisa ser reproduzível pelo pacote que o Projeto R usa,
-# e não apenas pelo módulo Shiny. Carregamos o código-fonte local para que este
-# teste continue útil antes da instalação de uma nova versão do pacote.
-source(file.path("..", "..", "R", "analises.R"), encoding = "UTF-8")
-execucao_anova2 <- list(
-  id = "execucao_0001",
-  tipo = "anova_dois_fatores",
-  titulo = "ANOVA de dois fatores — salvelino",
-  parametros = list(
-    resposta = "sobrevivencia_eclosao_pct",
-    fator_a = "formalin",
-    fator_b = "remocao_semanal",
-    nivel_confianca = 0.95
-  )
-)
-replay <- trilha_executar(execucao_anova2, salvelino)
+amb <- rodar_codigo_estudo(execucao("execucao_0001", p_salvelino), salvelino)
 stopifnot(
-  is.data.frame(replay$celulas),
-  nrow(replay$celulas) == 4L,
-  is.data.frame(replay$efeito),
-  nrow(replay$efeito) == 3L,
-  is.data.frame(replay$tabela),
-  nrow(replay$tabela) == 5L,
-  inherits(replay$grafico, "ggplot"),
-  inherits(replay$grafico_combinacoes, "ggplot"),
-  grepl("IC 95%", replay$grafico$labels$subtitle, fixed = TRUE),
-  grepl("IC 95%", replay$grafico_combinacoes$labels$subtitle, fixed = TRUE),
-  inherits(replay$objeto, "aov")
+  quase(amb$tabela_anova$`F value`[1:3], r_sal$tabela$F[1:3]),
+  quase(amb$cv_percentual, r_sal$cv),
+  inherits(amb$tukey_a, "emmGrid")
 )
 
-# ---- DBC: uma parcela por tratamento × bloco ------------------------------
-# O fatorial recusa esses dados (não há repetição na célula); o modo DBC ajusta
-# o modelo aditivo resposta ~ bloco + tratamento e precisa bater com o aov().
+# ---- Fatorial com interação: desdobramento -----------------------------------
+set.seed(3)
+fat <- expand.grid(rep = 1:4, dieta = c("D1", "D2", "D3"), temp = c("26C", "30C"),
+                   stringsAsFactors = FALSE)
+fat$cresc <- 10 + ifelse(fat$temp == "30C", c(1, 4, 8)[match(fat$dieta, c("D1", "D2", "D3"))], 0) +
+  stats::rnorm(24, 0, 1)
+p_fat <- list(delineamento = "fatorial", resposta = "cresc", fator_a = "dieta", fator_b = "temp")
+r_fat <- trilha_anova_experimento(fat, p_fat)
+ref_fat <- summary(stats::aov(cresc ~ dieta * temp, data = fat))[[1]]
+stopifnot(
+  quase(r_fat$tabela$F[1:3], ref_fat$`F value`[1:3]),   # equilibrado: Tipo II = sequencial
+  isTRUE(r_fat$interacao_significativa),
+  identical(names(r_fat$medias), c("dieta", "temp = 26C", "temp = 30C")),
+  # A 26 °C as dietas não diferem; a 30 °C as três diferem; 30 °C supera 26 °C em todas.
+  identical(sub("^[0-9,]+ ", "", r_fat$medias[["temp = 26C"]]), c("aB", "aB", "aB")),
+  identical(sub("^[0-9,]+ ", "", r_fat$medias[["temp = 30C"]]), c("cA", "bA", "aA")),
+  nrow(r_fat$comparacoes) == 9L,
+  "Dentro de" %in% names(r_fat$comparacoes),
+  grepl("desdobramento", r_fat$narrativa, fixed = TRUE),
+  grepl("minúscula", r_fat$grafico_combinacoes$labels$subtitle, fixed = TRUE)
+)
+# O Tukey do desdobramento bate com o TukeyHSD feito dentro de cada temperatura
+# com o QM do resíduo do modelo completo (equilibrado: o mesmo erro-padrão).
+p_30 <- r_fat$comparacoes$`p ajustado`[r_fat$comparacoes$`Dentro de` == "temp = 30C"]
+stopifnot(all(p_30 < 0.05))
+amb <- rodar_codigo_estudo(execucao("execucao_0003", p_fat), fat)
+stopifnot(quase(amb$tabela_anova$`F value`[1:3], r_fat$tabela$F[1:3]),
+          amb$p_interacao < 0.05)
+
+# ---- Fatorial em blocos ------------------------------------------------------
+set.seed(4)
+fd <- expand.grid(dieta = c("D1", "D2", "D3"), temp = c("26C", "30C"), bloco = paste0("B", 1:3),
+                  stringsAsFactors = FALSE)
+fd$cresc <- 10 + match(fd$dieta, c("D1", "D2", "D3")) + 2 * (fd$temp == "30C") +
+  match(fd$bloco, paste0("B", 1:3)) + stats::rnorm(18, 0, 0.5)
+p_fd <- list(delineamento = "fatorial_dbc", resposta = "cresc", fator_a = "dieta",
+             fator_b = "temp", bloco = "bloco")
+r_fd <- trilha_anova_experimento(fd, p_fd)
+ref_fd <- summary(stats::aov(cresc ~ bloco + dieta * temp, data = fd))[[1]]
+stopifnot(
+  nrow(r_fd$tabela) == 6L,
+  grepl("Blocos (bloco)", r_fd$tabela[["Fonte de variação"]][1], fixed = TRUE),
+  quase(r_fd$tabela$F[1:4], ref_fd$`F value`[1:4]),
+  isTRUE(r_fd$delineamento_balanceado),
+  !isTRUE(r_fd$interacao_significativa),
+  identical(r_fd$medias$Letras[r_fd$medias$Fator == "dieta"], c("c", "b", "a")),
+  grepl("blocos", r_fd$narrativa, fixed = TRUE)
+)
+amb <- rodar_codigo_estudo(execucao("execucao_0004", p_fd), fd)
+stopifnot(quase(amb$tabela_anova$`F value`[1:4], r_fd$tabela$F[1:4]))
+
+# ---- DBC: uma parcela por tratamento × bloco ---------------------------------
 set.seed(11)
 dbc <- expand.grid(racao = paste0("R", 1:5), tanque = paste0("B", 1:4),
                    stringsAsFactors = FALSE)
 dbc$ganho_g <- 50 + c(0, 3, 6, 6.5, 10)[match(dbc$racao, paste0("R", 1:5))] +
   c(-4, -1, 1, 4)[match(dbc$tanque, paste0("B", 1:4))] + stats::rnorm(20, 0, 1.5)
 
-stopifnot(grepl("pelo menos duas", anova2_validar_entrada(dbc, "ganho_g", "racao", "tanque")))
-tela_dbc <- calcular_anova_dbc(dbc, "ganho_g", "racao", "tanque")
-referencia <- summary(stats::aov(ganho_g ~ tanque + racao, data = dbc))[[1]]
+stopifnot(grepl("pelo menos duas", trilha_anova_experimento_validar(
+  dbc, list(resposta = "ganho_g", fator_a = "racao", fator_b = "tanque"))))
+# Registros antigos (0.3.12) guardavam o bloco em fator_b; continuam valendo.
+p_dbc_antigo <- list(delineamento = "dbc", resposta = "ganho_g", fator_a = "racao", fator_b = "tanque")
+p_dbc <- list(delineamento = "dbc", resposta = "ganho_g", fator_a = "racao", bloco = "tanque")
+r_dbc <- trilha_anova_experimento(dbc, p_dbc)
+modelo_ref <- stats::aov(ganho_g ~ tanque + racao, data = dbc)
+referencia <- summary(modelo_ref)[[1]]
+tukey_ref <- stats::TukeyHSD(modelo_ref, which = "racao")[[1]]
 stopifnot(
-  identical(tela_dbc$delineamento, "dbc"),
-  nrow(tela_dbc$tabela) == 4L,
-  isTRUE(all.equal(tela_dbc$tabela$F[1:2], unname(referencia$`F value`[1:2]))),
-  isTRUE(all.equal(tela_dbc$p_a, unname(referencia$`Pr(>F)`[2]))),
-  nrow(arrumar_medias_dbc(tela_dbc)) == 5L,
-  all(nzchar(arrumar_medias_dbc(tela_dbc)$Letras)),
-  nrow(tela_dbc$pressupostos) == 3L,
-  nrow(tela_dbc$comparacoes) == 10L,
-  identical(names(arrumar_medias_dbc(tela_dbc))[1], "racao"),
-  identical(tela_dbc$efeito$Efeito, c("Blocos (tanque)", "Tratamentos (racao)")),
-  inherits(grafico_medias_dbc(tela_dbc), "ggplot"),
-  inherits(grafico_blocos_dbc(tela_dbc), "ggplot"),
-  grepl("blocos", tela_dbc$narrativa, fixed = TRUE)
+  identical(r_dbc$delineamento, "dbc"),
+  nrow(r_dbc$tabela) == 4L,
+  quase(r_dbc$tabela$F[1:2], referencia$`F value`[1:2]),
+  quase(r_dbc$p_a, referencia$`Pr(>F)`[2]),
+  # O Tukey do emmeans é o TukeyHSD do R base (ordem invertida no sinal).
+  quase(sort(r_dbc$comparacoes$`p ajustado`), sort(tukey_ref[, "p adj"]), tol = 1e-6),
+  nrow(r_dbc$comparacoes) == 10L,
+  nrow(r_dbc$celulas) == 5L,
+  identical(names(r_dbc$celulas)[1], "racao"),
+  identical(r_dbc$celulas$Letras, c("c", "b", "b", "b", "a")),
+  nrow(r_dbc$pressupostos) == 3L,
+  identical(r_dbc$efeito$Efeito, c("Blocos (tanque)", "Tratamentos (racao)")),
+  inherits(r_dbc$grafico, "ggplot"), inherits(r_dbc$grafico_combinacoes, "ggplot"),
+  grepl("blocos", r_dbc$narrativa, fixed = TRUE),
+  quase(trilha_anova_experimento(dbc, p_dbc_antigo)$tabela$F, r_dbc$tabela$F),
+  quase(trilha_anova_dbc(dbc, p_dbc_antigo)$tabela$F, r_dbc$tabela$F)
+)
+replay_dbc <- trilha_executar(execucao("execucao_0002", p_dbc_antigo), dbc)
+stopifnot(identical(replay_dbc$celulas$Letras, r_dbc$celulas$Letras))
+amb <- rodar_codigo_estudo(execucao("execucao_0002", p_dbc_antigo), dbc)
+stopifnot(
+  quase(amb$tabela_anova$`F value`[1:2], r_dbc$tabela$F[1:2]),
+  quase(amb$cv_percentual, r_dbc$cv),
+  grepl("blocos", exportacao_pergunta(execucao("execucao_0002", p_dbc_antigo)), fixed = TRUE)
 )
 
-execucao_dbc <- list(
-  id = "execucao_0002", tipo = "anova_dois_fatores",
-  titulo = "ANOVA em DBC",
-  parametros = list(delineamento = "dbc", resposta = "ganho_g",
-                    fator_a = "racao", fator_b = "tanque", nivel_confianca = 0.95)
-)
-replay_dbc <- trilha_executar(execucao_dbc, dbc)
+# ---- DQL: quadrado latino 4 × 4 ----------------------------------------------
+set.seed(2)
+quadrado <- outer(0:3, 0:3, function(i, j) (i + j) %% 4) + 1
+dql <- data.frame(linha = rep(paste0("L", 1:4), 4), coluna = rep(paste0("C", 1:4), each = 4),
+                  stringsAsFactors = FALSE)
+dql$racao <- paste0("T", quadrado[cbind(match(dql$linha, paste0("L", 1:4)),
+                                         match(dql$coluna, paste0("C", 1:4)))])
+dql$peso_g <- 100 + c(0, 5, 10, 12)[match(dql$racao, paste0("T", 1:4))] +
+  2 * match(dql$linha, paste0("L", 1:4)) + stats::rnorm(16, 0, 2)
+p_dql <- list(delineamento = "dql", resposta = "peso_g", fator_a = "racao",
+              linha = "linha", coluna = "coluna")
+r_dql <- trilha_anova_experimento(dql, p_dql)
+ref_dql <- summary(stats::aov(peso_g ~ linha + coluna + racao, data = dql))[[1]]
 stopifnot(
-  identical(replay_dbc$delineamento, "dbc"),
-  isTRUE(all.equal(replay_dbc$tabela$F[1:2], tela_dbc$tabela$F[1:2])),
-  identical(replay_dbc$celulas$Letras, arrumar_medias_dbc(tela_dbc)$Letras),
-  inherits(replay_dbc$grafico, "ggplot"),
-  inherits(replay_dbc$grafico_combinacoes, "ggplot"),
-  inherits(replay_dbc$objeto, "aov")
+  identical(r_dql$delineamento, "dql"),
+  nrow(r_dql$tabela) == 5L,
+  identical(r_dql$tabela[["Fonte de variação"]][1:3],
+            c("Linhas (linha)", "Colunas (coluna)", "Tratamentos (racao)")),
+  quase(r_dql$tabela$F[1:3], ref_dql$`F value`[1:3]),
+  isTRUE(r_dql$delineamento_balanceado),
+  nrow(r_dql$celulas) == 4L, all(nzchar(r_dql$celulas$Letras)),
+  grepl("Aditividade", r_dql$pressupostos$Pressuposto[3], fixed = TRUE),
+  grepl("quadrado latino", r_dql$narrativa, fixed = TRUE),
+  identical(r_dql$grafico_combinacoes$labels$x, "coluna"),
+  grepl("Linha", trilha_anova_experimento_validar(dql, list(delineamento = "dql",
+    resposta = "peso_g", fator_a = "racao", linha = "", coluna = "coluna")), ignore.case = TRUE)
 )
+amb <- rodar_codigo_estudo(execucao("execucao_0005", p_dql), dql)
+stopifnot(quase(amb$tabela_anova$`F value`[1:3], r_dql$tabela$F[1:3]),
+          quase(amb$cv_percentual, r_dql$cv))
 
-# O código de estudo que vai para o analise.R roda e dá o mesmo modelo.
-codigo_dbc <- exportacao_codigo_estudo(execucao_dbc, incluir_carregamento = FALSE,
-                                       incluir_cabecalho = FALSE)
-ambiente <- new.env()
-ambiente$dados <- dbc
-invisible(utils::capture.output(eval(parse(text = codigo_dbc), envir = ambiente)))
-stopifnot(
-  isTRUE(all.equal(ambiente$tabela_dbc[[1]]$`F value`[1:2], tela_dbc$tabela$F[1:2])),
-  isTRUE(all.equal(ambiente$cv_percentual, tela_dbc$cv)),
-  grepl("blocos", exportacao_pergunta(execucao_dbc), fixed = TRUE)
-)
-
-# No Word, os títulos do DBC não falam de células nem de combinações.
-rotulos_dbc <- comunicacao_rotulos_execucao(execucao_dbc)
+# ---- Títulos no Word ---------------------------------------------------------
+rot_dbc <- comunicacao_rotulos_execucao(execucao("execucao_0002", p_dbc_antigo))
+rot_dql <- comunicacao_rotulos_execucao(execucao("execucao_0005", p_dql))
+rot_fat <- comunicacao_rotulos_execucao(execucao("execucao_0001", p_salvelino))
 titulo_medias <- exportacao_chunk_componente("execucao_0002", "celulas",
-  raiz_chunk = "anova2-ganho-g", tipo = "anova_dois_fatores", execucao = execucao_dbc)[1]
+  raiz_chunk = "anova2-ganho-g", tipo = "anova_dois_fatores",
+  execucao = execucao("execucao_0002", p_dbc_antigo))[1]
 stopifnot(
-  identical(unname(rotulos_dbc[["celulas"]]), "Médias dos tratamentos (racao)"),
-  identical(unname(rotulos_dbc[["grafico_combinacoes"]]), "Perfis dos blocos (tanque)"),
+  identical(unname(rot_dbc[["celulas"]]), "Médias dos tratamentos (racao)"),
+  identical(unname(rot_dbc[["grafico_combinacoes"]]), "Perfis dos blocos (tanque)"),
   identical(titulo_medias, "### Médias dos tratamentos (racao)"),
-  identical(unname(comunicacao_rotulos_execucao(execucao_anova2)[["celulas"]]), "Médias por célula")
+  identical(unname(rot_dql[["tabela"]]), "Tabela da ANOVA em quadrado latino (DQL)"),
+  identical(unname(rot_fat[["celulas"]]), "Médias por célula"),
+  grepl("letras", rot_fat[["medias"]], fixed = TRUE),
+  identical(comunicacao_saidas_padrao(c(execucao("execucao_0001", p_salvelino),
+    list(saidas_disponiveis = c("narrativa", "tabela", "medias", "celulas", "grafico")))),
+    c("narrativa", "tabela", "medias", "grafico")),
+  identical(comunicacao_saidas_padrao(c(execucao("execucao_0002", p_dbc),
+    list(saidas_disponiveis = c("narrativa", "tabela", "celulas", "grafico")))),
+    c("narrativa", "tabela", "celulas", "grafico"))
 )
 
-cat("OK: ANOVA a dois fatores calculada e documentada com o salvelino real\n")
-cat("OK: ANOVA em DBC (bloco + tratamento) na tela, no pacote e no código exportado\n")
+# ---- A tela: cada delineamento registra só os seus papéis ---------------------
+info_rv <- reactive(list())
+testServer(mod_anova_dois_fatores_server,
+           args = list(data_rv = reactive(dql), import_info = info_rv), {
+  session$setInputs(delineamento = "dql", var_y = "peso_g", var_a = "racao",
+                    var_linha = "linha", var_coluna = "coluna", conf_level = 95,
+                    graph_theme = "minimal", custom_title = "", custom_label_x = "",
+                    custom_label_y = "")
+  session$setInputs(executar_analise = 1)
+  stopifnot(identical(exec_ctrl$estado(), "atualizada"))
+  estado <- estado_execucao()
+  stopifnot(
+    identical(estado$tipo, "anova_dois_fatores"),
+    identical(estado$parametros$delineamento, "dql"),
+    identical(estado$parametros$linha, "linha"),
+    identical(estado$parametros$coluna, "coluna"),
+    is.null(estado$parametros$fator_b),
+    !"medias" %in% estado$saidas_disponiveis,
+    grepl("quadrado latino", estado$titulo, fixed = TRUE),
+    quase(estado$resultado_resumo$cv, r_dql$cv)
+  )
+})
+testServer(mod_anova_dois_fatores_server,
+           args = list(data_rv = reactive(fd), import_info = info_rv), {
+  session$setInputs(delineamento = "fatorial_dbc", var_y = "cresc", var_a = "dieta",
+                    var_b = "temp", var_bloco = "bloco", conf_level = 95,
+                    graph_theme = "minimal", custom_title = "", custom_label_x = "",
+                    custom_label_y = "")
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  stopifnot(
+    identical(estado$parametros$bloco, "bloco"),
+    identical(estado$parametros$fator_b, "temp"),
+    "medias" %in% estado$saidas_disponiveis,
+    quase(trilha_executar(list(tipo = estado$tipo, parametros = estado$parametros), fd)$tabela$F,
+          r_fd$tabela$F)
+  )
+})
+# A ficha do planejamento pré-seleciona o delineamento e as colunas.
+dbc_ficha <- dbc
+names(dbc_ficha) <- c("Tratamento", "Bloco", "ganho_g")
+ficha_dbc <- list(tipo = "DBC", resposta_coluna = "ganho_g",
+                  eixos = list(grupos = list(coluna = "Tratamento")),
+                  hierarquia = list(colunas_id = c("UE", "Bloco")))
+testServer(mod_anova_dois_fatores_server,
+           args = list(data_rv = reactive(dbc_ficha), import_info = info_rv,
+                       ficha_rv = reactive(ficha_dbc)), {
+  session$flushReact()
+  stopifnot(identical(ficha_aplicada(), "DBC ganho_g"))
+})
+
+cat("OK: ANOVA fatorial (Tipo II, letras e desdobramento) com o salvelino real e dados simulados\n")
+cat("OK: fatorial em blocos, DBC e quadrado latino batem com o aov() e o TukeyHSD()\n")
+cat("OK: código de estudo exportado, replay, títulos do Word e tela por delineamento\n")

@@ -9,6 +9,7 @@ execucoes_rotulos_saidas <- c(
   narrativa = "Narrativa",
   descritivos = "Resumo por grupo",
   celulas = "Médias por célula",
+  medias = "Médias com letras (Tukey)",
   tabela = "Tabela",
   efeito = "Tamanhos de efeito",
   comparacoes = "Comparações múltiplas",
