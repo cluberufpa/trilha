@@ -3421,6 +3421,222 @@ exportacao_medianas_clara_marcadores_readme <- function(item, nome_projeto, impo
 }
 
 
+# ---- Experimentos em ClaRa: DBC e DQL --------------------------------------
+# A rota ClaRa da tela "ANOVA fatorial, DBC e DQL" (tipo anova_dois_fatores)
+# quando o delineamento tem um fator só de tratamentos e controle local:
+# blocos casualizados (dbc) ou quadrado latino (dql). A ClaRa faz os dois
+# com comparar_medias(), com os argumentos blocos = ou linhas = e colunas =
+# (ClaRa 0.17.0). O projeto sai com a mesma árvore da ANOVA de um fator: um
+# só relatorio.qmd, o R/analise.R em ClaRa com o carimbo, e a planilha em
+# dados/. O fatorial e o fatorial em blocos ainda saem pelo exportador geral.
+exportacao_experimento_clara_parametros <- function(item) {
+  p <- item$parametros
+  rotulo <- function(x, padrao) {
+    x <- trimws(as.character(x %||% ""))
+    if (nzchar(x)) x else padrao
+  }
+  delineamento <- as.character(p$delineamento %||% "fatorial")
+  resposta <- as.character(p$resposta %||% "resposta")
+  tratamento <- as.character(p$fator_a %||% "tratamento")
+  # Registros de 0.3.12 guardavam o bloco do DBC em fator_b.
+  bloco <- if (identical(delineamento, "dbc")) as.character(p$bloco %||% p$fator_b %||% "bloco")
+  dql <- identical(delineamento, "dql")
+  list(
+    delineamento = delineamento,
+    dql = dql,
+    resposta = resposta,
+    tratamento = tratamento,
+    bloco = bloco,
+    linha = if (dql) as.character(p$linha %||% "linha"),
+    coluna = if (dql) as.character(p$coluna %||% "coluna"),
+    rotulo_resposta = rotulo(p$rotulo_y, resposta),
+    rotulo_grupos = rotulo(p$rotulo_x, tratamento),
+    rotulo_resposta_escrito = nzchar(trimws(as.character(p$rotulo_y %||% ""))),
+    rotulo_grupos_escrito = nzchar(trimws(as.character(p$rotulo_x %||% ""))),
+    titulo = trimws(as.character(p$titulo_grafico %||% "")),
+    confianca = p$nivel_confianca %||% .95,
+    nome = if (dql) "quadrado latino (DQL)" else "blocos casualizados (DBC)",
+    nome_titulo = if (dql) "Delineamento em quadrado latino" else "Delineamento em blocos casualizados",
+    os_controles = if (dql) "as linhas e as colunas" else "os blocos",
+    controle_texto = if (dql) sprintf("linhas (%s) e colunas (%s)", p$linha %||% "linha", p$coluna %||% "coluna") else
+      sprintf("blocos (%s)", bloco)
+  )
+}
+
+# Uma execução só, incluída no Word, de um DBC ou de um DQL.
+exportacao_experimento_clara_aceita <- function(manifesto) {
+  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
+  itens <- manifesto$execucoes %||% list()
+  incluidos <- exportacao_execucoes_incluidas(manifesto)
+  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
+  item <- incluidos[[1]]
+  identical(as.character(item$tipo %||% ""), "anova_dois_fatores") &&
+    is.element(as.character(item$parametros$delineamento %||% "fatorial"), c("dbc", "dql"))
+}
+
+# A chamada de comparar_medias() com o controle local, nas três formas
+# (exportacao_clara_chamada()). O controle vem logo depois dos tratamentos:
+# é o que faz do modelo um DBC ou um DQL.
+exportacao_experimento_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_experimento_clara_parametros(item)
+  controle <- if (q$dql) list(linhas  = exportacao_nome_clara(q$linha),
+                              colunas = exportacao_nome_clara(q$coluna)) else
+    list(blocos = exportacao_nome_clara(q$bloco))
+  argumentos <- c(
+    list(resposta = exportacao_nome_clara(q$resposta),
+         grupos   = exportacao_nome_clara(q$tratamento)),
+    controle,
+    list(rotulo_resposta = encodeString(q$rotulo_resposta, quote = '"'),
+         rotulo_grupos   = encodeString(q$rotulo_grupos, quote = '"'),
+         confianca       = format(q$confianca, digits = 15, decimal.mark = "."))
+  )
+  exportacao_clara_chamada(
+    "comparar_medias",
+    argumentos = argumentos,
+    notas = c(
+      grupos          = "os tratamentos comparados",
+      blocos          = "DBC: o controle local",
+      linhas          = "DQL: as linhas do quadrado",
+      colunas         = "DQL: as colunas do quadrado",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Ganho de peso (g)"'),
+      rotulo_grupos   = paste0("no texto e na figura", if (!q$rotulo_grupos_escrito) ', ex.: "Ração"')
+    ),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_experimento_clara_textos <- function(item) {
+  q <- exportacao_experimento_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  desenho <- if (q$dql) paste(
+    "No quadrado latino, cada tratamento aparece uma vez em cada linha e uma vez em cada",
+    "coluna, e as duas fontes de variação conhecidas (as linhas e as colunas) saem do resíduo.") else paste(
+    "Nos blocos casualizados, cada bloco reúne parcelas parecidas entre si e recebe todos os",
+    "tratamentos, sorteados dentro dele; a variação entre os blocos sai do resíduo.")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Em experimentos de aquicultura e de pesca, as unidades experimentais raramente são",
+            "iguais: tanques em posições diferentes, lotes de animais ou dias de coleta trazem",
+            "variação que não interessa à pergunta. O controle local agrupa essa variação para",
+            "que ela não esconda o efeito dos tratamentos.", desenho), "",
+      sprintf("Neste estudo, comparou-se %s entre os tratamentos de %s, em delineamento em %s.",
+              q$rotulo_resposta, q$rotulo_grupos, q$nome)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade experimental, as unidades de medida e como os tratamentos foram sorteados.*", "",
+      paste(sprintf(paste(
+        "O experimento seguiu o delineamento em %s, com os tratamentos de %s e o controle local",
+        "dado por %s. %s foi analisado por análise de variância, com %s no modelo antes dos",
+        "tratamentos e sem interação entre eles, com as funções de base do R [@rcore2025]. Os",
+        "intervalos de confiança foram de %s%%, e adotou-se nível de significância de %s [@zar2010]."),
+        q$nome, q$rotulo_grupos, q$controle_texto, q$rotulo_resposta, q$os_controles, ic, alfa)), "",
+      paste(
+        "A normalidade dos resíduos foi avaliada pelo teste de Shapiro-Wilk; a homogeneidade das",
+        "variâncias entre os tratamentos, pelo teste de Levene sobre os resíduos, do pacote `car`",
+        "[@fox2019]; e a aditividade do modelo, pelo teste de não aditividade de Tukey, com 1 grau",
+        "de liberdade [@tukey1949]. Os testes formais foram lidos junto com os gráficos de resíduos,",
+        "que acompanham o roteiro de análise [@kozak2018]. As médias dos tratamentos foram",
+        "comparadas par a par pelo teste de Tukey, e as letras, obtidas com o pacote `multcompView`",
+        "[@graves2026], resumem os p-valores ajustados. A precisão do experimento foi descrita pelo",
+        "coeficiente de variação (CV), e o tamanho de efeito, por η² e ω² parciais, com intervalos",
+        "de confiança, pelo pacote `effectsize` [@benshachar2020]. As figuras foram construídas com",
+        "o `ggplot2` [@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: comente quais tratamentos se separam, o tamanho das diferenças e a precisão do experimento (o CV) à luz do fenômeno investigado. Compare com estudos do mesmo organismo e inclua as referências consultadas.*", "",
+      paste("O p-valor expressa a compatibilidade dos dados com a hipótese nula; o tamanho de efeito",
+            "descreve a magnitude da diferença entre os tratamentos, já descontada a variação entre",
+            paste0(q$os_controles, "."),
+            "Como os tratamentos foram sorteados entre as unidades experimentais, as diferenças",
+            "podem ser atribuídas a eles, dentro dos limites do delineamento.")),
+    conclusao = c(
+      "*Sugestão de redação: responda ao objetivo em poucas frases, considerando a magnitude das diferenças, a incerteza e os limites do delineamento. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_experimento_clara_marcadores_script <- function(item) {
+  q <- exportacao_experimento_clara_parametros(item)
+  colunas_controle <- if (q$dql) c(q$linha, q$coluna) else q$bloco
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else paste("ANOVA em", q$nome)),
+    PERGUNTA_COMENTARIO = sprintf("a média de %s difere entre os tratamentos de %s?",
+                                  q$rotulo_resposta, q$rotulo_grupos),
+    COMENTARIO_CONTROLE_BASE = if (q$dql) "Linhas e colunas podem ser número ou texto: viram fator na ClaRa." else
+      "O bloco pode ser número ou texto: vira fator na ClaRa.",
+    COMENTARIO_COMPARAR = c(
+      strwrap(sprintf(paste("Delineamento em %s: %s entram no modelo antes dos tratamentos",
+                            "e tiram do resíduo a variação que não interessa à pergunta."),
+                      q$nome, q$os_controles), width = 74, prefix = "# "),
+      "# Resumo, ANOVA, pressupostos (Shapiro-Wilk, Levene e aditividade de",
+      "# Tukey), Tukey, letras e CV, numa função só. Os rótulos ficam no",
+      "# resultado: gráficos e textos os usam."),
+    CHAMADA_COMPARAR = exportacao_experimento_clara_chamada(item, "script"),
+    COMENTARIO_EFEITO = "# Tamanho de efeito: η² e ω² parciais dos tratamentos, com intervalo.",
+    FONTES_COMENTARIO = if (q$dql) "com linhas e colunas antes dos tratamentos" else
+      "com os blocos antes dos tratamentos",
+    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL"
+  )
+}
+
+exportacao_experimento_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_experimento_clara_parametros(item)
+  globais <- manifesto$secoes_globais %||% list()
+  sugestoes <- exportacao_experimento_clara_textos(item)
+  secao <- function(nome, padrao) {
+    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
+    if (nzchar(trimws(texto))) texto else padrao
+  }
+  list(
+    INTRODUCAO = secao("introducao", sugestoes$introducao),
+    METODOS = secao("metodos", sugestoes$metodos),
+    DISCUSSAO = secao("discussao", sugestoes$discussao),
+    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_experimento_clara_chamada(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
+    NOME_DELINEAMENTO_TITULO = q$nome_titulo,
+    OS_CONTROLES = q$os_controles,
+    TBL_ANOVA_CAP = paste0(
+      "Análise de variância do delineamento em ", q$nome, ". GL: graus de liberdade; ",
+      "SQ: soma de quadrados; QM: quadrado médio.")
+  )
+}
+
+exportacao_experimento_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_experimento_clara_parametros(item)
+  planilha <- exportacao_nome_planilha(import_info)
+  metodo <- c(
+    sprintf("Este roteiro usa a ANOVA do delineamento em %s, com %s no modelo", q$nome, q$os_controles),
+    "antes dos tratamentos e sem interação entre eles. A ClaRa faz sempre a ANOVA",
+    "clássica com Tukey: a ANOVA de Welch não tem versão com controle local. Os",
+    "pressupostos trazem, além do Shapiro-Wilk dos resíduos e do Levene (sobre os",
+    "resíduos, porque a resposta ainda carrega a variação do controle local), o",
+    "teste de não aditividade de Tukey: um p pequeno diz que o efeito dos",
+    "tratamentos pode mudar entre os níveis do controle local. O coeficiente de",
+    "variação (`resultado$cv`) mede a precisão do experimento.",
+    "",
+    "Com dados completos (todas as parcelas medidas), as médias dos tratamentos",
+    "são as médias simples. Se faltar parcela, a ANOVA ainda desconta",
+    "o controle local, mas o Tukey fica aproximado; registre a perda no relatório.")
+  list(
+    TITULO = if (nzchar(q$titulo)) q$titulo else nome_projeto,
+    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
+    ARQUIVO_BRUTO = planilha,
+    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+    NOME_DELINEAMENTO = q$nome,
+    OS_CONTROLES = q$os_controles,
+    RESPOSTA = q$rotulo_resposta,
+    FATOR = q$rotulo_grupos,
+    CONTROLE_README = if (q$dql) sprintf("controle local: linhas **%s** e colunas **%s**", q$linha, q$coluna) else
+      sprintf("controle local: blocos **%s**", q$bloco),
+    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
+    METODO_README = metodo,
+    VERSAO_CLARA = exportacao_versao_clara()
+  )
+}
+
+
 # Funções auxiliares da receita, na rota ClaRa. O projeto não leva R/funcoes.R:
 # quando a receita de preparo usa moda() (imputar a moda) ou converter_datas(),
 # a definição delas entra no próprio roteiro, logo antes da receita, copiada
@@ -3548,7 +3764,9 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # preditor, e a base não ganha o passo do fator.
   regressao <- identical(item$tipo, "regressao_linear")
   # Na ANOVA, o fator; no teste t de duas amostras, o grupo.
-  fator <- as.character(item$parametros$fator %||% item$parametros$grupo %||% "grupo")
+  # Nos experimentos (DBC e DQL), os tratamentos.
+  fator <- as.character(item$parametros$fator %||% item$parametros$grupo %||%
+                          item$parametros$fator_a %||% "grupo")
   ramo <- identical(item$base_tipo, "derivada")
 
   receita <- exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa)
@@ -3601,7 +3819,8 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     medias <- as.vector(tapply(base_tela[[resposta]], grupos, mean, na.rm = TRUE))
     niveis_r <- paste0("c(", paste(encodeString(niveis, quote = '"'), collapse = ", "), ")")
     passo_fator <- c(
-      "  # Os grupos como fator, na ordem em que a Trilha os mostrou.",
+      sprintf("  # Os %s como fator, na ordem em que a Trilha os mostrou.",
+              if (identical(item$tipo, "anova_dois_fatores")) "tratamentos" else "grupos"),
       sprintf("  mutate(%s = factor(%s, levels = %s))", col_fator, col_fator, niveis_r)
     )
   }
@@ -3811,6 +4030,20 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_medianas_clara_marcadores_script,
     marcadores_qmd = exportacao_medianas_clara_marcadores_qmd,
     marcadores_readme = exportacao_medianas_clara_marcadores_readme
+  ),
+  # Experimentos em ClaRa: DBC e DQL (comparar_medias() com blocos ou com
+  # linhas e colunas). O fatorial segue no exportador geral.
+  experimento_clara = list(
+    tipo = "anova_dois_fatores",
+    pasta = "experimento_clara",
+    apoio = "regressao_linear",
+    clara = TRUE,
+    documentos = c(relatorio.qmd = "relatorio.qmd"),
+    seleciona = exportacao_experimento_clara_aceita,
+    prefixo = exportacao_clara_prefixo,
+    marcadores_script = exportacao_experimento_clara_marcadores_script,
+    marcadores_qmd = exportacao_experimento_clara_marcadores_qmd,
+    marcadores_readme = exportacao_experimento_clara_marcadores_readme
   ),
   # Teste t em ClaRa: o teste t de duas amostras e a ANOVA com dois grupos.
   # Vem antes das entradas da ANOVA e do teste t, para aceitar primeiro.

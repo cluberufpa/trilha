@@ -214,6 +214,29 @@ amb <- rodar_codigo_estudo(execucao("execucao_0005", p_dql), dql)
 stopifnot(quase(amb$tabela_anova$`F value`[1:3], r_dql$tabela$F[1:3]),
           quase(amb$cv_percentual, r_dql$cv))
 
+# ---- A rota ClaRa do Projeto R: DBC e DQL -----------------------------------
+# O projeto escreve comparar_medias() com blocos (ou linhas e colunas). Com
+# dados completos, ela chega ao F e às letras do motor da tela.
+clara_dbc <- experimento_clara_rodar(dbc, p_dbc)$resultado
+clara_dql <- experimento_clara_rodar(dql, p_dql)$resultado
+stopifnot(
+  quase(clara_dbc$anova$f[clara_dbc$anova$fonte == "racao"], r_dbc$tabela$F[2]),
+  quase(clara_dbc$cv, r_dbc$cv),
+  identical(unname(clara_dbc$resumo$letra), r_dbc$celulas$Letras),
+  quase(clara_dql$anova$f[clara_dql$anova$fonte == "racao"], r_dql$tabela$F[3]),
+  quase(clara_dql$cv, r_dql$cv),
+  identical(unname(clara_dql$resumo$letra), r_dql$celulas$Letras),
+  # DBC e DQL saem pela rota ClaRa; o fatorial, pelo exportador geral.
+  identical(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
+    execucoes = list(e = c(execucao("execucao_0002", p_dbc), list(incluir_word = TRUE)))))$pasta,
+    "experimento_clara"),
+  identical(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
+    execucoes = list(e = c(execucao("execucao_0005", p_dql), list(incluir_word = TRUE)))))$pasta,
+    "experimento_clara"),
+  is.null(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
+    execucoes = list(e = c(execucao("execucao_0003", p_fat), list(incluir_word = TRUE))))))
+)
+
 # ---- Títulos no Word ---------------------------------------------------------
 rot_dbc <- comunicacao_rotulos_execucao(execucao("execucao_0002", p_dbc_antigo))
 rot_dql <- comunicacao_rotulos_execucao(execucao("execucao_0005", p_dql))
@@ -290,3 +313,4 @@ testServer(mod_anova_dois_fatores_server,
 cat("OK: ANOVA fatorial (Tipo II, letras e desdobramento) com o salvelino real e dados simulados\n")
 cat("OK: fatorial em blocos, DBC e quadrado latino batem com o aov() e o TukeyHSD()\n")
 cat("OK: código de estudo exportado, replay, títulos do Word e tela por delineamento\n")
+cat("OK: DBC e DQL em ClaRa (comparar_medias com blocos ou linhas e colunas) batem com o motor da tela\n")

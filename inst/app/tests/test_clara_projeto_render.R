@@ -19,6 +19,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_parametric.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_regression.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_nonparametric.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_anova_dois_fatores.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -94,6 +95,37 @@ deslocamento_mw <- function(alternativa) {
                      conf.int = TRUE, alternative = alternativa)$estimate)
 }
 f_anova <- function() summary(aov(peso_g ~ racao, data = bagres))[[1]]$`F value`[1]
+# Experimentos com controle local: cinco rações em quatro tanques (DBC) e
+# quatro rações num quadrado latino 4 x 4 (DQL), uma parcela por célula.
+set.seed(11)
+dbc <- expand.grid(racao = paste0("R", 1:5), tanque = paste0("B", 1:4), stringsAsFactors = FALSE)
+dbc$ganho_g <- 50 + c(0, 3, 6, 6.5, 10)[match(dbc$racao, paste0("R", 1:5))] +
+  c(-4, -1, 1, 4)[match(dbc$tanque, paste0("B", 1:4))] + stats::rnorm(20, 0, 1.5)
+set.seed(2)
+quadrado <- outer(0:3, 0:3, function(i, j) (i + j) %% 4) + 1
+dql <- data.frame(linha = rep(paste0("L", 1:4), 4), coluna = rep(paste0("C", 1:4), each = 4),
+                  stringsAsFactors = FALSE)
+dql$racao <- paste0("T", quadrado[cbind(match(dql$linha, paste0("L", 1:4)),
+                                         match(dql$coluna, paste0("C", 1:4)))])
+dql$peso_g <- 100 + c(0, 5, 10, 12)[match(dql$racao, paste0("T", 1:4))] +
+  2 * match(dql$linha, paste0("L", 1:4)) + stats::rnorm(16, 0, 2)
+item_experimento <- function(parametros, titulo) {
+  list(id = "execucao_0001", tipo = "anova_dois_fatores", titulo = titulo,
+    incluir_word = TRUE, estado_dependencia = "Atualizada", base_tipo = "compartilhada",
+    base_id = "dados_analise", base_objeto = "dados_analise",
+    parametros = c(parametros, list(nivel_confianca = .95, rotulo_x = "Ração",
+                                    rotulo_y = "", titulo_grafico = "")))
+}
+# O F dos tratamentos, direto do aov(), com o controle local antes deles.
+# (test_anova_dois_fatores.R confere que o motor da tela dá o mesmo.)
+f_experimento <- function(dados, parametros) {
+  controle <- unlist(parametros[c("bloco", "linha", "coluna")], use.names = FALSE)
+  formula <- stats::reformulate(c(controle, parametros$fator_a), parametros$resposta)
+  summary(stats::aov(formula, data = dados))[[1]]$`F value`[length(controle) + 1L]
+}
+p_dbc <- list(delineamento = "dbc", resposta = "ganho_g", fator_a = "racao", bloco = "tanque")
+p_dql <- list(delineamento = "dql", resposta = "peso_g", fator_a = "racao",
+              linha = "linha", coluna = "coluna")
 t_dois <- function(variancias_iguais, alternativa) {
   unname(t.test(peso_g ~ racao, data = dois, var.equal = variancias_iguais,
                 alternative = alternativa)$statistic)
@@ -111,7 +143,9 @@ rotas_info <- list(
     resumo = "R² ajustado"),
   medianas_clara = list(chamada = exportacao_medianas_clara_chamada,
     estatistica = "resultado$teste$deslocamento", tabela = "Deslocamento",
-    resumo = "Q1 a Q3")
+    resumo = "Q1 a Q3"),
+  experimento_clara = list(chamada = exportacao_experimento_clara_chamada,
+    estatistica = "resultado$anova$f[resultado$anova$fonte == \"racao\"]", tabela = "CV")
 )
 
 # Os casos de cada rota: os dados, as escolhas da tela, a tela que roda e o
@@ -158,6 +192,17 @@ casos <- list(
     kw_bonferroni = list(dados = bagres, item = item_kw("bonferroni"),
       tela = function(df, p) medianas_clara_rodar(df, p, "kruskal_wallis"), tabela = "GL",
       esperado = h_kruskal, estatistica = "resultado$teste$h", no_word = "Bonferroni")
+  ),
+  # DBC e DQL: comparar_medias() com blocos, ou com linhas e colunas. O
+  # esperado é o F dos tratamentos do aov(); no Word, as linhas do controle
+  # local na tabela da ANOVA.
+  experimento_clara = list(
+    dbc = list(dados = dbc, item = item_experimento(p_dbc, "Ganho de peso por ração em blocos"),
+      tela = experimento_clara_rodar, esperado = function() f_experimento(dbc, p_dbc),
+      import_info = list(source = "local", file_name = "dbc.xlsx"), no_word = "Blocos"),
+    dql = list(dados = dql, item = item_experimento(p_dql, "Peso por ração em quadrado latino"),
+      tela = experimento_clara_rodar, esperado = function() f_experimento(dql, p_dql),
+      import_info = list(source = "local", file_name = "dql.xlsx"), no_word = "Colunas")
   )
 )
 

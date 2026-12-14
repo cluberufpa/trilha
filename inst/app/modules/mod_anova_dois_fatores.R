@@ -23,6 +23,17 @@ if (file.exists(file.path("..", "..", "R", "anova_experimentos.R"))) {
   }
 }
 
+# A chamada da ClaRa que o Projeto R escreve para o DBC e o DQL
+# (exportacao_experimento_clara_chamada()), rodada sobre a base da tela. O
+# teste de Render (test_clara_projeto_render.R) confere que ela chega aos
+# mesmos números do motor da tela, trilha_anova_experimento().
+experimento_clara_rodar <- function(df, parametros) {
+  item <- list(tipo = "anova_dois_fatores", parametros = parametros)
+  chamada <- exportacao_experimento_clara_chamada(item, "tela")
+  list(chamada = chamada,
+       resultado = exportacao_clara_avaliar(chamada, list(base = df)))
+}
+
 anova2_titulo_secao <- function(texto) {
   h6(texto, style = "font-family: 'Outfit'; font-weight: 700; color: #0F3B5F; margin-top: 6px;")
 }
