@@ -126,6 +126,31 @@ f_experimento <- function(dados, parametros) {
 p_dbc <- list(delineamento = "dbc", resposta = "ganho_g", fator_a = "racao", bloco = "tanque")
 p_dql <- list(delineamento = "dql", resposta = "peso_g", fator_a = "racao",
               linha = "linha", coluna = "coluna")
+# Fatorial: três rações em duas temperaturas, com interação (quatro
+# tanques por combinação), e o mesmo esquema em quatro blocos, sem ela.
+fatorial <- data.frame(
+  racao       = rep(c("R1", "R2", "R3"), each = 8),
+  temperatura = rep(rep(c("26C", "30C"), each = 4), times = 3),
+  ganho_g     = c(50.2, 52.1, 48.7, 51.5, 55.8, 57.3, 54.1, 56.0,
+                  53.4, 55.9, 52.8, 54.6, 64.7, 62.5, 66.1, 63.9,
+                  51.3, 49.8, 52.6, 53.0, 56.9, 54.7, 57.5, 58.4),
+  stringsAsFactors = FALSE)
+set.seed(4)
+fatorial_blocos <- expand.grid(racao = c("R1", "R2", "R3"), temperatura = c("26C", "30C"),
+                               bloco = paste0("K", 1:4), stringsAsFactors = FALSE)
+fatorial_blocos$ganho_g <- 50 + 2 * match(fatorial_blocos$racao, c("R1", "R2", "R3")) +
+  3 * (fatorial_blocos$temperatura == "30C") +
+  match(fatorial_blocos$bloco, paste0("K", 1:4)) + stats::rnorm(24, 0, 0.8)
+p_fat <- list(delineamento = "fatorial", resposta = "ganho_g", fator_a = "racao",
+              fator_b = "temperatura")
+p_fat_blocos <- list(delineamento = "fatorial_dbc", resposta = "ganho_g", fator_a = "racao",
+                     fator_b = "temperatura", bloco = "bloco")
+# O F da interação, direto do aov() (completo: Tipo II = sequencial).
+f_interacao <- function(dados, parametros) {
+  formula <- stats::reformulate(c(parametros$bloco, "racao * temperatura"), parametros$resposta)
+  tabela <- summary(stats::aov(formula, data = dados))[[1]]
+  tabela$`F value`[trimws(rownames(tabela)) == "racao:temperatura"]
+}
 t_dois <- function(variancias_iguais, alternativa) {
   unname(t.test(peso_g ~ racao, data = dois, var.equal = variancias_iguais,
                 alternative = alternativa)$statistic)
@@ -145,7 +170,10 @@ rotas_info <- list(
     estatistica = "resultado$teste$deslocamento", tabela = "Deslocamento",
     resumo = "Q1 a Q3"),
   experimento_clara = list(chamada = exportacao_experimento_clara_chamada,
-    estatistica = "resultado$anova$f[resultado$anova$fonte == \"racao\"]", tabela = "CV")
+    estatistica = "resultado$anova$f[resultado$anova$fonte == \"racao\"]", tabela = "CV"),
+  fatorial_clara = list(chamada = exportacao_fatorial_clara_chamada,
+    estatistica = "resultado$anova$f[resultado$anova$fonte == \"racao:temperatura\"]",
+    tabela = "CV", resumo = "Média")
 )
 
 # Os casos de cada rota: os dados, as escolhas da tela, a tela que roda e o
@@ -203,6 +231,18 @@ casos <- list(
     dql = list(dados = dql, item = item_experimento(p_dql, "Peso por ração em quadrado latino"),
       tela = experimento_clara_rodar, esperado = function() f_experimento(dql, p_dql),
       import_info = list(source = "local", file_name = "dql.xlsx"), no_word = "Colunas")
+  ),
+  # Fatorial: comparar_fatores(). Com interação, a tabela de médias é de
+  # dupla entrada, com as letras do desdobramento; em blocos e sem
+  # interação, as médias de cada fator. O esperado é o F da interação.
+  fatorial_clara = list(
+    com_interacao = list(dados = fatorial, item = item_experimento(p_fat, "Ganho por ração e temperatura"),
+      tela = experimento_clara_rodar, esperado = function() f_interacao(fatorial, p_fat),
+      import_info = list(source = "local", file_name = "fatorial.xlsx"), no_word = "aA"),
+    em_blocos = list(dados = fatorial_blocos,
+      item = item_experimento(p_fat_blocos, "Ganho por ração e temperatura em blocos"),
+      tela = experimento_clara_rodar, esperado = function() f_interacao(fatorial_blocos, p_fat_blocos),
+      import_info = list(source = "local", file_name = "fatorial_blocos.xlsx"), no_word = "Blocos")
   )
 )
 

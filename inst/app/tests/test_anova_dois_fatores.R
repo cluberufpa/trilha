@@ -226,15 +226,42 @@ stopifnot(
   quase(clara_dql$anova$f[clara_dql$anova$fonte == "racao"], r_dql$tabela$F[3]),
   quase(clara_dql$cv, r_dql$cv),
   identical(unname(clara_dql$resumo$letra), r_dql$celulas$Letras),
-  # DBC e DQL saem pela rota ClaRa; o fatorial, pelo exportador geral.
+  # DBC e DQL saem pela rota ClaRa com comparar_medias(); o fatorial e o
+  # fatorial em blocos, com comparar_fatores().
   identical(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
     execucoes = list(e = c(execucao("execucao_0002", p_dbc), list(incluir_word = TRUE)))))$pasta,
     "experimento_clara"),
   identical(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
     execucoes = list(e = c(execucao("execucao_0005", p_dql), list(incluir_word = TRUE)))))$pasta,
     "experimento_clara"),
-  is.null(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
-    execucoes = list(e = c(execucao("execucao_0003", p_fat), list(incluir_word = TRUE))))))
+  identical(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
+    execucoes = list(e = c(execucao("execucao_0003", p_fat), list(incluir_word = TRUE)))))$pasta,
+    "fatorial_clara"),
+  identical(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
+    execucoes = list(e = c(execucao("execucao_0004", p_fd), list(incluir_word = TRUE)))))$pasta,
+    "fatorial_clara")
+)
+
+# ---- A rota ClaRa do Projeto R: fatorial e fatorial em blocos ---------------
+# O projeto escreve comparar_fatores(). A tabela Tipo II, o CV e as letras
+# (do desdobramento, com interação; de cada fator, sem ela) são os da tela.
+clara_fat <- experimento_clara_rodar(fat, p_fat)$resultado
+clara_fd  <- experimento_clara_rodar(fd, p_fd)$resultado
+letras_tela <- function(coluna) sub("^[0-9,]+ ", "", r_fat$medias[[coluna]])
+stopifnot(
+  inherits(clara_fat, "clara_fatores"),
+  quase(clara_fat$anova$f[1:3], r_fat$tabela$F[1:3]),
+  quase(clara_fat$cv, r_fat$cv),
+  isTRUE(clara_fat$interacao_significativa),
+  identical(clara_fat$resumo$letra[clara_fat$resumo$temp == "26C"], letras_tela("temp = 26C")),
+  identical(clara_fat$resumo$letra[clara_fat$resumo$temp == "30C"], letras_tela("temp = 30C")),
+  quase(clara_fd$anova$f[1:4], r_fd$tabela$F[1:4]),
+  quase(clara_fd$cv, r_fd$cv),
+  !isTRUE(clara_fd$interacao_significativa),
+  identical(clara_fd$principais$letra[clara_fd$principais$fator == "dieta"],
+            r_fd$medias$Letras[r_fd$medias$Fator == "dieta"]),
+  identical(clara_fd$principais$letra[clara_fd$principais$fator == "temp"],
+            r_fd$medias$Letras[r_fd$medias$Fator == "temp"])
 )
 
 # ---- Títulos no Word ---------------------------------------------------------
@@ -314,3 +341,4 @@ cat("OK: ANOVA fatorial (Tipo II, letras e desdobramento) com o salvelino real e
 cat("OK: fatorial em blocos, DBC e quadrado latino batem com o aov() e o TukeyHSD()\n")
 cat("OK: código de estudo exportado, replay, títulos do Word e tela por delineamento\n")
 cat("OK: DBC e DQL em ClaRa (comparar_medias com blocos ou linhas e colunas) batem com o motor da tela\n")
+cat("OK: fatorial e fatorial em blocos em ClaRa (comparar_fatores) batem com o motor da tela\n")

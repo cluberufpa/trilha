@@ -3428,7 +3428,7 @@ exportacao_medianas_clara_marcadores_readme <- function(item, nome_projeto, impo
 # com comparar_medias(), com os argumentos blocos = ou linhas = e colunas =
 # (ClaRa 0.17.0). O projeto sai com a mesma árvore da ANOVA de um fator: um
 # só relatorio.qmd, o R/analise.R em ClaRa com o carimbo, e a planilha em
-# dados/. O fatorial e o fatorial em blocos ainda saem pelo exportador geral.
+# dados/. O fatorial e o fatorial em blocos têm a sua rota, logo abaixo.
 exportacao_experimento_clara_parametros <- function(item) {
   p <- item$parametros
   rotulo <- function(x, padrao) {
@@ -3637,6 +3637,219 @@ exportacao_experimento_clara_marcadores_readme <- function(item, nome_projeto, i
 }
 
 
+# ---- Fatorial em ClaRa: fatorial e fatorial em blocos ---------------------
+# A rota ClaRa do fatorial (delineamento "fatorial" ou "fatorial_dbc" da
+# tela "ANOVA fatorial, DBC e DQL"): comparar_fatores() da ClaRa 0.18.0, com
+# blocos = no fatorial em blocos. O projeto tem a árvore da ANOVA de um
+# fator; a figura principal é grafico_interacao(), e a tabela de médias
+# muda com a interação (dupla entrada no desdobramento; médias de cada fator
+# sem ela).
+exportacao_fatorial_clara_parametros <- function(item) {
+  p <- item$parametros
+  rotulo <- function(x, padrao) {
+    x <- trimws(as.character(x %||% ""))
+    if (nzchar(x)) x else padrao
+  }
+  delineamento <- as.character(p$delineamento %||% "fatorial")
+  com_blocos <- identical(delineamento, "fatorial_dbc")
+  resposta <- as.character(p$resposta %||% "resposta")
+  fator_a <- as.character(p$fator_a %||% "fator_a")
+  fator_b <- as.character(p$fator_b %||% "fator_b")
+  list(
+    delineamento = delineamento,
+    com_blocos = com_blocos,
+    resposta = resposta,
+    fator_a = fator_a,
+    fator_b = fator_b,
+    bloco = if (com_blocos) as.character(p$bloco %||% "bloco"),
+    rotulo_resposta = rotulo(p$rotulo_y, resposta),
+    rotulo_fator_a = rotulo(p$rotulo_x, fator_a),
+    rotulo_fator_b = fator_b,
+    rotulo_resposta_escrito = nzchar(trimws(as.character(p$rotulo_y %||% ""))),
+    rotulo_fator_a_escrito = nzchar(trimws(as.character(p$rotulo_x %||% ""))),
+    titulo = trimws(as.character(p$titulo_grafico %||% "")),
+    confianca = p$nivel_confianca %||% .95,
+    nome = if (com_blocos) "fatorial em blocos casualizados" else "fatorial inteiramente casualizado",
+    nome_titulo = if (com_blocos) "Fatorial em blocos casualizados" else "Experimento fatorial"
+  )
+}
+
+# Uma execução só, incluída no Word, de um fatorial (com ou sem blocos).
+exportacao_fatorial_clara_aceita <- function(manifesto) {
+  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
+  itens <- manifesto$execucoes %||% list()
+  incluidos <- exportacao_execucoes_incluidas(manifesto)
+  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
+  item <- incluidos[[1]]
+  identical(as.character(item$tipo %||% ""), "anova_dois_fatores") &&
+    is.element(as.character(item$parametros$delineamento %||% "fatorial"),
+               c("fatorial", "fatorial_dbc"))
+}
+
+# A chamada de comparar_fatores(), nas três formas (exportacao_clara_chamada()).
+exportacao_fatorial_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_fatorial_clara_parametros(item)
+  argumentos <- c(
+    list(resposta = exportacao_nome_clara(q$resposta),
+         fator_a  = exportacao_nome_clara(q$fator_a),
+         fator_b  = exportacao_nome_clara(q$fator_b)),
+    if (q$com_blocos) list(blocos = exportacao_nome_clara(q$bloco)),
+    list(rotulo_resposta = encodeString(q$rotulo_resposta, quote = '"'),
+         rotulo_fator_a  = encodeString(q$rotulo_fator_a, quote = '"'),
+         rotulo_fator_b  = encodeString(q$rotulo_fator_b, quote = '"'),
+         confianca       = format(q$confianca, digits = 15, decimal.mark = "."))
+  )
+  exportacao_clara_chamada(
+    "comparar_fatores",
+    argumentos = argumentos,
+    notas = c(
+      fator_a         = "o primeiro fator: o eixo x da figura",
+      fator_b         = "o segundo fator: uma linha por nível",
+      blocos          = "o controle local",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Ganho de peso (g)"'),
+      rotulo_fator_a  = paste0("no texto e na figura", if (!q$rotulo_fator_a_escrito) ', ex.: "Ração"'),
+      rotulo_fator_b  = 'no texto e na figura, ex.: "Temperatura"'
+    ),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_fatorial_clara_textos <- function(item) {
+  q <- exportacao_fatorial_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  blocos <- if (q$com_blocos) sprintf(paste(
+    "As parcelas foram agrupadas em blocos (%s), e cada bloco recebeu todas as combinações",
+    "dos dois fatores; o bloco entrou no modelo antes dos fatores."), q$bloco) else
+    "As combinações dos dois fatores foram sorteadas entre as unidades experimentais."
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Em aquicultura e pesca, a resposta de um organismo raramente depende de um fator só:",
+            "o efeito de uma ração pode mudar com a temperatura da água, e o de uma densidade, com",
+            "a salinidade. O experimento fatorial cruza os níveis de dois fatores e pergunta, além",
+            "do efeito de cada um, se o efeito de um depende do nível do outro (a interação)."), "",
+      sprintf("Neste estudo, avaliou-se o efeito de %s e de %s sobre %s, em experimento %s.",
+              q$rotulo_fator_a, q$rotulo_fator_b, q$rotulo_resposta, q$nome)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade experimental, as unidades de medida e como os tratamentos foram sorteados.*", "",
+      paste(sprintf(paste(
+        "O experimento seguiu o esquema fatorial, com os níveis de %s cruzados com os de %s.",
+        "%s %s foi analisado por análise de variância com os dois fatores e a interação,",
+        "com somas de quadrados do Tipo II, pelo pacote `car` [@fox2019], e as funções de base",
+        "do R [@rcore2025]. Os intervalos de confiança foram de %s%%, e adotou-se nível de",
+        "significância de %s [@zar2010]."),
+        q$rotulo_fator_a, q$rotulo_fator_b, blocos, q$rotulo_resposta, ic, alfa)), "",
+      paste(
+        "A normalidade dos resíduos foi avaliada pelo teste de Shapiro-Wilk, e a homogeneidade",
+        "das variâncias entre as combinações dos dois fatores, pelo teste de Levene sobre os",
+        "resíduos [@fox2019]. Os testes formais foram lidos junto com os gráficos de resíduos,",
+        "que acompanham o roteiro de análise [@kozak2018]. Com interação significativa, cada",
+        "fator foi comparado dentro de cada nível do outro (desdobramento); sem ela, cada fator",
+        "foi comparado pela média sobre os níveis do outro. As médias e as comparações de Tukey",
+        "foram obtidas pelo pacote `emmeans` [@lenth2026], e as letras, com o pacote",
+        "`multcompView` [@graves2026]. A precisão do experimento foi descrita pelo coeficiente de",
+        "variação (CV), e o tamanho de efeito, por η² e ω² parciais, com intervalos de confiança,",
+        "pelo pacote `effectsize` [@benshachar2020]. As figuras foram construídas com o",
+        "`ggplot2` [@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: comente a interação (ou a falta dela), quais combinações se separam, o tamanho das diferenças e a precisão do experimento (o CV) à luz do fenômeno investigado. Compare com estudos do mesmo organismo e inclua as referências consultadas.*", "",
+      paste("Quando a interação é significativa, o efeito de um fator só se descreve junto com o",
+            "nível do outro: falar do efeito médio de um fator esconderia a mudança. Sem interação,",
+            "cada fator pode ser lido pela sua média sobre o outro. O p-valor expressa a",
+            "compatibilidade dos dados com a hipótese nula; o tamanho de efeito descreve a",
+            "magnitude das diferenças.")),
+    conclusao = c(
+      "*Sugestão de redação: responda ao objetivo em poucas frases, considerando a interação, a magnitude das diferenças, a incerteza e os limites do delineamento. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_fatorial_clara_marcadores_script <- function(item) {
+  q <- exportacao_fatorial_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else paste("Experimento", q$nome)),
+    PERGUNTA_COMENTARIO = sprintf("o efeito de %s sobre %s depende de %s?",
+                                  q$rotulo_fator_a, q$rotulo_resposta, q$rotulo_fator_b),
+    COMENTARIO_CONTROLE_BASE = if (q$com_blocos) "O bloco pode ser número ou texto: vira fator na ClaRa." else
+      "Os fatores podem ser número ou texto: viram fator na ClaRa.",
+    COMENTARIO_COMPARAR = c(
+      strwrap(sprintf(paste("Experimento %s: a ANOVA testa cada fator e a interação.",
+                            "A interação decide as comparações: com ela, cada fator dentro",
+                            "de cada nível do outro (desdobramento); sem ela, cada fator pela",
+                            "média sobre o outro."), q$nome), width = 74, prefix = "# "),
+      "# Resumo, ANOVA, pressupostos, Tukey, letras e CV, numa função só. Os",
+      "# rótulos ficam no resultado: gráficos e textos os usam."),
+    CHAMADA_COMPARAR = exportacao_fatorial_clara_chamada(item, "script"),
+    FONTES_COMENTARIO = if (q$com_blocos) "com os blocos antes dos fatores" else
+      "com os dois fatores e a interação",
+    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL"
+  )
+}
+
+exportacao_fatorial_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_fatorial_clara_parametros(item)
+  globais <- manifesto$secoes_globais %||% list()
+  sugestoes <- exportacao_fatorial_clara_textos(item)
+  secao <- function(nome, padrao) {
+    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
+    if (nzchar(trimws(texto))) texto else padrao
+  }
+  list(
+    INTRODUCAO = secao("introducao", sugestoes$introducao),
+    METODOS = secao("metodos", sugestoes$metodos),
+    DISCUSSAO = secao("discussao", sugestoes$discussao),
+    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_fatorial_clara_chamada(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
+    NOME_DELINEAMENTO_TITULO = q$nome_titulo,
+    ROTULO_A = q$rotulo_fator_a,
+    ROTULO_B = q$rotulo_fator_b,
+    TBL_ANOVA_CAP = paste0(
+      "Análise de variância do experimento ", q$nome, ". GL: graus de liberdade; ",
+      "SQ: soma de quadrados; QM: quadrado médio."),
+    TBL_MEDIAS_INTERACAO = encodeString(sprintf(
+      "Média ± desvio padrão de %s em cada combinação de %s e %s.",
+      q$rotulo_resposta, q$rotulo_fator_a, q$rotulo_fator_b), quote = '"'),
+    TBL_MEDIAS_PRINCIPAIS = encodeString(sprintf(
+      "Médias de %s em cada nível de %s e de %s, com o intervalo de confiança (IC).",
+      q$rotulo_resposta, q$rotulo_fator_a, q$rotulo_fator_b), quote = '"')
+  )
+}
+
+exportacao_fatorial_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_fatorial_clara_parametros(item)
+  planilha <- exportacao_nome_planilha(import_info)
+  metodo <- c(
+    sprintf("Este roteiro usa a ANOVA do experimento %s, com os dois fatores e a", q$nome),
+    sprintf("interação%s. A tabela usa somas de quadrados do Tipo II: se faltar",
+            if (q$com_blocos) ", depois dos blocos" else ""),
+    "parcela, a ordem dos fatores não muda o resultado. A interação decide as",
+    "comparações de Tukey: com ela, cada fator é comparado dentro de cada nível",
+    "do outro (o desdobramento), e cada média leva duas letras; sem ela, cada",
+    "fator é comparado pela média sobre os níveis do outro. As médias e as",
+    "comparações vêm do pacote emmeans, com o erro do experimento inteiro. Os",
+    "pressupostos são o Shapiro-Wilk e o Levene, nos resíduos, e o coeficiente de",
+    "variação (`resultado$cv`) mede a precisão do experimento.")
+  list(
+    TITULO = if (nzchar(q$titulo)) q$titulo else nome_projeto,
+    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
+    ARQUIVO_BRUTO = planilha,
+    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+    NOME_DELINEAMENTO = q$nome,
+    RESPOSTA = q$rotulo_resposta,
+    FATOR = q$rotulo_fator_a,
+    FATOR_B = q$rotulo_fator_b,
+    CONTROLE_README = if (q$com_blocos) sprintf("controle local: blocos **%s**", q$bloco) else
+      "sem blocos: delineamento inteiramente casualizado",
+    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
+    METODO_README = metodo,
+    VERSAO_CLARA = exportacao_versao_clara()
+  )
+}
+
+
 # Funções auxiliares da receita, na rota ClaRa. O projeto não leva R/funcoes.R:
 # quando a receita de preparo usa moda() (imputar a moda) ou converter_datas(),
 # a definição delas entra no próprio roteiro, logo antes da receita, copiada
@@ -3820,7 +4033,9 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     niveis_r <- paste0("c(", paste(encodeString(niveis, quote = '"'), collapse = ", "), ")")
     passo_fator <- c(
       sprintf("  # Os %s como fator, na ordem em que a Trilha os mostrou.",
-              if (identical(item$tipo, "anova_dois_fatores")) "tratamentos" else "grupos"),
+              if (!identical(item$tipo, "anova_dois_fatores")) "grupos" else
+                if (grepl("^fatorial", as.character(item$parametros$delineamento %||% "fatorial")))
+                  "níveis do primeiro fator" else "tratamentos"),
       sprintf("  mutate(%s = factor(%s, levels = %s))", col_fator, col_fator, niveis_r)
     )
   }
@@ -4031,8 +4246,21 @@ molde_projeto_registro <- list(
     marcadores_qmd = exportacao_medianas_clara_marcadores_qmd,
     marcadores_readme = exportacao_medianas_clara_marcadores_readme
   ),
+  # Fatorial em ClaRa: fatorial e fatorial em blocos (comparar_fatores()).
+  fatorial_clara = list(
+    tipo = "anova_dois_fatores",
+    pasta = "fatorial_clara",
+    apoio = "regressao_linear",
+    clara = TRUE,
+    documentos = c(relatorio.qmd = "relatorio.qmd"),
+    seleciona = exportacao_fatorial_clara_aceita,
+    prefixo = exportacao_clara_prefixo,
+    marcadores_script = exportacao_fatorial_clara_marcadores_script,
+    marcadores_qmd = exportacao_fatorial_clara_marcadores_qmd,
+    marcadores_readme = exportacao_fatorial_clara_marcadores_readme
+  ),
   # Experimentos em ClaRa: DBC e DQL (comparar_medias() com blocos ou com
-  # linhas e colunas). O fatorial segue no exportador geral.
+  # linhas e colunas).
   experimento_clara = list(
     tipo = "anova_dois_fatores",
     pasta = "experimento_clara",
