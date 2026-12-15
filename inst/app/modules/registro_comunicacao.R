@@ -142,6 +142,38 @@ comunicacao_mover <- function(estado, id, direcao) {
   estado
 }
 
+# Nome sugerido para o Projeto R: o da primeira análise registrada, na mesma
+# raiz dos chunks: o tipo da análise inteiro mais a primeira palavra da
+# variável. `anova-peso-g` vira `anova_peso`, o teste t do peso vira
+# `teste_t_peso` e a ANCOVA do comprimento, `ancova_comprimento`.
+# Sem análise registrada, devolve NULL e a tela usa o nome da planilha.
+comunicacao_nome_primeira_analise <- function(registro_execucoes) {
+  if (!is.list(registro_execucoes) || !length(registro_execucoes)) return(NULL)
+  ids <- names(registro_execucoes)
+  # Os IDs são sequenciais (execucao_0001, ...): o menor é a primeira feita.
+  primeira <- if (!is.null(ids)) registro_execucoes[[sort(ids)[[1]]]] else registro_execucoes[[1]]
+  raiz <- tryCatch(exportacao_raiz_chunk(primeira), error = function(e) "")
+  if (!nzchar(raiz) || identical(raiz, "analise")) return(NULL)
+  # A raiz da mesma execução sem parâmetros é só o tipo (`teste-t`); o que
+  # sobra depois dele é a variável, da qual fica a primeira palavra.
+  sem_variavel <- primeira
+  sem_variavel$parametros <- list()
+  tipo <- tryCatch(exportacao_raiz_chunk(sem_variavel), error = function(e) "")
+  if (identical(raiz, tipo)) {
+    # Tipos sem regra própria na raiz (Mann-Whitney, Kruskal-Wallis...) não
+    # trazem a variável; ela vem dos parâmetros, quando houver.
+    p <- primeira$parametros %||% list()
+    variavel <- as.character(p$resposta %||% p$variavel %||% p$variavel_1 %||% p$y %||% "")
+    variavel <- strsplit(exportacao_nome_seguro(variavel, ""), "_", fixed = TRUE)[[1]]
+    if (!length(variavel) || !nzchar(variavel[[1]])) return(exportacao_nome_seguro(tipo))
+    return(exportacao_nome_seguro(paste(tipo, variavel[[1]], sep = "_")))
+  }
+  if (!nzchar(tipo) || !startsWith(raiz, paste0(tipo, "-")))
+    return(exportacao_nome_curto(raiz))
+  variavel <- strsplit(substring(raiz, nchar(tipo) + 2L), "-", fixed = TRUE)[[1]][[1]]
+  exportacao_nome_seguro(paste(tipo, variavel, sep = "_"))
+}
+
 comunicacao_manifesto <- function(estado, registro_execucoes,
                                   estados_dependencia = list(), secoes_globais = list()) {
   estado <- comunicacao_sincronizar(estado, registro_execucoes)

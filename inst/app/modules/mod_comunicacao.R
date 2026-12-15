@@ -85,7 +85,7 @@ mod_comunicacao_ui <- function(id) {
                 h6("Identificação do relatório"),
                 textInput(ns("nome_curto_projeto"), "Nome curto do projeto:", value = "",
                           placeholder = "Ex.: leite_tuberculo"),
-                helpText("Use uma ou duas palavras. Espaços viram underline e acentos são retirados. A sugestão usa a aba do Excel, quando disponível; escolha um nome que represente seu estudo."),
+                helpText("Use uma ou duas palavras. Espaços viram underline e acentos são retirados. Se ficar em branco, o projeto leva o nome da primeira análise feita (por exemplo, anova_peso); escolha um nome que represente seu estudo."),
                 uiOutput(ns("previa_nome_projeto")),
                 textInput(ns("titulo_documento"), "Título:", value = "",
                           placeholder = "Ex.: Resposta aos tratamentos avaliados"),
@@ -477,8 +477,11 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
 
     nome_projeto <- reactive({
       digitado <- trimws(input$nome_curto_projeto %||% "")
-      if (nzchar(digitado)) exportacao_nome_curto(digitado)
-      else exportacao_sugerir_nome_projeto(import_info() %||% list())
+      if (nzchar(digitado)) return(exportacao_nome_curto(digitado))
+      # Sem nome digitado, vale a primeira análise registrada; só sem
+      # nenhuma análise o nome cai na aba ou no arquivo da planilha.
+      comunicacao_nome_primeira_analise(registro_execucoes_rv()) %||%
+        exportacao_sugerir_nome_projeto(import_info() %||% list())
     })
 
     output$previa_nome_projeto <- renderUI({

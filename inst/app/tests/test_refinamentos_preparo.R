@@ -57,6 +57,22 @@ stopifnot(identical(exportacao_nome_curto("Leite Tubérculo"), "leite_tuberculo"
  identical(exportacao_nome_curto(""), "analise"),
  identical(exportacao_nome_curto("CON"), "con_analise"),
  identical(exportacao_sugerir_nome_projeto(list(source = "local", file_name = "aulas_bioestatistica.xlsx", excel_sheet = "11.leite_tuber")), "leite_tuber"))
+# Sem nome digitado, o Projeto R leva o nome da primeira análise registrada
+# (tipo mais a primeira palavra da resposta); sem análise, o da planilha.
+execucao_nome <- function(tipo, parametros) list(tipo = tipo, parametros = parametros)
+stopifnot(
+ identical(comunicacao_nome_primeira_analise(list(
+   execucao_0002 = execucao_nome("teste_t_two_ind", list(variavel = "comprimento_cm", grupo = "sexo")),
+   execucao_0001 = execucao_nome("anova_um_fator", list(resposta = "peso_g", fator = "racao")))),
+   "anova_peso"),
+ identical(comunicacao_nome_primeira_analise(list(
+   execucao_0001 = execucao_nome("mann_whitney", list(resposta = "taxa_crescimento", grupo = "racao")))),
+   "mann_whitney_taxa"),
+ identical(comunicacao_nome_primeira_analise(list(
+   execucao_0001 = execucao_nome("ancova", list(resposta = "peso_final", fator = "racao",
+                                                covariavel = "peso_inicial")))),
+   "ancova_peso"),
+ is.null(comunicacao_nome_primeira_analise(list())))
 cat("PASSOU: cálculo, reescala, renomeação após cálculo, tipos, limpeza, download e reprodução do preparo na planilha de treino.\n")
 
 entrada_tipos <- data.frame(numero = factor(c("10", "20")), categoria = factor(c('A "um"', "B")))
