@@ -963,9 +963,16 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_anova2")
       )
     ),
-    painel_sob_demanda("ancova",
+    painel_sob_demanda("fluxo_ancova",
       title = "ANCOVA (Análise de Covariância)", icon = icon("chart-line"),
-      conteudo = function() mod_ancova_ui("ancova")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_ancova",
+        tagList(
+          mod_seletor_base_analise_ui("base_ancova"),
+          mod_ancova_ui("ancova")
+        ),
+        mod_registrar_execucao_ui("registrar_ancova")
+      )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Comparação de variâncias")),
     painel_sob_demanda("qui_variancia",
@@ -3189,8 +3196,17 @@ trilha::run_app(launch.browser = TRUE)</pre>
     "bases_derivadas", dados_analise, registro_bases_rv, cache_bases_rv,
     revisao_dados_analise_rv, codigo_compartilhada_rv = preparo_compartilhado$codigo
   )
-  iniciar_sob_demanda("ancova", function() {
-    mod_ancova_server("ancova", dados_analise, import_info)
+  iniciar_sob_demanda("fluxo_ancova", function() {
+    seletor_ancova <- mod_seletor_base_analise_server(
+      "base_ancova", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, nome_analise = "A ANCOVA"
+    )
+    ancova <- mod_ancova_server("ancova", seletor_ancova$dados, import_info)
+    registro_ancova <- mod_registrar_execucao_server(
+      "registrar_ancova", ancova$estado_execucao, seletor_ancova$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "ancova", "A ANCOVA"
+    )
   })
 
   # --- MÓDULOS DE TESTES NÃO PARAMÉTRICOS (um por item de menu; qui-quadrado usa a tabela preparada) ---

@@ -20,6 +20,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_regression.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_nonparametric.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_anova_dois_fatores.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_ancova.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -151,6 +152,26 @@ f_interacao <- function(dados, parametros) {
   tabela <- summary(stats::aov(formula, data = dados))[[1]]
   tabela$`F value`[trimws(rownames(tabela)) == "racao:temperatura"]
 }
+# ANCOVA: o peso final de tilápias com três rações, com o peso inicial
+# como covariável. O esperado é o F das rações, Tipo II, do car::Anova().
+tilapias <- data.frame(
+  racao        = rep(c("R1", "R2", "R3"), each = 6),
+  peso_inicial = c(10.2, 11.5, 12.1, 9.8, 13.0, 11.1,
+                   12.4, 10.9, 9.5, 13.3, 11.8, 10.4,
+                   11.0, 12.7, 10.1, 9.9, 13.5, 12.2),
+  peso_final   = c(41.3, 44.0, 45.9, 40.1, 47.2, 43.4,
+                   49.8, 46.2, 43.7, 52.4, 48.9, 45.8,
+                   42.9, 47.1, 41.0, 40.8, 49.0, 46.1),
+  stringsAsFactors = FALSE)
+item_ancova <- list(id = "execucao_0001", tipo = "ancova", titulo = "ANCOVA",
+  incluir_word = TRUE, estado_dependencia = "Atualizada", base_tipo = "compartilhada",
+  base_id = "dados_analise", base_objeto = "dados_analise",
+  parametros = list(resposta = "peso_final", fator = "racao", covariavel = "peso_inicial",
+                    rotulo_resposta = "Peso final (g)", rotulo_grupos = "Ração",
+                    rotulo_covariavel = "Peso inicial (g)", nivel_confianca = .95))
+f_ancova <- function() {
+  car::Anova(lm(peso_final ~ peso_inicial + racao, data = tilapias), type = 2)["racao", "F value"]
+}
 t_dois <- function(variancias_iguais, alternativa) {
   unname(t.test(peso_g ~ racao, data = dois, var.equal = variancias_iguais,
                 alternative = alternativa)$statistic)
@@ -171,6 +192,9 @@ rotas_info <- list(
     resumo = "Q1 a Q3"),
   experimento_clara = list(chamada = exportacao_experimento_clara_chamada,
     estatistica = "resultado$anova$f[resultado$anova$fonte == \"racao\"]", tabela = "CV"),
+  ancova_clara = list(chamada = exportacao_ancova_clara_chamada,
+    estatistica = "resultado$anova$f[resultado$anova$fonte == \"racao\"]",
+    tabela = "Peso inicial (g)", resumo = "Média ajustada"),
   fatorial_clara = list(chamada = exportacao_fatorial_clara_chamada,
     estatistica = "resultado$anova$f[resultado$anova$fonte == \"racao:temperatura\"]",
     tabela = "CV", resumo = "Média")
@@ -231,6 +255,13 @@ casos <- list(
     dql = list(dados = dql, item = item_experimento(p_dql, "Peso por ração em quadrado latino"),
       tela = experimento_clara_rodar, esperado = function() f_experimento(dql, p_dql),
       import_info = list(source = "local", file_name = "dql.xlsx"), no_word = "Colunas")
+  ),
+  # ANCOVA: comparar_medias() com a covariável; no Word, a tabela de médias
+  # traz a observada e a ajustada.
+  ancova_clara = list(
+    tilapias = list(dados = tilapias, item = item_ancova, tela = ancova_clara_rodar,
+      esperado = f_ancova, import_info = list(source = "local", file_name = "tilapias.xlsx"),
+      no_word = "Média observada")
   ),
   # Fatorial: comparar_fatores(). Com interação, a tabela de médias é de
   # dupla entrada, com as letras do desdobramento; em blocos e sem

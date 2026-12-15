@@ -396,6 +396,7 @@ exportacao_tipo_legivel <- function(tipo) {
     anova_medidas_repetidas = "anova_medidas_repetidas",
     friedman = "friedman_grupos_pareados",
     anova_dois_fatores = "anova_dois_fatores",
+    ancova = "ancova",
     qui_quadrado_variancia = "qui_quadrado_para_variancia",
     teste_f_variancias = "teste_f_duas_variancias",
     grafico_linhas = "grafico_de_linhas",
@@ -439,6 +440,8 @@ exportacao_pergunta <- function(execucao) {
               p$resposta, p$fator_a, p$fator_b)),
     anova_um_fator = sprintf("a média de '%s' difere entre os grupos de '%s'?",
                              p$resposta, p$fator),
+    ancova = sprintf("com '%s' no mesmo valor, a média de '%s' difere entre os grupos de '%s'?",
+                     p$covariavel, p$resposta, p$fator),
     anova_mista_subamostras = sprintf(
       "a média de '%s' difere entre os grupos de '%s', respeitando '%s' como unidade?",
       p$resposta, p$fator, p$unidade
@@ -1087,6 +1090,7 @@ exportacao_raiz_chunk <- function(execucao) {
     anova_medidas_repetidas = c("anova-repetidas", p$resposta),
     friedman = c("friedman", p$resposta),
     anova_dois_fatores = c("anova2", p$resposta),
+    ancova = c("ancova", p$resposta),
     grafico_linhas = c("linhas", p$y),
     regressao_linear = c("regressao", p$resposta),
     regressao_logistica = c("regressao-logistica", p$resposta),
@@ -3850,6 +3854,183 @@ exportacao_fatorial_clara_marcadores_readme <- function(item, nome_projeto, impo
 }
 
 
+# ---- ANCOVA em ClaRa -------------------------------------------------------
+# A rota ClaRa da tela da ANCOVA (tipo ancova): comparar_medias() com
+# covariavel = (ClaRa 0.19.0). A figura principal é
+# grafico_retas_paralelas(): a resposta contra a covariável, com a reta de
+# cada grupo e as médias ajustadas.
+exportacao_ancova_clara_parametros <- function(item) {
+  p <- item$parametros
+  rotulo <- function(x, padrao) {
+    x <- trimws(as.character(x %||% ""))
+    if (nzchar(x)) x else padrao
+  }
+  escrito <- function(x) nzchar(trimws(as.character(x %||% "")))
+  resposta <- as.character(p$resposta %||% "resposta")
+  fator <- as.character(p$fator %||% "grupo")
+  covariavel <- as.character(p$covariavel %||% "covariavel")
+  list(
+    resposta = resposta,
+    fator = fator,
+    covariavel = covariavel,
+    rotulo_resposta = rotulo(p$rotulo_resposta, resposta),
+    rotulo_grupos = rotulo(p$rotulo_grupos, fator),
+    rotulo_covariavel = rotulo(p$rotulo_covariavel, covariavel),
+    rotulo_resposta_escrito = escrito(p$rotulo_resposta),
+    rotulo_grupos_escrito = escrito(p$rotulo_grupos),
+    rotulo_covariavel_escrito = escrito(p$rotulo_covariavel),
+    titulo = trimws(as.character(p$titulo_grafico %||% "")),
+    confianca = p$nivel_confianca %||% .95
+  )
+}
+
+# Uma execução só, incluída no Word, da ANCOVA.
+exportacao_ancova_clara_aceita <- function(manifesto) {
+  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
+  itens <- manifesto$execucoes %||% list()
+  incluidos <- exportacao_execucoes_incluidas(manifesto)
+  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
+  identical(as.character(incluidos[[1]]$tipo %||% ""), "ancova")
+}
+
+# A chamada de comparar_medias() com a covariável, nas três formas
+# (exportacao_clara_chamada()).
+exportacao_ancova_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_ancova_clara_parametros(item)
+  exportacao_clara_chamada(
+    "comparar_medias",
+    argumentos = list(
+      resposta          = exportacao_nome_clara(q$resposta),
+      grupos            = exportacao_nome_clara(q$fator),
+      covariavel        = exportacao_nome_clara(q$covariavel),
+      rotulo_resposta   = encodeString(q$rotulo_resposta, quote = '"'),
+      rotulo_grupos     = encodeString(q$rotulo_grupos, quote = '"'),
+      rotulo_covariavel = encodeString(q$rotulo_covariavel, quote = '"'),
+      confianca         = format(q$confianca, digits = 15, decimal.mark = ".")
+    ),
+    notas = c(
+      covariavel        = "a medida descontada: as médias saem ajustadas a ela",
+      rotulo_resposta   = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Peso final (g)"'),
+      rotulo_grupos     = paste0("no texto e na figura", if (!q$rotulo_grupos_escrito) ', ex.: "Ração"'),
+      rotulo_covariavel = paste0("no texto e na figura", if (!q$rotulo_covariavel_escrito) ', ex.: "Peso inicial (g)"')
+    ),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_ancova_clara_textos <- function(item) {
+  q <- exportacao_ancova_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Em aquicultura e pesca, a resposta de um organismo costuma depender também de uma",
+            "medida que varia entre os indivíduos antes do tratamento: o peso final depende do",
+            "peso inicial; a captura, do esforço de pesca. A análise de covariância (ANCOVA)",
+            "compara os grupos descontando essa medida, a covariável, como se todos tivessem",
+            "começado do mesmo valor."), "",
+      sprintf("Neste estudo, avaliou-se se %s diferiu entre os grupos de %s, com %s como covariável.",
+              q$rotulo_resposta, q$rotulo_grupos, q$rotulo_covariavel)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e como os grupos foram formados.*", "",
+      paste(sprintf(paste(
+        "%s foi analisado por análise de covariância (ANCOVA), com os grupos de %s como fator e",
+        "%s como covariável: uma reta para cada grupo, todas com a mesma inclinação. A tabela",
+        "usou somas de quadrados do Tipo II, pelo pacote `car` [@fox2019], e as funções de base",
+        "do R [@rcore2025]. Os intervalos de confiança foram de %s%%, e adotou-se nível de",
+        "significância de %s [@zar2010]."),
+        q$rotulo_resposta, q$rotulo_grupos, q$rotulo_covariavel, ic, alfa)), "",
+      paste(
+        "O paralelismo das retas (a homogeneidade das inclinações) foi avaliado pela interação",
+        "entre a covariável e os grupos; a normalidade dos resíduos, pelo teste de Shapiro-Wilk;",
+        "e a homogeneidade das variâncias entre os grupos, pelo teste de Levene sobre os resíduos",
+        "[@fox2019]. Os testes formais foram lidos junto com os gráficos de resíduos, que",
+        "acompanham o roteiro de análise [@kozak2018]. As médias ajustadas, na média geral da",
+        "covariável, e as comparações de Tukey entre elas foram obtidas pelo pacote `emmeans`",
+        "[@lenth2026], e as letras, com o pacote `multcompView` [@graves2026]. O tamanho de",
+        "efeito dos grupos foi descrito por η² e ω² parciais, com intervalos de confiança, pelo",
+        "pacote `effectsize` [@benshachar2020]. As figuras foram construídas com o `ggplot2`",
+        "[@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: comente a diferença entre as médias observadas e as ajustadas, o papel da covariável, o tamanho das diferenças e o paralelismo das retas à luz do fenômeno investigado. Compare com estudos do mesmo organismo e inclua as referências consultadas.*", "",
+      paste("A ANCOVA responde a uma pergunta diferente da ANOVA: compara os grupos com a",
+            "covariável no mesmo valor. Quando os grupos diferem na covariável, as médias",
+            "observadas misturam os dois efeitos, e só as ajustadas isolam o efeito dos grupos.",
+            "O p-valor expressa a compatibilidade dos dados com a hipótese nula; o tamanho de",
+            "efeito descreve a magnitude das diferenças.")),
+    conclusao = c(
+      "*Sugestão de redação: responda ao objetivo em poucas frases, considerando a magnitude das diferenças, a incerteza e os pressupostos, em especial o paralelismo. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_ancova_clara_marcadores_script <- function(item) {
+  q <- exportacao_ancova_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Análise de covariância (ANCOVA)"),
+    PERGUNTA_COMENTARIO = sprintf("com %s no mesmo valor, %s difere entre os grupos de %s?",
+                                  q$rotulo_covariavel, q$rotulo_resposta, q$rotulo_grupos),
+    CHAMADA_COMPARAR = exportacao_ancova_clara_chamada(item, "script"),
+    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL"
+  )
+}
+
+exportacao_ancova_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_ancova_clara_parametros(item)
+  globais <- manifesto$secoes_globais %||% list()
+  sugestoes <- exportacao_ancova_clara_textos(item)
+  secao <- function(nome, padrao) {
+    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
+    if (nzchar(trimws(texto))) texto else padrao
+  }
+  list(
+    INTRODUCAO = secao("introducao", sugestoes$introducao),
+    METODOS = secao("metodos", sugestoes$metodos),
+    DISCUSSAO = secao("discussao", sugestoes$discussao),
+    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_ancova_clara_chamada(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
+    ROTULO_RESPOSTA = q$rotulo_resposta,
+    ROTULO_COVARIAVEL = q$rotulo_covariavel,
+    TBL_ANOVA_CAP = paste0(
+      "Análise de covariância de ", q$rotulo_resposta, ", com ", q$rotulo_covariavel,
+      " como covariável. GL: graus de liberdade; SQ: soma de quadrados; QM: quadrado médio."),
+    TBL_MEDIAS_CAP = sprintf(
+      "Média observada e média ajustada de %s em cada grupo de %s, com a média de %s.",
+      q$rotulo_resposta, q$rotulo_grupos, q$rotulo_covariavel)
+  )
+}
+
+exportacao_ancova_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_ancova_clara_parametros(item)
+  planilha <- exportacao_nome_planilha(import_info)
+  metodo <- c(
+    "Este roteiro usa a análise de covariância (ANCOVA): uma reta para cada",
+    "grupo, todas com a mesma inclinação, e os grupos comparados com a",
+    "covariável no mesmo valor (a média geral dela). A tabela usa somas de",
+    "quadrados do Tipo II: o efeito dos grupos descontada a covariável, e o da",
+    "covariável descontados os grupos. As médias ajustadas e as comparações de",
+    "Tukey entre elas vêm do pacote emmeans. Os pressupostos são o Shapiro-Wilk",
+    "e o Levene, nos resíduos, e o paralelismo das retas (a interação entre a",
+    "covariável e os grupos): sem ele, a diferença entre os grupos muda com a",
+    "covariável, e as médias ajustadas valem só na média dela.")
+  list(
+    TITULO = if (nzchar(q$titulo)) q$titulo else nome_projeto,
+    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
+    ARQUIVO_BRUTO = planilha,
+    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+    RESPOSTA = q$rotulo_resposta,
+    FATOR = q$rotulo_grupos,
+    COVARIAVEL = q$rotulo_covariavel,
+    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
+    METODO_README = metodo,
+    VERSAO_CLARA = exportacao_versao_clara()
+  )
+}
+
+
 # Funções auxiliares da receita, na rota ClaRa. O projeto não leva R/funcoes.R:
 # quando a receita de preparo usa moda() (imputar a moda) ou converter_datas(),
 # a definição delas entra no próprio roteiro, logo antes da receita, copiada
@@ -4245,6 +4426,19 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_medianas_clara_marcadores_script,
     marcadores_qmd = exportacao_medianas_clara_marcadores_qmd,
     marcadores_readme = exportacao_medianas_clara_marcadores_readme
+  ),
+  # ANCOVA em ClaRa: comparar_medias() com covariavel.
+  ancova_clara = list(
+    tipo = "ancova",
+    pasta = "ancova_clara",
+    apoio = "regressao_linear",
+    clara = TRUE,
+    documentos = c(relatorio.qmd = "relatorio.qmd"),
+    seleciona = exportacao_ancova_clara_aceita,
+    prefixo = exportacao_clara_prefixo,
+    marcadores_script = exportacao_ancova_clara_marcadores_script,
+    marcadores_qmd = exportacao_ancova_clara_marcadores_qmd,
+    marcadores_readme = exportacao_ancova_clara_marcadores_readme
   ),
   # Fatorial em ClaRa: fatorial e fatorial em blocos (comparar_fatores()).
   fatorial_clara = list(
