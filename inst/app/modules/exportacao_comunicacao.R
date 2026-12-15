@@ -1539,7 +1539,10 @@ exportacao_encadear_preparo <- function(linhas, entrada = "dados_brutos", saida 
   aliases <- unique(c(entrada, saida, "dados", "dados_brutos", "dados_organizados", "dados_arrumados", "base_resolvida",
                "dados_analise", "base_compartilhada"))
   pacotes <- character()
-  funcoes_dplyr <- c("select", "rename", "mutate", "filter", "arrange", "distinct")
+  # group_by() e summarise() vêm do Agrupar e sumarizar: resumem cada grupo
+  # numa linha (as médias das células de um DQL, por exemplo).
+  funcoes_dplyr <- c("select", "rename", "mutate", "filter", "arrange", "distinct",
+                     "group_by", "summarise")
   funcoes_tidyr <- c("drop_na", "pivot_longer", "pivot_wider", "separate_wider_delim", "extract")
   receitas <- list()
   receitas[[entrada]] <- list(origem = entrada, passos = list())
@@ -1605,6 +1608,8 @@ exportacao_encadear_preparo <- function(linhas, entrada = "dados_brutos", saida 
       },
       filter = "Mantém somente as linhas que atendem à condição.",
       arrange = "Ordena as linhas pelas variáveis indicadas.",
+      group_by = "Agrupa as linhas pelas variáveis indicadas.",
+      summarise = "Resume cada grupo numa linha, com as medidas indicadas.",
       distinct = "Remove repetições conforme as colunas indicadas.",
       drop_na = "Remove linhas com valores ausentes nas colunas indicadas.",
       pivot_longer = "Empilha as colunas de medidas em linhas.",
@@ -1615,7 +1620,8 @@ exportacao_encadear_preparo <- function(linhas, entrada = "dados_brutos", saida 
   }
   passos <- unlist(lapply(seq_along(receita$passos), function(i) {
     x <- receita$passos[[i]]
-    codigo <- deparse(x, width.cutoff = 90L)
+    # deparse() quebra as chamadas longas e deixa um espaço no fim da linha.
+    codigo <- sub(" +$", "", deparse(x, width.cutoff = 90L))
     if (i < length(receita$passos)) codigo[length(codigo)] <- paste0(tail(codigo, 1L), " |>")
     c(paste0("  # ", comentar(x)), paste0("  ", codigo))
   }), use.names = FALSE)
@@ -3695,6 +3701,232 @@ exportacao_medianas_clara_marcadores_readme <- function(item, nome_projeto, impo
 }
 
 
+# ---- Wilcoxon pareado em ClaRa ----------------------------------------------
+# A rota ClaRa do Wilcoxon pareado: comparar_medianas() com antes e depois.
+# Como no teste t pareado, a variável 1 da tela é antes e a 2 é depois: a
+# diferença é depois menos antes. Os parâmetros da tela (variavel_1,
+# variavel_2, alternativa e nivel_confianca) viram uma lista só, de onde
+# saem a chamada, os marcadores e os textos.
+exportacao_wilcoxon_clara_parametros <- function(item) {
+  p <- item$parametros
+  texto <- function(x, padrao) {
+    x <- trimws(as.character(x %||% ""))
+    if (nzchar(x)) x else padrao
+  }
+  alternativa_r <- as.character(p$alternativa %||% "two.sided")
+  alternativa <- c(two.sided = "bilateral", greater = "maior", less = "menor")[[alternativa_r]]
+  antes <- as.character(p$variavel_1 %||% "antes")
+  depois <- as.character(p$variavel_2 %||% "depois")
+  list(
+    antes = antes,
+    depois = depois,
+    rotulo_resposta = texto(p$rotulo_y, "Valor medido"),
+    rotulo_y_escrito = nzchar(trimws(as.character(p$rotulo_y %||% ""))),
+    rotulo_antes = texto(p$rotulo_1, antes),
+    rotulo_depois = texto(p$rotulo_2, depois),
+    confianca = p$nivel_confianca %||% .95,
+    alternativa = alternativa,
+    nome_teste = paste0("teste de Wilcoxon pareado", if (alternativa != "bilateral") " unilateral")
+  )
+}
+
+# A rota vale para um projeto com uma execução só: um Wilcoxon pareado com
+# duas colunas diferentes e uma das três hipóteses.
+exportacao_wilcoxon_clara_aceita <- function(manifesto) {
+  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
+  itens <- manifesto$execucoes %||% list()
+  incluidos <- exportacao_execucoes_incluidas(manifesto)
+  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
+  item <- incluidos[[1]]
+  if (!identical(item$tipo, "wilcoxon_pareado")) return(FALSE)
+  if (!is.element(as.character(item$parametros$alternativa %||% "two.sided"),
+                  c("two.sided", "greater", "less"))) return(FALSE)
+  q <- exportacao_wilcoxon_clara_parametros(item)
+  !identical(q$antes, q$depois)
+}
+
+# A chamada de comparar_medianas() com antes e depois, nas três formas
+# (exportacao_clara_chamada()). A alternativa vai sempre escrita.
+exportacao_wilcoxon_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_wilcoxon_clara_parametros(item)
+  texto <- function(x) encodeString(x, quote = '"')
+  exportacao_clara_chamada(
+    "comparar_medianas",
+    argumentos = list(
+      antes           = exportacao_nome_clara(q$antes),
+      depois          = exportacao_nome_clara(q$depois),
+      rotulo_resposta = texto(q$rotulo_resposta),
+      rotulo_antes    = texto(q$rotulo_antes),
+      rotulo_depois   = texto(q$rotulo_depois),
+      confianca       = format(q$confianca, digits = 15, decimal.mark = "."),
+      alternativa     = texto(q$alternativa)
+    ),
+    notas = c(
+      antes           = "a primeira medida de cada indivíduo",
+      depois          = "a segunda; a diferença é depois menos antes",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_y_escrito) ', ex.: "Peso (g)"'),
+      rotulo_antes    = 'nome da 1ª medida, ex.: "Antes"',
+      rotulo_depois   = 'nome da 2ª medida, ex.: "Depois"',
+      alternativa     = '"bilateral", "maior" ou "menor" (depois contra antes)'
+    ),
+    forma = forma)
+}
+
+# A chamada de grafico_medianas(), a figura dos pares: no script, com as
+# escolhas e as opções ao lado; no relatório, sem a explicação do topo (ela
+# vai para a legenda) e com a fonte serifada do Word.
+exportacao_wilcoxon_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  relatorio <- identical(forma, "relatorio")
+  argumentos <- list(
+    explicacao     = if (relatorio) "FALSE" else "TRUE",
+    mostrar_pontos = "TRUE",
+    cores          = '"ocean"',
+    tamanho_texto  = "12",
+    fonte          = if (relatorio) '"serif"' else '"sans"'
+  )
+  notas <- if (identical(forma, "script")) c(
+    explicacao     = "FALSE tira a explicação do topo",
+    mostrar_pontos = "FALSE tira os pontos e as linhas dos pares",
+    cores          = '"ocean", "cinza" ou um vetor',
+    fonte          = '"sans" (Arial) ou "serif" (Times)') else character()
+  linhas <- exportacao_clara_chamada("grafico_medianas", argumentos, notas,
+                                     forma = if (identical(forma, "script")) "script" else "tela")
+  # Sem a linha "resultado <- base |>": a figura parte do resultado.
+  linhas[-1]
+}
+
+# A hipótese em palavras, para o roteiro e o README.
+exportacao_wilcoxon_clara_hipotese <- function(q) {
+  switch(q$alternativa,
+    bilateral = sprintf("os valores mudam entre %s e %s?", q$rotulo_antes, q$rotulo_depois),
+    maior = sprintf("os valores em %s tendem a ser maiores que em %s?", q$rotulo_depois, q$rotulo_antes),
+    menor = sprintf("os valores em %s tendem a ser menores que em %s?", q$rotulo_depois, q$rotulo_antes))
+}
+
+# Os textos padrão das seções do relatório.
+exportacao_wilcoxon_clara_textos <- function(item) {
+  q <- exportacao_wilcoxon_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  hipotese <- if (q$alternativa == "bilateral") "A hipótese alternativa foi bilateral." else
+    sprintf("A hipótese alternativa, definida no planejamento, foi unilateral: os valores em %s tendem a ser %ses que em %s.",
+            q$rotulo_depois, q$alternativa, q$rotulo_antes)
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste(
+        "Duas medidas da mesma unidade (o mesmo peixe, o mesmo tanque) permitem estudar a",
+        "mudança entre elas. O teste de Wilcoxon pareado ordena as diferenças de cada par",
+        "pelo tamanho e confere se elas tendem a um lado do zero, sem supor distribuição",
+        "normal. Ele é útil quando as diferenças são assimétricas ou têm valores extremos."), "",
+      sprintf("Neste estudo, compararam-se as medidas %sem %s e em %s.",
+              if (q$rotulo_y_escrito) paste0("de ", q$rotulo_resposta, " ") else "",
+              q$rotulo_antes, q$rotulo_depois)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
+      paste(sprintf(paste(
+        "As análises foram feitas no R [@rcore2025]. A diferença de cada par foi calculada",
+        "como %s menos %s, e as diferenças foram comparadas com zero pelo %s, com nível de",
+        "significância de %s; os pares com as duas medidas iguais ficaram fora dos postos.",
+        "O deslocamento entre as medidas foi estimado pela mediana de Hodges-Lehmann das",
+        "diferenças, com intervalo de confiança de %s%%."),
+        q$rotulo_depois, q$rotulo_antes, q$nome_teste, alfa, ic), hipotese), "",
+      paste("A simetria das diferenças, pressuposto do teste, foi avaliada pelo coeficiente de",
+            "assimetria: com diferenças simétricas, o teste compara a mediana das diferenças",
+            "com zero; com assimetria forte, a distribuição das diferenças inteira. O tamanho",
+            "de efeito foi descrito pela correlação bisserial dos postos, com intervalo de",
+            "confiança, pelo pacote `effectsize` [@benshachar2020]. As figuras foram",
+            "construídas com o `ggplot2` [@wickham2016]."), "",
+      "A correspondência das duas medidas de cada unidade e a independência entre as unidades dependem do delineamento e devem ser justificadas."),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete o deslocamento entre as medidas e o tamanho do efeito no contexto do estudo, com as referências consultadas.*", "",
+      "Uma diferença estatisticamente significativa indica que a mudança entre as duas medidas vai além do esperado pelo acaso, mas não identifica, sozinha, a sua causa: sem um grupo de controle, o tempo e outros fatores também mudam entre uma medida e a outra. O deslocamento diz o tamanho típico da mudança, na unidade da medida."),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução e revise esta síntese depois de examinar o pressuposto.*", "")
+  )
+}
+
+exportacao_wilcoxon_clara_marcadores_script <- function(item) {
+  q <- exportacao_wilcoxon_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(q$nome_teste),
+    PERGUNTA_COMENTARIO = exportacao_wilcoxon_clara_hipotese(q),
+    CHAMADA_COMPARAR = exportacao_wilcoxon_clara_chamada(item, "script"),
+    COMENTARIO_COMPARAR = c(
+      sprintf("# Resumo, %s e pressuposto, numa função só.", q$nome_teste),
+      "# A diferença de cada par é depois menos antes; o teste ordena as",
+      "# diferenças pelo tamanho e confere se tendem a um lado do zero. Os pares",
+      "# com as duas medidas iguais ficam fora dos postos. Os rótulos ficam no",
+      "# resultado: gráficos e textos os usam.",
+      if (q$alternativa != "bilateral") c(
+        "# A hipótese é unilateral: o intervalo do deslocamento fica aberto de um",
+        "# lado (+∞ ou -∞). Ela precisa ter sido decidida antes de olhar os dados.")),
+    NOME_TESTE = q$nome_teste,
+    FIGURA_MEDIANAS = exportacao_wilcoxon_clara_figura(item, "script")
+  )
+}
+
+exportacao_wilcoxon_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_wilcoxon_clara_parametros(item)
+  globais <- manifesto$secoes_globais %||% list()
+  sugestoes <- exportacao_wilcoxon_clara_textos(item)
+  secao <- function(nome, padrao) {
+    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
+    if (nzchar(trimws(texto))) texto else padrao
+  }
+  list(
+    INTRODUCAO = secao("introducao", sugestoes$introducao),
+    METODOS = secao("metodos", sugestoes$metodos),
+    DISCUSSAO = secao("discussao", sugestoes$discussao),
+    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_wilcoxon_clara_chamada(item, "relatorio"),
+    FIGURA_MEDIANAS = exportacao_wilcoxon_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = "Título do trabalho (preencher)",
+    NOME_TESTE = q$nome_teste,
+    FRASES_RESULTADOS = "`r textos$amostra` `r textos$teste` `r textos$efeito`",
+    TBL_TESTE_CAP = paste0(
+      toupper(substr(q$nome_teste, 1, 1)), substring(q$nome_teste, 2),
+      ": deslocamento entre as medidas (depois menos antes, pela mediana de ",
+      "Hodges-Lehmann das diferenças). IC: intervalo de confiança",
+      if (q$alternativa != "bilateral") ", aberto de um lado", ".")
+  )
+}
+
+exportacao_wilcoxon_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_wilcoxon_clara_parametros(item)
+  planilha <- exportacao_nome_planilha(import_info)
+  list(
+    TITULO = nome_projeto,
+    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
+    ARQUIVO_BRUTO = planilha,
+    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+    ROTULO_ANTES = q$rotulo_antes,
+    ROTULO_DEPOIS = q$rotulo_depois,
+    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
+    NOME_TESTE = q$nome_teste,
+    METODO_README = c(
+      sprintf("Este roteiro usa o %s, com a hipótese %s (`alternativa = \"%s\"`): %s",
+              q$nome_teste,
+              if (q$alternativa == "bilateral") "bilateral" else "unilateral",
+              q$alternativa, sub("\\?$", ".", exportacao_wilcoxon_clara_hipotese(q))),
+      "A diferença de cada par é a segunda medida menos a primeira (`depois`",
+      "menos `antes`). O teste ordena as diferenças pelo tamanho, sem o sinal, e",
+      "confere se elas tendem a um lado do zero, sem supor distribuição normal; os",
+      "pares com as duas medidas iguais ficam fora dos postos. O deslocamento é a",
+      "estimativa de Hodges-Lehmann das diferenças. O pressuposto é a simetria das",
+      "diferenças, medida pelo coeficiente de assimetria: acima de 1 (sem o sinal),",
+      "o teste compara a distribuição das diferenças, não só a mediana, e as frases",
+      "dizem isso. A hipótese unilateral (`\"maior\"` ou `\"menor\"`) só vale se foi",
+      "decidida no planejamento, antes de olhar os dados; nela, o intervalo do",
+      "deslocamento fica aberto de um lado (+∞ ou -∞). Qualquer troca vai no",
+      "script e no relatório."),
+    VERSAO_CLARA = exportacao_versao_clara()
+  )
+}
+
+
 # ---- Experimentos em ClaRa: DBC e DQL --------------------------------------
 # A rota ClaRa da tela "ANOVA fatorial, DBC e DQL" (tipo anova_dois_fatores)
 # quando o delineamento tem um fator só de tratamentos e controle local:
@@ -4427,10 +4659,12 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
                              item$parametros$variavel_1 %||% "resposta")
   # Na regressão não há grupos: o carimbo leva as médias da resposta e do
   # preditor, e a base não ganha o passo do fator. No teste t de uma amostra
-  # e no pareado também não: o carimbo leva as médias das medidas.
+  # e nos pareados (t e Wilcoxon) também não: o carimbo leva as médias das
+  # medidas.
   regressao <- identical(item$tipo, "regressao_linear")
-  sem_grupos <- regressao || is.element(item$tipo, c("teste_t_one_val", "teste_t_paired"))
-  medidas <- if (identical(item$tipo, "teste_t_paired")) c(item$parametros$variavel_1, item$parametros$variavel_2) else
+  pareado <- is.element(item$tipo, c("teste_t_paired", "wilcoxon_pareado"))
+  sem_grupos <- regressao || pareado || identical(item$tipo, "teste_t_one_val")
+  medidas <- if (pareado) c(item$parametros$variavel_1, item$parametros$variavel_2) else
     if (regressao) c(resposta, as.character(item$parametros$preditor %||% "preditor")) else resposta
   medidas <- as.character(medidas)
   # Na ANOVA, o fator; no teste t de duas amostras, o grupo.
@@ -4710,6 +4944,19 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_regressao_marcadores_script,
     marcadores_qmd = exportacao_regressao_marcadores_qmd,
     marcadores_readme = exportacao_regressao_marcadores_readme
+  ),
+  # Wilcoxon pareado em ClaRa: comparar_medianas() com antes e depois.
+  medianas_pareadas_clara = list(
+    tipo = "wilcoxon_pareado",
+    pasta = "medianas_pareadas_clara",
+    apoio = "regressao_linear",
+    clara = TRUE,
+    documentos = c(relatorio.qmd = "relatorio.qmd"),
+    seleciona = exportacao_wilcoxon_clara_aceita,
+    prefixo = exportacao_clara_prefixo,
+    marcadores_script = exportacao_wilcoxon_clara_marcadores_script,
+    marcadores_qmd = exportacao_wilcoxon_clara_marcadores_qmd,
+    marcadores_readme = exportacao_wilcoxon_clara_marcadores_readme
   ),
   # Medianas em ClaRa: o Mann-Whitney e o Kruskal-Wallis (comparar_medianas()).
   medianas_clara = list(

@@ -212,7 +212,43 @@ stopifnot(
 )
 amb <- rodar_codigo_estudo(execucao("execucao_0005", p_dql), dql)
 stopifnot(quase(amb$tabela_anova$`F value`[1:3], r_dql$tabela$F[1:3]),
-          quase(amb$cv_percentual, r_dql$cv))
+          quase(amb$cv_percentual, r_dql$cv), is.na(r_dql$dql_por_celula))
+
+# Três peixes em cada célula do quadrado (subamostras da parcela): o motor
+# não confunde isso com um quadrado incompleto e manda resumir as células
+# numa base derivada.
+peixes <- dql[rep(seq_len(nrow(dql)), each = 3), ]
+peixes$peso_g <- peixes$peso_g + stats::rnorm(nrow(peixes), 0, 1)
+r_peixes <- trilha_anova_experimento(peixes, p_dql)
+stopifnot(
+  !isTRUE(r_peixes$delineamento_balanceado),
+  identical(r_peixes$dql_por_celula, 3L),
+  grepl("até 3 observações em cada célula", r_peixes$narrativa, fixed = TRUE),
+  grepl("Agrupar e sumarizar", r_peixes$narrativa, fixed = TRUE),
+  !grepl("não é completo", r_peixes$narrativa, fixed = TRUE)
+)
+# Sem forma de quadrado (um tratamento a menos que linhas e colunas), o
+# aviso continua o de quadrado incompleto, mesmo com células repetidas.
+sem_quadrado <- peixes[peixes$racao != "T4", ]
+r_sem_quadrado <- trilha_anova_experimento(sem_quadrado, p_dql)
+stopifnot(is.na(r_sem_quadrado$dql_por_celula),
+          grepl("não é completo", r_sem_quadrado$narrativa, fixed = TRUE))
+
+# A receita de um ramo que resume as células (Agrupar e sumarizar) sai
+# num só encadeamento, sem linhas soltas nem espaço no fim da linha.
+receita_resumo <- exportacao_encadear_preparo(c(
+  "dados <- base_compartilhada",
+  "dados <- dados |> dplyr::group_by(linha, coluna, racao) |> dplyr::summarise(",
+  "  n = dplyr::n(),",
+  "  peso_g_media = mean(peso_g, na.rm = TRUE),",
+  "  .groups = \"drop\"",
+  ")"), entrada = "base_compartilhada", saida = "dados")
+stopifnot(
+  any(receita_resumo == "dados <- base_compartilhada |>"),
+  any(grepl("^  dplyr::group_by\\(linha, coluna, racao\\) \\|>$", receita_resumo)),
+  any(grepl("^  dplyr::summarise\\(", receita_resumo)),
+  !any(grepl(" $", receita_resumo))
+)
 
 # ---- A rota ClaRa do Projeto R: DBC e DQL -----------------------------------
 # O projeto escreve comparar_medias() com blocos (ou linhas e colunas). Com

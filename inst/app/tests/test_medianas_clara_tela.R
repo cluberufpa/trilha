@@ -1,8 +1,9 @@
-# Execute de inst/app. As telas do Mann-Whitney e do Kruskal-Wallis rodam a
-# ClaRa: a chamada que elas avaliam é a que o Projeto R escreve, os números
-# batem com o wilcox.test() nas três hipóteses (bilateral, maior e menor) e
-# com o kruskal.test() e o p.adjust() nos três ajustes do Dunn, as abas se
-# montam sem erro e os dois testes saem pela rota ClaRa das medianas.
+# Execute de inst/app. As telas do Mann-Whitney, do Wilcoxon pareado e do
+# Kruskal-Wallis rodam a ClaRa: a chamada que elas avaliam é a que o Projeto
+# R escreve, os números batem com o wilcox.test() nas três hipóteses
+# (bilateral, maior e menor) e com o kruskal.test() e o p.adjust() nos três
+# ajustes do Dunn, as abas se montam sem erro e os três testes saem pela
+# rota ClaRa das medianas (o pareado, pela sua).
 source("app.R", encoding = "UTF-8")
 
 artemias <- as.data.frame(EAPADados::artemia)
@@ -112,4 +113,70 @@ manifesto_kw <- list(secoes_globais = list(), execucoes = list(e = list(
 stopifnot(identical(exportacao_molde_projeto_entrada(manifesto_kw)$pasta, "medianas_clara"),
           exportacao_validar_manifesto(manifesto_kw)$ok)
 
-cat("OK: telas do Mann-Whitney (três hipóteses) e do Kruskal-Wallis (três ajustes) com a ClaRa.\n")
+# Wilcoxon pareado: o peso de 14 peixes no início e no fim. A variável 1
+# é antes, a 2 é depois, e a diferença é depois menos antes (o caminho
+# antigo fazia 1 menos 2). Com um empate em |d|, o p é o aproximado.
+pesagens <- data.frame(
+  peso_antes  = c(21, 24, 19, 26, 22, 20, 25, 23, 18, 27, 24, 20, 22, NA),
+  peso_depois = c(23, 29, 20, 26, 28, 21, 31, 24, 22, 29, 23, 19, 27, 25))
+completos <- stats::na.omit(pesagens)
+info_pesagens <- reactive(list(source = "local", file_name = "pesagens.xlsx"))
+for (alternativa in names(alternativas_r)) {
+  testServer(mod_nonparametric_server,
+             args = list(data_rv = reactive(pesagens), import_info = info_pesagens,
+                         fixed_test = "wilcoxon"), {
+    session$setInputs(wil_1 = "peso_antes", wil_2 = "peso_depois", wil_alt = alternativa,
+                      active_tab = "Resultado do Teste")
+    session$setInputs(executar_analise = 1)
+    res <- test_results()
+    estado <- estado_execucao()
+    referencia <- suppressWarnings(wilcox.test(completos$peso_depois, completos$peso_antes,
+      paired = TRUE, exact = FALSE, conf.int = TRUE, alternative = alternativa))
+    item <- list(tipo = "wilcoxon_pareado", parametros = estado$parametros)
+    resultado <- res$clara$resultado
+    stopifnot(
+      identical(exec_ctrl$estado(), "atualizada"),
+      identical(resultado$nomes$analise, "wilcoxon_pareado"),
+      identical(res$clara$chamada, exportacao_wilcoxon_clara_chamada(item, "tela")),
+      identical(resultado$nomes$alternativa, alternativas_r[[alternativa]]),
+      isTRUE(all.equal(unname(resultado$teste$p), referencia$p.value)),
+      isTRUE(all.equal(unname(resultado$teste$deslocamento), unname(referencia$estimate))),
+      isTRUE(all.equal(estado$resultado_resumo$estatistica, unname(referencia$statistic))),
+      identical(estado$resultado_resumo$n, 13L),
+      is.null(estado$resultado_resumo$grupos),
+      identical(estado$tipo, "wilcoxon_pareado"),
+      identical(estado$parametros$variavel_1, "peso_antes"),
+      identical(estado$parametros$alternativa, alternativa)
+    )
+    html <- as.character(output$clara_ui$html)
+    stopifnot(grepl("peso_antes", html, fixed = TRUE),
+              grepl("Resumo das medidas e da diferença", html, fixed = TRUE),
+              grepl("Restaram 13 pares", html, fixed = TRUE))
+    invisible(output$test_plot)
+    invisible(parse(text = r_code_np()))
+  })
+}
+
+# A mesma coluna duas vezes não é um par: a tela pede duas variáveis.
+testServer(mod_nonparametric_server,
+           args = list(data_rv = reactive(pesagens), import_info = info_pesagens,
+                       fixed_test = "wilcoxon"), {
+  session$setInputs(wil_1 = "peso_antes", wil_2 = "peso_antes", wil_alt = "two.sided")
+  session$setInputs(executar_analise = 1)
+  mensagem <- tryCatch({ test_results(); "" }, error = function(e) conditionMessage(e))
+  stopifnot(grepl("duas variáveis diferentes", mensagem, fixed = TRUE))
+})
+
+# O Wilcoxon pareado sai pela sua rota ClaRa; com a ClaRa desligada, não há
+# molde para ele.
+manifesto_wil <- list(secoes_globais = list(), execucoes = list(e = list(
+  tipo = "wilcoxon_pareado", incluir_word = TRUE, estado_dependencia = "Atualizada",
+  saidas_word = c("narrativa", "tabela"),
+  parametros = list(variavel_1 = "peso_antes", variavel_2 = "peso_depois",
+                    alternativa = "greater", nivel_confianca = .95))))
+stopifnot(identical(exportacao_molde_projeto_entrada(manifesto_wil)$pasta, "medianas_pareadas_clara"),
+          exportacao_validar_manifesto(manifesto_wil)$ok)
+manifesto_wil$codigo_clara <- FALSE
+stopifnot(is.null(exportacao_molde_projeto_entrada(manifesto_wil)))
+
+cat("OK: telas do Mann-Whitney e do Wilcoxon pareado (três hipóteses cada) e do Kruskal-Wallis (três ajustes) com a ClaRa.\n")

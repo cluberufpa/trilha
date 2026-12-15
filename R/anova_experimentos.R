@@ -580,6 +580,18 @@ trilha_anova_experimento <- function(dados, p) {
     dql = nlevels(d$fator_a) == nlevels(d$linha) && nlevels(d$fator_a) == nlevels(d$coluna) &&
       all(table(d$fator_a, d$linha) == 1L) && all(table(d$fator_a, d$coluna) == 1L)
   )
+  # No DQL, várias observações na mesma célula (linha x coluna) quase sempre
+  # são subamostras da parcela (os peixes de um tanque, as medidas de um
+  # animal). Tratá-las como parcelas infla os graus de liberdade do resíduo:
+  # o caminho é resumir cada célula numa base derivada. Vale só quando o
+  # desenho é um quadrado (tantas linhas e colunas quanto tratamentos, um só
+  # tratamento por célula); fora disso, o aviso é o de quadrado incompleto.
+  # Guarda o maior número de observações numa célula (1 no quadrado comum).
+  por_celula_dql <- if (identical(delineamento, "dql")) max(table(d$linha, d$coluna)) else NA_integer_
+  celulas_repetidas <- isTRUE(por_celula_dql > 1L) &&
+    nlevels(d$fator_a) == nlevels(d$linha) && nlevels(d$fator_a) == nlevels(d$coluna) &&
+    all(tapply(as.character(d$fator_a), list(d$linha, d$coluna),
+               function(x) length(unique(x))) == 1L, na.rm = TRUE)
 
   # ---- Médias, comparações e letras ----
   p_interacao <- if (fatorial) pega("fator_a:fator_b", "Pr(>F)") else NA_real_
@@ -774,6 +786,11 @@ trilha_anova_experimento <- function(dados, p) {
     dbc = if (balanceado) "Cada tratamento aparece uma vez em cada bloco. " else
       "Atenção: os blocos não estão completos (há tratamento sem parcela ou repetido no bloco); as médias são ajustadas pelo modelo. ",
     dql = if (balanceado) sprintf("O quadrado é completo: cada um dos %d tratamentos aparece uma vez em cada linha e em cada coluna. ", nlevels(d$fator_a)) else
+      if (celulas_repetidas) sprintf(paste(
+        "Atenção: há até %d observações em cada célula do quadrado (linha × coluna), e o DQL usa uma parcela por célula.",
+        "Se elas são subamostras da mesma parcela, os graus de liberdade do resíduo estão inflados e os p-valores, pequenos demais;",
+        "resuma cada célula pela média numa base derivada (Agrupar e sumarizar por linha, coluna e tratamento) e rode o DQL nela. "),
+        por_celula_dql) else
       "Atenção: o quadrado não é completo (algum tratamento falta ou se repete numa linha ou coluna); as médias são ajustadas pelo modelo. "
   )
   resultado_txt <- if (fatorial) {
@@ -858,6 +875,7 @@ trilha_anova_experimento <- function(dados, p) {
     pressupostos = pressupostos, diagnosticos = diagnosticos,
     residuos = residuos, ajustados = ajustados,
     delineamento_balanceado = balanceado,
+    dql_por_celula = if (celulas_repetidas) por_celula_dql else NA_integer_,
     tamanhos_celula = if (fatorial) stats::setNames(as.vector(t(contagens)),
       as.vector(outer(niveis_b, niveis_a, function(b, a) paste(a, b, sep = " × ")))) else NULL,
     df_a = pega("fator_a", "Df"), df_b = pega(if (fatorial) "fator_b" else "bloco", "Df"),

@@ -188,6 +188,23 @@ t_sem_grupos <- function(tipo, alternativa) {
                                       alternative = alternativa)$statistic else
     t.test(tilapias$peso_final, mu = 45, alternative = alternativa)$statistic)
 }
+# Wilcoxon pareado: o peso no início e no fim, sem supor normalidade. O
+# esperado é o deslocamento do wilcox.test(), com o p exato só sem empates
+# nem zeros, a mesma regra da ClaRa.
+item_wilcoxon <- function(alternativa) {
+  list(id = "execucao_0001", tipo = "wilcoxon_pareado", titulo = "Wilcoxon pareado: peso no início e no fim",
+    incluir_word = TRUE, estado_dependencia = "Atualizada", base_tipo = "compartilhada",
+    base_id = "dados_analise", base_objeto = "dados_analise",
+    parametros = list(variavel_1 = "peso_inicial", variavel_2 = "peso_final",
+                      alternativa = alternativa, nivel_confianca = .95))
+}
+deslocamento_wilcoxon <- function(alternativa) {
+  diferenca <- tilapias$peso_final - tilapias$peso_inicial
+  exato <- length(diferenca) < 50 && all(diferenca != 0) &&
+    length(unique(abs(diferenca))) == length(diferenca)
+  unname(wilcox.test(tilapias$peso_final, tilapias$peso_inicial, paired = TRUE, exact = exato,
+                     conf.int = TRUE, alternative = alternativa)$estimate)
+}
 t_dois <- function(variancias_iguais, alternativa) {
   unname(t.test(peso_g ~ racao, data = dois, var.equal = variancias_iguais,
                 alternative = alternativa)$statistic)
@@ -206,6 +223,9 @@ rotas_info <- list(
     estatistica = "resultado$coeficientes$t[2]", tabela = "Intercepto",
     resumo = "R² ajustado"),
   medianas_clara = list(chamada = exportacao_medianas_clara_chamada,
+    estatistica = "resultado$teste$deslocamento", tabela = "Deslocamento",
+    resumo = "Q1 a Q3"),
+  medianas_pareadas_clara = list(chamada = exportacao_wilcoxon_clara_chamada,
     estatistica = "resultado$teste$deslocamento", tabela = "Deslocamento",
     resumo = "Q1 a Q3"),
   experimento_clara = list(chamada = exportacao_experimento_clara_chamada,
@@ -275,6 +295,20 @@ casos <- list(
     kw_bonferroni = list(dados = bagres, item = item_kw("bonferroni"),
       tela = function(df, p) medianas_clara_rodar(df, p, "kruskal_wallis"), tabela = "GL",
       esperado = h_kruskal, estatistica = "resultado$teste$h", no_word = "Bonferroni")
+  ),
+  # Wilcoxon pareado: comparar_medianas() com antes e depois. No Word, o
+  # resumo traz a linha da diferença.
+  medianas_pareadas_clara = list(
+    bilateral = list(dados = tilapias, item = item_wilcoxon("two.sided"),
+      tela = function(df, p) medianas_clara_rodar(df, p, "wilcoxon_pareado"),
+      esperado = function() deslocamento_wilcoxon("two.sided"),
+      import_info = list(source = "local", file_name = "tilapias.xlsx"),
+      no_word = "Diferença (peso_final − peso_inicial)"),
+    maior = list(dados = tilapias, item = item_wilcoxon("greater"),
+      tela = function(df, p) medianas_clara_rodar(df, p, "wilcoxon_pareado"),
+      esperado = function() deslocamento_wilcoxon("greater"),
+      import_info = list(source = "local", file_name = "tilapias.xlsx"),
+      no_word = "Wilcoxon pareado unilateral")
   ),
   # DBC e DQL: comparar_medias() com blocos, ou com linhas e colunas. O
   # esperado é o F dos tratamentos do aov(); no Word, as linhas do controle

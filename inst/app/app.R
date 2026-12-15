@@ -1001,9 +1001,16 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_np_mw")
       )
     ),
-    painel_sob_demanda("np_wil",
+    painel_sob_demanda("fluxo_np_wil",
       title = "Wilcoxon (pareado)", icon = icon("shuffle"),
-      conteudo = function() mod_nonparametric_ui("np_wil", "wilcoxon")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_np_wil",
+        tagList(
+          mod_seletor_base_analise_ui("base_np_wil"),
+          mod_nonparametric_ui("np_wil", "wilcoxon")
+        ),
+        mod_registrar_execucao_ui("registrar_np_wil")
+      )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Três ou mais amostras")),
     painel_sob_demanda("fluxo_np_kw",
@@ -3210,9 +3217,6 @@ trilha::run_app(launch.browser = TRUE)</pre>
   })
 
   # --- MÓDULOS DE TESTES NÃO PARAMÉTRICOS (um por item de menu; qui-quadrado usa a tabela preparada) ---
-  iniciar_sob_demanda("np_wil", function() {
-    mod_nonparametric_server("np_wil", dados_analise, import_info, contingency_shared, "wilcoxon")
-  })
   iniciar_sob_demanda("friedman", function() {
     mod_pareados_categoricos_server(
       "friedman", "friedman", dados_analise, registro_bases_rv, cache_bases_rv,
@@ -3292,6 +3296,18 @@ trilha::run_app(launch.browser = TRUE)</pre>
       "registrar_np_mw", mann_whitney$estado_execucao, seletor_np_mw$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
       registro_bases_rv, cache_bases_rv, "np_mann_whitney", "O Mann-Whitney"
+    )
+  })
+  iniciar_sob_demanda("fluxo_np_wil", function() {
+    seletor_np_wil <- mod_seletor_base_analise_server(
+      "base_np_wil", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, nome_analise = "O Wilcoxon pareado"
+    )
+    wilcoxon_pareado <- mod_nonparametric_server("np_wil", seletor_np_wil$dados, import_info, contingency_shared, "wilcoxon")
+    registro_np_wil <- mod_registrar_execucao_server(
+      "registrar_np_wil", wilcoxon_pareado$estado_execucao, seletor_np_wil$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "np_wilcoxon_pareado", "O Wilcoxon pareado"
     )
   })
   iniciar_sob_demanda("fluxo_np_kw", function() {

@@ -9,19 +9,31 @@ if (file.exists("templates/funcoes_nonparametric.R")) {
 # Coalescência de nulos (uso interno)
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
 
-# ---- Medianas pela ClaRa: Mann-Whitney e Kruskal-Wallis ---------------------
-# As telas do Mann-Whitney e do Kruskal-Wallis rodam a análise como o projeto
-# vai rodar: montam o texto da chamada de comparar_medianas() com a mesma
-# função do exportador e o avaliam com a base da tela. Devolvem a chamada, o
-# resultado, o efeito e as frases. Qui-quadrado e Wilcoxon seguem sem a ClaRa.
+# ---- Medianas pela ClaRa: Mann-Whitney, Wilcoxon pareado e Kruskal-Wallis ----
+# As telas das medianas rodam a análise como o projeto vai rodar: montam o
+# texto da chamada de comparar_medianas() com a mesma função do exportador e
+# o avaliam com a base da tela. Devolvem a chamada, o resultado, o efeito e
+# as frases. O qui-quadrado segue sem a ClaRa.
 
 # O tipo de execução de cada tela das medianas (o que o exportador lê).
-np_tipos_clara <- c(mannwhitney = "mann_whitney", kruskal = "kruskal_wallis")
+np_tipos_clara <- c(mannwhitney = "mann_whitney", wilcoxon = "wilcoxon_pareado",
+                    kruskal = "kruskal_wallis")
 np_usa_clara <- function(fixed_test) is.element(fixed_test, names(np_tipos_clara))
+
+# A chamada e a figura de cada tela: o Wilcoxon pareado tem as suas (antes e
+# depois); o Mann-Whitney e o Kruskal-Wallis, as das medianas de grupos.
+np_clara_chamada <- function(item, forma) {
+  if (identical(item$tipo, "wilcoxon_pareado")) exportacao_wilcoxon_clara_chamada(item, forma)
+  else exportacao_medianas_clara_chamada(item, forma)
+}
+np_clara_figura <- function(item, forma) {
+  if (identical(item$tipo, "wilcoxon_pareado")) exportacao_wilcoxon_clara_figura(item, forma)
+  else exportacao_medianas_clara_figura(item, forma)
+}
 
 medianas_clara_rodar <- function(df, parametros, tipo = "mann_whitney") {
   item <- list(tipo = tipo, parametros = parametros)
-  chamada <- exportacao_medianas_clara_chamada(item, "tela")
+  chamada <- np_clara_chamada(item, "tela")
   resultado <- exportacao_clara_avaliar(chamada, list(base = df))
   list(
     tipo = tipo,
@@ -38,7 +50,7 @@ medianas_clara_rodar <- function(df, parametros, tipo = "mann_whitney") {
 # roteiro escreve, avaliada sobre o resultado da tela.
 medianas_clara_figura <- function(r) {
   item <- list(tipo = r$tipo, parametros = r$parametros)
-  exportacao_clara_avaliar(c("resultado |>", exportacao_medianas_clara_figura(item, "tela")),
+  exportacao_clara_avaliar(c("resultado |>", np_clara_figura(item, "tela")),
                            list(resultado = r$resultado))
 }
 
@@ -145,7 +157,8 @@ np_config_ui <- function(ns, fixed_test) {
       selectInput(ns("wil_1"), "Variável 1 (Antes):", choices = NULL),
       selectInput(ns("wil_2"), "Variável 2 (Depois):", choices = NULL),
       selectInput(ns("wil_alt"), "Hipótese Alternativa (H1):",
-                  choices = c("Bilateral (≠)" = "two.sided", "Maior (>)" = "greater", "Menor (<)" = "less"))
+                  choices = c("Bilateral (≠)" = "two.sided", "Maior (>)" = "greater", "Menor (<)" = "less")),
+      helpText("A diferença de cada par é Depois menos Antes; \"Maior\" quer dizer que os valores em Depois tendem a ser maiores.")
     )
   } else {
     tagList(
@@ -258,7 +271,10 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
     # As escolhas das telas das medianas numa lista só: é ela que vai para o
     # registro da execução e para a chamada da ClaRa.
     parametros_clara <- reactive({
-      if (identical(fixed_test, "kruskal")) {
+      if (identical(fixed_test, "wilcoxon")) {
+        list(variavel_1 = input$wil_1, variavel_2 = input$wil_2,
+             alternativa = input$wil_alt %||% "two.sided", nivel_confianca = 0.95)
+      } else if (identical(fixed_test, "kruskal")) {
         list(resposta = input$kw_y, grupo = input$kw_x,
              ajuste_p = input$kw_padjust %||% "holm", nivel_confianca = 0.95)
       } else {
@@ -269,6 +285,13 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
     # Quantos grupos o teste exige: dois no Mann-Whitney, três ou mais no
     # Kruskal-Wallis. A tela confere antes de chamar a ClaRa.
     conferir_grupos_clara <- function(df, parametros) {
+      if (identical(fixed_test, "wilcoxon")) {
+        validate(need(!identical(parametros$variavel_1, parametros$variavel_2),
+          "Escolha duas variáveis diferentes: as duas medidas de cada indivíduo."))
+        validate(need(is.numeric(df[[parametros$variavel_1]]) && is.numeric(df[[parametros$variavel_2]]),
+          "As duas medidas precisam ser numéricas."))
+        return(invisible())
+      }
       completos <- !is.na(df[[parametros$resposta]]) & !is.na(df[[parametros$grupo]])
       quantos <- length(unique(df[[parametros$grupo]][completos]))
       if (identical(fixed_test, "kruskal")) {
@@ -470,7 +493,7 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
       req(modo_explicito)
       if (np_usa_clara(fixed_test)) {
         p <- parametros_clara()
-        req(p$resposta, p$grupo)
+        if (identical(fixed_test, "wilcoxon")) req(p$variavel_1, p$variavel_2) else req(p$resposta, p$grupo)
         return(list(revisao_dados = as.integer(revisao_execucao()), parametros = p))
       }
       ci <- chi_input()
@@ -504,19 +527,14 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
              relato = relatar_qui_quadrado(r), fisher = fisher, tab = ci$tab)
 
       } else if (np_usa_clara(tt)) {
-        # Mann-Whitney e Kruskal-Wallis: a ClaRa, com a chamada do projeto.
-        df <- data_rv(); p <- parametros_clara(); req(df, p$resposta, p$grupo)
+        # Mann-Whitney, Wilcoxon pareado e Kruskal-Wallis: a ClaRa, com a
+        # chamada do projeto.
+        df <- data_rv(); p <- parametros_clara(); req(df)
+        if (identical(tt, "wilcoxon")) req(p$variavel_1, p$variavel_2) else req(p$resposta, p$grupo)
         conferir_grupos_clara(df, p)
         r <- tryCatch(medianas_clara_rodar(df, p, np_tipos_clara[[tt]]), error = function(e) e)
         validate(need(!inherits(r, "error"), if (inherits(r, "error")) conditionMessage(r) else ""))
         list(type = tt, clara = r)
-
-      } else if (tt == "wilcoxon") {
-        df <- data_rv(); req(df, input$wil_1, input$wil_2)
-        r <- tryCatch(calcular_wilcoxon(df, input$wil_1, input$wil_2, input$wil_alt),
-                      error = function(e) e)
-        validate(need(!inherits(r, "error"), if (inherits(r, "error")) conditionMessage(r) else ""))
-        list(type = "wilcoxon", r = r, arr = arrumar_wilcoxon(r), relato = relatar_wilcoxon(r))
       }
     }
 
@@ -530,6 +548,7 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
       execucao_explicita_server(
         input, output, session, assinatura_execucao, test_results,
         nome_analise = switch(fixed_test, mannwhitney = "O Mann-Whitney",
+                              wilcoxon = "O Wilcoxon pareado",
                               kruskal = "O Kruskal-Wallis", "O qui-quadrado"),
         gatilho_rv = gatilho_execucao
       )
@@ -555,9 +574,9 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
       )
     })
 
-    # O painel das medianas (Mann-Whitney e Kruskal-Wallis): a narrativa, as
-    # tabelas, o efeito e o pressuposto da ClaRa, no tema cinza; no
-    # Kruskal-Wallis, também as comparações de Dunn.
+    # O painel das medianas (Mann-Whitney, Wilcoxon pareado e Kruskal-Wallis):
+    # a narrativa, as tabelas, o efeito e o pressuposto da ClaRa, no tema
+    # cinza; no Kruskal-Wallis, também as comparações de Dunn.
     tabela_clara <- function(tabela) {
       flextable::htmltools_value(clara::exibir_tabela(tabela, tema = "cinza"))
     }
@@ -570,7 +589,10 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
       r <- res$clara
       resultado <- r$resultado
       kruskal <- identical(res$type, "kruskal")
-      q <- exportacao_medianas_clara_parametros(list(tipo = r$tipo, parametros = r$parametros))
+      pareado <- identical(res$type, "wilcoxon")
+      item <- list(tipo = r$tipo, parametros = r$parametros)
+      q <- if (pareado) exportacao_wilcoxon_clara_parametros(item) else
+        exportacao_medianas_clara_parametros(item)
       textos <- unclass(r$textos)
       frases <- unlist(textos[c("amostra", "teste", "efeito", if (kruskal) "comparacoes")],
                        use.names = FALSE)
@@ -585,15 +607,18 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
             paste(frases[nzchar(frases)], collapse = " ")),
         if (resultado$amostra$excluidas > 0) div(
           class = "alert alert-warning py-2 small", icon("filter"),
-          sprintf(" %d linha(s) foram excluídas por dados faltantes em '%s' ou '%s'. Restaram %d observações.",
-                  resultado$amostra$excluidas, resultado$nomes$resposta, resultado$nomes$grupos,
-                  resultado$amostra$usadas)),
+          if (pareado) sprintf(" %d linha(s) foram excluídas por falta de '%s' ou '%s'. Restaram %d pares.",
+                               resultado$amostra$excluidas, resultado$nomes$antes, resultado$nomes$depois,
+                               resultado$amostra$usadas)
+          else sprintf(" %d linha(s) foram excluídas por dados faltantes em '%s' ou '%s'. Restaram %d observações.",
+                       resultado$amostra$excluidas, resultado$nomes$resposta, resultado$nomes$grupos,
+                       resultado$amostra$usadas)),
         div(class = "alert alert-light border py-2 small", textos$alerta),
         hr(),
-        titulo_secao("Resumo por grupo"),
+        titulo_secao(if (pareado) "Resumo das medidas e da diferença" else "Resumo por grupo"),
         flextable::htmltools_value(clara::exibir_resumo(resultado, tema = "cinza",
                                                         nota = textos$nota_tabela)),
-        titulo_secao(if (kruskal) "Teste de Kruskal-Wallis" else "Teste de Mann-Whitney"),
+        titulo_secao(if (kruskal) "Teste de Kruskal-Wallis" else if (pareado) "Teste de Wilcoxon pareado" else "Teste de Mann-Whitney"),
         flextable::htmltools_value(clara::exibir_teste(resultado, tema = "cinza")),
         if (kruskal) tagList(
           titulo_secao(paste0("Comparações de Dunn (p ajustado por ", q$nome_ajuste, ")")),
@@ -613,7 +638,14 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
           check.names = FALSE)),
         hr(),
         titulo_secao("Pressuposto"),
-        tabela_clara(data.frame(
+        # No Wilcoxon pareado, a simetria das diferenças não tem teste comum:
+        # vai o coeficiente de assimetria, sem p.
+        tabela_clara(if (pareado) data.frame(
+          Pressuposto = pressupostos$pressuposto,
+          Medida = pressupostos$medida,
+          Valor = clara::formatar_numero(pressupostos$valor, 3),
+          Leitura = pressupostos$leitura,
+          check.names = FALSE) else data.frame(
           Pressuposto = pressupostos$pressuposto,
           Teste = pressupostos$teste,
           Estatística = clara::formatar_numero(pressupostos$estatistica, 3),
@@ -673,27 +705,9 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
                x = res$r$var_row, y = "Frequência (contagem)", fill = res$r$var_col) +
           theme(plot.title = element_text(face = "bold", color = "#0F3B5F"), legend.position = "bottom")
 
-      } else if (res$type == "wilcoxon") {
-        df <- data_rv(); req(df)
-        d <- na.omit(df[, c(res$r$var1, res$r$var2)])
-        d$ID <- seq_len(nrow(d))
-        dlong <- data.frame(
-          ID = rep(d$ID, 2),
-          Condicao = factor(rep(c(res$r$var1, res$r$var2), each = nrow(d)), levels = c(res$r$var1, res$r$var2)),
-          Valor = c(d[[res$r$var1]], d[[res$r$var2]])
-        )
-        ggplot(dlong, aes(x = Condicao, y = Valor, group = ID)) +
-          geom_line(color = "gray70", alpha = 0.6) +
-          geom_point(aes(color = Condicao), size = 2.5, alpha = 0.85) +
-          geom_boxplot(aes(group = Condicao), fill = NA, color = "black", outlier.color = NA, width = 0.3) +
-          scale_color_manual(values = ocean) +
-          theme_minimal(base_size = 14) +
-          labs(title = sprintf("Comparação pareada: %s vs %s", res$r$var1, res$r$var2), x = NULL, y = "Valores") +
-          theme(plot.title = element_text(face = "bold", color = "#0F3B5F"), legend.position = "none")
-
       } else {
-        # Mann-Whitney e Kruskal-Wallis: a figura principal da ClaRa, a
-        # mesma do roteiro.
+        # Mann-Whitney, Wilcoxon pareado e Kruskal-Wallis: a figura principal
+        # da ClaRa, a mesma do roteiro.
         medianas_clara_figura(res$clara)
       }
     })
@@ -728,8 +742,9 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
 
     # Código R reprodutível
     r_code_np <- reactive({
-      # Mann-Whitney e Kruskal-Wallis: o código é o da ClaRa, as mesmas chamadas
-      # do Projeto R, seguidas do R comum que roda por trás de comparar_medianas().
+      # Mann-Whitney, Wilcoxon pareado e Kruskal-Wallis: o código é o da ClaRa,
+      # as mesmas chamadas do Projeto R, seguidas do R comum que roda por trás
+      # de comparar_medianas().
       if (np_usa_clara(fixed_test)) {
         res <- test_results()
         req(res$clara)
@@ -739,14 +754,14 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
           "# `base` é a base que a tela usou (no projeto, ela nasce da planilha).",
           "library(clara)",
           "",
-          exportacao_medianas_clara_chamada(item, "script"),
+          np_clara_chamada(item, "script"),
           "",
           "resultado",
           "resultado |>",
           "  medir_efeito()",
           "",
           "resultado |>",
-          exportacao_medianas_clara_figura(item, "script"),
+          np_clara_figura(item, "script"),
           "",
           "textos <- resultado |>",
           "  escrever_resultados()",
@@ -774,13 +789,6 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
           "print(arrumar_qui_quadrado(r))",
           "cat(relatar_qui_quadrado(r))",
           "# Alternativa exata:", "print(calcular_fisher(tab_np))")
-      } else {
-        code <- c(code, "load('dados/dados_limpos.rda')", "dados <- df_clean", "")
-        if (tt == "wilcoxon") {
-          code <- c(code,
-            sprintf("r <- calcular_wilcoxon(dados, '%s', '%s', alternative = '%s')", pp$var1, pp$var2, pp$alternative),
-            "print(arrumar_wilcoxon(r)); cat(relatar_wilcoxon(r))")
-        }
       }
       paste(code, collapse = "\n")
     })
@@ -801,13 +809,14 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
       )
       parametros <- c(pp, list(fonte = fonte))
       if (identical(fixed_test, "quiquadrado")) parametros$tabela <- res$tab
-      # Mann-Whitney e Kruskal-Wallis registram as escolhas com os nomes que o
+      # As telas das medianas registram as escolhas com os nomes que o
       # exportador da ClaRa lê (resposta, grupo, alternativa ou ajuste_p,
-      # nivel_confianca).
+      # nivel_confianca; no Wilcoxon pareado, variavel_1 e variavel_2).
       if (np_usa_clara(fixed_test)) {
         resultado <- res$clara$resultado
         teste <- resultado$teste
         kruskal <- identical(fixed_test, "kruskal")
+        pareado <- identical(fixed_test, "wilcoxon")
         return(list(
           analise_id = paste0("np_", res$clara$tipo),
           tipo = res$clara$tipo,
@@ -815,10 +824,10 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
           parametros = c(res$clara$parametros, list(fonte = fonte)),
           saidas_disponiveis = c("narrativa", "tabela", "grafico", "diagnosticos", "console"),
           resultado_resumo = c(
-            list(estatistica = unname(if (kruskal) teste$h else teste$w),
+            list(estatistica = unname(if (kruskal) teste$h else if (pareado) teste$v else teste$w),
                  p_valor = unname(teste$p),
-                 n = as.integer(resultado$amostra$usadas),
-                 grupos = nrow(resultado$resumo)),
+                 n = as.integer(resultado$amostra$usadas)),
+            if (!pareado) list(grupos = nrow(resultado$resumo)),
             if (kruskal) list(graus_liberdade = unname(teste$gl)) else
               list(deslocamento = unname(teste$deslocamento))
           ),
