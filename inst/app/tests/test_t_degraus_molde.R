@@ -25,7 +25,10 @@ for (pareado in c(FALSE, TRUE)) {
       titulo = nome, parametros = p, incluir_word = TRUE, estado_dependencia = 'Atualizada',
       base_tipo = 'compartilhada', base_id = 'dados_analise', base_objeto = 'dados_analise',
       saidas_word = c('narrativa', 'tabela', 'grafico', 'pressupostos', 'diagnosticos'))
-    manifesto <- list(execucoes = list(execucao_0001 = item), secoes_globais = list())
+    # Os moldes antigos ficam para os registros com fotografia da base; a
+    # rota padrão é a ClaRa (test_teste_t_clara_tela.R).
+    manifesto <- list(execucoes = list(execucao_0001 = item), secoes_globais = list(),
+                      codigo_clara = FALSE)
     projeto <- exportacao_criar_projeto(destino = destino, nome_projeto = nome,
       dados_brutos = dados, base_resolvida = dados, dados_analise = dados, pipeline = list(),
       base_externa = NULL, registro_bases = list(), cache_bases = list(),

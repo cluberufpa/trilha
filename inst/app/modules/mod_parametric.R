@@ -35,7 +35,9 @@ mod_parametric_ui <- function(id) {
             conditionalPanel(
               condition = sprintf("input['%s'] == 'paired'", ns("test_type")),
               selectInput(ns("pair_var_y1"), "Variável 1 (Antes):", choices = NULL),
-              selectInput(ns("pair_var_y2"), "Variável 2 (Depois):", choices = NULL)
+              selectInput(ns("pair_var_y2"), "Variável 2 (Depois):", choices = NULL),
+              helpText("Uma linha por indivíduo, com as duas medidas. A diferença",
+                       "de cada par é Depois menos Antes.")
             ),
             
             hr(style = "margin: 8px 0;"),
@@ -84,15 +86,22 @@ mod_parametric_ui <- function(id) {
           icon = icon("chart-line"),
           card_body(
             conditionalPanel(
-              condition = sprintf("input['%s'] != 'two_ind'", ns("test_type")),
-              plotOutput(ns("test_plot"), height = "450px")
-            ),
-            conditionalPanel(
               condition = sprintf("input['%s'] == 'two_ind'", ns("test_type")),
               h6("Médias com IC e letras de significância",
-                 style = "font-weight: 700; color: #0d6efd; margin-bottom: 10px;"),
-              plotOutput(ns("test_plot_medias"), height = "400px")
-            )
+                 style = "font-weight: 700; color: #0d6efd; margin-bottom: 10px;")
+            ),
+            conditionalPanel(
+              condition = sprintf("input['%s'] == 'one_val'", ns("test_type")),
+              h6("Observações, média com IC e o valor de referência",
+                 style = "font-weight: 700; color: #0d6efd; margin-bottom: 10px;")
+            ),
+            conditionalPanel(
+              condition = sprintf("input['%s'] == 'paired'", ns("test_type")),
+              h6("As duas medidas de cada indivíduo, com as médias e seus IC",
+                 style = "font-weight: 700; color: #0d6efd; margin-bottom: 10px;")
+            ),
+            # A figura principal da ClaRa, a mesma do Projeto R.
+            plotOutput(ns("test_plot_medias"), height = "420px")
           )
         ),
         nav_panel(
@@ -256,11 +265,11 @@ teste_t_validar_duas_amostras <- function(df, resposta, grupo) {
   NULL
 }
 
-# ---- Duas amostras independentes, pela ClaRa ----------------------------------
-# O teste t de duas amostras roda a mesma chamada de comparar_medias() que o
-# Projeto R escreve (exportacao_teste_t_clara_chamada()): a tela avalia o
-# texto com o pacote clara. Uma amostra e pareado não existem na ClaRa e
-# continuam com o t.test() direto.
+# ---- As três formas do teste t, pela ClaRa -------------------------------------
+# Cada forma roda a mesma chamada de comparar_medias() que o Projeto R
+# escreve: duas amostras com exportacao_teste_t_clara_chamada(); uma amostra
+# e pareado com exportacao_t_sem_grupos_clara_chamada(). A tela avalia o
+# texto com o pacote clara.
 teste_t_clara_rodar <- function(df, parametros) {
   item <- list(tipo = "teste_t_two_ind", parametros = parametros)
   chamada <- exportacao_teste_t_clara_chamada(item, "tela")
@@ -284,6 +293,38 @@ teste_t_clara_rodar <- function(df, parametros) {
       p.value = unname(teste$p),
       conf.int = c(unname(teste$ic_inf), unname(teste$ic_sup)),
       estimate = stats::setNames(resultado$resumo$media, grupos),
+      alternative = parametros$alternativa
+    )
+  )
+}
+
+# Uma amostra (tipo "one_val": variavel e media_hipotetica) e pareado
+# ("paired": variavel_1, a medida de antes, e variavel_2, a de depois).
+teste_t_sem_grupos_clara_rodar <- function(df, tipo, parametros) {
+  item <- list(tipo = paste0("teste_t_", tipo), parametros = parametros)
+  chamada <- exportacao_t_sem_grupos_clara_chamada(item, "tela")
+  ambiente <- new.env(parent = asNamespace("clara"))
+  ambiente$base <- df
+  eval(parse(text = chamada, encoding = "UTF-8")[[1]], envir = ambiente)
+  resultado <- ambiente$resultado
+  teste <- resultado$teste
+  pareado <- identical(tipo, "paired")
+  # Na amostra única, o IC do t.test() é o da média: o da diferença mais a
+  # referência. No pareado, é o da média das diferenças (depois menos antes).
+  deslocamento <- if (pareado) 0 else unname(teste$referencia)
+  list(
+    chamada = chamada,
+    resultado = resultado,
+    efeito = clara::medir_efeito(resultado),
+    textos = clara::escrever_resultados(resultado, casas = 2),
+    versao_clara = as.character(utils::packageVersion("clara")),
+    t_out = list(
+      statistic = c(t = unname(teste$t)),
+      parameter = c(df = unname(teste$gl)),
+      p.value = unname(teste$p),
+      conf.int = c(unname(teste$ic_inf), unname(teste$ic_sup)) + deslocamento,
+      estimate = if (pareado) c(diferenca = unname(teste$diferenca)) else
+        c(media = unname(teste$media)),
       alternative = parametros$alternativa
     )
   )
@@ -408,12 +449,15 @@ mod_parametric_server <- function(id, data_rv, import_info) {
           need(!is.null(input$one_mu) && !is.na(input$one_mu),
                "Informe a média hipotética do teste.")
         )
-        t_out <- t.test(x_clean, mu = input$one_mu, alternative = alternative_val, conf.level = conf_level_decimal)
-        
-        # Obter dados para pressupostos (a própria variável centrada na média)
-        norm_data <- x_clean - mean(x_clean)
-        
-        list(t_out = t_out, norm_data = norm_data, type = "one_val", var_names = c(input$one_var_y))
+        # A análise é a da ClaRa, com a chamada que o Projeto R escreve.
+        clara_r <- teste_t_sem_grupos_clara_rodar(df, "one_val", list(
+          variavel = input$one_var_y,
+          media_hipotetica = input$one_mu,
+          alternativa = alternative_val,
+          nivel_confianca = conf_level_decimal
+        ))
+        list(t_out = clara_r$t_out, clara = clara_r, type = "one_val",
+             var_names = c(input$one_var_y))
         
       } else if (input$test_type == "two_ind") {
         validate(
@@ -451,7 +495,7 @@ mod_parametric_server <- function(id, data_rv, import_info) {
         formula_obj <- as.formula(paste(backtick(input$two_var_y), "~", backtick(input$two_var_x)))
         teste_levene <- car::leveneTest(formula_obj, data = df_clean)
 
-        list(t_out = clara_r$t_out, clara = clara_r, norm_data = NULL, type = "two_ind",
+        list(t_out = clara_r$t_out, clara = clara_r, type = "two_ind",
              var_names = c(input$two_var_y, input$two_var_x),
              levene = teste_levene)
         
@@ -470,20 +514,24 @@ mod_parametric_server <- function(id, data_rv, import_info) {
         df_clean <- df[, c(input$pair_var_y1, input$pair_var_y2)]
         df_clean <- na.omit(df_clean)
         validate(
+          need(input$pair_var_y1 != input$pair_var_y2,
+               "Escolha duas variáveis diferentes: a medida de antes e a de depois."),
+          need(is.numeric(df[[input$pair_var_y1]]) && is.numeric(df[[input$pair_var_y2]]),
+               "As duas medidas precisam ser numéricas."),
           need(nrow(df_clean) > 2,
                "A análise pareada precisa ter pelo menos três pares completos.")
         )
-        
-        x1 <- df_clean[[input$pair_var_y1]]
-        x2 <- df_clean[[input$pair_var_y2]]
-        
-        t_out <- t.test(x1, x2, paired = TRUE, alternative = alternative_val, conf.level = conf_level_decimal)
-        
-        # Na análise pareada, a hipótese de normalidade se aplica às diferenças d = x1 - x2
-        differences <- x1 - x2
-        norm_data <- differences - mean(differences)
-        
-        list(t_out = t_out, norm_data = norm_data, type = "paired", var_names = c(input$pair_var_y1, input$pair_var_y2))
+
+        # A análise é a da ClaRa: a diferença de cada par é Depois menos Antes,
+        # e a normalidade se confere nas diferenças.
+        clara_r <- teste_t_sem_grupos_clara_rodar(df, "paired", list(
+          variavel_1 = input$pair_var_y1,
+          variavel_2 = input$pair_var_y2,
+          alternativa = alternative_val,
+          nivel_confianca = conf_level_decimal
+        ))
+        list(t_out = clara_r$t_out, clara = clara_r, type = "paired",
+             var_names = c(input$pair_var_y1, input$pair_var_y2))
       }
     }, ignoreInit = FALSE)
     
@@ -507,8 +555,9 @@ mod_parametric_server <- function(id, data_rv, import_info) {
         cat(sprintf("  H1: Média de %s em %s %s Média em %s\n",
                     res$var_names[1], grupos[1], alt_symbol, grupos[2]))
       } else if (res$type == "paired") {
-        cat(sprintf("  H0: Média das diferenças (%s - %s) = 0\n", res$var_names[1], res$var_names[2]))
-        cat(sprintf("  H1: Média das diferenças (%s - %s) %s 0\n", res$var_names[1], res$var_names[2], alt_symbol))
+        # A diferença de cada par é Depois menos Antes, como na ClaRa.
+        cat(sprintf("  H0: Média das diferenças (%s - %s) = 0\n", res$var_names[2], res$var_names[1]))
+        cat(sprintf("  H1: Média das diferenças (%s - %s) %s 0\n", res$var_names[2], res$var_names[1], alt_symbol))
       }
     })
     
@@ -563,26 +612,32 @@ mod_parametric_server <- function(id, data_rv, import_info) {
       req(res)
       t_out <- res$t_out
 
-      # Duas amostras: as frases, as tabelas e o efeito da ClaRa, e a
-      # chamada que vai escrita no Projeto R.
-      if (res$type == "two_ind") {
+      # As frases, as tabelas e o efeito da ClaRa, e a chamada que vai
+      # escrita no Projeto R.
+      if (!is.null(res$clara)) {
         r <- res$clara
         textos <- unclass(r$textos)
         frases <- unlist(textos[c("amostra", "teste", "efeito")], use.names = FALSE)
         avisos <- unlist(textos[c("alerta", "poder")], use.names = FALSE)
         avisos <- avisos[nzchar(avisos)]
+        nome_teste <- if (res$type == "two_ind") exportacao_teste_t_clara_parametros(list(
+          tipo = "teste_t_two_ind",
+          parametros = list(grupo = res$var_names[2],
+                            variancias_iguais = isTRUE(input$two_var_equal),
+                            alternativa = input$alternative)))$nome_teste else
+          exportacao_t_sem_grupos_clara_parametros(list(
+            tipo = paste0("teste_t_", res$type),
+            parametros = list(alternativa = input$alternative)))$nome_teste
+        titulo_resumo <- switch(res$type, two_ind = "Resumo por grupo",
+                                one_val = "Resumo da amostra",
+                                paired = "Resumo das medidas e da diferença")
         return(tagList(
           div(class = "small text-muted mb-2",
-              sprintf("Análise feita pela ClaRa %s: %s.", r$versao_clara,
-                      exportacao_teste_t_clara_parametros(list(
-                        tipo = "teste_t_two_ind",
-                        parametros = list(grupo = res$var_names[2],
-                                          variancias_iguais = isTRUE(input$two_var_equal),
-                                          alternativa = input$alternative)))$nome_teste)),
+              sprintf("Análise feita pela ClaRa %s: %s.", r$versao_clara, nome_teste)),
           div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
               paste(frases[nzchar(frases)], collapse = " ")),
           lapply(avisos, function(a) div(class = "alert alert-light border py-2 small", a)),
-          h6("Resumo por grupo", style = "font-weight: 700; color: #0F3B5F;"),
+          h6(titulo_resumo, style = "font-weight: 700; color: #0F3B5F;"),
           flextable::htmltools_value(clara::exibir_resumo(r$resultado, casas = 2, tema = "cinza")),
           h6("Teste t", style = "font-weight: 700; color: #0F3B5F;"),
           flextable::htmltools_value(clara::exibir_teste(r$resultado, tema = "cinza")),
@@ -643,91 +698,24 @@ mod_parametric_server <- function(id, data_rv, import_info) {
       ))
     })
     
-    # Gráficos de Visualização do Teste t
-    output$test_plot <- renderPlot({
-      df <- data_rv()
-      req(df, input$test_type)
-      
-      title_val <- if (nzchar(input$custom_title)) input$custom_title else "Gráfico do Teste"
-      x_label <- if (nzchar(input$custom_label_x)) input$custom_label_x else ""
-      y_label <- if (nzchar(input$custom_label_y)) input$custom_label_y else "Valores"
-      
-      g_theme <- switch(input$graph_theme,
-                        "minimal" = theme_minimal(base_size = 14),
-                        "classic" = theme_classic(base_size = 14),
-                        "bw"      = theme_bw(base_size = 14),
-                        "gray"    = theme_gray(base_size = 14),
-                        "light"   = theme_light(base_size = 14),
-                        theme_minimal(base_size = 14))
-      
-      g_theme <- g_theme + theme(plot.title = element_text(face = "bold", size = 16, color = "#212529"))
-      
-      if (input$test_type == "one_val") {
-        req(input$one_var_y)
-        df_clean <- df[!is.na(df[[input$one_var_y]]), ]
-        mean_val <- mean(df_clean[[input$one_var_y]])
-        
-        # Histograma com densidade e linhas para média amostral e de referência
-        # Ou um Boxplot elegante mostrando os pontos individuais
-        ggplot(df_clean, aes(x = "", y = .data[[input$one_var_y]])) +
-          geom_boxplot(fill = "#cfe2ff", color = "#0d6efd", alpha = 0.7, outlier.color = NA) +
-          geom_jitter(color = "#495057", width = 0.15, alpha = 0.5, size = 2) +
-          # Média amostral em Azul
-          geom_hline(aes(yintercept = mean_val, color = "Média Amostral"), linetype = "solid", linewidth = 1.2) +
-          # Média hipotética em Vermelho
-          geom_hline(aes(yintercept = input$one_mu, color = "Média Hipotética (μ0)"), linetype = "dashed", linewidth = 1.2) +
-          scale_color_manual(name = "Linhas de Referência",
-                             values = c("Média Amostral" = "#0d6efd", "Média Hipotética (μ0)" = "#dc3545")) +
-          g_theme +
-          labs(title = title_val, x = x_label, y = y_label) +
-          theme(legend.position = "bottom")
-        
-      } else if (input$test_type == "two_ind") {
-        req(input$two_var_y, input$two_var_x)
-        df_clean <- df[, c(input$two_var_y, input$two_var_x)]
-        df_clean <- na.omit(df_clean)
-        df_clean[[input$two_var_x]] <- as.factor(df_clean[[input$two_var_x]])
-        
-        # Boxplot comparativo entre grupos com médias indicadas
-        ggplot(df_clean, aes(x = .data[[input$two_var_x]], y = .data[[input$two_var_y]], fill = .data[[input$two_var_x]])) +
-          geom_boxplot(alpha = 0.7, outlier.color = NA) +
-          geom_jitter(color = "#495057", width = 0.15, alpha = 0.5, size = 2) +
-          stat_summary(fun = mean, geom = "point", shape = 23, size = 4, fill = "white", color = "black") +
-          g_theme +
-          labs(title = title_val, x = x_label, y = y_label) +
-          theme(legend.position = "none")
-        
-      } else if (input$test_type == "paired") {
-        req(input$pair_var_y1, input$pair_var_y2)
-        df_clean <- df[, c(input$pair_var_y1, input$pair_var_y2)]
-        df_clean <- na.omit(df_clean)
-        df_clean$ID <- 1:nrow(df_clean)
-        
-        # Converter para formato longo para plotar antes/depois pareado
-        df_long <- data.frame(
-          ID = rep(df_clean$ID, 2),
-          Condicao = factor(rep(c(input$pair_var_y1, input$pair_var_y2), each = nrow(df_clean)), 
-                            levels = c(input$pair_var_y1, input$pair_var_y2)),
-          Valores = c(df_clean[[input$pair_var_y1]], df_clean[[input$pair_var_y2]])
-        )
-        
-        # Gráfico de linhas conectando observações pareadas e boxplot leve
-        ggplot(df_long, aes(x = Condicao, y = Valores, group = ID)) +
-          geom_line(color = "gray70", alpha = 0.6) +
-          geom_point(aes(color = Condicao), size = 2.5, alpha = 0.8) +
-          geom_boxplot(aes(group = Condicao), fill = NA, color = "black", outlier.color = NA, width = 0.3) +
-          g_theme +
-          labs(title = title_val, x = x_label, y = y_label) +
-          theme(legend.position = "none")
-      }
-    })
-    
-    # Figura de médias com as letras do teste (apenas duas amostras
-    # independentes): a figura principal da ClaRa, com as mesmas escolhas
-    # da seção 6.2 do roteiro exportado.
+    # A figura principal da ClaRa, com as mesmas escolhas do roteiro
+    # exportado: nas duas amostras, as médias com as letras; na amostra
+    # única, a referência tracejada; no pareado, as linhas de cada indivíduo.
     output$test_plot_medias <- renderPlot({
       res <- test_results()
-      req(res, res$type == "two_ind")
+      req(res, res$clara)
+      if (res$type != "two_ind") {
+        return(clara::grafico_medias(res$clara$resultado,
+                                     explicacao       = TRUE,
+                                     haste            = "ic",
+                                     mostrar_barras   = FALSE,
+                                     mostrar_pontos   = TRUE,
+                                     mostrar_media_dp = TRUE,
+                                     casas            = 1,
+                                     cores            = "ocean",
+                                     tamanho_texto    = 12,
+                                     fonte            = "sans"))
+      }
       clara::grafico_medias(res$clara$resultado,
                             explicacao       = TRUE,
                             haste            = "ic",
@@ -776,32 +764,17 @@ mod_parametric_server <- function(id, data_rv, import_info) {
       res <- test_results()
       req(res)
 
-      # Duas amostras: a normalidade em cada grupo, como a ClaRa confere.
-      if (res$type == "two_ind") {
-        pressupostos <- res$clara$resultado$pressupostos
-        normalidade <- pressupostos[pressupostos$teste == "Shapiro-Wilk", ]
-        print(data.frame(Pressuposto = normalidade$pressuposto,
-                         W = clara::formatar_numero(normalidade$estatistica, 4),
-                         p = clara::formatar_p(normalidade$p),
-                         Leitura = normalidade$leitura), row.names = FALSE)
-        cat("\nInterpretação:\n")
-        cat(strwrap(gsub("*", "", unclass(res$clara$textos)$pressupostos, fixed = TRUE),
-                    width = 78, prefix = "  "), sep = "\n")
-        return(invisible())
-      }
-
-      shapiro_res <- shapiro.test(res$norm_data)
-      print(shapiro_res)
-      
-      # Interpretação breve do Shapiro-Wilk
+      # A normalidade como a ClaRa confere: em cada grupo, na amostra ou
+      # nas diferenças dos pares.
+      pressupostos <- res$clara$resultado$pressupostos
+      normalidade <- pressupostos[pressupostos$teste == "Shapiro-Wilk", ]
+      print(data.frame(Pressuposto = normalidade$pressuposto,
+                       W = clara::formatar_numero(normalidade$estatistica, 4),
+                       p = clara::formatar_p(normalidade$p),
+                       Leitura = normalidade$leitura), row.names = FALSE)
       cat("\nInterpretação:\n")
-      if (shapiro_res$p.value < 0.05) {
-        cat("  p-valor < 0.05 -> Rejeita-se a normalidade.\n")
-        cat("  Os resíduos/diferenças podem NÃO seguir uma distribuição Normal.\n")
-      } else {
-        cat("  p-valor >= 0.05 -> Não se rejeita a normalidade.\n")
-        cat("  Os resíduos/diferenças seguem estatisticamente uma distribuição Normal.\n")
-      }
+      cat(strwrap(gsub("*", "", unclass(res$clara$textos)$pressupostos, fixed = TRUE),
+                  width = 78, prefix = "  "), sep = "\n")
     })
     
     # Teste de Igualdade de Variâncias (Levene), apenas duas amostras
@@ -841,19 +814,8 @@ mod_parametric_server <- function(id, data_rv, import_info) {
     output$qq_plot <- renderPlot({
       res <- test_results()
       req(res)
-      # Duas amostras: o Q-Q da ClaRa, um painel por grupo.
-      if (res$type == "two_ind") return(clara::grafico_qq(res$clara$resultado))
-
-      diag_data <- data.frame(ResiduosStd = res$norm_data)
-      
-      g_theme <- theme_minimal(base_size = 12) +
-        theme(plot.title = element_text(face = "bold", size = 13, color = "#212529"))
-      
-      ggplot(diag_data, aes(sample = ResiduosStd)) +
-        stat_qq(color = "#495057", alpha = 0.7, size = 2) +
-        stat_qq_line(color = "#0d6efd", linewidth = 0.8) +
-        g_theme +
-        labs(title = "Normal Q-Q Plot", x = "Quantis Teóricos", y = "Quantis Amostrais")
+      # O Q-Q da ClaRa: um painel por grupo, a amostra ou as diferenças.
+      clara::grafico_qq(res$clara$resultado)
     })
     
     # --- EXPORTAÇÃO INDIVIDUAL DO PROJETO ZIP ---

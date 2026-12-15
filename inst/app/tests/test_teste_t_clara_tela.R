@@ -49,4 +49,65 @@ stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, "teste_t_
 manifesto$codigo_clara <- FALSE
 stopifnot(is.null(exportacao_molde_projeto_entrada(manifesto)))
 
-cat("OK: tela do teste t de duas amostras com a ClaRa (bilateral, maior e menor).\n")
+# Uma amostra e pareado também rodam a ClaRa, com a chamada que o projeto
+# escreve. No pareado, a diferença é Depois (variável 2) menos Antes (1).
+pesos <- data.frame(
+  inicio = c(10.2, 11.5, 12.1, 9.8, 13.0, 11.1, 12.4, 10.9),
+  fim    = c(41.3, 44.0, 45.9, 40.1, 47.2, 43.4, 49.8, NA)
+)
+for (alternativa in c("two.sided", "greater", "less")) {
+  testServer(mod_parametric_server, args = list(data_rv = reactive(pesos), import_info = info_rv), {
+    session$setInputs(
+      test_type = "one_val", one_var_y = "fim", one_mu = 45,
+      pair_var_y1 = "inicio", pair_var_y2 = "fim",
+      alternative = alternativa, conf_level = 95,
+      graph_theme = "minimal", custom_title = "", custom_label_x = "", custom_label_y = "",
+      active_tab = "Tabela de Resultados"
+    )
+    session$setInputs(executar_analise = 1)
+    res <- test_results()
+    estado <- estado_execucao()
+    referencia <- t.test(pesos$fim, mu = 45, alternative = alternativa)
+    item <- list(tipo = estado$tipo, parametros = estado$parametros)
+    stopifnot(
+      identical(estado$tipo, "teste_t_one_val"),
+      identical(res$clara$resultado$nomes$analise, "teste_t_uma_amostra"),
+      identical(res$clara$chamada, exportacao_t_sem_grupos_clara_chamada(item, "tela")),
+      isTRUE(all.equal(res$t_out$p.value, referencia$p.value)),
+      isTRUE(all.equal(unname(res$t_out$conf.int), unname(referencia$conf.int[1:2])))
+    )
+    stopifnot(nzchar(as.character(output$results_summary$html)))
+    invisible(output$hypothesis_text)
+    invisible(output$normality_test_out)
+
+    session$setInputs(test_type = "paired")
+    session$setInputs(executar_analise = 2)
+    res <- test_results()
+    estado <- estado_execucao()
+    completos <- pesos[!is.na(pesos$fim), ]
+    referencia <- t.test(completos$fim, completos$inicio, paired = TRUE, alternative = alternativa)
+    item <- list(tipo = estado$tipo, parametros = estado$parametros)
+    stopifnot(
+      identical(estado$tipo, "teste_t_paired"),
+      identical(res$clara$resultado$nomes$analise, "teste_t_pareado"),
+      identical(res$clara$chamada, exportacao_t_sem_grupos_clara_chamada(item, "tela")),
+      isTRUE(all.equal(unname(res$t_out$statistic), unname(referencia$statistic))),
+      isTRUE(all.equal(res$t_out$p.value, referencia$p.value)),
+      isTRUE(all.equal(estado$resultado_resumo$p_valor, referencia$p.value))
+    )
+    stopifnot(nzchar(as.character(output$results_summary$html)))
+    invisible(output$hypothesis_text)
+    invisible(output$normality_test_out)
+  })
+  # As duas saem pela rota ClaRa sem grupos.
+  for (tipo in c("teste_t_one_val", "teste_t_paired")) {
+    manifesto <- list(secoes_globais = list(), execucoes = list(e = list(
+      tipo = tipo, incluir_word = TRUE,
+      parametros = list(variavel = "fim", media_hipotetica = 45, variavel_1 = "inicio",
+                        variavel_2 = "fim", alternativa = alternativa, nivel_confianca = .95))))
+    stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, "teste_t_sem_grupos_clara"))
+  }
+}
+
+cat("OK: tela do teste t com a ClaRa nas três formas (duas amostras, uma amostra e pareado;",
+    "bilateral, maior e menor).\n")

@@ -2949,6 +2949,276 @@ exportacao_teste_t_clara_marcadores_readme <- function(item, nome_projeto, impor
   )
 }
 
+# ---- Teste t de uma amostra e pareado em ClaRa ---------------------------------
+# A rota ClaRa das duas formas do teste t sem grupos: comparar_medias() com
+# referencia (uma amostra) ou com antes e depois (pareado). Os parâmetros da
+# tela (variavel e media_hipotetica; variavel_1 e variavel_2) viram uma lista
+# só, de onde saem a chamada, os marcadores e os textos. No pareado, a
+# variável 1 da tela é antes e a 2 é depois: a diferença é depois menos antes.
+exportacao_t_sem_grupos_clara_parametros <- function(item) {
+  p <- item$parametros
+  pareado <- identical(item$tipo, "teste_t_paired")
+  texto <- function(x, padrao) {
+    x <- trimws(as.character(x %||% ""))
+    if (nzchar(x)) x else padrao
+  }
+  alternativa_r <- as.character(p$alternativa %||% "two.sided")
+  alternativa <- c(two.sided = "bilateral", greater = "maior", less = "menor")[[alternativa_r]]
+  resposta <- as.character(p$variavel %||% "resposta")
+  antes <- as.character(p$variavel_1 %||% "antes")
+  depois <- as.character(p$variavel_2 %||% "depois")
+  referencia <- suppressWarnings(as.numeric(p$media_hipotetica %||% 0))
+  rotulo_antes <- texto(p$rotulo_1, antes)
+  rotulo_depois <- texto(p$rotulo_2, depois)
+  list(
+    pareado = pareado,
+    resposta = resposta,
+    antes = antes,
+    depois = depois,
+    referencia = referencia,
+    referencia_r = format(referencia, digits = 15, decimal.mark = "."),
+    referencia_texto = format(referencia, digits = 15, decimal.mark = ","),
+    rotulo_resposta = texto(p$rotulo_y, if (pareado) "Valor medido" else resposta),
+    rotulo_y_escrito = nzchar(trimws(as.character(p$rotulo_y %||% ""))),
+    rotulo_antes = rotulo_antes,
+    rotulo_depois = rotulo_depois,
+    confianca = p$nivel_confianca %||% .95,
+    alternativa = alternativa,
+    titulo = trimws(as.character(p$titulo_grafico %||% "")),
+    nome_teste = paste0(if (pareado) "teste t pareado" else "teste t de uma amostra",
+                        if (alternativa != "bilateral") " unilateral")
+  )
+}
+
+# A rota vale para um projeto com uma execução só: um teste t de uma amostra,
+# com referência numérica, ou um pareado com duas colunas diferentes.
+exportacao_t_sem_grupos_clara_aceita <- function(manifesto) {
+  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
+  itens <- manifesto$execucoes %||% list()
+  incluidos <- exportacao_execucoes_incluidas(manifesto)
+  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
+  item <- incluidos[[1]]
+  if (!is.element(item$tipo, c("teste_t_one_val", "teste_t_paired"))) return(FALSE)
+  if (!is.element(as.character(item$parametros$alternativa %||% "two.sided"),
+                  c("two.sided", "greater", "less"))) return(FALSE)
+  q <- exportacao_t_sem_grupos_clara_parametros(item)
+  if (q$pareado) !identical(q$antes, q$depois) else
+    length(q$referencia) == 1L && is.finite(q$referencia)
+}
+
+# A chamada de comparar_medias(), nas três formas (ver
+# exportacao_anova_clara_chamada()). A alternativa vai sempre escrita.
+exportacao_t_sem_grupos_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_t_sem_grupos_clara_parametros(item)
+  texto <- function(x) encodeString(x, quote = '"')
+  argumentos <- if (q$pareado) list(
+    antes           = exportacao_nome_clara(q$antes),
+    depois          = exportacao_nome_clara(q$depois),
+    rotulo_resposta = texto(q$rotulo_resposta),
+    rotulo_antes    = texto(q$rotulo_antes),
+    rotulo_depois   = texto(q$rotulo_depois)
+  ) else list(
+    resposta        = exportacao_nome_clara(q$resposta),
+    referencia      = q$referencia_r,
+    rotulo_resposta = texto(q$rotulo_resposta)
+  )
+  argumentos <- c(argumentos, list(
+    confianca   = format(q$confianca, digits = 15, decimal.mark = "."),
+    alternativa = texto(q$alternativa)
+  ))
+  exportacao_clara_chamada(
+    "comparar_medias",
+    argumentos = argumentos,
+    notas = c(
+      antes           = "a primeira medida de cada indivíduo",
+      depois          = "a segunda; a diferença é depois menos antes",
+      referencia      = "o valor com que a média é comparada",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_y_escrito) ', ex.: "Peso (g)"'),
+      rotulo_antes    = 'nome da 1ª medida, ex.: "Início"',
+      rotulo_depois   = 'nome da 2ª medida, ex.: "Fim"',
+      alternativa     = if (q$pareado) '"bilateral", "maior" ou "menor" (depois contra antes)' else
+        '"bilateral", "maior" ou "menor" (a média contra a referência)'
+    )[names(argumentos)[names(argumentos) %in% c("antes", "depois", "referencia", "rotulo_resposta",
+                                                   "rotulo_antes", "rotulo_depois", "alternativa")]],
+    forma = forma)
+}
+
+# A hipótese em palavras, para o README, os métodos e o roteiro.
+exportacao_t_sem_grupos_clara_hipotese <- function(q) {
+  if (q$pareado) switch(q$alternativa,
+    bilateral = sprintf("a média difere entre %s e %s?", q$rotulo_antes, q$rotulo_depois),
+    maior = sprintf("a média de %s é maior que a de %s?", q$rotulo_depois, q$rotulo_antes),
+    menor = sprintf("a média de %s é menor que a de %s?", q$rotulo_depois, q$rotulo_antes))
+  else switch(q$alternativa,
+    bilateral = sprintf("a média de %s difere de %s?", q$rotulo_resposta, q$referencia_texto),
+    maior = sprintf("a média de %s é maior que %s?", q$rotulo_resposta, q$referencia_texto),
+    menor = sprintf("a média de %s é menor que %s?", q$rotulo_resposta, q$referencia_texto))
+}
+
+# Os textos padrão das seções do relatório.
+exportacao_t_sem_grupos_clara_textos <- function(item) {
+  q <- exportacao_t_sem_grupos_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  hipotese <- if (q$alternativa == "bilateral") "A hipótese alternativa foi bilateral." else
+    paste0("A hipótese alternativa, definida no planejamento, foi unilateral: ",
+           if (q$pareado) sprintf("a média de %s %s que a de %s.", q$rotulo_depois, q$alternativa, q$rotulo_antes)
+           else sprintf("a média %s que o valor de referência.", q$alternativa))
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      if (q$pareado) paste(
+        "Duas medidas da mesma unidade (o mesmo peixe, o mesmo tanque) permitem estudar a",
+        "mudança entre elas. O teste t pareado analisa a média das diferenças de cada par,",
+        "o que desconta a variação entre os indivíduos.") else paste(
+        "O teste t de uma amostra compara a média de uma variável numérica com um valor de",
+        "referência definido antes da análise: uma norma, um valor da literatura ou a meta",
+        "da produção."), "",
+      if (q$pareado) sprintf("Neste estudo, compararam-se as medidas %sem %s e em %s.",
+                             if (q$rotulo_y_escrito) paste0("de ", q$rotulo_resposta, " ") else "",
+                             q$rotulo_antes, q$rotulo_depois)
+      else sprintf("Neste estudo, comparou-se a média de %s com o valor de referência %s.",
+                   q$rotulo_resposta, q$referencia_texto)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
+      paste(if (q$pareado) sprintf(paste(
+        "As análises foram feitas no R [@rcore2025]. A diferença de cada par foi calculada",
+        "como %s menos %s, e a média das diferenças foi comparada com zero pelo %s, com",
+        "intervalo de confiança de %s%% e nível de significância de %s."),
+        q$rotulo_depois, q$rotulo_antes, q$nome_teste, ic, alfa)
+        else sprintf(paste(
+          "As análises foram feitas no R [@rcore2025]. A média de %s foi comparada com o",
+          "valor de referência %s pelo %s, com intervalo de confiança de %s%% e nível de",
+          "significância de %s."), q$rotulo_resposta, q$referencia_texto, q$nome_teste, ic, alfa),
+        hipotese), "",
+      paste(if (q$pareado) "A normalidade das diferenças foi avaliada pelo teste de Shapiro-Wilk e pelo gráfico Q-Q."
+            else "A normalidade da resposta foi avaliada pelo teste de Shapiro-Wilk e pelo gráfico Q-Q.",
+            if (q$pareado) "O tamanho de efeito foi descrito pelo dz de Cohen e pelo gz de Hedges,"
+            else "O tamanho de efeito foi descrito pelo d de Cohen e pelo g de Hedges,",
+            "com intervalos de confiança, pelo pacote `effectsize` [@benshachar2020]. As figuras",
+            "foram construídas com o `ggplot2` [@wickham2016]."), "",
+      if (q$pareado) "A correspondência das duas medidas de cada unidade e a independência entre as unidades dependem do delineamento e devem ser justificadas."
+      else "A independência das observações depende do delineamento e deve ser justificada pela unidade amostral."),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete a magnitude da diferença e o tamanho do efeito no contexto do estudo, com as referências consultadas.*", "",
+      if (q$pareado) "Uma diferença estatisticamente significativa indica que a mudança média entre as duas medidas vai além do esperado pelo acaso, mas não identifica, sozinha, a sua causa: sem um grupo de controle, o tempo e outros fatores também mudam entre uma medida e a outra."
+      else "Uma diferença estatisticamente significativa indica que a média se afasta do valor de referência além do esperado pelo acaso. A significância diz que a diferença existe; o tamanho do efeito e o intervalo dizem o quanto ela importa."),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução e revise esta síntese depois de examinar os pressupostos.*", "")
+  )
+}
+
+exportacao_t_sem_grupos_clara_marcadores_script <- function(item) {
+  q <- exportacao_t_sem_grupos_clara_parametros(item)
+  titulo <- if (nzchar(q$titulo)) q$titulo else if (q$pareado) "Teste t pareado" else "Teste t de uma amostra"
+  list(
+    TITULO_COMENTARIO = toupper(titulo),
+    PERGUNTA_COMENTARIO = exportacao_t_sem_grupos_clara_hipotese(q),
+    COMENTARIO_GLIMPSE = if (q$pareado) "# A base pronta: as duas medidas devem ser números (dbl), uma linha por indivíduo." else
+      "# A base pronta: a resposta deve ser número (dbl).",
+    CHAMADA_COMPARAR = exportacao_t_sem_grupos_clara_chamada(item, "script"),
+    COMENTARIO_COMPARAR = c(
+      sprintf("# Resumo, %s e pressuposto, numa função só.", q$nome_teste),
+      if (q$pareado) c(
+        "# A diferença de cada par é depois menos antes; o teste compara a média",
+        "# das diferenças com zero. Os rótulos ficam no resultado: gráficos e",
+        "# textos os usam.") else c(
+        "# A diferença é a média menos a referência. Os rótulos ficam no",
+        "# resultado: gráficos e textos os usam."),
+      if (q$alternativa != "bilateral") c(
+        "# A hipótese é unilateral: o intervalo da diferença fica aberto de um lado",
+        "# (+∞ ou -∞). Ela precisa ter sido decidida antes de olhar os dados.")),
+    COMENTARIO_EFEITO = if (q$pareado)
+      "# Tamanho de efeito: dz de Cohen e gz de Hedges (a média das diferenças em DP das diferenças)." else
+      "# Tamanho de efeito: d de Cohen e g de Hedges (a distância à referência em DP).",
+    COMENTARIO_RESUMO = if (q$pareado) "# n, média, DP, EP e IC de cada medida e da diferença" else
+      "# n, média, DP, EP e IC da amostra",
+    NOME_TESTE = q$nome_teste,
+    COMENTARIO_PRESSUPOSTO = if (q$pareado) "Shapiro-Wilk nas diferenças, com a leitura" else
+      "Shapiro-Wilk na resposta, com a leitura",
+    COMENTARIO_FIGURA = if (q$pareado) c(
+      "# 6.1 Figura principal, a que vai para o artigo: as duas medidas lado a lado,",
+      "# com uma linha ligando as de cada indivíduo. Todas as escolhas escritas.") else c(
+      "# 6.1 Figura principal, a que vai para o artigo: as observações, a média e a",
+      "# linha tracejada da referência. Todas as escolhas escritas."),
+    COMENTARIO_QQ = if (q$pareado) "# 6.2 Q-Q: pontos perto da reta, diferenças compatíveis com a normal." else
+      "# 6.2 Q-Q: pontos perto da reta, observações compatíveis com a normal.",
+    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
+    NOME_RESUMO = if (q$pareado) "resumo_medidas" else "resumo_amostra"
+  )
+}
+
+exportacao_t_sem_grupos_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_t_sem_grupos_clara_parametros(item)
+  globais <- manifesto$secoes_globais %||% list()
+  sugestoes <- exportacao_t_sem_grupos_clara_textos(item)
+  secao <- function(nome, padrao) {
+    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
+    if (nzchar(trimws(texto))) texto else padrao
+  }
+  aberto <- if (q$alternativa != "bilateral") ", aberto de um lado" else ""
+  list(
+    INTRODUCAO = secao("introducao", sugestoes$introducao),
+    METODOS = secao("metodos", sugestoes$metodos),
+    DISCUSSAO = secao("discussao", sugestoes$discussao),
+    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_t_sem_grupos_clara_chamada(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    SUBTITULO = q$nome_teste,
+    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
+    NOME_TESTE = q$nome_teste,
+    TBL_TESTE_CAP = paste0(
+      toupper(substr(q$nome_teste, 1, 1)), substring(q$nome_teste, 2),
+      if (q$pareado) ": a média das diferenças (depois menos antes, em cada par). " else
+        ": a média comparada com o valor de referência. ",
+      "IC: intervalo de confiança", aberto, "; GL: graus de liberdade."),
+    TBL_RESUMO_CAP = if (q$pareado)
+      "Média ± desvio padrão (DP) e intervalo de confiança (IC) da média de cada medida e da diferença entre elas." else
+      "Média ± desvio padrão (DP) e intervalo de confiança (IC) da média da amostra.",
+    FRASE_TABELA = if (q$pareado) "A @tbl-medias resume as duas medidas e a diferença entre elas." else
+      "A @tbl-medias resume a amostra.",
+    FRASE_FIGURA = if (q$pareado) paste(
+      "A @fig-medias apresenta as duas medidas de cada indivíduo, ligadas por uma linha,",
+      "com as médias e seus intervalos. Ver cada par preserva a informação que o teste",
+      "usa [@weissgerber2015].") else paste(
+      "A @fig-medias apresenta as observações, a média com seu intervalo e o valor de",
+      "referência. Cada observação aparece como ponto, o que preserva a distribuição dos",
+      "dados [@weissgerber2015].")
+  )
+}
+
+exportacao_t_sem_grupos_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_t_sem_grupos_clara_parametros(item)
+  planilha <- exportacao_nome_planilha(import_info)
+  list(
+    TITULO = if (nzchar(q$titulo)) q$titulo else nome_projeto,
+    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
+    ARQUIVO_BRUTO = planilha,
+    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+    DESCRICAO = if (q$pareado) "um teste t pareado (duas medidas do mesmo indivíduo)" else
+      "um teste t de uma amostra (a média contra um valor de referência)",
+    VARIAVEIS_README = if (q$pareado) c(
+      sprintf("- primeira medida (antes): **%s**;", q$rotulo_antes),
+      sprintf("- segunda medida (depois): **%s**;", q$rotulo_depois)) else c(
+      sprintf("- resposta: **%s**;", q$rotulo_resposta),
+      sprintf("- valor de referência: **%s**;", q$referencia_texto)),
+    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
+    NOME_TESTE = q$nome_teste,
+    HIPOTESE_README = paste0(
+      if (q$alternativa == "bilateral") "bilateral" else "unilateral",
+      " (`alternativa = \"", q$alternativa, "\"`): ",
+      sub("\\?$", "", exportacao_t_sem_grupos_clara_hipotese(q))),
+    METODO_README = if (q$pareado) paste(
+      "A diferença de cada par é a segunda medida menos a primeira (`depois`",
+      "menos `antes`), e o teste compara a média das diferenças com zero. O",
+      "pressuposto é a normalidade das diferenças, não a das medidas.") else paste(
+      "A diferença é a média menos o valor de referência, que precisa ter sido",
+      "escolhido antes da coleta. O pressuposto é a normalidade da resposta."),
+    VERSAO_CLARA = exportacao_versao_clara()
+  )
+}
+
 # ---- Regressão linear simples em ClaRa --------------------------------------
 # A rota ClaRa da regressão linear simples: uma reta só, com
 # relacionar_variaveis(). A variável de grupo da tela só colore os pontos de
@@ -4153,10 +4423,16 @@ exportacao_clara_sem_in <- function(linhas) {
 exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_bases,
                                      base_externa, dados_analise, cache_bases) {
   item <- exportacao_execucoes_incluidas(manifesto)[[1]]
-  resposta <- as.character(item$parametros$resposta %||% "resposta")
+  resposta <- as.character(item$parametros$resposta %||% item$parametros$variavel %||%
+                             item$parametros$variavel_1 %||% "resposta")
   # Na regressão não há grupos: o carimbo leva as médias da resposta e do
-  # preditor, e a base não ganha o passo do fator.
+  # preditor, e a base não ganha o passo do fator. No teste t de uma amostra
+  # e no pareado também não: o carimbo leva as médias das medidas.
   regressao <- identical(item$tipo, "regressao_linear")
+  sem_grupos <- regressao || is.element(item$tipo, c("teste_t_one_val", "teste_t_paired"))
+  medidas <- if (identical(item$tipo, "teste_t_paired")) c(item$parametros$variavel_1, item$parametros$variavel_2) else
+    if (regressao) c(resposta, as.character(item$parametros$preditor %||% "preditor")) else resposta
+  medidas <- as.character(medidas)
   # Na ANOVA, o fator; no teste t de duas amostras, o grupo.
   # Nos experimentos (DBC e DQL), os tratamentos.
   fator <- as.character(item$parametros$fator %||% item$parametros$grupo %||%
@@ -4201,9 +4477,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   col_resposta <- exportacao_nome_clara(resposta)
   base_tela <- as.data.frame(if (ramo) cache_bases[[item$base_id]]$df else dados_analise)
   numero <- function(x) ifelse(is.finite(x), formatC(x, format = "fg", digits = 4, decimal.mark = ","), "sem dados")
-  if (regressao) {
-    preditor <- as.character(item$parametros$preditor %||% "preditor")
-    col_preditor <- exportacao_nome_clara(preditor)
+  if (sem_grupos) {
     passo_fator <- character()
   } else {
     grupos <- base_tela[[fator]]
@@ -4240,14 +4514,22 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
                        passo_fator)
   }
   travar <- sprintf("stopifnot(nrow(base) == %dL)", nrow(base_tela))
-  carimbo_numeros <- if (regressao) c(
-    strwrap(paste0("Média de ", resposta, ": ", numero(mean(base_tela[[resposta]], na.rm = TRUE)),
-                   "; média de ", preditor, ": ", numero(mean(base_tela[[preditor]], na.rm = TRUE)), "."),
+  # Sem grupos, uma média por medida (na regressão, chamadas resposta e
+  # preditor; nas outras, pelo nome da coluna).
+  nomes_media <- if (regressao) c("resposta", "preditor") else make.names(medidas)
+  carimbo_numeros <- if (sem_grupos) c(
+    strwrap(paste0("M", substring(paste0(
+      "média de ", medidas, ": ",
+      vapply(medidas, function(m) numero(mean(base_tela[[m]], na.rm = TRUE)), ""),
+      collapse = "; "), 2), "."),
             width = 76, initial = "# ", prefix = "#   "),
     "base |>",
-    "  summarise(n = n(),",
-    sprintf("            media_%s = mean(%s, na.rm = TRUE),", "resposta", col_resposta),
-    sprintf("            media_%s = mean(%s, na.rm = TRUE))", "preditor", col_preditor)
+    if (length(medidas) == 1L) sprintf("  summarise(n = n(), media_%s = mean(%s, na.rm = TRUE))",
+                                       nomes_media, exportacao_nome_clara(medidas)) else c(
+      "  summarise(n = n(),",
+      sprintf("            media_%s = mean(%s, na.rm = TRUE)%s", nomes_media,
+              vapply(medidas, exportacao_nome_clara, ""),
+              c(rep(",", length(medidas) - 1L), ")")))
   ) else c(
     strwrap(paste0("Contagem por ", fator, ": ",
                    paste(niveis, contagem, collapse = "; "), "."),
@@ -4352,6 +4634,21 @@ exportacao_t_degrau_marcadores_readme <- function(item, nome_projeto, import_inf
 }
 
 molde_projeto_registro <- list(
+  # Teste t de uma amostra e pareado em ClaRa: comparar_medias() com
+  # referencia, ou com antes e depois. Vêm antes dos moldes antigos, que
+  # ficam para os registros com fotografia da base (codigo_clara = FALSE).
+  teste_t_sem_grupos_clara = list(
+    tipo = "teste_t_one_val",
+    pasta = "teste_t_sem_grupos_clara",
+    apoio = "regressao_linear",
+    clara = TRUE,
+    documentos = c(relatorio.qmd = "relatorio.qmd"),
+    seleciona = exportacao_t_sem_grupos_clara_aceita,
+    prefixo = exportacao_clara_prefixo,
+    marcadores_script = exportacao_t_sem_grupos_clara_marcadores_script,
+    marcadores_qmd = exportacao_t_sem_grupos_clara_marcadores_qmd,
+    marcadores_readme = exportacao_t_sem_grupos_clara_marcadores_readme
+  ),
   teste_t_one_val = list(
     tipo = "teste_t_one_val", pasta = "teste_t_uma_amostra", apoio = "regressao_linear",
     seleciona = function(manifesto) {

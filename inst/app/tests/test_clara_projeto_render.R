@@ -172,6 +172,22 @@ item_ancova <- list(id = "execucao_0001", tipo = "ancova", titulo = "ANCOVA",
 f_ancova <- function() {
   car::Anova(lm(peso_final ~ peso_inicial + racao, data = tilapias), type = 2)["racao", "F value"]
 }
+# Teste t de uma amostra (o peso final contra 45 g) e pareado (o peso no
+# início e no fim, depois menos antes), com os mesmos peixes.
+item_t_sem_grupos <- function(tipo, alternativa) {
+  list(id = "execucao_0001", tipo = paste0("teste_t_", tipo),
+    titulo = if (tipo == "paired") "Peso no início e no fim" else "Peso final contra a meta",
+    incluir_word = TRUE, estado_dependencia = "Atualizada", base_tipo = "compartilhada",
+    base_id = "dados_analise", base_objeto = "dados_analise",
+    parametros = c(list(tipo_teste = tipo, alternativa = alternativa, nivel_confianca = .95),
+      if (tipo == "paired") list(variavel_1 = "peso_inicial", variavel_2 = "peso_final") else
+        list(variavel = "peso_final", media_hipotetica = 45)))
+}
+t_sem_grupos <- function(tipo, alternativa) {
+  unname(if (tipo == "paired") t.test(tilapias$peso_final, tilapias$peso_inicial, paired = TRUE,
+                                      alternative = alternativa)$statistic else
+    t.test(tilapias$peso_final, mu = 45, alternative = alternativa)$statistic)
+}
 t_dois <- function(variancias_iguais, alternativa) {
   unname(t.test(peso_g ~ racao, data = dois, var.equal = variancias_iguais,
                 alternative = alternativa)$statistic)
@@ -184,6 +200,8 @@ rotas_info <- list(
     estatistica = "resultado$anova$f[1]", tabela = "Resíduo"),
   teste_t_clara = list(chamada = exportacao_teste_t_clara_chamada,
     estatistica = "resultado$teste$t[1]", tabela = "Diferença"),
+  teste_t_sem_grupos_clara = list(chamada = exportacao_t_sem_grupos_clara_chamada,
+    estatistica = "resultado$teste$t[1]", tabela = "Referência"),
   regressao_clara = list(chamada = exportacao_regressao_clara_chamada,
     estatistica = "resultado$coeficientes$t[2]", tabela = "Intercepto",
     resumo = "R² ajustado"),
@@ -219,6 +237,19 @@ casos <- list(
     # A ANOVA com dois grupos sai pela rota do teste t.
     anova_dois_grupos = list(dados = dois, item = item_anova("classica", dados = dois),
       tela = anova_clara_rodar, esperado = function() t_dois(TRUE, "two.sided"))
+  ),
+  # Uma amostra e pareado: comparar_medias() com referencia, ou com antes
+  # e depois. No Word, a tabela do teste traz a referência ou a comparação.
+  teste_t_sem_grupos_clara = list(
+    uma_amostra = list(dados = tilapias, item = item_t_sem_grupos("one_val", "two.sided"),
+      tela = function(df, p) teste_t_sem_grupos_clara_rodar(df, "one_val", p),
+      esperado = function() t_sem_grupos("one_val", "two.sided"),
+      import_info = list(source = "local", file_name = "tilapias.xlsx"), no_word = "45"),
+    pareado_maior = list(dados = tilapias, item = item_t_sem_grupos("paired", "greater"),
+      tela = function(df, p) teste_t_sem_grupos_clara_rodar(df, "paired", p),
+      esperado = function() t_sem_grupos("paired", "greater"), tabela = "Comparação",
+      import_info = list(source = "local", file_name = "tilapias.xlsx"),
+      no_word = "Diferença (peso_final − peso_inicial)")
   ),
   regressao_clara = list(
     reta = list(dados = barbos, item = item_reta(), tela = regressao_clara_rodar,
