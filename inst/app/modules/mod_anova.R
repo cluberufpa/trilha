@@ -24,10 +24,6 @@ if (file.exists("templates/funcoes_anova.R")) {
   source("templates/funcoes_anova.R")
 }
 
-anova_titulo_secao <- function(texto) {
-  h6(texto, style = "font-family: 'Outfit'; font-weight: 700; color: #0F3B5F; margin-top: 6px;")
-}
-
 # ---- A análise pela ClaRa -----------------------------------------------------
 
 # O método que a chamada escreve. Na escolha automática, o Levene (centro na
@@ -56,36 +52,9 @@ anova_clara_rodar <- function(df, parametros) {
   grupos <- length(unique(as.character(df[[parametros$fator]][completos])))
   chamada <- if (grupos == 2L) exportacao_teste_t_clara_chamada(item, "tela") else
     exportacao_anova_clara_chamada(item, "tela")
-  ambiente <- new.env(parent = asNamespace("clara"))
-  ambiente$base <- df
-  eval(parse(text = chamada, encoding = "UTF-8")[[1]], envir = ambiente)
-  resultado <- ambiente$resultado
-  list(
-    parametros = parametros,
-    chamada = chamada,
-    resultado = resultado,
-    efeito = clara::medir_efeito(resultado),
-    textos = clara::escrever_resultados(resultado, casas = 2),
-    analise = resultado$nomes$analise,
-    metodo_usado = parametros$metodo_usado,
-    versao_clara = as.character(utils::packageVersion("clara"))
-  )
-}
-
-# O R comum por trás da chamada: a mesma chamada, com mostrar_codigo = TRUE.
-anova_clara_codigo <- function(r, df) {
-  chamada <- r$chamada
-  chamada[length(chamada)] <- sub("[)]$", ",", chamada[length(chamada)])
-  recuo <- strrep(" ", nchar("  comparar_medias("))
-  chamada <- c(chamada, paste0(recuo, "mostrar_codigo    = TRUE)"))
-  ambiente <- new.env(parent = asNamespace("clara"))
-  ambiente$base <- df
-  utils::capture.output(invisible(eval(parse(text = chamada, encoding = "UTF-8")[[1]], envir = ambiente)))
-}
-
-# Uma tabela qualquer no tema cinza da ClaRa, pronta para a tela.
-anova_clara_tabela <- function(tabela) {
-  flextable::htmltools_value(clara::exibir_tabela(tabela, tema = "cinza"))
+  r <- clara_tela_rodar(chamada, df, parametros, metodo_usado = parametros$metodo_usado)
+  r$analise <- r$resultado$nomes$analise
+  r
 }
 
 # O resumo que fica registrado com a execução. Na ANOVA, F e GL da tabela;
@@ -317,7 +286,7 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
             sprintf("Análise feita: %s%s. ClaRa %s.", metodo_texto,
                     if (identical(r$parametros$metodo, "auto")) ", escolhida pelo Levene" else "",
                     r$versao_clara)),
-        anova_titulo_secao("Narrativa automática"),
+        clara_tela_titulo("Narrativa automática"),
         div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
             clara_frases_html(frases)),
         if (res$amostra$excluidas > 0) div(
@@ -334,7 +303,7 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
         ),
         lapply(avisos, function(a) div(class = "alert alert-light border py-2 small", clara_frases_html(a))),
         hr(),
-        anova_titulo_secao("Resumo por grupo"),
+        clara_tela_titulo("Resumo por grupo"),
         flextable::htmltools_value(clara::exibir_resumo(res, casas = 2, tema = "cinza")),
         if (!identical(r$analise, "teste_t")) helpText(
           "As letras sobrescritas resumem as comparações: grupos que compartilham",
@@ -343,10 +312,10 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
           style = "font-size: 0.82rem;"
         ),
         hr(),
-        anova_titulo_secao(if (identical(r$analise, "teste_t")) "Teste t" else "Tabela da ANOVA"),
+        clara_tela_titulo(if (identical(r$analise, "teste_t")) "Teste t" else "Tabela da ANOVA"),
         flextable::htmltools_value(clara::exibir_teste(res, tema = "cinza")),
-        anova_titulo_secao("Tamanho de efeito"),
-        anova_clara_tabela(data.frame(
+        clara_tela_titulo("Tamanho de efeito"),
+        clara_tela_tabela(data.frame(
           Medida = r$efeito$medida,
           Valor = clara::formatar_numero(r$efeito$valor, 3),
           `IC inferior` = clara::formatar_numero(r$efeito$ic_inf, 3),
@@ -360,9 +329,9 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
           style = "font-size: 0.82rem;"
         ),
         hr(),
-        anova_titulo_secao("Gráfico principal"),
+        clara_tela_titulo("Gráfico principal"),
         plotOutput(ns("fit_plot"), height = "440px"),
-        anova_titulo_secao("Boxplot exploratório"),
+        clara_tela_titulo("Boxplot exploratório"),
         plotOutput(ns("box_plot"), height = "380px")
       )
     })
@@ -370,21 +339,8 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
     # A figura principal com as mesmas escolhas da seção 6.2 do roteiro.
     grafico_principal <- reactive({
       r <- result_rv(); req(r)
-      titulo <- trimws(r$parametros$titulo_grafico %||% "")
-      clara::grafico_medias(r$resultado,
-                            titulo           = if (nzchar(titulo)) titulo else NULL,
-                            explicacao       = TRUE,
-                            haste            = "ic",
-                            mostrar_barras   = TRUE,
-                            largura_barras   = 0.3,
-                            mostrar_pontos   = TRUE,
-                            mostrar_media_dp = TRUE,
-                            casas            = 1,
-                            angulo_rotulo    = -90,
-                            mostrar_letras   = TRUE,
-                            cores            = "ocean",
-                            tamanho_texto    = 12,
-                            fonte            = "sans")
+      clara_tela_figura(exportacao_grafico_medias_chamada(r$parametros$titulo_grafico, "tela"),
+                        r$resultado)
     })
 
     output$fit_plot <- renderPlot({ grafico_principal() })
@@ -408,10 +364,10 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
       res <- r$resultado
       pos_teste <- if (identical(r$analise, "anova_welch")) "Games-Howell" else "Tukey"
       tagList(
-        anova_titulo_secao(sprintf("Comparações múltiplas de %s (IC %s%%)", pos_teste,
+        clara_tela_titulo(sprintf("Comparações múltiplas de %s (IC %s%%)", pos_teste,
                                    clara::formatar_numero(100 * res$nomes$confianca, 0))),
         plotOutput(ns("tukey_pares_plot"), height = "380px"),
-        anova_clara_tabela(data.frame(
+        clara_tela_tabela(data.frame(
           Comparação = res$pares[[1]],
           Diferença = clara::formatar_numero(res$pares[[2]]),
           `IC inferior` = clara::formatar_numero(res$pares[[3]]),
@@ -438,8 +394,8 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
       req(r)
       res <- r$resultado
       tagList(
-        anova_titulo_secao("Testes de pressupostos"),
-        anova_clara_tabela(data.frame(
+        clara_tela_titulo("Testes de pressupostos"),
+        clara_tela_tabela(data.frame(
           Pressuposto = res$pressupostos$pressuposto,
           Teste = res$pressupostos$teste,
           Estatística = clara::formatar_numero(res$pressupostos$estatistica, 3),
@@ -454,7 +410,7 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
           style = "font-size: 0.85rem;"
         ),
         hr(),
-        anova_titulo_secao("Inspeção gráfica dos resíduos"),
+        clara_tela_titulo("Inspeção gráfica dos resíduos"),
         layout_columns(
           plotOutput(ns("resid_fit_plot"), height = "380px"),
           plotOutput(ns("qq_plot"), height = "380px")
@@ -478,22 +434,22 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
     output$codigo_ui <- renderUI({
       r <- result_rv(); req(r)
       tagList(
-        anova_titulo_secao("A chamada da ClaRa"),
+        clara_tela_titulo("A chamada da ClaRa"),
         helpText(
           "Este é o código que rodou e que vai escrito em R/analise.R e no relatório",
           "do Projeto R. A base preparada se chama base.",
           style = "font-size: 0.85rem;"
         ),
         tags$pre(paste(r$chamada, collapse = "\n")),
-        anova_titulo_secao("O que a ClaRa mostra no console"),
+        clara_tela_titulo("O que a ClaRa mostra no console"),
         tags$pre(paste(utils::capture.output(print(r$resultado)), collapse = "\n")),
-        anova_titulo_secao("O R comum por trás da chamada"),
+        clara_tela_titulo("O R comum por trás da chamada"),
         helpText(
           "Com mostrar_codigo = TRUE, a ClaRa imprime o código R que rodou. Ele roda",
           "sozinho, sem a ClaRa: vale conhecê-lo para não se perder fora do ecossistema.",
           style = "font-size: 0.85rem;"
         ),
-        tags$pre(paste(anova_clara_codigo(r, data_rv()), collapse = "\n"))
+        tags$pre(paste(clara_tela_codigo(r$chamada, data_rv()), collapse = "\n"))
       )
     })
 

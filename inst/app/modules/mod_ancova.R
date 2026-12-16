@@ -16,25 +16,14 @@ if (!exists("%||%")) `%||%` <- function(a, b) if (is.null(a) || length(a) == 0) 
 # as frases.
 ancova_clara_rodar <- function(df, parametros) {
   item <- list(tipo = "ancova", parametros = parametros)
-  chamada <- exportacao_ancova_clara_chamada(item, "tela")
-  resultado <- exportacao_clara_avaliar(chamada, list(base = df))
-  list(
-    parametros = parametros,
-    chamada = chamada,
-    resultado = resultado,
-    efeito = clara::medir_efeito(resultado),
-    textos = clara::escrever_resultados(resultado),
-    versao_clara = as.character(utils::packageVersion("clara"))
-  )
+  clara_tela_rodar(exportacao_ancova_clara_chamada(item, "tela"), df, parametros)
 }
 
 # A figura principal: a mesma de grafico_retas_paralelas() do roteiro; com
 # retas_livres, a reta de cada grupo com a sua própria inclinação.
 ancova_clara_figura <- function(r, retas_livres = FALSE) {
-  chamada <- c("resultado |>",
-               sprintf("  grafico_retas_paralelas(mostrar_retas_livres = %s)",
-                       if (isTRUE(retas_livres)) "TRUE" else "FALSE"))
-  exportacao_clara_avaliar(chamada, list(resultado = r$resultado))
+  item <- list(tipo = "ancova", parametros = r$parametros)
+  clara_tela_figura(exportacao_ancova_clara_figura(item, "tela", retas_livres), r$resultado)
 }
 
 # O que impede a ANCOVA antes de chamar a ClaRa, numa frase; NULL se nada.
@@ -50,10 +39,6 @@ ancova_validar <- function(df, p) {
   if (sum(completos) < length(unique(df[[p$fator]][completos])) + 3L)
     return("Poucas observações completas para a ANCOVA.")
   NULL
-}
-
-ancova_titulo_secao <- function(texto) {
-  tags$h6(texto, style = "color: #0F3B5F; font-weight: 700; margin: 14px 0 8px;")
 }
 
 mod_ancova_ui <- function(id) {
@@ -195,10 +180,6 @@ mod_ancova_server <- function(id, data_rv, import_info) {
       nome_analise = "A ANCOVA", gatilho_rv = gatilho_execucao
     )
 
-    tabela_clara <- function(tabela) {
-      flextable::htmltools_value(clara::exibir_tabela(tabela, tema = "cinza"))
-    }
-
     output$clara_ui <- renderUI({
       r <- resultado_rv(); req(r)
       resultado <- r$resultado
@@ -211,7 +192,7 @@ mod_ancova_server <- function(id, data_rv, import_info) {
         div(class = "small text-muted mb-2",
             sprintf("Análise feita pela ClaRa %s: ANCOVA, comparar_medias() com covariavel.",
                     r$versao_clara)),
-        ancova_titulo_secao("Narrativa automática"),
+        clara_tela_titulo("Narrativa automática"),
         div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
             clara_frases_html(frases)),
         if (resultado$amostra$excluidas > 0) div(
@@ -221,30 +202,30 @@ mod_ancova_server <- function(id, data_rv, import_info) {
         div(class = paste("alert py-2 small", if (isTRUE(paralelo)) "alert-light border" else "alert-warning"),
             textos$alerta),
         hr(),
-        ancova_titulo_secao("Tabela da ANCOVA (soma de quadrados Tipo II)"),
+        clara_tela_titulo("Tabela da ANCOVA (soma de quadrados Tipo II)"),
         flextable::htmltools_value(clara::exibir_teste(resultado, tema = "cinza",
                                                        nota = textos$nota_anova)),
-        ancova_titulo_secao("Médias observadas e ajustadas"),
+        clara_tela_titulo("Médias observadas e ajustadas"),
         flextable::htmltools_value(clara::exibir_resumo(resultado, tema = "cinza",
                                                         nota = textos$nota_tabela)),
-        ancova_titulo_secao("Comparações de Tukey (médias ajustadas)"),
-        tabela_clara(data.frame(
+        clara_tela_titulo("Comparações de Tukey (médias ajustadas)"),
+        clara_tela_tabela(data.frame(
           Par = resultado$pares$comparacao,
           Diferença = clara::formatar_numero(resultado$pares$diferenca),
           IC = paste(clara::formatar_numero(resultado$pares$ic_inf), "a",
                      clara::formatar_numero(resultado$pares$ic_sup)),
           `p ajustado` = clara::formatar_p(resultado$pares$p_ajustado),
           check.names = FALSE)),
-        ancova_titulo_secao("Tamanho de efeito dos grupos"),
-        tabela_clara(data.frame(
+        clara_tela_titulo("Tamanho de efeito dos grupos"),
+        clara_tela_tabela(data.frame(
           Medida = efeito$medida,
           Valor = clara::formatar_numero(efeito$valor, 3),
           IC = paste(clara::formatar_numero(efeito$ic_inf, 3), "a", clara::formatar_numero(efeito$ic_sup, 3)),
           Leitura = efeito$leitura,
           check.names = FALSE)),
         hr(),
-        ancova_titulo_secao("Pressupostos"),
-        tabela_clara(data.frame(
+        clara_tela_titulo("Pressupostos"),
+        clara_tela_tabela(data.frame(
           Pressuposto = pressupostos$pressuposto,
           Teste = pressupostos$teste,
           Estatística = clara::formatar_numero(pressupostos$estatistica, 3),
@@ -292,7 +273,7 @@ mod_ancova_server <- function(id, data_rv, import_info) {
         "",
         "# ---- O R comum por trás de comparar_medias() ----",
         "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
-        exportacao_clara_codigo(r$chamada, data_rv())
+        clara_tela_codigo(r$chamada, data_rv())
       ), collapse = "\n")
     })
     output$script <- renderText(codigo())

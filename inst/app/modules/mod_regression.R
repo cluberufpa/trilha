@@ -9,24 +9,14 @@
 # a ClaRa.
 regressao_clara_rodar <- function(df, parametros) {
   item <- list(tipo = "regressao_linear", parametros = parametros)
-  chamada <- exportacao_regressao_clara_chamada(item, "tela")
-  resultado <- exportacao_clara_avaliar(chamada, list(base = df))
-  list(
-    parametros = parametros,
-    chamada = chamada,
-    resultado = resultado,
-    efeito = clara::medir_efeito(resultado),
-    textos = clara::escrever_resultados(resultado, casas = 2),
-    versao_clara = as.character(utils::packageVersion("clara"))
-  )
+  clara_tela_rodar(exportacao_regressao_clara_chamada(item, "tela"), df, parametros)
 }
 
 # A figura principal da tela: a mesma chamada de grafico_reta() que o
 # roteiro escreve, avaliada sobre o resultado da tela.
 regressao_clara_figura <- function(r) {
   item <- list(tipo = "regressao_linear", parametros = r$parametros)
-  exportacao_clara_avaliar(c("resultado |>", exportacao_regressao_clara_figura(item, "tela")),
-                           list(resultado = r$resultado))
+  clara_tela_figura(exportacao_regressao_clara_figura(item, "tela"), r$resultado)
 }
 
 # Motor de ajuste não-linear (potência, Von Bertalanffy, logístico).
@@ -1087,7 +1077,7 @@ mod_regression_server <- function(id, data_rv, import_info, is_logistic = FALSE,
           "",
           "# ---- O R comum por trás de relacionar_variaveis() ----",
           "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
-          exportacao_clara_codigo(r$chamada, dados_modulo())
+          clara_tela_codigo(r$chamada, dados_modulo())
         ), collapse = "\n"))
       }
 

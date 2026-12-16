@@ -50,22 +50,18 @@ experimento_clara_rodar <- function(df, parametros) {
   fatorial <- anova2_eh_fatorial(parametros$delineamento)
   chamada <- if (fatorial) exportacao_fatorial_clara_chamada(item, "tela") else
     exportacao_experimento_clara_chamada(item, "tela")
-  resultado <- exportacao_clara_avaliar(chamada, list(base = df))
-  list(
-    parametros = parametros,
-    delineamento = as.character(parametros$delineamento %||% "fatorial"),
-    fatorial = fatorial,
-    chamada = chamada,
-    resultado = resultado,
-    efeito = clara::medir_efeito(resultado),
-    textos = clara::escrever_resultados(resultado, casas = 2),
-    versao_clara = as.character(utils::packageVersion("clara"))
-  )
+  clara_tela_rodar(chamada, df, parametros,
+                   delineamento = as.character(parametros$delineamento %||% "fatorial"),
+                   fatorial = fatorial)
 }
 
-# Uma tabela qualquer no tema cinza da ClaRa, pronta para a tela.
-anova2_clara_tabela <- function(tabela) {
-  flextable::htmltools_value(clara::exibir_tabela(tabela, tema = "cinza"))
+# A figura principal, a mesma do roteiro: grafico_interacao() no fatorial,
+# grafico_medias() no DBC e no DQL.
+experimento_clara_figura <- function(r) {
+  item <- list(tipo = "anova_dois_fatores", parametros = r$parametros)
+  linhas <- if (r$fatorial) exportacao_fatorial_clara_figura(item, "tela") else
+    exportacao_grafico_medias_chamada(r$parametros$titulo_grafico, "tela")
+  clara_tela_figura(linhas, r$resultado)
 }
 
 # As comparações de Tukey com nomes em português e números com vírgula. O
@@ -144,10 +140,6 @@ anova2_clara_resumo <- function(r) {
 # Equilíbrio do fatorial: todas as combinações com o mesmo número de parcelas.
 anova2_fatorial_equilibrado <- function(res) {
   length(unique(res$resumo$n)) <= 1L
-}
-
-anova2_titulo_secao <- function(texto) {
-  h6(texto, style = "font-family: 'Outfit'; font-weight: 700; color: #0F3B5F; margin-top: 6px;")
 }
 
 # Delineamento da ficha de planejamento -> valor do seletor desta tela.
@@ -500,7 +492,7 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
       tagList(
         div(class = "small text-muted mb-2",
             sprintf("Análise feita: %s. ClaRa %s.", analise_texto, r$versao_clara)),
-        anova2_titulo_secao("Narrativa automática"),
+        clara_tela_titulo("Narrativa automática"),
         div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
             clara_frases_html(frases)),
         aviso_equilibrio(r),
@@ -511,13 +503,13 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
         ),
         lapply(avisos, function(a) div(class = "alert alert-light border py-2 small", clara_frases_html(a))),
         hr(),
-        anova2_titulo_secao("Tabela da ANOVA"),
+        clara_tela_titulo("Tabela da ANOVA"),
         flextable::htmltools_value(clara::exibir_teste(res, nota = textos$nota_anova, tema = "cinza")),
-        anova2_titulo_secao(titulo_medias),
+        clara_tela_titulo(titulo_medias),
         flextable::htmltools_value(clara::exibir_resumo(res, casas = 2, nota = textos$nota_tabela,
                                                         tema = "cinza")),
-        anova2_titulo_secao("Tamanho de efeito"),
-        anova2_clara_tabela(anova2_tabela_efeito(r$efeito)),
+        clara_tela_titulo("Tamanho de efeito"),
+        clara_tela_tabela(anova2_tabela_efeito(r$efeito)),
         helpText(
           "A coluna Leitura usa as convenções de Cohen. É referência estatística, não",
           "interpretação biológica: um efeito pequeno pode importar no manejo, e um",
@@ -525,10 +517,10 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
           style = "font-size: 0.82rem;"
         ),
         hr(),
-        anova2_titulo_secao("Gráfico principal"),
+        clara_tela_titulo("Gráfico principal"),
         plotOutput(ns("principal_plot"), height = "460px"),
         if (!r$fatorial) tagList(
-          anova2_titulo_secao("Boxplot exploratório"),
+          clara_tela_titulo("Boxplot exploratório"),
           plotOutput(ns("box_plot"), height = "380px")
         )
       )
@@ -537,34 +529,7 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
     # A figura principal com as mesmas escolhas da seção 6 do roteiro.
     grafico_principal <- reactive({
       r <- result_rv(); req(r)
-      titulo <- trimws(r$parametros$titulo_grafico %||% "")
-      titulo <- if (nzchar(titulo)) titulo else NULL
-      if (r$fatorial) {
-        clara::grafico_interacao(r$resultado,
-                                 titulo         = titulo,
-                                 explicacao     = TRUE,
-                                 haste          = "ic",
-                                 mostrar_pontos = TRUE,
-                                 mostrar_letras = TRUE,
-                                 cores          = "ocean",
-                                 tamanho_texto  = 12,
-                                 fonte          = "sans")
-      } else {
-        clara::grafico_medias(r$resultado,
-                              titulo           = titulo,
-                              explicacao       = TRUE,
-                              haste            = "ic",
-                              mostrar_barras   = TRUE,
-                              largura_barras   = 0.3,
-                              mostrar_pontos   = TRUE,
-                              mostrar_media_dp = TRUE,
-                              casas            = 1,
-                              angulo_rotulo    = -90,
-                              mostrar_letras   = TRUE,
-                              cores            = "ocean",
-                              tamanho_texto    = 12,
-                              fonte            = "sans")
-      }
+      experimento_clara_figura(r)
     })
 
     output$principal_plot <- renderPlot({ grafico_principal() })
@@ -584,11 +549,11 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
           sprintf("Comparações de Tukey de cada fator, sobre os níveis do outro (IC %s%%)", ic)
       tagList(
         if (!r$fatorial) plotOutput(ns("pares_plot"), height = "380px"),
-        anova2_titulo_secao(titulo),
-        anova2_clara_tabela(anova2_tabela_pares(res$pares)),
+        clara_tela_titulo(titulo),
+        clara_tela_tabela(anova2_tabela_pares(res$pares)),
         if (r$fatorial && !isTRUE(res$interacao_significativa) && !is.null(res$principais)) tagList(
-          anova2_titulo_secao("Médias de cada fator, com as letras"),
-          anova2_clara_tabela(anova2_tabela_principais(res$principais))
+          clara_tela_titulo("Médias de cada fator, com as letras"),
+          clara_tela_tabela(anova2_tabela_principais(res$principais))
         ),
         helpText(
           if (r$fatorial) paste(
@@ -614,8 +579,8 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
       r <- result_rv(); req(r)
       res <- r$resultado
       tagList(
-        anova2_titulo_secao("Testes de pressupostos"),
-        anova2_clara_tabela(data.frame(
+        clara_tela_titulo("Testes de pressupostos"),
+        clara_tela_tabela(data.frame(
           Pressuposto = res$pressupostos$pressuposto,
           Teste = res$pressupostos$teste,
           Estatística = clara::formatar_numero(res$pressupostos$estatistica, 3),
@@ -628,14 +593,14 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
           style = "font-size: 0.85rem;"
         ),
         hr(),
-        anova2_titulo_secao("Inspeção gráfica dos resíduos"),
+        clara_tela_titulo("Inspeção gráfica dos resíduos"),
         layout_columns(
           plotOutput(ns("resid_plot"), height = "380px"),
           plotOutput(ns("qq_plot"), height = "380px")
         ),
         if (!r$fatorial && !is.null(r$motor)) tagList(
           hr(),
-          anova2_titulo_secao(if (identical(r$delineamento, "dql"))
+          clara_tela_titulo(if (identical(r$delineamento, "dql"))
             "O quadrado como foi montado" else "Perfil dos blocos (aditividade)"),
           plotOutput(ns("delineamento_plot"), height = "380px")
         )
@@ -654,22 +619,22 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
     output$codigo_ui <- renderUI({
       r <- result_rv(); req(r)
       tagList(
-        anova2_titulo_secao("A chamada da ClaRa"),
+        clara_tela_titulo("A chamada da ClaRa"),
         helpText(
           "Este é o código que rodou e que vai escrito em R/analise.R e no relatório",
           "do Projeto R. A base preparada se chama base.",
           style = "font-size: 0.85rem;"
         ),
         tags$pre(paste(r$chamada, collapse = "\n")),
-        anova2_titulo_secao("O que a ClaRa mostra no console"),
+        clara_tela_titulo("O que a ClaRa mostra no console"),
         tags$pre(paste(utils::capture.output(print(r$resultado)), collapse = "\n")),
-        anova2_titulo_secao("O R comum por trás da chamada"),
+        clara_tela_titulo("O R comum por trás da chamada"),
         helpText(
           "Com mostrar_codigo = TRUE, a ClaRa imprime o código R que rodou. Ele roda",
           "sozinho, sem a ClaRa: vale conhecê-lo para não se perder fora do ecossistema.",
           style = "font-size: 0.85rem;"
         ),
-        tags$pre(paste(exportacao_clara_codigo(r$chamada, data_rv()), collapse = "\n"))
+        tags$pre(paste(clara_tela_codigo(r$chamada, data_rv()), collapse = "\n"))
       )
     })
 

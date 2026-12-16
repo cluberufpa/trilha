@@ -101,17 +101,7 @@ resultado |>
 #| label: fig-medias
 #| fig-cap: !expr textos$legenda_figura
 resultado |>
-  grafico_medias(titulo           = {{TITULO_CLARA}},
-                 explicacao       = FALSE,
-                 # se trocar a haste, troque também em escrever_resultados():
-                 haste            = "ic",
-                 mostrar_barras   = FALSE,
-                 mostrar_pontos   = TRUE,
-                 mostrar_media_dp = TRUE,
-                 casas            = casas,
-                 cores            = "ocean",
-                 tamanho_texto    = 12,
-                 fonte            = "serif")
+{{FIGURA_PRINCIPAL}}
 ```
 
 # Discussão

@@ -8,7 +8,7 @@
 # aqui; sem eles, o teste para e diz qual falta.
 grDevices::pdf(NULL)
 for (arquivo in c("registro_tratamentos.R", "registro_bases.R", "registro_execucoes.R",
-                  "registro_comunicacao.R", "exportacao_comunicacao.R")) {
+                  "registro_comunicacao.R", "exportacao_comunicacao.R", "clara_tela.R")) {
   source(file.path("modules", arquivo), encoding = "UTF-8")
 }
 # As telas da ANOVA (anova_clara_rodar), do teste t (teste_t_clara_rodar), da
@@ -214,26 +214,35 @@ t_dois <- function(variancias_iguais, alternativa) {
 # do resultado e o que a tabela do teste traz no Word.
 rotas_info <- list(
   anova_clara = list(chamada = exportacao_anova_clara_chamada,
+    figura = function(item, forma) exportacao_grafico_medias_chamada(item$parametros$titulo_grafico, forma),
     estatistica = "resultado$anova$f[1]", tabela = "Resíduo"),
   teste_t_clara = list(chamada = exportacao_teste_t_clara_chamada,
+    figura = function(item, forma) exportacao_grafico_medias_chamada(item$parametros$titulo_grafico, forma),
     estatistica = "resultado$teste$t[1]", tabela = "Diferença"),
   teste_t_sem_grupos_clara = list(chamada = exportacao_t_sem_grupos_clara_chamada,
+    figura = function(item, forma) exportacao_grafico_medias_chamada(NULL, forma, grupos = FALSE),
     estatistica = "resultado$teste$t[1]", tabela = "Referência"),
   regressao_clara = list(chamada = exportacao_regressao_clara_chamada,
+    figura = exportacao_regressao_clara_figura,
     estatistica = "resultado$coeficientes$t[2]", tabela = "Intercepto",
     resumo = "R² ajustado"),
   medianas_clara = list(chamada = exportacao_medianas_clara_chamada,
+    figura = exportacao_medianas_clara_figura,
     estatistica = "resultado$teste$deslocamento", tabela = "Deslocamento",
     resumo = "Q1 a Q3"),
   medianas_pareadas_clara = list(chamada = exportacao_wilcoxon_clara_chamada,
+    figura = exportacao_wilcoxon_clara_figura,
     estatistica = "resultado$teste$deslocamento", tabela = "Deslocamento",
     resumo = "Q1 a Q3"),
   experimento_clara = list(chamada = exportacao_experimento_clara_chamada,
+    figura = function(item, forma) exportacao_grafico_medias_chamada(item$parametros$titulo_grafico, forma),
     estatistica = "resultado$anova$f[resultado$anova$fonte == \"racao\"]", tabela = "CV"),
   ancova_clara = list(chamada = exportacao_ancova_clara_chamada,
+    figura = exportacao_ancova_clara_figura,
     estatistica = "resultado$anova$f[resultado$anova$fonte == \"racao\"]",
     tabela = "Peso inicial (g)", resumo = "Média ajustada"),
   fatorial_clara = list(chamada = exportacao_fatorial_clara_chamada,
+    figura = exportacao_fatorial_clara_figura,
     estatistica = "resultado$anova$f[resultado$anova$fonte == \"racao:temperatura\"]",
     tabela = "CV", resumo = "Média")
 )
@@ -402,6 +411,11 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
   stopifnot(identical(tela$chamada, chamada_tela),
             isTRUE(all.equal(unname(eval(parse(text = info$estatistica), envir = ambiente)),
                              caso$esperado())))
+  # A figura principal também: o roteiro e o relatório trazem a que a função
+  # da figura escreve, e a forma da tela desenha um ggplot.
+  stopifnot(contem(script, info$figura(caso$item, "script")),
+            contem(relatorio, info$figura(caso$item, "relatorio")),
+            inherits(clara_tela_figura(info$figura(caso$item, "tela"), tela$resultado), "ggplot"))
 
   # 1. O roteiro, do começo ao fim, numa sessão limpa, de dentro do projeto,
   #    como o aluno faria. A estatística volta num .rds para conferência.

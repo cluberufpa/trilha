@@ -54,14 +54,7 @@ resultado$pressupostos        # Shapiro-Wilk e Levene, nos resíduos
 # uma linha por nível do segundo fator. Linhas paralelas: sem interação.
 # Todas as escolhas escritas, com as opções ao lado.
 grafico_principal <- resultado |>
-  grafico_interacao(titulo         = {{TITULO_CLARA}},
-                    explicacao     = TRUE,         # FALSE tira a explicação do topo
-                    haste          = "ic",         # "ic", "ep" ou "dp"
-                    mostrar_pontos = TRUE,
-                    mostrar_letras = TRUE,         # letras do desdobramento
-                    cores          = "ocean",      # "ocean", "cinza" ou um vetor
-                    tamanho_texto  = 12,
-                    fonte          = "sans")       # "sans" (Arial) ou "serif" (Times)
+{{FIGURA_PRINCIPAL}}
 
 grafico_principal
 

@@ -58,13 +58,7 @@ resultado$pressupostos        # Shapiro-Wilk, Levene e o paralelismo das retas
 # covariável, com a reta de cada grupo e a média ajustada (losango).
 # Todas as escolhas escritas, com as opções ao lado.
 grafico_principal <- resultado |>
-  grafico_retas_paralelas(titulo               = {{TITULO_CLARA}},
-                          explicacao           = TRUE,     # FALSE tira a explicação do topo
-                          mostrar_letras       = TRUE,
-                          mostrar_retas_livres = FALSE,    # TRUE: a reta de cada grupo, com inclinação própria
-                          cores                = "ocean",  # "ocean", "cinza" ou um vetor
-                          tamanho_texto        = 12,
-                          fonte                = "sans")   # "sans" (Arial) ou "serif" (Times)
+{{FIGURA_PRINCIPAL}}
 
 grafico_principal
 

@@ -33,25 +33,14 @@ np_clara_figura <- function(item, forma) {
 
 medianas_clara_rodar <- function(df, parametros, tipo = "mann_whitney") {
   item <- list(tipo = tipo, parametros = parametros)
-  chamada <- np_clara_chamada(item, "tela")
-  resultado <- exportacao_clara_avaliar(chamada, list(base = df))
-  list(
-    tipo = tipo,
-    parametros = parametros,
-    chamada = chamada,
-    resultado = resultado,
-    efeito = clara::medir_efeito(resultado),
-    textos = clara::escrever_resultados(resultado),
-    versao_clara = as.character(utils::packageVersion("clara"))
-  )
+  clara_tela_rodar(np_clara_chamada(item, "tela"), df, parametros, tipo = tipo)
 }
 
 # A figura principal da tela: a mesma chamada de grafico_medianas() que o
 # roteiro escreve, avaliada sobre o resultado da tela.
 medianas_clara_figura <- function(r) {
   item <- list(tipo = r$tipo, parametros = r$parametros)
-  exportacao_clara_avaliar(c("resultado |>", np_clara_figura(item, "tela")),
-                           list(resultado = r$resultado))
+  clara_tela_figura(np_clara_figura(item, "tela"), r$resultado)
 }
 
 np_contingencia_tidy_matriz <- function(df, linha, coluna, frequencia = "n") {
@@ -768,7 +757,7 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
           "",
           "# ---- O R comum por trás de comparar_medianas() ----",
           "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
-          exportacao_clara_codigo(res$clara$chamada, data_rv())
+          clara_tela_codigo(res$clara$chamada, data_rv())
         ), collapse = "\n"))
       }
       pp <- export_params()

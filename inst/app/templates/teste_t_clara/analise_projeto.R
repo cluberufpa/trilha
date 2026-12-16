@@ -54,19 +54,7 @@ grafico_caixas
 # 6.2 Figura principal, a que vai para o artigo: todas as escolhas
 # escritas, com as opções ao lado.
 grafico_barras <- resultado |>
-  grafico_medias(titulo           = {{TITULO_CLARA}},
-                 explicacao       = TRUE,           # FALSE tira a explicação do topo
-                 haste            = "ic",           # "ic", "ep" ou "dp"
-                 mostrar_barras   = TRUE,
-                 largura_barras   = 0.3,            # de 0 a 1
-                 mostrar_pontos   = TRUE,
-                 mostrar_media_dp = TRUE,
-                 casas            = 1,              # casas do rótulo: a precisão da medição
-                 angulo_rotulo    = -90,            # -90: em pé, dentro da barra; 0: deitado
-                 mostrar_letras   = TRUE,
-                 cores            = "ocean",        # "ocean", "cinza" ou um vetor
-                 tamanho_texto    = 12,
-                 fonte            = "sans")         # "sans" (Arial) ou "serif" (Times)
+{{FIGURA_PRINCIPAL}}
 
 grafico_barras
 

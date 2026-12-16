@@ -121,15 +121,7 @@ observação aparece como ponto, o que preserva a distribuição dos dados
 #| label: fig-interacao
 #| fig-cap: !expr textos$legenda_figura
 resultado |>
-  grafico_interacao(titulo         = {{TITULO_CLARA}},
-                    explicacao     = FALSE,
-                    # se trocar a haste, troque também em escrever_resultados():
-                    haste          = "ic",
-                    mostrar_pontos = TRUE,
-                    mostrar_letras = TRUE,
-                    cores          = "ocean",
-                    tamanho_texto  = 12,
-                    fonte          = "serif")
+{{FIGURA_PRINCIPAL}}
 ```
 
 # Discussão

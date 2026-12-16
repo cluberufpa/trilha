@@ -111,13 +111,7 @@ ponto, o que preserva a distribuição dos dados [@weissgerber2015].
 #| label: fig-retas
 #| fig-cap: !expr textos$legenda_figura
 resultado |>
-  grafico_retas_paralelas(titulo               = {{TITULO_CLARA}},
-                          explicacao           = FALSE,
-                          mostrar_letras       = TRUE,
-                          mostrar_retas_livres = FALSE,
-                          cores                = "ocean",
-                          tamanho_texto        = 12,
-                          fonte                = "serif")
+{{FIGURA_PRINCIPAL}}
 ```
 
 # Discussão

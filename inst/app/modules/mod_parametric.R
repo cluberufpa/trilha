@@ -272,21 +272,13 @@ teste_t_validar_duas_amostras <- function(df, resposta, grupo) {
 # texto com o pacote clara.
 teste_t_clara_rodar <- function(df, parametros) {
   item <- list(tipo = "teste_t_two_ind", parametros = parametros)
-  chamada <- exportacao_teste_t_clara_chamada(item, "tela")
-  ambiente <- new.env(parent = asNamespace("clara"))
-  ambiente$base <- df
-  eval(parse(text = chamada, encoding = "UTF-8")[[1]], envir = ambiente)
-  resultado <- ambiente$resultado
+  r <- clara_tela_rodar(exportacao_teste_t_clara_chamada(item, "tela"), df, parametros)
+  resultado <- r$resultado
   teste <- resultado$teste
   grupos <- as.character(resultado$resumo[[resultado$nomes$grupos]])
-  list(
-    chamada = chamada,
-    resultado = resultado,
-    efeito = clara::medir_efeito(resultado),
-    textos = clara::escrever_resultados(resultado, casas = 2),
-    versao_clara = as.character(utils::packageVersion("clara")),
-    # As saídas comuns às três formas do teste t (tabela, hipóteses,
-    # distribuição t) leem o formato do t.test(); aqui ele vem da ClaRa.
+  # As saídas comuns às três formas do teste t (tabela, hipóteses,
+  # distribuição t) leem o formato do t.test(); aqui ele vem da ClaRa.
+  c(r, list(
     t_out = list(
       statistic = c(t = unname(teste$t)),
       parameter = c(df = unname(teste$gl)),
@@ -295,29 +287,21 @@ teste_t_clara_rodar <- function(df, parametros) {
       estimate = stats::setNames(resultado$resumo$media, grupos),
       alternative = parametros$alternativa
     )
-  )
+  ))
 }
 
 # Uma amostra (tipo "one_val": variavel e media_hipotetica) e pareado
 # ("paired": variavel_1, a medida de antes, e variavel_2, a de depois).
 teste_t_sem_grupos_clara_rodar <- function(df, tipo, parametros) {
   item <- list(tipo = paste0("teste_t_", tipo), parametros = parametros)
-  chamada <- exportacao_t_sem_grupos_clara_chamada(item, "tela")
-  ambiente <- new.env(parent = asNamespace("clara"))
-  ambiente$base <- df
-  eval(parse(text = chamada, encoding = "UTF-8")[[1]], envir = ambiente)
-  resultado <- ambiente$resultado
+  r <- clara_tela_rodar(exportacao_t_sem_grupos_clara_chamada(item, "tela"), df, parametros)
+  resultado <- r$resultado
   teste <- resultado$teste
   pareado <- identical(tipo, "paired")
   # Na amostra única, o IC do t.test() é o da média: o da diferença mais a
   # referência. No pareado, é o da média das diferenças (depois menos antes).
   deslocamento <- if (pareado) 0 else unname(teste$referencia)
-  list(
-    chamada = chamada,
-    resultado = resultado,
-    efeito = clara::medir_efeito(resultado),
-    textos = clara::escrever_resultados(resultado, casas = 2),
-    versao_clara = as.character(utils::packageVersion("clara")),
+  c(r, list(
     t_out = list(
       statistic = c(t = unname(teste$t)),
       parameter = c(df = unname(teste$gl)),
@@ -327,7 +311,7 @@ teste_t_sem_grupos_clara_rodar <- function(df, tipo, parametros) {
         c(media = unname(teste$media)),
       alternative = parametros$alternativa
     )
-  )
+  ))
 }
 
 mod_parametric_server <- function(id, data_rv, import_info) {
@@ -704,31 +688,10 @@ mod_parametric_server <- function(id, data_rv, import_info) {
     output$test_plot_medias <- renderPlot({
       res <- test_results()
       req(res, res$clara)
-      if (res$type != "two_ind") {
-        return(clara::grafico_medias(res$clara$resultado,
-                                     explicacao       = TRUE,
-                                     haste            = "ic",
-                                     mostrar_barras   = FALSE,
-                                     mostrar_pontos   = TRUE,
-                                     mostrar_media_dp = TRUE,
-                                     casas            = 1,
-                                     cores            = "ocean",
-                                     tamanho_texto    = 12,
-                                     fonte            = "sans"))
-      }
-      clara::grafico_medias(res$clara$resultado,
-                            explicacao       = TRUE,
-                            haste            = "ic",
-                            mostrar_barras   = TRUE,
-                            largura_barras   = 0.3,
-                            mostrar_pontos   = TRUE,
-                            mostrar_media_dp = TRUE,
-                            casas            = 1,
-                            angulo_rotulo    = -90,
-                            mostrar_letras   = TRUE,
-                            cores            = "ocean",
-                            tamanho_texto    = 12,
-                            fonte            = "sans")
+      # A tela do teste t não registra título: a figura sai sem ele, como no
+      # roteiro (os campos de título e rótulos são do gráfico da distribuição t).
+      clara_tela_figura(exportacao_grafico_medias_chamada(NULL, "tela", grupos = res$type == "two_ind"),
+                        res$clara$resultado)
     })
     
     # Gráfico de Distribuição t Teórica

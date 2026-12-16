@@ -2582,13 +2582,11 @@ exportacao_anova_clara_marcadores <- function(item) {
   base <- exportacao_anova_marcadores_script(item)
   titulo_tela <- trimws(as.character(p$titulo_grafico %||% ""))
   base$TITULO_COMENTARIO <- toupper(if (nzchar(titulo_tela)) titulo_tela else "ANOVA de um fator")
-  titulo <- as.character(p$titulo_grafico %||% "")
   larguras <- nchar(c(base$ROTULO_RESPOSTA_R, base$ROTULO_FATOR_R))
   alinhar <- strrep(" ", max(larguras) - larguras + 2L)
   c(base, list(
     RESPOSTA_CLARA = exportacao_nome_clara(p$resposta %||% "resposta"),
     FATOR_CLARA = exportacao_nome_clara(p$fator %||% "grupo"),
-    TITULO_CLARA = if (nzchar(trimws(titulo))) encodeString(titulo, quote = '"') else "NULL",
     # Espaços que alinham os dois comentários dos rótulos na mesma coluna.
     ESPACO_ROTULO_RESPOSTA = alinhar[1],
     ESPACO_ROTULO_FATOR = alinhar[2],
@@ -2675,6 +2673,7 @@ exportacao_anova_clara_marcadores_qmd <- function(item, manifesto, import_info) 
     marcadores,
     list(TRECHO_PREPARO_QMD = manifesto$clara$qmd,
          CHAMADA_COMPARAR = exportacao_anova_clara_chamada(item, "relatorio"),
+         FIGURA_PRINCIPAL = exportacao_grafico_medias_chamada(item$parametros$titulo_grafico, "relatorio"),
          TITULO_RELATORIO = exportacao_anova_clara_titulo(item)),
     list(TBL_ANOVA_CAP = exportacao_anova_clara_legenda_anova(marcadores$welch)))
 }
@@ -2742,33 +2741,171 @@ exportacao_clara_chamada <- function(funcao, argumentos, notas = character(),
     paste0(recuo, unname(linhas[-1])))
 }
 
-# As telas rodam a chamada que o projeto escreve: avaliam o texto num
-# ambiente que enxerga a ClaRa, com os objetos que ele cita (base, ou
-# resultado nas figuras), e devolvem o valor da expressão.
-exportacao_clara_avaliar <- function(chamada, objetos) {
-  ambiente <- list2env(objetos, parent = asNamespace("clara"))
-  eval(parse(text = chamada, encoding = "UTF-8")[[1]], envir = ambiente)
+# A tela avalia a chamada com clara_tela_avaliar() e mostra o R comum por
+# baixo com clara_tela_codigo(), em modules/clara_tela.R.
+
+# ---- Peças comuns das rotas ClaRa ---------------------------------------------
+# Toda rota ClaRa tem o mesmo desenho: parâmetros da tela -> chamada ->
+# marcadores do roteiro, do relatório e do README. Estas são as peças que
+# todas repetiam.
+
+# Um rótulo escrito na tela ou, vazio, o padrão (o nome da coluna).
+exportacao_clara_rotulo <- function(x, padrao) {
+  if (exportacao_clara_escrito(x)) trimws(as.character(x)[[1]]) else padrao
 }
 
-# As frases da ClaRa trazem o itálico do Markdown (*p*, *F*, *t*), que o
-# Word mostra em itálico. Na tela, os asteriscos viram <em>.
-clara_frases_html <- function(frases) {
-  frases <- as.character(frases)
-  texto <- htmltools::htmlEscape(paste(frases[nzchar(frases)], collapse = " "))
-  htmltools::HTML(gsub("\\*([^* ][^*]*)\\*", "<em>\\1</em>", texto))
+# O pesquisador escreveu este rótulo? Sem ele, a nota da chamada mostra um
+# exemplo, para o aluno ver onde trocar.
+exportacao_clara_escrito <- function(x) {
+  x <- trimws(as.character(x %||% ""))
+  length(x) > 0L && nzchar(x[[1]])
 }
 
-# O R comum por trás de uma chamada da ClaRa: a mesma chamada, com
-# mostrar_codigo = TRUE no fim, alinhado aos outros argumentos. Devolve as
-# linhas que a ClaRa imprime.
-exportacao_clara_codigo <- function(chamada, base) {
-  recuo <- strrep(" ", regexpr("(", chamada[2], fixed = TRUE)[[1]])
-  nomes <- sub("^\\s*(?:[a-z_]+\\()?([a-z_]+)\\s*=.*$", "\\1", chamada[-1], perl = TRUE)
-  largura <- max(nchar(c(nomes, "mostrar_codigo")))
-  ultima <- length(chamada)
-  chamada[ultima] <- sub("[)]$", ",", chamada[ultima])
-  chamada <- c(chamada, sprintf("%s%-*s = TRUE)", recuo, largura, "mostrar_codigo"))
-  utils::capture.output(invisible(exportacao_clara_avaliar(chamada, list(base = base))))
+# O título da figura como argumento da ClaRa: o texto entre aspas, ou NULL.
+exportacao_clara_titulo_arg <- function(titulo) {
+  if (exportacao_clara_escrito(titulo)) encodeString(trimws(as.character(titulo)[[1]]), quote = '"') else "NULL"
+}
+
+# A execução que uma rota ClaRa recebe: o projeto tem uma execução só,
+# incluída no Word, e o código em ClaRa (o padrão). NULL se não serve.
+exportacao_clara_execucao_unica <- function(manifesto) {
+  if (isFALSE(manifesto$codigo_clara)) return(NULL)
+  incluidos <- exportacao_execucoes_incluidas(manifesto)
+  if (length(manifesto$execucoes %||% list()) != 1L || length(incluidos) != 1L) return(NULL)
+  incluidos[[1]]
+}
+
+# As quatro seções de texto do relatório: o que o pesquisador escreveu na
+# Comunicação ou, enquanto nada, a sugestão da análise.
+exportacao_clara_secoes <- function(manifesto, sugestoes) {
+  globais <- manifesto$secoes_globais %||% list()
+  secao <- function(nome) {
+    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
+    if (nzchar(trimws(texto))) texto else sugestoes[[nome]]
+  }
+  list(INTRODUCAO = secao("introducao"), METODOS = secao("metodos"),
+       DISCUSSAO = secao("discussao"), CONCLUSAO = secao("conclusao"))
+}
+
+# Os marcadores que todo README da rota ClaRa tem.
+exportacao_clara_readme_comum <- function(titulo, nome_projeto, import_info, confianca) {
+  planilha <- exportacao_nome_planilha(import_info)
+  list(
+    TITULO = if (exportacao_clara_escrito(titulo)) titulo else nome_projeto,
+    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
+    ARQUIVO_BRUTO = planilha,
+    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+    IC = format(100 * confianca, trim = TRUE, decimal.mark = ","),
+    VERSAO_CLARA = exportacao_versao_clara()
+  )
+}
+
+# Uma entrada do registro dos moldes para uma rota ClaRa: um só QMD (o
+# relatório Word), a receita de preparo da ClaRa e as funções da análise.
+molde_clara <- function(tipo, pasta, seleciona, marcadores_script, marcadores_qmd,
+                        marcadores_readme) {
+  list(tipo = tipo, pasta = pasta, apoio = "regressao_linear", clara = TRUE,
+       documentos = c(relatorio.qmd = "relatorio.qmd"),
+       seleciona = seleciona, prefixo = exportacao_clara_prefixo,
+       marcadores_script = marcadores_script, marcadores_qmd = marcadores_qmd,
+       marcadores_readme = marcadores_readme)
+}
+
+
+# ---- A figura principal, numa função só -----------------------------------------
+# A figura que a tela desenha é a que o projeto escreve, como a chamada da
+# análise. Nas três formas: "tela" (sem comentários; a tela avalia o texto),
+# "script" (R/analise.R, com as opções ao lado) e "relatorio" (o Word: sem a
+# explicação do topo, com a fonte serifada e as casas do relatório). Sem a
+# linha "resultado <- base |>": a figura parte do resultado.
+exportacao_clara_figura <- function(funcao, argumentos, notas_script = character(),
+                                    notas_relatorio = character(),
+                                    forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  notas <- switch(forma, script = notas_script, relatorio = notas_relatorio, character())
+  exportacao_clara_chamada(funcao, argumentos, notas, forma = forma)[-1]
+}
+
+# O que muda entre as formas: a explicação no topo e a fonte.
+exportacao_clara_figura_forma <- function(forma) {
+  relatorio <- identical(forma, "relatorio")
+  list(explicacao = if (relatorio) "FALSE" else "TRUE",
+       fonte = if (relatorio) '"serif"' else '"sans"')
+}
+
+# As notas que se repetem ao lado das opções das figuras.
+exportacao_clara_figura_notas <- c(
+  explicacao = "FALSE tira a explicação do topo",
+  haste      = '"ic", "ep" ou "dp"',
+  cores      = '"ocean", "cinza" ou um vetor',
+  fonte      = '"sans" (Arial) ou "serif" (Times)'
+)
+# No relatório, a haste da figura e a das frases precisam ser a mesma.
+exportacao_clara_nota_haste <- c(haste = "se trocar a haste, troque também em escrever_resultados()")
+
+# grafico_medias(): com grupos (ANOVA de um fator, teste t, DBC e DQL), barras
+# e letras; sem grupos (uma amostra e pareado), só os pontos e a média.
+exportacao_grafico_medias_chamada <- function(titulo, forma = c("script", "relatorio", "tela"),
+                                              grupos = TRUE) {
+  forma <- match.arg(forma)
+  f <- exportacao_clara_figura_forma(forma)
+  argumentos <- c(
+    list(titulo         = exportacao_clara_titulo_arg(titulo),
+         explicacao     = f$explicacao,
+         haste          = '"ic"',
+         mostrar_barras = if (grupos) "TRUE" else "FALSE"),
+    if (grupos) list(largura_barras = "0.3"),
+    list(mostrar_pontos   = "TRUE",
+         mostrar_media_dp = "TRUE",
+         casas            = if (identical(forma, "relatorio")) "casas" else "1"),
+    if (grupos) list(angulo_rotulo = "-90", mostrar_letras = "TRUE"),
+    list(cores = '"ocean"', tamanho_texto = "12", fonte = f$fonte)
+  )
+  exportacao_clara_figura("grafico_medias", argumentos,
+    notas_script = c(exportacao_clara_figura_notas,
+      mostrar_barras = if (!grupos) "TRUE põe uma barra até a média",
+      largura_barras = "de 0 a 1",
+      casas          = "casas do rótulo: a precisão da medição",
+      angulo_rotulo  = "-90: em pé, dentro da barra; 0: deitado"),
+    notas_relatorio = exportacao_clara_nota_haste, forma = forma)
+}
+
+# grafico_interacao(): o fatorial, uma linha por nível do segundo fator.
+exportacao_fatorial_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_fatorial_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_interacao",
+    list(titulo         = exportacao_clara_titulo_arg(q$titulo),
+         explicacao     = f$explicacao,
+         haste          = '"ic"',
+         mostrar_pontos = "TRUE",
+         mostrar_letras = "TRUE",
+         cores          = '"ocean"',
+         tamanho_texto  = "12",
+         fonte          = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas, mostrar_letras = "letras do desdobramento"),
+    notas_relatorio = exportacao_clara_nota_haste, forma = forma)
+}
+
+# grafico_retas_paralelas(): a ANCOVA. Com retas_livres (a caixa da tela),
+# cada grupo com a sua inclinação, para conferir o paralelismo.
+exportacao_ancova_clara_figura <- function(item, forma = c("script", "relatorio", "tela"),
+                                           retas_livres = FALSE) {
+  forma <- match.arg(forma)
+  q <- exportacao_ancova_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_retas_paralelas",
+    list(titulo               = exportacao_clara_titulo_arg(q$titulo),
+         explicacao           = f$explicacao,
+         mostrar_letras       = "TRUE",
+         mostrar_retas_livres = if (isTRUE(retas_livres)) "TRUE" else "FALSE",
+         cores                = '"ocean"',
+         tamanho_texto        = "12",
+         fonte                = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas,
+      mostrar_retas_livres = "TRUE: a reta de cada grupo, com inclinação própria"),
+    forma = forma)
 }
 
 # ---- Teste t em ClaRa -------------------------------------------------------
@@ -2780,10 +2917,6 @@ exportacao_clara_codigo <- function(chamada, base) {
 exportacao_teste_t_clara_parametros <- function(item) {
   p <- item$parametros
   anova <- identical(item$tipo, "anova_um_fator")
-  rotulo <- function(x, padrao) {
-    x <- trimws(as.character(x %||% ""))
-    if (nzchar(x)) x else padrao
-  }
   resposta <- as.character(p$resposta %||% "resposta")
   grupo <- as.character((if (anova) p$fator else p$grupo) %||% "grupo")
   # Na ANOVA, o método (clássica ou Welch) diz se as variâncias são iguais;
@@ -2795,10 +2928,10 @@ exportacao_teste_t_clara_parametros <- function(item) {
   list(
     resposta = resposta,
     grupo = grupo,
-    rotulo_resposta = rotulo(p$rotulo_y, resposta),
-    rotulo_grupos = rotulo(p$rotulo_x, grupo),
-    rotulo_y_escrito = nzchar(trimws(as.character(p$rotulo_y %||% ""))),
-    rotulo_x_escrito = nzchar(trimws(as.character(p$rotulo_x %||% ""))),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_y, resposta),
+    rotulo_grupos = exportacao_clara_rotulo(p$rotulo_x, grupo),
+    rotulo_y_escrito = exportacao_clara_escrito(p$rotulo_y),
+    rotulo_x_escrito = exportacao_clara_escrito(p$rotulo_x),
     confianca = p$nivel_confianca %||% .95,
     variancias_iguais = variancias_iguais,
     alternativa = alternativa,
@@ -2811,11 +2944,8 @@ exportacao_teste_t_clara_parametros <- function(item) {
 # A rota ClaRa do teste t vale para um projeto com uma execução só: um teste
 # t de duas amostras, ou uma ANOVA de um fator com dois grupos.
 exportacao_teste_t_clara_aceita <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
-  itens <- manifesto$execucoes %||% list()
-  incluidos <- exportacao_execucoes_incluidas(manifesto)
-  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
-  item <- incluidos[[1]]
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item)) return(FALSE)
   if (identical(item$tipo, "teste_t_two_ind")) {
     return(is.element(as.character(item$parametros$alternativa %||% "two.sided"),
                       c("two.sided", "greater", "less")))
@@ -2911,7 +3041,7 @@ exportacao_teste_t_clara_marcadores_script <- function(item) {
         "# A hipótese é unilateral: o intervalo da diferença fica aberto de um lado",
         "# (+∞ ou -∞). Ela precisa ter sido decidida antes de olhar os dados.")),
     NOME_TESTE = q$nome_teste,
-    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
+    FIGURA_PRINCIPAL = exportacao_grafico_medias_chamada(q$titulo, "script"),
     COMENTARIO_PRESSUPOSTOS = if (q$variancias_iguais) "Shapiro-Wilk em cada grupo e Levene, com a leitura" else
       "Shapiro-Wilk em cada grupo, com a leitura"
   )
@@ -2919,48 +3049,31 @@ exportacao_teste_t_clara_marcadores_script <- function(item) {
 
 exportacao_teste_t_clara_marcadores_qmd <- function(item, manifesto, import_info) {
   q <- exportacao_teste_t_clara_parametros(item)
-  globais <- manifesto$secoes_globais %||% list()
-  sugestoes <- exportacao_teste_t_clara_textos(item)
-  secao <- function(nome, padrao) {
-    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
-    if (nzchar(trimws(texto))) texto else padrao
-  }
-  list(
-    INTRODUCAO = secao("introducao", sugestoes$introducao),
-    METODOS = secao("metodos", sugestoes$metodos),
-    DISCUSSAO = secao("discussao", sugestoes$discussao),
-    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+  c(exportacao_clara_secoes(manifesto, exportacao_teste_t_clara_textos(item)), list(
     TRECHO_PREPARO_QMD = manifesto$clara$qmd,
     CHAMADA_COMPARAR = exportacao_teste_t_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_grafico_medias_chamada(q$titulo, "relatorio"),
     TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
-    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
     NOME_TESTE = q$nome_teste,
     TBL_TESTE_CAP = paste0(
       toupper(substr(q$nome_teste, 1, 1)), substring(q$nome_teste, 2),
       " para a diferença entre as médias (primeiro grupo menos o segundo). ",
       "IC: intervalo de confiança", if (q$alternativa != "bilateral") ", aberto de um lado", "; ",
       "GL: graus de liberdade.")
-  )
+  ))
 }
 
 exportacao_teste_t_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
   q <- exportacao_teste_t_clara_parametros(item)
-  planilha <- exportacao_nome_planilha(import_info)
-  list(
-    TITULO = if (nzchar(q$titulo)) q$titulo else nome_projeto,
-    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
-    ARQUIVO_BRUTO = planilha,
-    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
     RESPOSTA = q$rotulo_resposta,
     GRUPO = q$rotulo_grupos,
-    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
     NOME_TESTE = q$nome_teste,
     HIPOTESE_README = switch(q$alternativa,
       bilateral = "bilateral (`alternativa = \"bilateral\"`): as médias diferem, em qualquer sentido",
       maior = "unilateral (`alternativa = \"maior\"`): a média do primeiro grupo é maior que a do segundo",
-      menor = "unilateral (`alternativa = \"menor\"`): a média do primeiro grupo é menor que a do segundo"),
-    VERSAO_CLARA = exportacao_versao_clara()
-  )
+      menor = "unilateral (`alternativa = \"menor\"`): a média do primeiro grupo é menor que a do segundo")
+  ))
 }
 
 # ---- Teste t de uma amostra e pareado em ClaRa ---------------------------------
@@ -2972,18 +3085,14 @@ exportacao_teste_t_clara_marcadores_readme <- function(item, nome_projeto, impor
 exportacao_t_sem_grupos_clara_parametros <- function(item) {
   p <- item$parametros
   pareado <- identical(item$tipo, "teste_t_paired")
-  texto <- function(x, padrao) {
-    x <- trimws(as.character(x %||% ""))
-    if (nzchar(x)) x else padrao
-  }
   alternativa_r <- as.character(p$alternativa %||% "two.sided")
   alternativa <- c(two.sided = "bilateral", greater = "maior", less = "menor")[[alternativa_r]]
   resposta <- as.character(p$variavel %||% "resposta")
   antes <- as.character(p$variavel_1 %||% "antes")
   depois <- as.character(p$variavel_2 %||% "depois")
   referencia <- suppressWarnings(as.numeric(p$media_hipotetica %||% 0))
-  rotulo_antes <- texto(p$rotulo_1, antes)
-  rotulo_depois <- texto(p$rotulo_2, depois)
+  rotulo_antes <- exportacao_clara_rotulo(p$rotulo_1, antes)
+  rotulo_depois <- exportacao_clara_rotulo(p$rotulo_2, depois)
   list(
     pareado = pareado,
     resposta = resposta,
@@ -2992,8 +3101,8 @@ exportacao_t_sem_grupos_clara_parametros <- function(item) {
     referencia = referencia,
     referencia_r = format(referencia, digits = 15, decimal.mark = "."),
     referencia_texto = format(referencia, digits = 15, decimal.mark = ","),
-    rotulo_resposta = texto(p$rotulo_y, if (pareado) "Valor medido" else resposta),
-    rotulo_y_escrito = nzchar(trimws(as.character(p$rotulo_y %||% ""))),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_y, if (pareado) "Valor medido" else resposta),
+    rotulo_y_escrito = exportacao_clara_escrito(p$rotulo_y),
     rotulo_antes = rotulo_antes,
     rotulo_depois = rotulo_depois,
     confianca = p$nivel_confianca %||% .95,
@@ -3007,11 +3116,8 @@ exportacao_t_sem_grupos_clara_parametros <- function(item) {
 # A rota vale para um projeto com uma execução só: um teste t de uma amostra,
 # com referência numérica, ou um pareado com duas colunas diferentes.
 exportacao_t_sem_grupos_clara_aceita <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
-  itens <- manifesto$execucoes %||% list()
-  incluidos <- exportacao_execucoes_incluidas(manifesto)
-  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
-  item <- incluidos[[1]]
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item)) return(FALSE)
   if (!is.element(item$tipo, c("teste_t_one_val", "teste_t_paired"))) return(FALSE)
   if (!is.element(as.character(item$parametros$alternativa %||% "two.sided"),
                   c("two.sided", "greater", "less"))) return(FALSE)
@@ -3157,30 +3263,20 @@ exportacao_t_sem_grupos_clara_marcadores_script <- function(item) {
       "# linha tracejada da referência. Todas as escolhas escritas."),
     COMENTARIO_QQ = if (q$pareado) "# 6.2 Q-Q: pontos perto da reta, diferenças compatíveis com a normal." else
       "# 6.2 Q-Q: pontos perto da reta, observações compatíveis com a normal.",
-    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
+    FIGURA_PRINCIPAL = exportacao_grafico_medias_chamada(q$titulo, "script", grupos = FALSE),
     NOME_RESUMO = if (q$pareado) "resumo_medidas" else "resumo_amostra"
   )
 }
 
 exportacao_t_sem_grupos_clara_marcadores_qmd <- function(item, manifesto, import_info) {
   q <- exportacao_t_sem_grupos_clara_parametros(item)
-  globais <- manifesto$secoes_globais %||% list()
-  sugestoes <- exportacao_t_sem_grupos_clara_textos(item)
-  secao <- function(nome, padrao) {
-    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
-    if (nzchar(trimws(texto))) texto else padrao
-  }
   aberto <- if (q$alternativa != "bilateral") ", aberto de um lado" else ""
-  list(
-    INTRODUCAO = secao("introducao", sugestoes$introducao),
-    METODOS = secao("metodos", sugestoes$metodos),
-    DISCUSSAO = secao("discussao", sugestoes$discussao),
-    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+  c(exportacao_clara_secoes(manifesto, exportacao_t_sem_grupos_clara_textos(item)), list(
     TRECHO_PREPARO_QMD = manifesto$clara$qmd,
     CHAMADA_COMPARAR = exportacao_t_sem_grupos_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_grafico_medias_chamada(q$titulo, "relatorio", grupos = FALSE),
     TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
     SUBTITULO = q$nome_teste,
-    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
     NOME_TESTE = q$nome_teste,
     TBL_TESTE_CAP = paste0(
       toupper(substr(q$nome_teste, 1, 1)), substring(q$nome_teste, 2),
@@ -3199,17 +3295,12 @@ exportacao_t_sem_grupos_clara_marcadores_qmd <- function(item, manifesto, import
       "A @fig-medias apresenta as observações, a média com seu intervalo e o valor de",
       "referência. Cada observação aparece como ponto, o que preserva a distribuição dos",
       "dados [@weissgerber2015].")
-  )
+  ))
 }
 
 exportacao_t_sem_grupos_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
   q <- exportacao_t_sem_grupos_clara_parametros(item)
-  planilha <- exportacao_nome_planilha(import_info)
-  list(
-    TITULO = if (nzchar(q$titulo)) q$titulo else nome_projeto,
-    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
-    ARQUIVO_BRUTO = planilha,
-    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
     DESCRICAO = if (q$pareado) "um teste t pareado (duas medidas do mesmo indivíduo)" else
       "um teste t de uma amostra (a média contra um valor de referência)",
     VARIAVEIS_README = if (q$pareado) c(
@@ -3217,7 +3308,6 @@ exportacao_t_sem_grupos_clara_marcadores_readme <- function(item, nome_projeto, 
       sprintf("- segunda medida (depois): **%s**;", q$rotulo_depois)) else c(
       sprintf("- resposta: **%s**;", q$rotulo_resposta),
       sprintf("- valor de referência: **%s**;", q$referencia_texto)),
-    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
     NOME_TESTE = q$nome_teste,
     HIPOTESE_README = paste0(
       if (q$alternativa == "bilateral") "bilateral" else "unilateral",
@@ -3228,9 +3318,8 @@ exportacao_t_sem_grupos_clara_marcadores_readme <- function(item, nome_projeto, 
       "menos `antes`), e o teste compara a média das diferenças com zero. O",
       "pressuposto é a normalidade das diferenças, não a das medidas.") else paste(
       "A diferença é a média menos o valor de referência, que precisa ter sido",
-      "escolhido antes da coleta. O pressuposto é a normalidade da resposta."),
-    VERSAO_CLARA = exportacao_versao_clara()
-  )
+      "escolhido antes da coleta. O pressuposto é a normalidade da resposta.")
+  ))
 }
 
 # ---- Regressão linear simples em ClaRa --------------------------------------
@@ -3241,10 +3330,6 @@ exportacao_t_sem_grupos_clara_marcadores_readme <- function(item, nome_projeto, 
 # lista só, de onde saem a chamada, os marcadores e os textos.
 exportacao_regressao_clara_parametros <- function(item) {
   p <- item$parametros
-  rotulo <- function(x, padrao) {
-    x <- trimws(as.character(x %||% ""))
-    if (nzchar(x)) x else padrao
-  }
   resposta <- as.character(p$resposta %||% "resposta")
   preditor <- as.character(p$preditor %||% "preditor")
   grupo <- as.character(p$grupo %||% "none")
@@ -3252,10 +3337,10 @@ exportacao_regressao_clara_parametros <- function(item) {
     resposta = resposta,
     preditor = preditor,
     grupo = if (identical(grupo, "none") || !nzchar(grupo)) NULL else grupo,
-    rotulo_resposta = rotulo(p$rotulo_resposta, resposta),
-    rotulo_preditor = rotulo(p$rotulo_preditor, preditor),
-    rotulo_resposta_escrito = nzchar(trimws(as.character(p$rotulo_resposta %||% ""))),
-    rotulo_preditor_escrito = nzchar(trimws(as.character(p$rotulo_preditor %||% ""))),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_preditor = exportacao_clara_rotulo(p$rotulo_preditor, preditor),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_preditor_escrito = exportacao_clara_escrito(p$rotulo_preditor),
     confianca = p$nivel_confianca %||% .95,
     autocorrelacao = isTRUE(p$avaliar_autocorrelacao),
     mostrar_equacao = !isFALSE(p$mostrar_equacao),
@@ -3266,11 +3351,9 @@ exportacao_regressao_clara_parametros <- function(item) {
 # A regressão em ClaRa vale para um projeto com uma execução só: uma reta
 # linear, sem retas separadas por grupo.
 exportacao_regressao_clara_aceita <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
-  itens <- manifesto$execucoes %||% list()
-  incluidos <- exportacao_execucoes_incluidas(manifesto)
-  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
-  exportacao_regressao_clara_simples(incluidos[[1]])
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item)) return(FALSE)
+  exportacao_regressao_clara_simples(item)
 }
 
 # Uma reta só: modelo linear e, havendo grupo, sem uma reta por grupo.
@@ -3412,39 +3495,22 @@ exportacao_regressao_clara_marcadores_script <- function(item) {
 
 exportacao_regressao_clara_marcadores_qmd <- function(item, manifesto, import_info) {
   q <- exportacao_regressao_clara_parametros(item)
-  globais <- manifesto$secoes_globais %||% list()
-  sugestoes <- exportacao_regressao_clara_textos(item, import_info)
-  secao <- function(nome, padrao) {
-    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
-    if (nzchar(trimws(texto))) texto else padrao
-  }
-  list(
-    INTRODUCAO = secao("introducao", sugestoes$introducao),
-    METODOS = secao("metodos", sugestoes$metodos),
-    DISCUSSAO = secao("discussao", sugestoes$discussao),
-    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+  c(exportacao_clara_secoes(manifesto, exportacao_regressao_clara_textos(item, import_info)), list(
     TRECHO_PREPARO_QMD = manifesto$clara$qmd,
     CHAMADA_RELACIONAR = exportacao_regressao_clara_chamada(item, "relatorio"),
     FIGURA_RETA = exportacao_regressao_clara_figura(item, "relatorio"),
     TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
     ROTULO_RESPOSTA = q$rotulo_resposta,
     ROTULO_PREDITOR = q$rotulo_preditor
-  )
+  ))
 }
 
 exportacao_regressao_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
   q <- exportacao_regressao_clara_parametros(item)
-  planilha <- exportacao_nome_planilha(import_info)
-  list(
-    TITULO = if (nzchar(q$titulo)) q$titulo else nome_projeto,
-    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
-    ARQUIVO_BRUTO = planilha,
-    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
     RESPOSTA = q$rotulo_resposta,
-    PREDITOR = q$rotulo_preditor,
-    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
-    VERSAO_CLARA = exportacao_versao_clara()
-  )
+    PREDITOR = q$rotulo_preditor
+  ))
 }
 
 # ---- Medianas em ClaRa ------------------------------------------------------
@@ -3455,10 +3521,6 @@ exportacao_regressao_clara_marcadores_readme <- function(item, nome_projeto, imp
 # de onde saem a chamada, os marcadores e os textos.
 exportacao_medianas_clara_parametros <- function(item) {
   p <- item$parametros
-  rotulo <- function(x, padrao) {
-    x <- trimws(as.character(x %||% ""))
-    if (nzchar(x)) x else padrao
-  }
   kruskal <- identical(item$tipo, "kruskal_wallis")
   resposta <- as.character(p$resposta %||% "resposta")
   grupo <- as.character(p$grupo %||% "grupo")
@@ -3469,10 +3531,10 @@ exportacao_medianas_clara_parametros <- function(item) {
     kruskal = kruskal,
     resposta = resposta,
     grupo = grupo,
-    rotulo_resposta = rotulo(p$rotulo_resposta, resposta),
-    rotulo_grupos = rotulo(p$rotulo_grupos, grupo),
-    rotulo_resposta_escrito = nzchar(trimws(as.character(p$rotulo_resposta %||% ""))),
-    rotulo_grupos_escrito = nzchar(trimws(as.character(p$rotulo_grupos %||% ""))),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_grupos = exportacao_clara_rotulo(p$rotulo_grupos, grupo),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_grupos_escrito = exportacao_clara_escrito(p$rotulo_grupos),
     confianca = p$nivel_confianca %||% .95,
     alternativa = alternativa,
     ajuste_p = ajuste_p,
@@ -3486,11 +3548,8 @@ exportacao_medianas_clara_parametros <- function(item) {
 # Mann-Whitney com uma das três hipóteses, ou um Kruskal-Wallis com um dos
 # três ajustes do p.
 exportacao_medianas_clara_aceita <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
-  itens <- manifesto$execucoes %||% list()
-  incluidos <- exportacao_execucoes_incluidas(manifesto)
-  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
-  item <- incluidos[[1]]
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item)) return(FALSE)
   p <- item$parametros %||% list()
   switch(as.character(item$tipo %||% ""),
     mann_whitney = is.element(as.character(p$alternativa %||% "two.sided"),
@@ -3639,17 +3698,7 @@ exportacao_medianas_clara_marcadores_script <- function(item) {
 
 exportacao_medianas_clara_marcadores_qmd <- function(item, manifesto, import_info) {
   q <- exportacao_medianas_clara_parametros(item)
-  globais <- manifesto$secoes_globais %||% list()
-  sugestoes <- exportacao_medianas_clara_textos(item)
-  secao <- function(nome, padrao) {
-    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
-    if (nzchar(trimws(texto))) texto else padrao
-  }
-  list(
-    INTRODUCAO = secao("introducao", sugestoes$introducao),
-    METODOS = secao("metodos", sugestoes$metodos),
-    DISCUSSAO = secao("discussao", sugestoes$discussao),
-    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+  c(exportacao_clara_secoes(manifesto, exportacao_medianas_clara_textos(item)), list(
     TRECHO_PREPARO_QMD = manifesto$clara$qmd,
     CHAMADA_COMPARAR = exportacao_medianas_clara_chamada(item, "relatorio"),
     FIGURA_MEDIANAS = exportacao_medianas_clara_figura(item, "relatorio"),
@@ -3662,12 +3711,11 @@ exportacao_medianas_clara_marcadores_qmd <- function(item, manifesto, import_inf
       ": deslocamento entre os grupos (primeiro menos o segundo, pela mediana de ",
       "Hodges-Lehmann). IC: intervalo de confiança",
       if (q$alternativa != "bilateral") ", aberto de um lado", ".")
-  )
+  ))
 }
 
 exportacao_medianas_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
   q <- exportacao_medianas_clara_parametros(item)
-  planilha <- exportacao_nome_planilha(import_info)
   dispersao <- c(
     "Com dispersões parecidas nos grupos (teste de Fligner-Killeen), o teste",
     "compara as medianas; com dispersões diferentes, compara as distribuições",
@@ -3694,18 +3742,12 @@ exportacao_medianas_clara_marcadores_readme <- function(item, nome_projeto, impo
     "no planejamento, antes de olhar os dados; nela, o intervalo do",
     "deslocamento fica aberto de um lado (+∞ ou -∞). Qualquer troca vai no",
     "script e no relatório.")
-  list(
-    TITULO = nome_projeto,
-    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
-    ARQUIVO_BRUTO = planilha,
-    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+  c(exportacao_clara_readme_comum("", nome_projeto, import_info, q$confianca), list(
     RESPOSTA = q$rotulo_resposta,
     GRUPO = q$rotulo_grupos,
-    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
     NOME_TESTE = q$nome_teste,
-    METODO_README = metodo,
-    VERSAO_CLARA = exportacao_versao_clara()
-  )
+    METODO_README = metodo
+  ))
 }
 
 
@@ -3717,10 +3759,6 @@ exportacao_medianas_clara_marcadores_readme <- function(item, nome_projeto, impo
 # saem a chamada, os marcadores e os textos.
 exportacao_wilcoxon_clara_parametros <- function(item) {
   p <- item$parametros
-  texto <- function(x, padrao) {
-    x <- trimws(as.character(x %||% ""))
-    if (nzchar(x)) x else padrao
-  }
   alternativa_r <- as.character(p$alternativa %||% "two.sided")
   alternativa <- c(two.sided = "bilateral", greater = "maior", less = "menor")[[alternativa_r]]
   antes <- as.character(p$variavel_1 %||% "antes")
@@ -3728,10 +3766,10 @@ exportacao_wilcoxon_clara_parametros <- function(item) {
   list(
     antes = antes,
     depois = depois,
-    rotulo_resposta = texto(p$rotulo_y, "Valor medido"),
-    rotulo_y_escrito = nzchar(trimws(as.character(p$rotulo_y %||% ""))),
-    rotulo_antes = texto(p$rotulo_1, antes),
-    rotulo_depois = texto(p$rotulo_2, depois),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_y, "Valor medido"),
+    rotulo_y_escrito = exportacao_clara_escrito(p$rotulo_y),
+    rotulo_antes = exportacao_clara_rotulo(p$rotulo_1, antes),
+    rotulo_depois = exportacao_clara_rotulo(p$rotulo_2, depois),
     confianca = p$nivel_confianca %||% .95,
     alternativa = alternativa,
     nome_teste = paste0("teste de Wilcoxon pareado", if (alternativa != "bilateral") " unilateral")
@@ -3741,11 +3779,8 @@ exportacao_wilcoxon_clara_parametros <- function(item) {
 # A rota vale para um projeto com uma execução só: um Wilcoxon pareado com
 # duas colunas diferentes e uma das três hipóteses.
 exportacao_wilcoxon_clara_aceita <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
-  itens <- manifesto$execucoes %||% list()
-  incluidos <- exportacao_execucoes_incluidas(manifesto)
-  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
-  item <- incluidos[[1]]
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item)) return(FALSE)
   if (!identical(item$tipo, "wilcoxon_pareado")) return(FALSE)
   if (!is.element(as.character(item$parametros$alternativa %||% "two.sided"),
                   c("two.sided", "greater", "less"))) return(FALSE)
@@ -3877,17 +3912,7 @@ exportacao_wilcoxon_clara_marcadores_script <- function(item) {
 
 exportacao_wilcoxon_clara_marcadores_qmd <- function(item, manifesto, import_info) {
   q <- exportacao_wilcoxon_clara_parametros(item)
-  globais <- manifesto$secoes_globais %||% list()
-  sugestoes <- exportacao_wilcoxon_clara_textos(item)
-  secao <- function(nome, padrao) {
-    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
-    if (nzchar(trimws(texto))) texto else padrao
-  }
-  list(
-    INTRODUCAO = secao("introducao", sugestoes$introducao),
-    METODOS = secao("metodos", sugestoes$metodos),
-    DISCUSSAO = secao("discussao", sugestoes$discussao),
-    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+  c(exportacao_clara_secoes(manifesto, exportacao_wilcoxon_clara_textos(item)), list(
     TRECHO_PREPARO_QMD = manifesto$clara$qmd,
     CHAMADA_COMPARAR = exportacao_wilcoxon_clara_chamada(item, "relatorio"),
     FIGURA_MEDIANAS = exportacao_wilcoxon_clara_figura(item, "relatorio"),
@@ -3899,20 +3924,14 @@ exportacao_wilcoxon_clara_marcadores_qmd <- function(item, manifesto, import_inf
       ": deslocamento entre as medidas (depois menos antes, pela mediana de ",
       "Hodges-Lehmann das diferenças). IC: intervalo de confiança",
       if (q$alternativa != "bilateral") ", aberto de um lado", ".")
-  )
+  ))
 }
 
 exportacao_wilcoxon_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
   q <- exportacao_wilcoxon_clara_parametros(item)
-  planilha <- exportacao_nome_planilha(import_info)
-  list(
-    TITULO = nome_projeto,
-    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
-    ARQUIVO_BRUTO = planilha,
-    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+  c(exportacao_clara_readme_comum("", nome_projeto, import_info, q$confianca), list(
     ROTULO_ANTES = q$rotulo_antes,
     ROTULO_DEPOIS = q$rotulo_depois,
-    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
     NOME_TESTE = q$nome_teste,
     METODO_README = c(
       sprintf("Este roteiro usa o %s, com a hipótese %s (`alternativa = \"%s\"`): %s",
@@ -3929,9 +3948,8 @@ exportacao_wilcoxon_clara_marcadores_readme <- function(item, nome_projeto, impo
       "dizem isso. A hipótese unilateral (`\"maior\"` ou `\"menor\"`) só vale se foi",
       "decidida no planejamento, antes de olhar os dados; nela, o intervalo do",
       "deslocamento fica aberto de um lado (+∞ ou -∞). Qualquer troca vai no",
-      "script e no relatório."),
-    VERSAO_CLARA = exportacao_versao_clara()
-  )
+      "script e no relatório.")
+  ))
 }
 
 
@@ -3945,10 +3963,6 @@ exportacao_wilcoxon_clara_marcadores_readme <- function(item, nome_projeto, impo
 # dados/. O fatorial e o fatorial em blocos têm a sua rota, logo abaixo.
 exportacao_experimento_clara_parametros <- function(item) {
   p <- item$parametros
-  rotulo <- function(x, padrao) {
-    x <- trimws(as.character(x %||% ""))
-    if (nzchar(x)) x else padrao
-  }
   delineamento <- as.character(p$delineamento %||% "fatorial")
   resposta <- as.character(p$resposta %||% "resposta")
   tratamento <- as.character(p$fator_a %||% "tratamento")
@@ -3963,10 +3977,10 @@ exportacao_experimento_clara_parametros <- function(item) {
     bloco = bloco,
     linha = if (dql) as.character(p$linha %||% "linha"),
     coluna = if (dql) as.character(p$coluna %||% "coluna"),
-    rotulo_resposta = rotulo(p$rotulo_y, resposta),
-    rotulo_grupos = rotulo(p$rotulo_x, tratamento),
-    rotulo_resposta_escrito = nzchar(trimws(as.character(p$rotulo_y %||% ""))),
-    rotulo_grupos_escrito = nzchar(trimws(as.character(p$rotulo_x %||% ""))),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_y, resposta),
+    rotulo_grupos = exportacao_clara_rotulo(p$rotulo_x, tratamento),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_y),
+    rotulo_grupos_escrito = exportacao_clara_escrito(p$rotulo_x),
     titulo = trimws(as.character(p$titulo_grafico %||% "")),
     confianca = p$nivel_confianca %||% .95,
     nome = if (dql) "quadrado latino (DQL)" else "blocos casualizados (DBC)",
@@ -3979,11 +3993,8 @@ exportacao_experimento_clara_parametros <- function(item) {
 
 # Uma execução só, incluída no Word, de um DBC ou de um DQL.
 exportacao_experimento_clara_aceita <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
-  itens <- manifesto$execucoes %||% list()
-  incluidos <- exportacao_execucoes_incluidas(manifesto)
-  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
-  item <- incluidos[[1]]
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item)) return(FALSE)
   identical(as.character(item$tipo %||% ""), "anova_dois_fatores") &&
     is.element(as.character(item$parametros$delineamento %||% "fatorial"), c("dbc", "dql"))
 }
@@ -4085,41 +4096,30 @@ exportacao_experimento_clara_marcadores_script <- function(item) {
       "# Tukey), Tukey, letras e CV, numa função só. Os rótulos ficam no",
       "# resultado: gráficos e textos os usam."),
     CHAMADA_COMPARAR = exportacao_experimento_clara_chamada(item, "script"),
+    FIGURA_PRINCIPAL = exportacao_grafico_medias_chamada(q$titulo, "script"),
     COMENTARIO_EFEITO = "# Tamanho de efeito: η² e ω² parciais dos tratamentos, com intervalo.",
     FONTES_COMENTARIO = if (q$dql) "com linhas e colunas antes dos tratamentos" else
-      "com os blocos antes dos tratamentos",
-    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL"
+      "com os blocos antes dos tratamentos"
   )
 }
 
 exportacao_experimento_clara_marcadores_qmd <- function(item, manifesto, import_info) {
   q <- exportacao_experimento_clara_parametros(item)
-  globais <- manifesto$secoes_globais %||% list()
-  sugestoes <- exportacao_experimento_clara_textos(item)
-  secao <- function(nome, padrao) {
-    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
-    if (nzchar(trimws(texto))) texto else padrao
-  }
-  list(
-    INTRODUCAO = secao("introducao", sugestoes$introducao),
-    METODOS = secao("metodos", sugestoes$metodos),
-    DISCUSSAO = secao("discussao", sugestoes$discussao),
-    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+  c(exportacao_clara_secoes(manifesto, exportacao_experimento_clara_textos(item)), list(
     TRECHO_PREPARO_QMD = manifesto$clara$qmd,
     CHAMADA_COMPARAR = exportacao_experimento_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_grafico_medias_chamada(q$titulo, "relatorio"),
     TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
-    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
     NOME_DELINEAMENTO_TITULO = q$nome_titulo,
     OS_CONTROLES = q$os_controles,
     TBL_ANOVA_CAP = paste0(
       "Análise de variância do delineamento em ", q$nome, ". GL: graus de liberdade; ",
       "SQ: soma de quadrados; QM: quadrado médio.")
-  )
+  ))
 }
 
 exportacao_experimento_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
   q <- exportacao_experimento_clara_parametros(item)
-  planilha <- exportacao_nome_planilha(import_info)
   metodo <- c(
     sprintf("Este roteiro usa a ANOVA do delineamento em %s, com %s no modelo", q$nome, q$os_controles),
     "antes dos tratamentos e sem interação entre eles. A ClaRa faz sempre a ANOVA",
@@ -4133,21 +4133,15 @@ exportacao_experimento_clara_marcadores_readme <- function(item, nome_projeto, i
     "Com dados completos (todas as parcelas medidas), as médias dos tratamentos",
     "são as médias simples. Se faltar parcela, a ANOVA ainda desconta",
     "o controle local, mas o Tukey fica aproximado; registre a perda no relatório.")
-  list(
-    TITULO = if (nzchar(q$titulo)) q$titulo else nome_projeto,
-    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
-    ARQUIVO_BRUTO = planilha,
-    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
     NOME_DELINEAMENTO = q$nome,
     OS_CONTROLES = q$os_controles,
     RESPOSTA = q$rotulo_resposta,
     FATOR = q$rotulo_grupos,
     CONTROLE_README = if (q$dql) sprintf("controle local: linhas **%s** e colunas **%s**", q$linha, q$coluna) else
       sprintf("controle local: blocos **%s**", q$bloco),
-    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
-    METODO_README = metodo,
-    VERSAO_CLARA = exportacao_versao_clara()
-  )
+    METODO_README = metodo
+  ))
 }
 
 
@@ -4160,10 +4154,6 @@ exportacao_experimento_clara_marcadores_readme <- function(item, nome_projeto, i
 # sem ela).
 exportacao_fatorial_clara_parametros <- function(item) {
   p <- item$parametros
-  rotulo <- function(x, padrao) {
-    x <- trimws(as.character(x %||% ""))
-    if (nzchar(x)) x else padrao
-  }
   delineamento <- as.character(p$delineamento %||% "fatorial")
   com_blocos <- identical(delineamento, "fatorial_dbc")
   resposta <- as.character(p$resposta %||% "resposta")
@@ -4176,12 +4166,12 @@ exportacao_fatorial_clara_parametros <- function(item) {
     fator_a = fator_a,
     fator_b = fator_b,
     bloco = if (com_blocos) as.character(p$bloco %||% "bloco"),
-    rotulo_resposta = rotulo(p$rotulo_y, resposta),
-    rotulo_fator_a = rotulo(p$rotulo_x, fator_a),
-    rotulo_fator_b = rotulo(p$rotulo_b, fator_b),
-    rotulo_resposta_escrito = nzchar(trimws(as.character(p$rotulo_y %||% ""))),
-    rotulo_fator_a_escrito = nzchar(trimws(as.character(p$rotulo_x %||% ""))),
-    rotulo_fator_b_escrito = nzchar(trimws(as.character(p$rotulo_b %||% ""))),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_y, resposta),
+    rotulo_fator_a = exportacao_clara_rotulo(p$rotulo_x, fator_a),
+    rotulo_fator_b = exportacao_clara_rotulo(p$rotulo_b, fator_b),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_y),
+    rotulo_fator_a_escrito = exportacao_clara_escrito(p$rotulo_x),
+    rotulo_fator_b_escrito = exportacao_clara_escrito(p$rotulo_b),
     titulo = trimws(as.character(p$titulo_grafico %||% "")),
     confianca = p$nivel_confianca %||% .95,
     nome = if (com_blocos) "fatorial em blocos casualizados" else "fatorial inteiramente casualizado",
@@ -4191,11 +4181,8 @@ exportacao_fatorial_clara_parametros <- function(item) {
 
 # Uma execução só, incluída no Word, de um fatorial (com ou sem blocos).
 exportacao_fatorial_clara_aceita <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
-  itens <- manifesto$execucoes %||% list()
-  incluidos <- exportacao_execucoes_incluidas(manifesto)
-  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
-  item <- incluidos[[1]]
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item)) return(FALSE)
   identical(as.character(item$tipo %||% ""), "anova_dois_fatores") &&
     is.element(as.character(item$parametros$delineamento %||% "fatorial"),
                c("fatorial", "fatorial_dbc"))
@@ -4295,29 +4282,19 @@ exportacao_fatorial_clara_marcadores_script <- function(item) {
       "# Resumo, ANOVA, pressupostos, Tukey, letras e CV, numa função só. Os",
       "# rótulos ficam no resultado: gráficos e textos os usam."),
     CHAMADA_COMPARAR = exportacao_fatorial_clara_chamada(item, "script"),
+    FIGURA_PRINCIPAL = exportacao_fatorial_clara_figura(item, "script"),
     FONTES_COMENTARIO = if (q$com_blocos) "com os blocos antes dos fatores" else
-      "com os dois fatores e a interação",
-    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL"
+      "com os dois fatores e a interação"
   )
 }
 
 exportacao_fatorial_clara_marcadores_qmd <- function(item, manifesto, import_info) {
   q <- exportacao_fatorial_clara_parametros(item)
-  globais <- manifesto$secoes_globais %||% list()
-  sugestoes <- exportacao_fatorial_clara_textos(item)
-  secao <- function(nome, padrao) {
-    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
-    if (nzchar(trimws(texto))) texto else padrao
-  }
-  list(
-    INTRODUCAO = secao("introducao", sugestoes$introducao),
-    METODOS = secao("metodos", sugestoes$metodos),
-    DISCUSSAO = secao("discussao", sugestoes$discussao),
-    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+  c(exportacao_clara_secoes(manifesto, exportacao_fatorial_clara_textos(item)), list(
     TRECHO_PREPARO_QMD = manifesto$clara$qmd,
     CHAMADA_COMPARAR = exportacao_fatorial_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_fatorial_clara_figura(item, "relatorio"),
     TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
-    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
     NOME_DELINEAMENTO_TITULO = q$nome_titulo,
     ROTULO_A = q$rotulo_fator_a,
     ROTULO_B = q$rotulo_fator_b,
@@ -4330,12 +4307,11 @@ exportacao_fatorial_clara_marcadores_qmd <- function(item, manifesto, import_inf
     TBL_MEDIAS_PRINCIPAIS = encodeString(sprintf(
       "Médias de %s em cada nível de %s e de %s, com o intervalo de confiança (IC).",
       q$rotulo_resposta, q$rotulo_fator_a, q$rotulo_fator_b), quote = '"')
-  )
+  ))
 }
 
 exportacao_fatorial_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
   q <- exportacao_fatorial_clara_parametros(item)
-  planilha <- exportacao_nome_planilha(import_info)
   metodo <- c(
     sprintf("Este roteiro usa a ANOVA do experimento %s, com os dois fatores e a", q$nome),
     sprintf("interação%s. A tabela usa somas de quadrados do Tipo II: se faltar",
@@ -4347,21 +4323,15 @@ exportacao_fatorial_clara_marcadores_readme <- function(item, nome_projeto, impo
     "comparações vêm do pacote emmeans, com o erro do experimento inteiro. Os",
     "pressupostos são o Shapiro-Wilk e o Levene, nos resíduos, e o coeficiente de",
     "variação (`resultado$cv`) mede a precisão do experimento.")
-  list(
-    TITULO = if (nzchar(q$titulo)) q$titulo else nome_projeto,
-    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
-    ARQUIVO_BRUTO = planilha,
-    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
     NOME_DELINEAMENTO = q$nome,
     RESPOSTA = q$rotulo_resposta,
     FATOR = q$rotulo_fator_a,
     FATOR_B = q$rotulo_fator_b,
     CONTROLE_README = if (q$com_blocos) sprintf("controle local: blocos **%s**", q$bloco) else
       "sem blocos: delineamento inteiramente casualizado",
-    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
-    METODO_README = metodo,
-    VERSAO_CLARA = exportacao_versao_clara()
-  )
+    METODO_README = metodo
+  ))
 }
 
 
@@ -4372,11 +4342,6 @@ exportacao_fatorial_clara_marcadores_readme <- function(item, nome_projeto, impo
 # cada grupo e as médias ajustadas.
 exportacao_ancova_clara_parametros <- function(item) {
   p <- item$parametros
-  rotulo <- function(x, padrao) {
-    x <- trimws(as.character(x %||% ""))
-    if (nzchar(x)) x else padrao
-  }
-  escrito <- function(x) nzchar(trimws(as.character(x %||% "")))
   resposta <- as.character(p$resposta %||% "resposta")
   fator <- as.character(p$fator %||% "grupo")
   covariavel <- as.character(p$covariavel %||% "covariavel")
@@ -4384,12 +4349,12 @@ exportacao_ancova_clara_parametros <- function(item) {
     resposta = resposta,
     fator = fator,
     covariavel = covariavel,
-    rotulo_resposta = rotulo(p$rotulo_resposta, resposta),
-    rotulo_grupos = rotulo(p$rotulo_grupos, fator),
-    rotulo_covariavel = rotulo(p$rotulo_covariavel, covariavel),
-    rotulo_resposta_escrito = escrito(p$rotulo_resposta),
-    rotulo_grupos_escrito = escrito(p$rotulo_grupos),
-    rotulo_covariavel_escrito = escrito(p$rotulo_covariavel),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_grupos = exportacao_clara_rotulo(p$rotulo_grupos, fator),
+    rotulo_covariavel = exportacao_clara_rotulo(p$rotulo_covariavel, covariavel),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_grupos_escrito = exportacao_clara_escrito(p$rotulo_grupos),
+    rotulo_covariavel_escrito = exportacao_clara_escrito(p$rotulo_covariavel),
     titulo = trimws(as.character(p$titulo_grafico %||% "")),
     confianca = p$nivel_confianca %||% .95
   )
@@ -4397,11 +4362,9 @@ exportacao_ancova_clara_parametros <- function(item) {
 
 # Uma execução só, incluída no Word, da ANCOVA.
 exportacao_ancova_clara_aceita <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
-  itens <- manifesto$execucoes %||% list()
-  incluidos <- exportacao_execucoes_incluidas(manifesto)
-  if (length(itens) != 1L || length(incluidos) != 1L) return(FALSE)
-  identical(as.character(incluidos[[1]]$tipo %||% ""), "ancova")
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item)) return(FALSE)
+  identical(as.character(item$tipo %||% ""), "ancova")
 }
 
 # A chamada de comparar_medias() com a covariável, nas três formas
@@ -4482,27 +4445,17 @@ exportacao_ancova_clara_marcadores_script <- function(item) {
     PERGUNTA_COMENTARIO = sprintf("com %s no mesmo valor, %s difere entre os grupos de %s?",
                                   q$rotulo_covariavel, q$rotulo_resposta, q$rotulo_grupos),
     CHAMADA_COMPARAR = exportacao_ancova_clara_chamada(item, "script"),
-    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL"
+    FIGURA_PRINCIPAL = exportacao_ancova_clara_figura(item, "script")
   )
 }
 
 exportacao_ancova_clara_marcadores_qmd <- function(item, manifesto, import_info) {
   q <- exportacao_ancova_clara_parametros(item)
-  globais <- manifesto$secoes_globais %||% list()
-  sugestoes <- exportacao_ancova_clara_textos(item)
-  secao <- function(nome, padrao) {
-    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
-    if (nzchar(trimws(texto))) texto else padrao
-  }
-  list(
-    INTRODUCAO = secao("introducao", sugestoes$introducao),
-    METODOS = secao("metodos", sugestoes$metodos),
-    DISCUSSAO = secao("discussao", sugestoes$discussao),
-    CONCLUSAO = secao("conclusao", sugestoes$conclusao),
+  c(exportacao_clara_secoes(manifesto, exportacao_ancova_clara_textos(item)), list(
     TRECHO_PREPARO_QMD = manifesto$clara$qmd,
     CHAMADA_COMPARAR = exportacao_ancova_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_ancova_clara_figura(item, "relatorio"),
     TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
-    TITULO_CLARA = if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL",
     ROTULO_RESPOSTA = q$rotulo_resposta,
     ROTULO_COVARIAVEL = q$rotulo_covariavel,
     TBL_ANOVA_CAP = paste0(
@@ -4511,12 +4464,11 @@ exportacao_ancova_clara_marcadores_qmd <- function(item, manifesto, import_info)
     TBL_MEDIAS_CAP = sprintf(
       "Média observada e média ajustada de %s em cada grupo de %s, com a média de %s.",
       q$rotulo_resposta, q$rotulo_grupos, q$rotulo_covariavel)
-  )
+  ))
 }
 
 exportacao_ancova_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
   q <- exportacao_ancova_clara_parametros(item)
-  planilha <- exportacao_nome_planilha(import_info)
   metodo <- c(
     "Este roteiro usa a análise de covariância (ANCOVA): uma reta para cada",
     "grupo, todas com a mesma inclinação, e os grupos comparados com a",
@@ -4527,18 +4479,12 @@ exportacao_ancova_clara_marcadores_readme <- function(item, nome_projeto, import
     "e o Levene, nos resíduos, e o paralelismo das retas (a interação entre a",
     "covariável e os grupos): sem ele, a diferença entre os grupos muda com a",
     "covariável, e as médias ajustadas valem só na média dela.")
-  list(
-    TITULO = if (nzchar(q$titulo)) q$titulo else nome_projeto,
-    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
-    ARQUIVO_BRUTO = planilha,
-    ARQUIVO_BRUTO_ARVORE = formatC(planilha, width = -max(27L, nchar(planilha) + 2L)),
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
     RESPOSTA = q$rotulo_resposta,
     FATOR = q$rotulo_grupos,
     COVARIAVEL = q$rotulo_covariavel,
-    IC = format(100 * q$confianca, trim = TRUE, decimal.mark = ","),
-    METODO_README = metodo,
-    VERSAO_CLARA = exportacao_versao_clara()
-  )
+    METODO_README = metodo
+  ))
 }
 
 
@@ -4880,18 +4826,11 @@ molde_projeto_registro <- list(
   # Teste t de uma amostra e pareado em ClaRa: comparar_medias() com
   # referencia, ou com antes e depois. Vêm antes dos moldes antigos, que
   # ficam para os registros com fotografia da base (codigo_clara = FALSE).
-  teste_t_sem_grupos_clara = list(
-    tipo = "teste_t_one_val",
-    pasta = "teste_t_sem_grupos_clara",
-    apoio = "regressao_linear",
-    clara = TRUE,
-    documentos = c(relatorio.qmd = "relatorio.qmd"),
+  teste_t_sem_grupos_clara = molde_clara("teste_t_one_val", "teste_t_sem_grupos_clara",
     seleciona = exportacao_t_sem_grupos_clara_aceita,
-    prefixo = exportacao_clara_prefixo,
     marcadores_script = exportacao_t_sem_grupos_clara_marcadores_script,
     marcadores_qmd = exportacao_t_sem_grupos_clara_marcadores_qmd,
-    marcadores_readme = exportacao_t_sem_grupos_clara_marcadores_readme
-  ),
+    marcadores_readme = exportacao_t_sem_grupos_clara_marcadores_readme),
   teste_t_one_val = list(
     tipo = "teste_t_one_val", pasta = "teste_t_uma_amostra", apoio = "regressao_linear",
     seleciona = function(manifesto) {
@@ -4927,18 +4866,11 @@ molde_projeto_registro <- list(
 
   # Regressão linear simples em ClaRa: uma reta só. Vem antes da entrada da
   # regressão antiga, que fica para as retas separadas por grupo.
-  regressao_clara = list(
-    tipo = "regressao_linear",
-    pasta = "regressao_clara",
-    apoio = "regressao_linear",
-    clara = TRUE,
-    documentos = c(relatorio.qmd = "relatorio.qmd"),
+  regressao_clara = molde_clara("regressao_linear", "regressao_clara",
     seleciona = exportacao_regressao_clara_aceita,
-    prefixo = exportacao_clara_prefixo,
     marcadores_script = exportacao_regressao_clara_marcadores_script,
     marcadores_qmd = exportacao_regressao_clara_marcadores_qmd,
-    marcadores_readme = exportacao_regressao_clara_marcadores_readme
-  ),
+    marcadores_readme = exportacao_regressao_clara_marcadores_readme),
   regressao_linear = list(
     tipo = "regressao_linear",
     pasta = "regressao_linear",
@@ -4955,101 +4887,52 @@ molde_projeto_registro <- list(
     marcadores_readme = exportacao_regressao_marcadores_readme
   ),
   # Wilcoxon pareado em ClaRa: comparar_medianas() com antes e depois.
-  medianas_pareadas_clara = list(
-    tipo = "wilcoxon_pareado",
-    pasta = "medianas_pareadas_clara",
-    apoio = "regressao_linear",
-    clara = TRUE,
-    documentos = c(relatorio.qmd = "relatorio.qmd"),
+  medianas_pareadas_clara = molde_clara("wilcoxon_pareado", "medianas_pareadas_clara",
     seleciona = exportacao_wilcoxon_clara_aceita,
-    prefixo = exportacao_clara_prefixo,
     marcadores_script = exportacao_wilcoxon_clara_marcadores_script,
     marcadores_qmd = exportacao_wilcoxon_clara_marcadores_qmd,
-    marcadores_readme = exportacao_wilcoxon_clara_marcadores_readme
-  ),
+    marcadores_readme = exportacao_wilcoxon_clara_marcadores_readme),
   # Medianas em ClaRa: o Mann-Whitney e o Kruskal-Wallis (comparar_medianas()).
-  medianas_clara = list(
-    tipo = "mann_whitney",
-    pasta = "medianas_clara",
-    apoio = "regressao_linear",
-    clara = TRUE,
-    documentos = c(relatorio.qmd = "relatorio.qmd"),
+  medianas_clara = molde_clara("mann_whitney", "medianas_clara",
     seleciona = exportacao_medianas_clara_aceita,
-    prefixo = exportacao_clara_prefixo,
     marcadores_script = exportacao_medianas_clara_marcadores_script,
     marcadores_qmd = exportacao_medianas_clara_marcadores_qmd,
-    marcadores_readme = exportacao_medianas_clara_marcadores_readme
-  ),
+    marcadores_readme = exportacao_medianas_clara_marcadores_readme),
   # ANCOVA em ClaRa: comparar_medias() com covariavel.
-  ancova_clara = list(
-    tipo = "ancova",
-    pasta = "ancova_clara",
-    apoio = "regressao_linear",
-    clara = TRUE,
-    documentos = c(relatorio.qmd = "relatorio.qmd"),
+  ancova_clara = molde_clara("ancova", "ancova_clara",
     seleciona = exportacao_ancova_clara_aceita,
-    prefixo = exportacao_clara_prefixo,
     marcadores_script = exportacao_ancova_clara_marcadores_script,
     marcadores_qmd = exportacao_ancova_clara_marcadores_qmd,
-    marcadores_readme = exportacao_ancova_clara_marcadores_readme
-  ),
+    marcadores_readme = exportacao_ancova_clara_marcadores_readme),
   # Fatorial em ClaRa: fatorial e fatorial em blocos (comparar_fatores()).
-  fatorial_clara = list(
-    tipo = "anova_dois_fatores",
-    pasta = "fatorial_clara",
-    apoio = "regressao_linear",
-    clara = TRUE,
-    documentos = c(relatorio.qmd = "relatorio.qmd"),
+  fatorial_clara = molde_clara("anova_dois_fatores", "fatorial_clara",
     seleciona = exportacao_fatorial_clara_aceita,
-    prefixo = exportacao_clara_prefixo,
     marcadores_script = exportacao_fatorial_clara_marcadores_script,
     marcadores_qmd = exportacao_fatorial_clara_marcadores_qmd,
-    marcadores_readme = exportacao_fatorial_clara_marcadores_readme
-  ),
+    marcadores_readme = exportacao_fatorial_clara_marcadores_readme),
   # Experimentos em ClaRa: DBC e DQL (comparar_medias() com blocos ou com
   # linhas e colunas).
-  experimento_clara = list(
-    tipo = "anova_dois_fatores",
-    pasta = "experimento_clara",
-    apoio = "regressao_linear",
-    clara = TRUE,
-    documentos = c(relatorio.qmd = "relatorio.qmd"),
+  experimento_clara = molde_clara("anova_dois_fatores", "experimento_clara",
     seleciona = exportacao_experimento_clara_aceita,
-    prefixo = exportacao_clara_prefixo,
     marcadores_script = exportacao_experimento_clara_marcadores_script,
     marcadores_qmd = exportacao_experimento_clara_marcadores_qmd,
-    marcadores_readme = exportacao_experimento_clara_marcadores_readme
-  ),
+    marcadores_readme = exportacao_experimento_clara_marcadores_readme),
   # Teste t em ClaRa: o teste t de duas amostras e a ANOVA com dois grupos.
   # Vem antes das entradas da ANOVA e do teste t, para aceitar primeiro.
-  teste_t_clara = list(
-    tipo = "teste_t_two_ind",
-    pasta = "teste_t_clara",
-    apoio = "regressao_linear",
-    clara = TRUE,
-    documentos = c(relatorio.qmd = "relatorio.qmd"),
+  teste_t_clara = molde_clara("teste_t_two_ind", "teste_t_clara",
     seleciona = exportacao_teste_t_clara_aceita,
-    prefixo = exportacao_clara_prefixo,
     marcadores_script = exportacao_teste_t_clara_marcadores_script,
     marcadores_qmd = exportacao_teste_t_clara_marcadores_qmd,
-    marcadores_readme = exportacao_teste_t_clara_marcadores_readme
-  ),
+    marcadores_readme = exportacao_teste_t_clara_marcadores_readme),
   # Vem antes da entrada da ANOVA: quando o pesquisador escolhe a ClaRa e a
   # análise é a ANOVA clássica, esta entrada é a primeira a aceitar.
-  anova_clara = list(
-    tipo = "anova_um_fator",
-    pasta = "anova_clara",
-    apoio = "regressao_linear",
-    clara = TRUE,
-    # Um só QMD: o relatório Word. O caderno de estudo é o próprio R/analise.R.
-    documentos = c(relatorio.qmd = "relatorio.qmd"),
+  anova_clara = molde_clara("anova_um_fator", "anova_clara",
     seleciona = exportacao_anova_clara_aceita,
-    prefixo = exportacao_clara_prefixo,
     marcadores_script = function(item) c(exportacao_anova_clara_marcadores(item),
-      list(CHAMADA_COMPARAR = exportacao_anova_clara_chamada(item, "script"))),
+      list(CHAMADA_COMPARAR = exportacao_anova_clara_chamada(item, "script"),
+           FIGURA_PRINCIPAL = exportacao_grafico_medias_chamada(item$parametros$titulo_grafico, "script"))),
     marcadores_qmd = exportacao_anova_clara_marcadores_qmd,
-    marcadores_readme = exportacao_anova_clara_marcadores_readme
-  )
+    marcadores_readme = exportacao_anova_clara_marcadores_readme)
 )
 
 # Procedimentos por execução no relatório integrado. O texto descreve as
