@@ -403,7 +403,10 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
     identical(expressao(info$chamada(caso$item, "relatorio")), expressao(chamada_tela)),
     contem(script, info$chamada(caso$item, "script")),
     contem(relatorio, info$chamada(caso$item, "relatorio")),
-    !file.exists(file.path(projeto, "R", "funcoes.R")))
+    !file.exists(file.path(projeto, "R", "funcoes.R")),
+    # Toda rota ClaRa leva o mesmo _quarto.yml, o de um só QMD.
+    identical(readLines(file.path(projeto, "_quarto.yml")),
+              readLines(file.path("templates", "clara_quarto.yml"))))
   # E a tela, com essa chamada, chega à estatística esperada.
   tela <- caso$tela(caso$dados, caso$item$parametros)
   ambiente <- new.env()

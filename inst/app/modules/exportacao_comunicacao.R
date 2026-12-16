@@ -3389,42 +3389,28 @@ exportacao_regressao_clara_chamada <- function(item, forma = c("tela", "script",
     forma = forma)
 }
 
-# A chamada de grafico_reta(), a figura principal. "script": todas as escolhas
-# escritas, com as opções ao lado; "relatorio": sem a explicação do topo (ela
-# vai para a legenda) e com a fonte serifada do Word.
+# grafico_reta(): a regressão. O grupo da tela só colore os pontos.
 exportacao_regressao_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
   forma <- match.arg(forma)
   q <- exportacao_regressao_clara_parametros(item)
-  argumento <- function(nome, valor) sprintf("%-15s = %s", nome, valor)
-  recuo <- strrep(" ", nchar("  grafico_reta("))
-  linhas <- c(
-    titulo = argumento("titulo", if (nzchar(q$titulo)) encodeString(q$titulo, quote = '"') else "NULL"),
-    explicacao = argumento("explicacao", if (identical(forma, "relatorio")) "FALSE" else "TRUE"),
-    faixa = argumento("mostrar_faixa", "TRUE"),
-    equacao = argumento("mostrar_equacao", if (q$mostrar_equacao) "TRUE" else "FALSE"),
-    cores_por = if (!is.null(q$grupo)) argumento("colorir_por", exportacao_nome_clara(q$grupo)),
-    rotulo_cores = if (!is.null(q$grupo)) argumento("rotulo_cores", encodeString(q$grupo, quote = '"')),
-    cores = argumento("cores", '"ocean"'),
-    casas = argumento("casas", if (identical(forma, "relatorio")) "casas" else "2"),
-    tamanho = argumento("tamanho_texto", "12"),
-    fonte = argumento("fonte", if (identical(forma, "relatorio")) '"serif"' else '"sans"')
-  )
-  linhas <- linhas[!vapply(linhas, is.null, logical(1))]
-  linhas <- unlist(linhas)
-  linhas[-length(linhas)] <- paste0(linhas[-length(linhas)], ",")
-  linhas[length(linhas)] <- paste0(linhas[length(linhas)], ")")
-  if (identical(forma, "script")) {
-    notas <- c(explicacao = "FALSE tira a explicação do topo",
-               equacao = "a equação da reta e o R² no canto",
-               cores_por = "só a cor dos pontos; a reta é uma só",
-               cores = '"ocean", "cinza" ou um vetor',
-               casas = "casas dos coeficientes na equação",
-               fonte = '"sans" (Arial) ou "serif" (Times)')
-    notas <- notas[is.element(names(notas), names(linhas))]
-    largura <- max(nchar(linhas)) + 2L
-    linhas[names(notas)] <- paste0(formatC(linhas[names(notas)], width = -largura), "# ", notas)
-  }
-  c(paste0("  grafico_reta(", linhas[1]), paste0(recuo, unname(linhas[-1])))
+  f <- exportacao_clara_figura_forma(forma)
+  grupo <- !is.null(q$grupo)
+  exportacao_clara_figura("grafico_reta",
+    c(list(titulo          = exportacao_clara_titulo_arg(q$titulo),
+           explicacao      = f$explicacao,
+           mostrar_faixa   = "TRUE",
+           mostrar_equacao = if (q$mostrar_equacao) "TRUE" else "FALSE"),
+      if (grupo) list(colorir_por  = exportacao_nome_clara(q$grupo),
+                      rotulo_cores = encodeString(q$grupo, quote = '"')),
+      list(cores         = '"ocean"',
+           casas         = if (identical(forma, "relatorio")) "casas" else "2",
+           tamanho_texto = "12",
+           fonte         = f$fonte)),
+    notas_script = c(exportacao_clara_figura_notas,
+      mostrar_equacao = "a equação da reta e o R² no canto",
+      colorir_por     = "só a cor dos pontos; a reta é uma só",
+      casas           = "casas dos coeficientes na equação"),
+    forma = forma)
 }
 
 # Os textos padrão das seções do relatório da regressão em ClaRa.
@@ -3588,28 +3574,18 @@ exportacao_medianas_clara_chamada <- function(item, forma = c("tela", "script", 
     forma = forma)
 }
 
-# A chamada de grafico_medianas(), a figura principal: no script, com as
-# escolhas e as opções ao lado; no relatório, sem a explicação do topo (ela
-# vai para a legenda) e com a fonte serifada do Word.
+# grafico_medianas(): Mann-Whitney e Kruskal-Wallis, com as letras do Dunn.
 exportacao_medianas_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
   forma <- match.arg(forma)
-  relatorio <- identical(forma, "relatorio")
-  argumentos <- list(
-    explicacao     = if (relatorio) "FALSE" else "TRUE",
-    mostrar_pontos = "TRUE",
-    mostrar_letras = "TRUE",
-    cores          = '"ocean"',
-    tamanho_texto  = "12",
-    fonte          = if (relatorio) '"serif"' else '"sans"'
-  )
-  notas <- if (identical(forma, "script")) c(
-    explicacao = "FALSE tira a explicação do topo",
-    cores      = '"ocean", "cinza" ou um vetor',
-    fonte      = '"sans" (Arial) ou "serif" (Times)') else character()
-  linhas <- exportacao_clara_chamada("grafico_medianas", argumentos, notas,
-                                     forma = if (identical(forma, "script")) "script" else "tela")
-  # Sem a linha "resultado <- base |>": a figura parte do resultado.
-  linhas[-1]
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_medianas",
+    list(explicacao     = f$explicacao,
+         mostrar_pontos = "TRUE",
+         mostrar_letras = "TRUE",
+         cores          = '"ocean"',
+         tamanho_texto  = "12",
+         fonte          = f$fonte),
+    notas_script = exportacao_clara_figura_notas, forma = forma)
 }
 
 # Os textos padrão das seções do relatório das medianas em ClaRa.
@@ -3815,28 +3791,19 @@ exportacao_wilcoxon_clara_chamada <- function(item, forma = c("tela", "script", 
     forma = forma)
 }
 
-# A chamada de grafico_medianas(), a figura dos pares: no script, com as
-# escolhas e as opções ao lado; no relatório, sem a explicação do topo (ela
-# vai para a legenda) e com a fonte serifada do Word.
+# grafico_medianas() no Wilcoxon pareado: os pares, sem letras.
 exportacao_wilcoxon_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
   forma <- match.arg(forma)
-  relatorio <- identical(forma, "relatorio")
-  argumentos <- list(
-    explicacao     = if (relatorio) "FALSE" else "TRUE",
-    mostrar_pontos = "TRUE",
-    cores          = '"ocean"',
-    tamanho_texto  = "12",
-    fonte          = if (relatorio) '"serif"' else '"sans"'
-  )
-  notas <- if (identical(forma, "script")) c(
-    explicacao     = "FALSE tira a explicação do topo",
-    mostrar_pontos = "FALSE tira os pontos e as linhas dos pares",
-    cores          = '"ocean", "cinza" ou um vetor',
-    fonte          = '"sans" (Arial) ou "serif" (Times)') else character()
-  linhas <- exportacao_clara_chamada("grafico_medianas", argumentos, notas,
-                                     forma = if (identical(forma, "script")) "script" else "tela")
-  # Sem a linha "resultado <- base |>": a figura parte do resultado.
-  linhas[-1]
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_medianas",
+    list(explicacao     = f$explicacao,
+         mostrar_pontos = "TRUE",
+         cores          = '"ocean"',
+         tamanho_texto  = "12",
+         fonte          = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas,
+      mostrar_pontos = "FALSE tira os pontos e as linhas dos pares"),
+    forma = forma)
 }
 
 # A hipótese em palavras, para o roteiro e o README.
@@ -5906,13 +5873,11 @@ exportacao_criar_projeto <- function(destino, nome_projeto, dados_brutos,
       file.path(apoio, "apa.csl"),
       file.path(projeto, "relatorios", "apa.csl"), overwrite = TRUE
     )
-    file.copy(
-      file.path(apoio, "_quarto.yml"),
-      file.path(projeto, "_quarto.yml"), overwrite = TRUE
-    )
-    # Uma análise com _quarto.yml próprio (a rota ClaRa, de um só QMD) usa o seu.
-    proprio <- file.path(templates_dir, molde$pasta, "_quarto.yml")
-    if (file.exists(proprio)) file.copy(proprio, file.path(projeto, "_quarto.yml"), overwrite = TRUE)
+    # A rota ClaRa renderiza um só QMD, e todas as suas análises usam o mesmo
+    # _quarto.yml (templates/clara_quarto.yml); as outras, o da pasta de apoio.
+    quarto <- if (isTRUE(molde$clara)) file.path(templates_dir, "clara_quarto.yml")
+      else file.path(apoio, "_quarto.yml")
+    file.copy(quarto, file.path(projeto, "_quarto.yml"), overwrite = TRUE)
   }
   if (exportacao_anova_simples(manifesto) && !anova_nova) {
     # A ANOVA mantém seus ajudantes de apresentação e recebe a mesma ligação
