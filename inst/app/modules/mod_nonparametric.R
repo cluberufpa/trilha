@@ -604,7 +604,7 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
                     q$nome_teste, if (kruskal) paste0(", com Dunn ajustado por ", q$nome_ajuste) else "")),
         titulo_secao("Narrativa automática"),
         div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
-            paste(frases[nzchar(frases)], collapse = " ")),
+            clara_frases_html(frases)),
         if (resultado$amostra$excluidas > 0) div(
           class = "alert alert-warning py-2 small", icon("filter"),
           if (pareado) sprintf(" %d linha(s) foram excluídas por falta de '%s' ou '%s'. Restaram %d pares.",
@@ -652,7 +652,7 @@ mod_nonparametric_server <- function(id, data_rv, import_info, contingency_share
           p = clara::formatar_p(pressupostos$p),
           Leitura = pressupostos$leitura,
           check.names = FALSE)),
-        div(class = "alert alert-light border py-2 small mt-2", textos$pressupostos)
+        div(class = "alert alert-light border py-2 small mt-2", clara_frases_html(textos$pressupostos))
       )
     })
 

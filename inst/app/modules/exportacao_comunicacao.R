@@ -2750,6 +2750,14 @@ exportacao_clara_avaliar <- function(chamada, objetos) {
   eval(parse(text = chamada, encoding = "UTF-8")[[1]], envir = ambiente)
 }
 
+# As frases da ClaRa trazem o itálico do Markdown (*p*, *F*, *t*), que o
+# Word mostra em itálico. Na tela, os asteriscos viram <em>.
+clara_frases_html <- function(frases) {
+  frases <- as.character(frases)
+  texto <- htmltools::htmlEscape(paste(frases[nzchar(frases)], collapse = " "))
+  htmltools::HTML(gsub("\\*([^* ][^*]*)\\*", "<em>\\1</em>", texto))
+}
+
 # O R comum por trás de uma chamada da ClaRa: a mesma chamada, com
 # mostrar_codigo = TRUE no fim, alinhado aos outros argumentos. Devolve as
 # linhas que a ClaRa imprime.
@@ -4170,9 +4178,10 @@ exportacao_fatorial_clara_parametros <- function(item) {
     bloco = if (com_blocos) as.character(p$bloco %||% "bloco"),
     rotulo_resposta = rotulo(p$rotulo_y, resposta),
     rotulo_fator_a = rotulo(p$rotulo_x, fator_a),
-    rotulo_fator_b = fator_b,
+    rotulo_fator_b = rotulo(p$rotulo_b, fator_b),
     rotulo_resposta_escrito = nzchar(trimws(as.character(p$rotulo_y %||% ""))),
     rotulo_fator_a_escrito = nzchar(trimws(as.character(p$rotulo_x %||% ""))),
+    rotulo_fator_b_escrito = nzchar(trimws(as.character(p$rotulo_b %||% ""))),
     titulo = trimws(as.character(p$titulo_grafico %||% "")),
     confianca = p$nivel_confianca %||% .95,
     nome = if (com_blocos) "fatorial em blocos casualizados" else "fatorial inteiramente casualizado",
@@ -4214,7 +4223,7 @@ exportacao_fatorial_clara_chamada <- function(item, forma = c("tela", "script", 
       blocos          = "o controle local",
       rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Ganho de peso (g)"'),
       rotulo_fator_a  = paste0("no texto e na figura", if (!q$rotulo_fator_a_escrito) ', ex.: "Ração"'),
-      rotulo_fator_b  = 'no texto e na figura, ex.: "Temperatura"'
+      rotulo_fator_b  = paste0("no texto e na figura", if (!q$rotulo_fator_b_escrito) ', ex.: "Temperatura"')
     ),
     forma = forma)
 }

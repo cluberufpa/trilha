@@ -319,7 +319,7 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
                     r$versao_clara)),
         anova_titulo_secao("Narrativa automática"),
         div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
-            paste(frases[nzchar(frases)], collapse = " ")),
+            clara_frases_html(frases)),
         if (res$amostra$excluidas > 0) div(
           class = "alert alert-warning py-2 small",
           icon("filter"), sprintf(
@@ -332,7 +332,7 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
           icon("triangle-exclamation"),
           sprintf(" Grupos com menos de cinco observações: %s.", paste(pequenos, collapse = ", "))
         ),
-        lapply(avisos, function(a) div(class = "alert alert-light border py-2 small", a)),
+        lapply(avisos, function(a) div(class = "alert alert-light border py-2 small", clara_frases_html(a))),
         hr(),
         anova_titulo_secao("Resumo por grupo"),
         flextable::htmltools_value(clara::exibir_resumo(res, casas = 2, tema = "cinza")),
@@ -445,7 +445,7 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
           Estatística = clara::formatar_numero(res$pressupostos$estatistica, 3),
           p = clara::formatar_p(res$pressupostos$p),
           Leitura = res$pressupostos$leitura)),
-        div(class = "alert alert-light border py-2 small", unclass(r$textos)$pressupostos),
+        div(class = "alert alert-light border py-2 small", clara_frases_html(unclass(r$textos)$pressupostos)),
         helpText(
           "Um p-valor alto não comprova o pressuposto: apenas indica que estes dados",
           "não revelaram afastamento detectável. Olhe também os gráficos abaixo.",

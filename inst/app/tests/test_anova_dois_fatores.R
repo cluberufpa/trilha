@@ -373,6 +373,49 @@ testServer(mod_anova_dois_fatores_server,
   stopifnot(identical(ficha_aplicada(), "DBC ganho_g"))
 })
 
+# ---- A tela roda a ClaRa ------------------------------------------------------
+# Em cada delineamento, a tela mostra o resultado da chamada que o projeto
+# escreve: as quatro abas montam, as figuras são desenhadas e o resumo
+# registrado traz os p-valores e o CV do motor. O nome do fator B vai escrito
+# na chamada.
+abas_da_tela <- function(dados, entradas, motor) {
+  testServer(mod_anova_dois_fatores_server,
+             args = list(data_rv = reactive(dados), import_info = info_rv), {
+    do.call(session$setInputs, c(entradas, list(conf_level = 95, custom_title = "",
+                                                 custom_label_x = "", custom_label_y = "")))
+    session$setInputs(executar_analise = 1)
+    r <- result_rv()
+    for (aba in c("principal_ui", "comparacoes_ui", "pressupostos_ui", "codigo_ui")) {
+      stopifnot(nzchar(paste(unlist(output[[aba]]), collapse = "")))
+    }
+    stopifnot(inherits(grafico_principal(), "ggplot"),
+              identical(r$chamada, exportacao_clara_chamada_da_tela(r$parametros)))
+    resumo <- estado_execucao()$resultado_resumo
+    stopifnot(quase(resumo$cv, motor$cv), quase(resumo$p_a, motor$p_a),
+              quase(resumo$p_b, motor$p_b) || (is.na(resumo$p_b) && is.na(motor$p_b)),
+              quase(resumo$p_interacao, motor$p_interacao) ||
+                (is.na(resumo$p_interacao) && is.na(motor$p_interacao)))
+    if (!r$fatorial) stopifnot(inherits(r$motor$grafico_combinacoes, "ggplot"))
+  })
+}
+exportacao_clara_chamada_da_tela <- function(p) {
+  item <- list(tipo = "anova_dois_fatores", parametros = p)
+  if (grepl("^fatorial", p$delineamento)) exportacao_fatorial_clara_chamada(item, "tela") else
+    exportacao_experimento_clara_chamada(item, "tela")
+}
+abas_da_tela(fat, list(delineamento = "fatorial", var_y = "cresc", var_a = "dieta",
+                       var_b = "temp", custom_label_b = "Temperatura"), r_fat)
+abas_da_tela(fd, list(delineamento = "fatorial_dbc", var_y = "cresc", var_a = "dieta",
+                      var_b = "temp", var_bloco = "bloco"), r_fd)
+abas_da_tela(dbc, list(delineamento = "dbc", var_y = "ganho_g", var_a = "racao",
+                       var_bloco = "tanque"), r_dbc)
+abas_da_tela(dql, list(delineamento = "dql", var_y = "peso_g", var_a = "racao",
+                       var_linha = "linha", var_coluna = "coluna"), r_dql)
+chamada_b <- exportacao_fatorial_clara_chamada(
+  list(parametros = c(p_fat, list(rotulo_b = "Temperatura"))), "script")
+stopifnot(any(grepl('rotulo_fator_b *= "Temperatura"', chamada_b)))
+
+cat("OK: a tela roda a ClaRa nos quatro delineamentos, com o nome do fator B escrito\n")
 cat("OK: ANOVA fatorial (Tipo II, letras e desdobramento) com o salvelino real e dados simulados\n")
 cat("OK: fatorial em blocos, DBC e quadrado latino batem com o aov() e o TukeyHSD()\n")
 cat("OK: código de estudo exportado, replay, títulos do Word e tela por delineamento\n")

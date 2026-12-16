@@ -213,7 +213,7 @@ mod_ancova_server <- function(id, data_rv, import_info) {
                     r$versao_clara)),
         ancova_titulo_secao("Narrativa automática"),
         div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
-            paste(frases[nzchar(frases)], collapse = " ")),
+            clara_frases_html(frases)),
         if (resultado$amostra$excluidas > 0) div(
           class = "alert alert-warning py-2 small", icon("filter"),
           sprintf(" %d linha(s) foram excluídas por dados faltantes na resposta, nos grupos ou na covariável. Restaram %d observações.",
@@ -251,7 +251,7 @@ mod_ancova_server <- function(id, data_rv, import_info) {
           p = clara::formatar_p(pressupostos$p),
           Leitura = pressupostos$leitura,
           check.names = FALSE)),
-        div(class = "alert alert-light border py-2 small mt-2", textos$pressupostos)
+        div(class = "alert alert-light border py-2 small mt-2", clara_frases_html(textos$pressupostos))
       )
     })
 
