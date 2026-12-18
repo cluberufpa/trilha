@@ -390,6 +390,15 @@ trilha_regressao <- function(dados, p, logistica = FALSE) {
 
   if (logistica) {
     y <- d[[resposta]]
+    # O evento escolhido na tela (a categoria que vale 1), quando registrado.
+    evento <- p$evento
+    if (length(evento) == 1L && !is.na(evento) && nzchar(as.character(evento))) {
+      if (length(unique(as.character(y[!is.na(y)]))) != 2L)
+        stop("A resposta logística precisa ter exatamente dois níveis.", call. = FALSE)
+      if (!is.element(as.character(evento), as.character(y)))
+        stop("O evento '", evento, "' não é uma categoria da resposta.", call. = FALSE)
+      y <- as.integer(as.character(y) == as.character(evento))
+    }
     if (is.logical(y)) y <- as.integer(y)
     if (is.factor(y) || is.character(y)) {
       niveis <- unique(as.character(y[!is.na(y)]))

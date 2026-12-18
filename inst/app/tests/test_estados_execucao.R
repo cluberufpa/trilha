@@ -72,25 +72,26 @@ testServer(mod_regression_server, args = list(data_rv = dados_rv, import_info = 
   )
 })
 
-testServer(
-  mod_regression_server,
-  args = list(data_rv = dados_rv, import_info = info_rv, is_logistic = TRUE),
-  {
-    session$setInputs(
-      dataset_entrada = "dados_analise", var_y = "ocorrencia",
-      var_x = "comprimento_cm", var_group = "none", model_type = "logistico",
-      grp_reg = FALSE, show_eq = TRUE, graph_theme = "minimal",
-      custom_title = "", custom_label_x = "", custom_label_y = ""
-    )
-    session$setInputs(executar_analise = 1)
-    estado <- estado_execucao()
-    stopifnot(
-      identical(estado$analise_id, "logistic_regression"),
-      identical(estado$tipo, "regressao_logistica"),
-      is.finite(estado$resultado_resumo$aic)
-    )
-  }
-)
+# A logística roda a ClaRa (prever_ocorrencia()); o evento, a categoria
+# que vale 1, vai no registro e na chamada.
+testServer(mod_logistica_server, args = list(data_rv = dados_rv, import_info = info_rv), {
+  session$setInputs(
+    var_y = "ocorrencia", evento = "1", var_x = "comprimento_cm",
+    probabilidades = c("0.5", "0.25"), nome_pontos = "L", rotulo_evento = "", rotulo_x = "",
+    titulo_grafico = ""
+  )
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  stopifnot(
+    identical(estado$analise_id, "logistic_regression"),
+    identical(estado$tipo, "regressao_logistica"),
+    identical(estado$parametros$evento, "1"),
+    identical(estado$parametros$evento_tipo, "numero"),
+    is.finite(estado$resultado_resumo$aic),
+    identical(names(estado$resultado_resumo$pontos), c("L25", "L50")),
+    identical(estado$parametros$probabilidades, c(0.25, 0.5))
+  )
+})
 
 testServer(mod_parametric_server, args = list(data_rv = dados_rv, import_info = info_rv), {
   session$setInputs(

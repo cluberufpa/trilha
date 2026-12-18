@@ -3499,6 +3499,197 @@ exportacao_regressao_clara_marcadores_readme <- function(item, nome_projeto, imp
   ))
 }
 
+# ---- Regressão logística em ClaRa ------------------------------------------
+# A rota ClaRa da tela da Logística Binária (tipo regressao_logistica):
+# prever_ocorrencia() (ClaRa 0.22.0), com a curva da probabilidade do evento
+# em função de um preditor numérico, a razão de chances e os pontos da curva
+# (o L50 da maturação). O evento, a categoria da resposta que vale 1, vai
+# sempre escrito. A figura principal é grafico_probabilidade().
+exportacao_logistica_clara_parametros <- function(item) {
+  p <- item$parametros
+  resposta <- as.character(p$resposta %||% "resposta")
+  preditor <- as.character(p$preditor %||% "preditor")
+  evento <- as.character(p$evento %||% "1")[[1]]
+  tipo_evento <- as.character(p$evento_tipo %||% "texto")
+  probabilidades <- sort(unique(as.numeric(p$probabilidades %||% 0.5)))
+  nome_pontos <- trimws(as.character(p$nome_pontos %||% "X"))
+  list(
+    resposta = resposta,
+    preditor = preditor,
+    evento = evento,
+    evento_tipo = tipo_evento,
+    # O evento como código R: entre aspas, se a resposta for texto; número
+    # ou TRUE/FALSE, se ela for número ou lógica.
+    evento_r = switch(tipo_evento,
+      numero = format(as.numeric(evento), digits = 15, decimal.mark = "."),
+      logico = if (isTRUE(as.logical(evento))) "TRUE" else "FALSE",
+      encodeString(evento, quote = '"')),
+    rotulo_evento = exportacao_clara_rotulo(p$rotulo_evento, evento),
+    rotulo_preditor = exportacao_clara_rotulo(p$rotulo_preditor, preditor),
+    rotulo_evento_escrito = exportacao_clara_escrito(p$rotulo_evento),
+    rotulo_preditor_escrito = exportacao_clara_escrito(p$rotulo_preditor),
+    probabilidades = probabilidades,
+    probabilidades_r = if (length(probabilidades) == 1L)
+      format(probabilidades, digits = 15, decimal.mark = ".") else
+      paste0("c(", paste(vapply(probabilidades, format, character(1), digits = 15),
+                         collapse = ", "), ")"),
+    nome_pontos = if (nzchar(nome_pontos)) nome_pontos else "X",
+    # Os nomes dos pontos, como a ClaRa os escreve (L50, L95).
+    pontos = paste0(if (nzchar(nome_pontos)) nome_pontos else "X", round(100 * probabilidades)),
+    confianca = p$nivel_confianca %||% .95,
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+# Uma execução só, incluída no Word, da regressão logística.
+exportacao_logistica_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item)) return(FALSE)
+  identical(as.character(item$tipo %||% ""), "regressao_logistica")
+}
+
+# A chamada de prever_ocorrencia(), nas três formas
+# (exportacao_clara_chamada()).
+exportacao_logistica_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_logistica_clara_parametros(item)
+  exportacao_clara_chamada(
+    "prever_ocorrencia",
+    argumentos = list(
+      resposta        = exportacao_nome_clara(q$resposta),
+      preditor        = exportacao_nome_clara(q$preditor),
+      evento          = q$evento_r,
+      rotulo_evento   = encodeString(q$rotulo_evento, quote = '"'),
+      rotulo_preditor = encodeString(q$rotulo_preditor, quote = '"'),
+      probabilidades  = q$probabilidades_r,
+      nome_pontos     = encodeString(q$nome_pontos, quote = '"'),
+      confianca       = format(q$confianca, digits = 15, decimal.mark = ".")
+    ),
+    notas = c(
+      evento          = "a categoria da resposta que vale 1",
+      rotulo_evento   = paste0("no texto e na figura", if (!q$rotulo_evento_escrito) ', ex.: "estar madura"'),
+      rotulo_preditor = paste0("no texto e na figura", if (!q$rotulo_preditor_escrito) ', ex.: "Comprimento total (cm)"'),
+      probabilidades  = "0.5 dá o ponto de 50%; c(0.5, 0.95) também o de 95%",
+      nome_pontos     = '"L" dá L50; "X" dá X50'
+    ),
+    forma = forma)
+}
+
+# grafico_probabilidade(): a curva, a faixa de confiança, as observações (0 e
+# 1), a proporção observada por classe do preditor e os pontos da curva.
+exportacao_logistica_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_logistica_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_probabilidade",
+    list(titulo              = exportacao_clara_titulo_arg(q$titulo),
+         explicacao          = f$explicacao,
+         mostrar_faixa       = "TRUE",
+         mostrar_observacoes = "TRUE",
+         mostrar_proporcoes  = "TRUE",
+         classes             = "10",
+         mostrar_pontos      = "TRUE",
+         casas               = if (identical(forma, "relatorio")) "casas" else "1",
+         tamanho_texto       = "12",
+         fonte               = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas,
+      mostrar_faixa       = "o intervalo de confiança da curva",
+      mostrar_observacoes = "os 0 e 1 da planilha, um pouco espalhados",
+      mostrar_proporcoes  = "a proporção observada em cada classe",
+      classes             = "quantas classes do preditor para as proporções",
+      mostrar_pontos      = paste("as linhas tracejadas de", paste(q$pontos, collapse = " e ")),
+      casas               = "casas dos pontos no rótulo: a precisão da medição"),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_logistica_clara_textos <- function(item) {
+  q <- exportacao_logistica_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  pontos <- paste(q$pontos, collapse = " e ")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Muitas perguntas da pesca e da aquicultura têm resposta de sim ou não: o peixe está",
+            "maduro ou não, o parasito está presente ou não, o organismo sobreviveu ou não. A",
+            "regressão logística descreve como a probabilidade desse evento muda com uma medida",
+            "numérica, como o comprimento, e estima o valor em que ela chega a uma porcentagem",
+            "escolhida, como o comprimento de primeira maturação (L50)."), "",
+      sprintf("Neste estudo, examinou-se como a probabilidade de %s varia com %s.",
+              q$rotulo_evento, q$rotulo_preditor)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e como o evento foi avaliado (por exemplo, a maturidade por macroscopia ou por histologia).*", "",
+      paste(sprintf(paste(
+        "A probabilidade de %s em função de %s foi descrita por regressão logística binária",
+        "(modelo linear generalizado com distribuição binomial e ligação logito), ajustada por",
+        "máxima verossimilhança no R [@rcore2025; @hosmer2013]. O efeito do preditor foi testado",
+        "pela razão de verossimilhança, e os coeficientes, com intervalos de confiança de %s%%",
+        "por verossimilhança perfilada, foram convertidos em razão de chances. Os pontos da",
+        "curva (%s) e os seus intervalos foram estimados pelo método delta. Adotou-se nível de",
+        "significância de %s."),
+        q$rotulo_evento, q$rotulo_preditor, ic, pontos, alfa)), "",
+      paste(
+        "A calibração do modelo foi avaliada pelo teste de Hosmer-Lemeshow, com dez classes de",
+        "probabilidade prevista; a linearidade do logito em relação ao preditor, pelo teste de",
+        "Box-Tidwell, quando o preditor só tem valores positivos; e o número de eventos por",
+        "preditor foi conferido, com pelo menos dez como referência [@hosmer2013]. A",
+        "discriminação foi descrita pela área sob a curva ROC (AUC), com o intervalo de Hanley e",
+        "McNeil [@hanley1982], e o ajuste pelos R² de McFadden e de Nagelkerke. Observações com",
+        "resíduo, alavancagem ou distância de Cook acima dos limites usuais foram conferidas, sem",
+        "exclusão automática. A independência das observações depende do delineamento. As",
+        "figuras foram construídas com o `ggplot2` [@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete a razão de chances e os pontos da curva na unidade do preditor e compare-os com estudos do mesmo organismo, incluindo as referências consultadas.*", "",
+      paste("A curva descreve a probabilidade do evento só dentro da faixa observada do preditor:",
+            "prolongá-la além dela é extrapolação. Os pontos da curva dependem de como a amostra",
+            "foi obtida. Na maturação, por exemplo, o L50 muda com a época da coleta, com o",
+            "critério de maturidade e com a seletividade do petrecho, que pode deixar de fora os",
+            "menores indivíduos. Uma associação entre o preditor e o evento não demonstra, sozinha,",
+            "um mecanismo causal.")),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução com a direção da relação, os pontos da curva e a sua incerteza, considerando os pressupostos. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_logistica_clara_marcadores_script <- function(item) {
+  q <- exportacao_logistica_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Regressão logística binária"),
+    PERGUNTA_COMENTARIO = sprintf("como a probabilidade de %s muda com %s? Em que valor ela chega a %s?",
+                                  q$rotulo_evento, q$rotulo_preditor,
+                                  paste(paste0(round(100 * q$probabilidades), "%"), collapse = " e ")),
+    CHAMADA_PREVER = exportacao_logistica_clara_chamada(item, "script"),
+    FIGURA_PRINCIPAL = exportacao_logistica_clara_figura(item, "script"),
+    PONTOS = paste(q$pontos, collapse = ", ")
+  )
+}
+
+exportacao_logistica_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_logistica_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_logistica_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_PREVER = exportacao_logistica_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_logistica_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    TBL_COEFICIENTES_CAP = sprintf(
+      "Coeficientes da regressão logística da probabilidade de %s em função de %s, com a razão de chances.",
+      q$rotulo_evento, q$rotulo_preditor),
+    TBL_PONTOS_CAP = sprintf("Pontos da curva logística: o valor de %s em que a probabilidade de %s chega a cada porcentagem.",
+                             q$rotulo_preditor, q$rotulo_evento)
+  ))
+}
+
+exportacao_logistica_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_logistica_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    RESPOSTA = q$resposta,
+    EVENTO = q$evento,
+    ROTULO_EVENTO = q$rotulo_evento,
+    PREDITOR = q$rotulo_preditor,
+    PONTOS = paste(q$pontos, collapse = " e ")
+  ))
+}
+
 # ---- Medianas em ClaRa ------------------------------------------------------
 # A rota ClaRa de comparar_medianas(), que serve a duas telas: o
 # Mann-Whitney (tipo mann_whitney, dois grupos, com a hipótese alternativa)
@@ -4593,6 +4784,14 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # Nos experimentos (DBC e DQL), os tratamentos.
   fator <- as.character(item$parametros$fator %||% item$parametros$grupo %||%
                           item$parametros$fator_a %||% "grupo")
+  # Na regressão logística, o carimbo conta as duas categorias da resposta e
+  # dá a média do preditor em cada uma; a resposta não vira fator (o evento
+  # vai escrito na chamada).
+  logistica <- identical(item$tipo, "regressao_logistica")
+  if (logistica) {
+    fator <- resposta
+    resposta <- as.character(item$parametros$preditor %||% "preditor")
+  }
   ramo <- identical(item$base_tipo, "derivada")
 
   receita <- exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa)
@@ -4642,7 +4841,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     contagem <- as.vector(table(grupos))
     medias <- as.vector(tapply(base_tela[[resposta]], grupos, mean, na.rm = TRUE))
     niveis_r <- paste0("c(", paste(encodeString(niveis, quote = '"'), collapse = ", "), ")")
-    passo_fator <- c(
+    passo_fator <- if (logistica) character() else c(
       sprintf("  # Os %s como fator, na ordem em que a Trilha os mostrou.",
               if (!identical(item$tipo, "anova_dois_fatores")) "grupos" else
                 if (grepl("^fatorial", as.character(item$parametros$delineamento %||% "fatorial")))
@@ -4853,6 +5052,12 @@ molde_projeto_registro <- list(
     marcadores_qmd = exportacao_regressao_marcadores_qmd,
     marcadores_readme = exportacao_regressao_marcadores_readme
   ),
+  # Regressão logística binária em ClaRa: prever_ocorrencia().
+  logistica_clara = molde_clara("regressao_logistica", "logistica_clara",
+    seleciona = exportacao_logistica_clara_aceita,
+    marcadores_script = exportacao_logistica_clara_marcadores_script,
+    marcadores_qmd = exportacao_logistica_clara_marcadores_qmd,
+    marcadores_readme = exportacao_logistica_clara_marcadores_readme),
   # Wilcoxon pareado em ClaRa: comparar_medianas() com antes e depois.
   medianas_pareadas_clara = molde_clara("wilcoxon_pareado", "medianas_pareadas_clara",
     seleciona = exportacao_wilcoxon_clara_aceita,

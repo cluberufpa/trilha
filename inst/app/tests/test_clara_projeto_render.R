@@ -21,6 +21,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_nonparametric.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_anova_dois_fatores.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_ancova.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_logistica.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -205,6 +206,29 @@ deslocamento_wilcoxon <- function(alternativa) {
   unname(wilcox.test(tilapias$peso_final, tilapias$peso_inicial, paired = TRUE, exact = exato,
                      conf.int = TRUE, alternative = alternativa)$estimate)
 }
+# Regressão logística: a maturidade de fêmeas de walleye pelo comprimento
+# (resposta em texto, com L50 e L95) e a detecção do DNA da presa por qPCR
+# pelo tempo desde a ingestão (resposta lógica, curva decrescente). O
+# esperado é o z do preditor, direto do glm().
+walleyes <- as.data.frame(EAPADados::walleye_erie)
+walleyes <- walleyes[walleyes$sexo == "fêmea" & walleyes$ano == 2005, ]
+chinooks <- as.data.frame(EAPADados::chinook_digestao)
+item_logistica <- function(resposta, preditor, evento, evento_tipo, probabilidades,
+                           nome_pontos, rotulo_evento = "", rotulo_preditor = "") {
+  list(id = "execucao_0001", tipo = "regressao_logistica",
+    titulo = "Regressão logística", incluir_word = TRUE, estado_dependencia = "Atualizada",
+    base_tipo = "compartilhada", base_id = "dados_analise", base_objeto = "dados_analise",
+    parametros = list(resposta = resposta, preditor = preditor, evento = evento,
+      evento_tipo = evento_tipo, rotulo_evento = rotulo_evento,
+      rotulo_preditor = rotulo_preditor, probabilidades = probabilidades,
+      nome_pontos = nome_pontos, titulo_grafico = "", grupo = "none",
+      tipo_modelo = "logistico", nivel_confianca = .95))
+}
+z_logistica <- function(dados, resposta, preditor, evento) {
+  dados$ocorreu <- as.integer(as.character(dados[[resposta]]) == as.character(evento))
+  ajuste <- glm(stats::reformulate(preditor, "ocorreu"), data = dados, family = binomial)
+  unname(summary(ajuste)$coefficients[2, "z value"])
+}
 t_dois <- function(variancias_iguais, alternativa) {
   unname(t.test(peso_g ~ racao, data = dois, var.equal = variancias_iguais,
                 alternative = alternativa)$statistic)
@@ -222,6 +246,10 @@ rotas_info <- list(
   teste_t_sem_grupos_clara = list(chamada = exportacao_t_sem_grupos_clara_chamada,
     figura = function(item, forma) exportacao_grafico_medias_chamada(NULL, forma, grupos = FALSE),
     estatistica = "resultado$teste$t[1]", tabela = "Referência"),
+  logistica_clara = list(chamada = exportacao_logistica_clara_chamada,
+    figura = exportacao_logistica_clara_figura,
+    estatistica = "resultado$coeficientes$z[2]", tabela = "RC, IC",
+    resumo = "Probabilidade"),
   regressao_clara = list(chamada = exportacao_regressao_clara_chamada,
     figura = exportacao_regressao_clara_figura,
     estatistica = "resultado$coeficientes$t[2]", tabela = "Intercepto",
@@ -288,6 +316,21 @@ casos <- list(
     cor_e_ordem = list(dados = barbos, item = item_reta("populacao", FALSE, TRUE),
       tela = regressao_clara_rodar, esperado = t_inclinacao,
       import_info = list(source = "package", package_dataset = "morfometria_barbo"))
+  ),
+  # Regressão logística: prever_ocorrencia(). No Word, os pontos da curva
+  # pelo nome (L50, L95, T50).
+  logistica_clara = list(
+    walleye = list(dados = walleyes,
+      item = item_logistica("maturidade", "comprimento_total_mm", "maduro", "texto",
+                            c(0.5, 0.95), "L", "estar madura", "Comprimento total (mm)"),
+      tela = logistica_clara_rodar,
+      esperado = function() z_logistica(walleyes, "maturidade", "comprimento_total_mm", "maduro"),
+      import_info = list(source = "local", file_name = "walleye.xlsx"), no_word = "L95"),
+    chinook = list(dados = chinooks,
+      item = item_logistica("qpcr_detectado", "tempo_ingestao_h", "TRUE", "logico", 0.5, "T"),
+      tela = logistica_clara_rodar,
+      esperado = function() z_logistica(chinooks, "qpcr_detectado", "tempo_ingestao_h", TRUE),
+      import_info = list(source = "local", file_name = "chinook.xlsx"), no_word = "T50")
   ),
   medianas_clara = list(
     mw_bilateral = list(dados = artemias, item = item_mw("two.sided"), tela = medianas_clara_rodar,

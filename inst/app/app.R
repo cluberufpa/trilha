@@ -111,6 +111,7 @@ source("modules/mod_lab_anova.R", encoding = "UTF-8")
 source("modules/mod_lab_teste_t.R", encoding = "UTF-8")
 source("modules/mod_lab_modelo_linear.R", encoding = "UTF-8")
 source("modules/mod_ancova.R", encoding = "UTF-8")
+source("modules/mod_logistica.R", encoding = "UTF-8")
 source("modules/mod_descrevendo_dados.R", encoding = "UTF-8")
 source("modules/mod_proporcoes.R", encoding = "UTF-8")
 source("modules/mod_parametricos_complementares.R", encoding = "UTF-8")
@@ -1077,7 +1078,10 @@ ui <- page_navbar(
       title = "Logística Binária", icon = icon("chart-line"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_logistic_regression",
-        mod_regression_ui("logistic_regression", is_logistic = TRUE),
+        tagList(
+          mod_seletor_base_analise_ui("base_logistic"),
+          mod_logistica_ui("logistic_regression")
+        ),
         mod_registrar_execucao_ui("registrar_logistic")
       )
     ),
@@ -3244,14 +3248,14 @@ trilha::run_app(launch.browser = TRUE)</pre>
     )
   })
   iniciar_sob_demanda("fluxo_logistic_regression", function() {
-    regressao_logistica <- mod_regression_server(
-      "logistic_regression", dados_analise, import_info, is_logistic = TRUE,
-      registro_bases_rv = registro_bases_rv,
-      cache_bases_rv = cache_bases_rv,
-      revisao_origem_rv = revisao_dados_analise_rv
+    seletor_logistic <- mod_seletor_base_analise_server(
+      "base_logistic", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "reg_logistica",
+      nome_analise = "A Regressão Logística Binária"
     )
+    regressao_logistica <- mod_logistica_server("logistic_regression", seletor_logistic$dados, import_info)
     registro_logistic <- mod_registrar_execucao_server(
-      "registrar_logistic", regressao_logistica$estado_execucao, regressao_logistica$base_contexto,
+      "registrar_logistic", regressao_logistica$estado_execucao, seletor_logistic$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
       registro_bases_rv, cache_bases_rv, "logistic_regression", "A Regressão Logística Binária"
     )
