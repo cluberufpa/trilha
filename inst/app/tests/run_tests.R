@@ -5,8 +5,11 @@
 #
 #   Rscript inst/app/tests/run_tests.R
 #
-# Opções: --diagnostico (só o diagnóstico de ambiente) e --estrito (lacuna de
-# ambiente vira falha). O script se localiza sozinho e pode ser chamado de
+# Opções: --diagnostico (só o diagnóstico de ambiente), --estrito (lacuna de
+# ambiente vira falha) e --filas=N (quantos testes correm ao mesmo tempo; o
+# padrão é metade dos núcleos, até 5). --so=TEXTO roda só os testes cujo nome
+# casa com a expressão regular: --so="clara|estados". A suíte inteira leva uns 20 minutos;
+# no meio de uma sessão, use o filtro, e a suíte inteira antes do commit. O script se localiza sozinho e pode ser chamado de
 # qualquer pasta; cada arquivo de teste roda em um processo Rscript próprio
 # (Rscript tests/<arquivo>), como o desenvolvedor rodaria na mão.
 #
@@ -407,19 +410,59 @@ if (length(faltando)) {
 rscript <- file.path(R.home("bin"), "Rscript")
 if (.Platform$OS.type == "windows") rscript <- paste0(rscript, ".exe")
 
-# Cada arquivo roda em um processo Rscript próprio; uma falha não interrompe
-# os demais, e o resumo final lista os que falharam.
-titulo(sprintf("EXECUTANDO %d ARQUIVOS DE TESTE", length(testes)))
-falhas <- character()
-for (teste in testes) {
-  status <- system2(rscript, shQuote(file.path("tests", teste)))
-  if (!identical(status, 0L)) {
-    falhas <- c(falhas, teste)
-    cat("[FALHA] ", teste, "\n", sep = "")
-  } else {
-    cat("[OK] ", teste, "\n", sep = "")
-  }
+# A lista acima dá a ordem; os outros test_*.R da pasta entram em seguida, para
+# nenhum teste novo ficar esquecido. Fica de fora só o test_relatorio_rds.R,
+# que pede a pasta de um projeto como argumento.
+testes <- unique(c(testes, setdiff(list.files("tests", "^test_.*[.]R$"), "test_relatorio_rds.R")))
+
+filtro <- sub("^--so=", "", grep("^--so=", args, value = TRUE))
+if (length(filtro)) testes <- grep(filtro[[1]], testes, value = TRUE)
+if (!length(testes)) stop("Nenhum teste tem esse nome.", call. = FALSE)
+
+# As tarefas: um processo Rscript para cada arquivo. O Render dos projetos em
+# ClaRa, o mais demorado, vai em quatro partes independentes.
+partes <- function(teste) if (identical(teste, "test_clara_projeto_render.R")) paste0(1:4, "/4") else ""
+tarefas <- do.call(rbind, lapply(testes, function(teste)
+  data.frame(teste = teste, parte = partes(teste))))
+tarefas <- tarefas[order(tarefas$parte == ""), ]  # os mais demorados primeiro
+
+# Os testes escritos para a raiz do pacote citam os caminhos com inst/app/.
+raiz_app <- normalizePath(".", winslash = "/")
+raiz_pacote <- normalizePath(file.path("..", ".."), winslash = "/")
+pede_raiz <- function(teste) any(grepl("[\"']inst/app|[\"']inst[\"'], *[\"']app",
+  readLines(file.path("tests", teste), encoding = "UTF-8", warn = FALSE)))
+da_raiz <- vapply(tarefas$teste, pede_raiz, logical(1))
+
+rodar <- function(i, tarefas, da_raiz, rscript, raiz_app, raiz_pacote) {
+  setwd(if (da_raiz[[i]]) raiz_pacote else raiz_app)
+  registro <- tempfile("teste_", fileext = ".log")
+  inicio <- Sys.time()
+  status <- system2(rscript, c(shQuote(file.path(raiz_app, "tests", tarefas$teste[[i]])),
+                               tarefas$parte[[i]]), stdout = registro, stderr = registro)
+  segundos <- as.numeric(difftime(Sys.time(), inicio, units = "secs"))
+  nome <- trimws(paste(tarefas$teste[[i]], tarefas$parte[[i]]))
+  passou <- identical(as.integer(status), 0L)
+  saida <- readLines(registro, warn = FALSE)
+  # Uma escrita só, para as filas não se misturarem na tela.
+  cat(paste(c(sprintf("%s %s (%.0f s)", if (passou) "[OK]" else "[FALHA]", nome, segundos),
+              if (!passou) paste0("    ", utils::tail(saida, 25)), ""), collapse = "\n"))
+  passou
 }
+
+pedido <- sub("^--filas=", "", grep("^--filas=", args, value = TRUE))
+nucleos <- parallel::detectCores()
+filas <- if (length(pedido)) as.integer(pedido[[1]]) else
+  max(1L, min(5L, (if (is.na(nucleos)) 2L else nucleos) %/% 2L))
+
+# Cada teste aparece quando termina. Uma falha não interrompe os demais: a
+# saída dela vem junto, e o resumo final lista os que falharam.
+titulo(sprintf("EXECUTANDO %d ARQUIVOS DE TESTE, EM %d FILAS", length(testes), filas))
+grupo <- parallel::makePSOCKcluster(filas, outfile = "")
+resultados <- tryCatch(
+  parallel::clusterApplyLB(grupo, seq_len(nrow(tarefas)), rodar, tarefas = tarefas,
+    da_raiz = da_raiz, rscript = rscript, raiz_app = raiz_app, raiz_pacote = raiz_pacote),
+  finally = parallel::stopCluster(grupo))
+falhas <- unique(tarefas$teste[!unlist(resultados)])
 
 # =============================================================================
 # RESUMO FINAL

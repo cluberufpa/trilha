@@ -22,6 +22,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_anova_dois_fatores.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_ancova.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_logistica.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_qui_quadrado.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -236,7 +237,41 @@ t_dois <- function(variancias_iguais, alternativa) {
 
 # O que muda entre as rotas: a função que escreve a chamada, a estatística
 # do resultado e o que a tabela do teste traz no Word.
+# Proporções: uma linha por peixe, a mesma tabela já contada e uma tabela
+# digitada na tela, com contagens pequenas.
+pescados <- data.frame(
+  local = rep(c("Feira", "Mercado", "Restaurante"), c(40, 50, 45)),
+  situacao = c(rep(c("Correto", "Trocado"), c(33, 7)), rep(c("Correto", "Trocado"), c(44, 6)),
+               rep(c("Correto", "Trocado"), c(24, 21))))
+pescados_contados <- as.data.frame(table(local = pescados$local, situacao = pescados$situacao),
+                                   responseName = "contagem", stringsAsFactors = FALSE)
+digitada <- qui_tabela_digitada(
+  matrix(c(9, 2, 1, 8), 2, dimnames = list(c("Tanque A", "Tanque B"), c("Sadio", "Doente"))),
+  "Tanque de cultivo", "Condição")
+# O teste vai já escolhido, como a tela o registra.
+item_qui <- function(df, resposta, grupos, frequencia = "", evento = "", teste = "auto", ...) {
+  p <- list(resposta = resposta, grupos = grupos, frequencia = frequencia, evento = evento,
+            teste = teste, rotulo_resposta = "", rotulo_grupos = "", titulo_grafico = "",
+            nivel_confianca = .95, ...)
+  p$teste_usado <- qui_escolher_teste(qui_tabela(df, p), teste)
+  manual <- !is.null(p$tabela_digitada)
+  list(id = "execucao_0001", tipo = "qui_quadrado", titulo = "Qui-quadrado",
+    incluir_word = TRUE, estado_dependencia = "Atualizada",
+    base_tipo = if (manual) "entrada_manual" else "compartilhada",
+    base_id = "dados_analise", base_objeto = "dados_analise", parametros = p)
+}
+x2 <- function(tabela) unname(suppressWarnings(chisq.test(tabela, correct = FALSE))$statistic)
+x2_pescados <- function() x2(table(pescados$local, pescados$situacao))
+item_digitada <- item_qui(digitada, "condicao", "tanque_de_cultivo", "contagem", "Doente",
+                          tabela_digitada = digitada)
+stopifnot(identical(item_digitada$parametros$teste_usado, "exato"),
+  identical(qui_escolher_teste(table(pescados$local, pescados$situacao), "auto"), "qui_quadrado"),
+  identical(qui_escolher_teste(matrix(c(200, 1, 2, 100, 1, 1), 2), "auto"), "monte_carlo"))
+
 rotas_info <- list(
+  proporcoes_clara = list(chamada = exportacao_proporcoes_clara_chamada,
+    figura = exportacao_proporcoes_clara_figura,
+    estatistica = "resultado$teste$estatistica", tabela = "GL", resumo = "Total"),
   anova_clara = list(chamada = exportacao_anova_clara_chamada,
     figura = function(item, forma) exportacao_grafico_medias_chamada(item$parametros$titulo_grafico, forma),
     estatistica = "resultado$anova$f[1]", tabela = "Resíduo"),
@@ -278,6 +313,25 @@ rotas_info <- list(
 # Os casos de cada rota: os dados, as escolhas da tela, a tela que roda e o
 # esperado, calculado direto com o R, sem a ClaRa.
 casos <- list(
+  # Qui-quadrado: comparar_proporcoes(). O esperado é o qui-quadrado de
+  # Pearson sem correção, que a tabela traz também com o p exato. Na tabela
+  # digitada, os dados do projeto são os da tela, e não os importados.
+  proporcoes_clara = list(
+    observacoes = list(dados = pescados, item = item_qui(pescados, "situacao", "local", evento = "Trocado"),
+      tela = proporcoes_clara_rodar, esperado = x2_pescados,
+      import_info = list(source = "local", file_name = "pescados.xlsx"), no_word = "Trocado"),
+    contada = list(dados = pescados_contados,
+      item = item_qui(pescados_contados, "situacao", "local", "contagem"),
+      tela = proporcoes_clara_rodar, esperado = x2_pescados,
+      import_info = list(source = "local", file_name = "pescados.xlsx"), no_word = "Restaurante"),
+    monte_carlo = list(dados = pescados,
+      item = item_qui(pescados, "situacao", "local", teste = "monte_carlo"),
+      tela = proporcoes_clara_rodar, esperado = x2_pescados,
+      import_info = list(source = "local", file_name = "pescados.xlsx"), no_word = "Monte Carlo"),
+    digitada = list(dados = bagres, item = item_digitada,
+      tela = function(df, p) proporcoes_clara_rodar(p$tabela_digitada, p),
+      esperado = function() x2(matrix(c(9, 2, 1, 8), 2)), no_word = "Tanque B")
+  ),
   anova_clara = list(
     classica = list(dados = bagres, item = item_anova("classica"), tela = anova_clara_rodar,
       esperado = f_anova),
@@ -417,7 +471,15 @@ contem <- function(texto, bloco) {
 }
 verificados <- character()
 
+# "1/4" na linha de comando roda só a primeira de quatro partes; sem
+# argumento, todos os casos. O run_tests.R usa as partes, em paralelo.
+parte <- as.integer(strsplit(c(commandArgs(trailingOnly = TRUE), "1/1")[[1]], "/", fixed = TRUE)[[1]])
+stopifnot(length(parte) == 2L, !anyNA(parte), parte[1] >= 1L, parte[1] <= parte[2])
+ordem_caso <- 0L
+
 for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
+  ordem_caso <- ordem_caso + 1L
+  if (ordem_caso %% parte[2] != parte[1] %% parte[2]) next
   caso <- casos[[entrada$pasta]][[nome_caso]]
   info <- rotas_info[[entrada$pasta]]
   # Um caso pode conferir outra estatística ou outra coluna da tabela que a

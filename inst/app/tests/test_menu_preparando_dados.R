@@ -120,8 +120,8 @@ etapa_contingencia <- list(
 contingencia_tidy <- replay_pipeline(
   dados_contingencia, list(etapa_contingencia)
 )$df
-matriz_contingencia <- np_contingencia_tidy_matriz(
-  contingencia_tidy, "especie", "local", "n"
+matriz_contingencia <- qui_tabela(
+  contingencia_tidy, list(grupos = "especie", resposta = "local", frequencia = "n")
 )
 stopifnot(
   nrow(contingencia_tidy) == 4L,

@@ -984,8 +984,8 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
     qui_quadrado = c(
       if (identical(p$fonte, "tidy"))
         sprintf(
-          "tabela <- stats::xtabs(n ~ dados[[%s]] + dados[[%s]], data = dados)",
-          texto_r(p$var_row), texto_r(p$var_col)
+          "tabela <- stats::xtabs(dados[[%s]] ~ dados[[%s]] + dados[[%s]])",
+          texto_r(p$frequencia %||% "n"), texto_r(p$var_row), texto_r(p$var_col)
         ) else
         sprintf(
           "tabela <- table(dados[[%s]], dados[[%s]])",
@@ -3690,6 +3690,194 @@ exportacao_logistica_clara_marcadores_readme <- function(item, nome_projeto, imp
   ))
 }
 
+# ---- Proporções em ClaRa: o qui-quadrado de independência --------------------
+# A rota ClaRa da tela do qui-quadrado (tipo qui_quadrado):
+# comparar_proporcoes() (ClaRa 0.23.0), com uma linha por observação ou com a
+# coluna das contagens. O teste vai sempre escrito: no automático, a tela
+# escolhe pela regra de Cochran e guarda a escolha em teste_usado. A figura
+# principal é grafico_proporcoes(). A tabela digitada na tela vira a planilha
+# do projeto (exportacao_tabela_digitada()).
+exportacao_proporcoes_clara_parametros <- function(item) {
+  p <- item$parametros
+  resposta <- as.character(p$resposta %||% p$var_col %||% "resposta")
+  grupos <- as.character(p$grupos %||% p$var_row %||% "grupos")
+  texto <- function(x) if (exportacao_clara_escrito(x)) as.character(x)[[1]] else NULL
+  teste <- as.character(p$teste_usado %||% p$teste %||% "qui_quadrado")
+  list(
+    resposta = resposta,
+    grupos = grupos,
+    frequencia = texto(p$frequencia),
+    evento = texto(p$evento),
+    teste = teste,
+    nome_teste = c(qui_quadrado = "qui-quadrado de independência de Pearson",
+                   exato = "teste exato de Fisher",
+                   monte_carlo = "qui-quadrado com p por Monte Carlo")[[teste]],
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_grupos = exportacao_clara_rotulo(p$rotulo_grupos, grupos),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_grupos_escrito = exportacao_clara_escrito(p$rotulo_grupos),
+    confianca = p$nivel_confianca %||% .95,
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+# Uma execução só, incluída no Word, com o teste já escolhido. Os registros
+# antigos (sem a resposta e os grupos nos parâmetros) ficam no caminho geral.
+exportacao_proporcoes_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item) || !identical(as.character(item$tipo %||% ""), "qui_quadrado")) return(FALSE)
+  p <- item$parametros %||% list()
+  exportacao_clara_escrito(p$resposta) && exportacao_clara_escrito(p$grupos) &&
+    is.element(as.character(p$teste_usado %||% p$teste %||% ""),
+               c("qui_quadrado", "exato", "monte_carlo"))
+}
+
+# A tabela digitada na tela, quando ela é a base da única análise do projeto:
+# passa a ser a planilha exportada. NULL nos outros casos.
+exportacao_tabela_digitada <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item) || !identical(item$base_tipo, "entrada_manual")) return(NULL)
+  item$parametros$tabela_digitada
+}
+
+# A chamada de comparar_proporcoes(), nas três formas.
+exportacao_proporcoes_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_proporcoes_clara_parametros(item)
+  exportacao_clara_chamada(
+    "comparar_proporcoes",
+    argumentos = c(
+      list(resposta = exportacao_nome_clara(q$resposta),
+           grupos   = exportacao_nome_clara(q$grupos)),
+      if (!is.null(q$frequencia)) list(frequencia = exportacao_nome_clara(q$frequencia)),
+      list(teste = encodeString(q$teste, quote = '"')),
+      if (!is.null(q$evento)) list(evento = encodeString(q$evento, quote = '"')),
+      list(rotulo_resposta = encodeString(q$rotulo_resposta, quote = '"'),
+           rotulo_grupos   = encodeString(q$rotulo_grupos, quote = '"'),
+           confianca       = format(q$confianca, digits = 15, decimal.mark = "."))
+    ),
+    notas = c(
+      frequencia      = "a coluna com as contagens",
+      teste           = '"qui_quadrado", "exato" ou "monte_carlo"',
+      evento          = "a categoria em destaque nos textos e na figura",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Situação da amostra"'),
+      rotulo_grupos   = paste0("no texto e na figura", if (!q$rotulo_grupos_escrito) ', ex.: "Local de venda"')
+    ),
+    forma = forma)
+}
+
+# grafico_proporcoes(): a proporção de cada grupo com o intervalo exato e a
+# contagem; com uma categoria em destaque, também a proporção do conjunto.
+exportacao_proporcoes_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_proporcoes_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_proporcoes",
+    c(list(titulo     = exportacao_clara_titulo_arg(q$titulo),
+           explicacao = f$explicacao),
+      if (!is.null(q$evento)) list(mostrar_geral = "TRUE"),
+      list(mostrar_contagens = "TRUE",
+           casas             = "1",
+           tamanho_texto     = "12",
+           fonte             = f$fonte)),
+    notas_script = c(exportacao_clara_figura_notas,
+      mostrar_geral     = "a proporção do conjunto, tracejada, ao fundo",
+      mostrar_contagens = 'a porcentagem e a contagem, como "3 de 22"',
+      casas             = "casas decimais das porcentagens"),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_proporcoes_clara_textos <- function(item) {
+  q <- exportacao_proporcoes_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  o_que <- if (is.null(q$evento)) sprintf("a distribuição de %s", q$rotulo_resposta) else
+    sprintf("a proporção de %s", q$evento)
+  teste <- switch(q$teste,
+    qui_quadrado = paste("pelo teste qui-quadrado de independência de Pearson, sem a correção de",
+                         "Yates [@agresti2007]"),
+    exato = paste("pelo teste exato de Fisher (Fisher-Freeman-Halton em tabelas maiores que",
+                  "2 × 2), que não depende das frequências esperadas [@agresti2007]"),
+    monte_carlo = paste("pelo qui-quadrado de Pearson, com o p obtido por Monte Carlo (100 000",
+                        "tabelas sorteadas com os mesmos totais de linha e de coluna) [@agresti2007]"))
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Muitas perguntas da pesca e da aquicultura comparam proporções: a fraude na venda",
+            "do pescado, a razão entre os sexos, a presença de um parasito. Quando a resposta e os",
+            "grupos são categorias, a tabela de contingência reúne as contagens, e o teste de",
+            "independência avalia se a resposta muda de um grupo para outro."), "",
+      sprintf("Neste estudo, examinou-se se %s difere entre os grupos de %s.", o_que, q$rotulo_grupos)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral e como cada observação foi classificada nas categorias.*", "",
+      paste(sprintf(paste(
+        "As observações foram organizadas numa tabela de contingência de %s por %s. A",
+        "independência entre as duas variáveis foi avaliada %s, no R [@rcore2025], com nível de",
+        "significância de %s. As frequências esperadas foram conferidas pela regra de Cochran",
+        "[@cochran1954]: no máximo 20%% das células abaixo de 5 e nenhuma abaixo de 1."),
+        q$rotulo_grupos, q$rotulo_resposta, teste, alfa)), "",
+      paste(sprintf(paste(
+        "A proporção de cada categoria em cada grupo foi estimada com o intervalo de confiança",
+        "exato de %s%% de Clopper-Pearson [@clopper1934]. A força da associação foi medida pelo V",
+        "de Cramér, e as células que mais se afastaram do esperado, pelos resíduos padronizados",
+        "ajustados [@agresti2007]. A independência das observações depende do delineamento. As",
+        "figuras foram construídas com o `ggplot2` [@wickham2016]."), ic))),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete as proporções e os seus intervalos e compare-os com estudos do mesmo tema, incluindo as referências consultadas.*", "",
+      paste("As proporções representam a população só na medida em que a amostra foi obtida de",
+            "forma representativa em cada grupo.")),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução com as proporções, os intervalos e a força da associação, considerando os pressupostos. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_proporcoes_clara_marcadores_script <- function(item) {
+  q <- exportacao_proporcoes_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Comparação de proporções"),
+    PERGUNTA_COMENTARIO = if (is.null(q$evento))
+      sprintf("a distribuição de %s difere entre os grupos de %s?", q$rotulo_resposta, q$rotulo_grupos) else
+      sprintf("a proporção de %s difere entre os grupos de %s?", q$evento, q$rotulo_grupos),
+    EXPLICACAO_TESTE = switch(q$teste,
+      qui_quadrado = c(
+        "# Aqui, o qui-quadrado de Pearson: compara cada contagem com a esperada",
+        "# se a resposta não dependesse dos grupos. Ele pede esperadas suficientes",
+        "# (regra de Cochran, em resultado$pressupostos)."),
+      exato = c(
+        "# Aqui, o exato de Fisher: não depende das frequências esperadas, e por",
+        "# isso serve às tabelas com contagens pequenas."),
+      monte_carlo = c(
+        "# Aqui, o p por Monte Carlo: sorteia 100 000 tabelas com os mesmos totais",
+        "# e conta em quantas o qui-quadrado ficou tão grande quanto o observado.")),
+    CHAMADA_COMPARAR = exportacao_proporcoes_clara_chamada(item, "script"),
+    FIGURA_PRINCIPAL = exportacao_proporcoes_clara_figura(item, "script")
+  )
+}
+
+exportacao_proporcoes_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_proporcoes_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_proporcoes_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_proporcoes_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_proporcoes_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    TBL_TESTE_CAP = sprintf("Teste de independência entre %s e %s.", q$rotulo_resposta, q$rotulo_grupos),
+    TBL_CONTINGENCIA_CAP = sprintf("Observações de %s em cada grupo de %s.", q$rotulo_resposta, q$rotulo_grupos)
+  ))
+}
+
+exportacao_proporcoes_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_proporcoes_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    RESPOSTA = q$resposta,
+    GRUPOS = q$grupos,
+    DETALHES = c(
+      if (!is.null(q$frequencia)) sprintf("- contagens: **%s** (a planilha já traz a tabela contada);", q$frequencia),
+      if (!is.null(q$evento)) sprintf("- categoria em destaque: **%s**;", q$evento),
+      sprintf("- teste: **%s**;", q$nome_teste))
+  ))
+}
+
 # ---- Medianas em ClaRa ------------------------------------------------------
 # A rota ClaRa de comparar_medianas(), que serve a duas telas: o
 # Mann-Whitney (tipo mann_whitney, dois grupos, com a hipótese alternativa)
@@ -4792,6 +4980,10 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     fator <- resposta
     resposta <- as.character(item$parametros$preditor %||% "preditor")
   }
+  # Na tabela de contingência, a resposta e os grupos são categorias: as duas
+  # viram fator, e o carimbo leva a contagem de cada combinação.
+  contingencia <- identical(item$tipo, "qui_quadrado")
+  if (contingencia) fator <- as.character(item$parametros$grupos)
   ramo <- identical(item$base_tipo, "derivada")
 
   receita <- exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa)
@@ -4834,6 +5026,15 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   numero <- function(x) ifelse(is.finite(x), formatC(x, format = "fg", digits = 4, decimal.mark = ","), "sem dados")
   if (sem_grupos) {
     passo_fator <- character()
+  } else if (contingencia) {
+    # Os níveis na ordem do as.factor(), a que a tela e a ClaRa usam.
+    niveis_de <- function(coluna) levels(droplevels(as.factor(base_tela[[coluna]])))
+    vetor_niveis <- function(coluna) paste0(
+      "c(", paste(encodeString(niveis_de(coluna), quote = '"'), collapse = ", "), ")")
+    passo_fator <- c(
+      "  # Os grupos e as categorias como fator, na ordem em que a Trilha os mostrou.",
+      sprintf("  mutate(%s = factor(%s, levels = %s),", col_fator, col_fator, vetor_niveis(fator)),
+      sprintf("         %s = factor(%s, levels = %s))", col_resposta, col_resposta, vetor_niveis(resposta)))
   } else {
     grupos <- base_tela[[fator]]
     niveis <- if (is.factor(grupos)) levels(grupos) else sort(unique(as.character(stats::na.omit(grupos))))
@@ -4885,7 +5086,24 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
       sprintf("            media_%s = mean(%s, na.rm = TRUE)%s", nomes_media,
               vapply(medidas, exportacao_nome_clara, ""),
               c(rep(",", length(medidas) - 1L), ")")))
-  ) else c(
+  ) else if (contingencia) {
+    frequencia <- as.character(item$parametros$frequencia %||% "")
+    contada <- length(frequencia) == 1L && nzchar(frequencia)
+    pesos <- if (contada) as.numeric(base_tela[[frequencia]]) else rep(1, nrow(base_tela))
+    contagens <- tapply(pesos, list(droplevels(as.factor(base_tela[[fator]])),
+                                    droplevels(as.factor(base_tela[[resposta]]))), sum, na.rm = TRUE)
+    contagens[is.na(contagens)] <- 0
+    por_grupo <- vapply(rownames(contagens), function(g) paste0(
+      g, ": ", paste(colnames(contagens), contagens[g, ], collapse = ", ")), character(1))
+    c(strwrap(paste0("Contagens de ", resposta, " por ", fator, ". ",
+                     paste(por_grupo, collapse = "; "), "."),
+              width = 76, initial = "# ", prefix = "#   "),
+      if (anyNA(base_tela[c(fator, resposta)]))
+        "# As linhas com NA aparecem na tabela abaixo, mas não entram na análise.",
+      "base |>",
+      sprintf("  count(%s, %s%s, .drop = FALSE)", col_fator, col_resposta,
+              if (contada) paste0(", wt = ", exportacao_nome_clara(frequencia)) else ""))
+  } else c(
     strwrap(paste0("Contagem por ", fator, ": ",
                    paste(niveis, contagem, collapse = "; "), "."),
             width = 76, initial = "# ", prefix = "#   "),
@@ -5059,6 +5277,11 @@ molde_projeto_registro <- list(
     marcadores_qmd = exportacao_logistica_clara_marcadores_qmd,
     marcadores_readme = exportacao_logistica_clara_marcadores_readme),
   # Wilcoxon pareado em ClaRa: comparar_medianas() com antes e depois.
+  proporcoes_clara = molde_clara("qui_quadrado", "proporcoes_clara",
+    seleciona = exportacao_proporcoes_clara_aceita,
+    marcadores_script = exportacao_proporcoes_clara_marcadores_script,
+    marcadores_qmd = exportacao_proporcoes_clara_marcadores_qmd,
+    marcadores_readme = exportacao_proporcoes_clara_marcadores_readme),
   medianas_pareadas_clara = molde_clara("wilcoxon_pareado", "medianas_pareadas_clara",
     seleciona = exportacao_wilcoxon_clara_aceita,
     marcadores_script = exportacao_wilcoxon_clara_marcadores_script,
@@ -5888,6 +6111,15 @@ exportacao_criar_projeto <- function(destino, nome_projeto, dados_brutos,
                                      import_info = list(), templates_dir = "templates",
                                      ficha_planejamento = NULL) {
   manifesto <- exportacao_sem_execucoes_repetidas(manifesto)
+  # Uma tabela digitada na tela (qui-quadrado) vira a planilha do projeto, no
+  # lugar da base importada e do preparo dela.
+  digitada <- exportacao_tabela_digitada(manifesto)
+  if (!is.null(digitada)) {
+    dados_brutos <- base_resolvida <- dados_analise <- digitada
+    pipeline <- list()
+    base_externa <- NULL
+    import_info <- list(source = "local", file_name = "tabela_digitada.xlsx")
+  }
   validacao <- exportacao_validar_manifesto(manifesto, exigir_word = FALSE)
   if (!validacao$ok) stop(paste(validacao$mensagens, collapse = " "), call. = FALSE)
   # A rota ClaRa parte da planilha e da receita, sem fotografia. Registros

@@ -82,6 +82,7 @@ source("modules/mod_n_poder.R", encoding = "UTF-8")
 source("modules/mod_monitoramento.R", encoding = "UTF-8")
 source("modules/mod_conceitos_coleta.R", encoding = "UTF-8")
 source("modules/mod_nonparametric.R", encoding = "UTF-8")
+source("modules/mod_qui_quadrado.R", encoding = "UTF-8")
 source("modules/mod_viz_extra.R", encoding = "UTF-8")
 source("modules/mod_exploracao_visual.R", encoding = "UTF-8")
 source("modules/mod_mapa.R", encoding = "UTF-8")
@@ -894,12 +895,11 @@ ui <- page_navbar(
           mod_seletor_base_analise_ui("base_np_qui"),
           div(
             class = "alert alert-light border py-2 small",
-            "A base escolhida vale para Duas variáveis e para Base tidy de contingência. ",
-            "Bases tidy usam a coluna n como frequência. Se a base derivada não aparecer ",
-            "em Base utilizada, volte a Preparar Bases Derivadas, clique em Recalcular esta base ",
-            "e depois em Finalizar preparo."
+            "A base pode ter uma linha por observação ou já vir contada, com uma coluna de contagens. ",
+            "Se a base derivada não aparecer em Base utilizada, volte a Preparar Bases Derivadas, ",
+            "clique em Recalcular esta base e depois em Finalizar preparo."
           ),
-          mod_nonparametric_ui("np_qui", "quiquadrado")
+          mod_qui_quadrado_ui("np_qui")
         ),
         mod_registrar_execucao_ui("registrar_np_qui")
       )
@@ -3166,9 +3166,6 @@ trilha::run_app(launch.browser = TRUE)</pre>
   mod_conceitos_coleta_server("conceitos_coleta", on_abrir = function(alvo) {
     bslib::nav_select("main_navbar", selected = alvo, session = session)
   })
-  # A contingência agora é uma etapa reproduzível da receita de uma Base
-  # Derivada; o fluxo legado de "tabela preparada" fica desativado.
-  contingency_shared <- NULL
   # As três operações estruturais leem a Base Compartilhada resolvida. Assim,
   # podem ser encadeadas sem retornar silenciosamente aos dados importados.
   mod_arrumar_server(
@@ -3284,7 +3281,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
       revisao_dados_analise_rv, finalidade_preferida = "qui_quadrado",
       nome_analise = "O Qui-quadrado"
     )
-    qui_quadrado <- mod_nonparametric_server("np_qui", seletor_np_qui$dados, import_info, contingency_shared, "quiquadrado")
+    qui_quadrado <- mod_qui_quadrado_server("np_qui", seletor_np_qui$dados, import_info)
     registro_np_qui <- mod_registrar_execucao_server(
       "registrar_np_qui", qui_quadrado$estado_execucao, seletor_np_qui$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
@@ -3296,7 +3293,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
       "base_np_mw", dados_analise, registro_bases_rv, cache_bases_rv,
       revisao_dados_analise_rv, nome_analise = "O Mann-Whitney"
     )
-    mann_whitney <- mod_nonparametric_server("np_mw", seletor_np_mw$dados, import_info, contingency_shared, "mannwhitney")
+    mann_whitney <- mod_nonparametric_server("np_mw", seletor_np_mw$dados, import_info, "mannwhitney")
     registro_np_mw <- mod_registrar_execucao_server(
       "registrar_np_mw", mann_whitney$estado_execucao, seletor_np_mw$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
@@ -3308,7 +3305,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
       "base_np_wil", dados_analise, registro_bases_rv, cache_bases_rv,
       revisao_dados_analise_rv, nome_analise = "O Wilcoxon pareado"
     )
-    wilcoxon_pareado <- mod_nonparametric_server("np_wil", seletor_np_wil$dados, import_info, contingency_shared, "wilcoxon")
+    wilcoxon_pareado <- mod_nonparametric_server("np_wil", seletor_np_wil$dados, import_info, "wilcoxon")
     registro_np_wil <- mod_registrar_execucao_server(
       "registrar_np_wil", wilcoxon_pareado$estado_execucao, seletor_np_wil$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
@@ -3320,7 +3317,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
       "base_np_kw", dados_analise, registro_bases_rv, cache_bases_rv,
       revisao_dados_analise_rv, nome_analise = "O Kruskal-Wallis"
     )
-    kruskal_wallis <- mod_nonparametric_server("np_kw", seletor_np_kw$dados, import_info, contingency_shared, "kruskal")
+    kruskal_wallis <- mod_nonparametric_server("np_kw", seletor_np_kw$dados, import_info, "kruskal")
     registro_np_kw <- mod_registrar_execucao_server(
       "registrar_np_kw", kruskal_wallis$estado_execucao, seletor_np_kw$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,

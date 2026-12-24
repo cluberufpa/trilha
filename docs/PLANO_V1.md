@@ -19,17 +19,16 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária |
-| **Metade feita** | Qui-quadrado de independência: pronto na ClaRa 0.23.0; faltam a tela e o Projeto R |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência |
 | **Vai para o Projeto R pelo molde antigo** | Uma e duas proporções, aderência, McNemar, Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, estatística descritiva, retas por grupo, potência e Von Bertalanffy (na tela da regressão) |
 | **Não vai para o Projeto R** | Correlação, curvas do menu Regressão Não Linear, séries temporais, mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, previsão, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-São 21 itens, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com o qui-quadrado pronto, são 20, e muitos se resolvem juntos:
 
-- **Proporções (5):** qui-quadrado de independência, uma proporção, aderência,
+- **Proporções (4):** uma proporção, aderência,
   duas proporções, McNemar.
 - **Relação e curvas (8):** correlação, retas por grupo, potência, Von
   Bertalanffy, exponencial, polinomial, logarítmica, logística de crescimento.
@@ -47,7 +46,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 
 | # | Sessão | Como entra na ClaRa |
 |---|---|---|
-| 1 | Qui-quadrado de independência: tela e Projeto R | `comparar_proporcoes()`, pronta |
+| 1 | ~~Qui-quadrado de independência: tela e Projeto R~~ (feita) | `comparar_proporcoes()` |
 | 2 | Uma proporção e aderência (razão sexual 1:1) | argumento novo em `comparar_proporcoes()` |
 | 3 | Duas proporções e McNemar | a mesma `comparar_proporcoes()` |
 | 4 | Correlação (Pearson e Spearman) | argumento novo em `relacionar_variaveis()` |
@@ -128,11 +127,16 @@ fila diz onde continuar.
 
 - 23/12/2026: ClaRa 0.23.0 (qui-quadrado) em commit. Próxima: sessão 1, a tela e
   o Projeto R do qui-quadrado.
-- 23/12/2026, ponto de partida dos testes: dos 113 arquivos `test_*.R`, 111
-  passam. `test_parametricos_complementares.R` ainda procura o nome antigo do
-  menu ("ANOVA a dois fatores"), e `test_relatorio_rds.R` pede uma pasta como
-  argumento e não foi rodado. Na sessão 1, junto com o qui-quadrado: corrigir o
-  primeiro e fazer o `run_tests.R` rodar em filas paralelas, para o teste caber
-  numa sessão de 1 hora.
-- Falta um medidor fixo da velocidade de abertura: o que existia era temporário e
-  se perdeu. Refazê-lo e guardá-lo no repositório na sessão 1.
+- 24/12/2026, **sessão 1 feita** (Trilha 0.3.27, ClaRa 0.23.1): o qui-quadrado
+  roda a ClaRa na tela e no Projeto R, com três fontes (uma linha por
+  observação, tabela contada, tabela digitada). **Próxima: sessão 2,** uma
+  proporção e aderência.
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (112
+  arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
+  `--so="clara|estados"` roda só os que interessam. Fica de fora o
+  `test_relatorio_rds.R`, que pede a pasta de um projeto.
+- Velocidade: `node tools/medir_velocidade.mjs <antes> <depois>`, com as duas
+  cópias no mesmo disco. Medianas de 6 medidas, antes e depois da sessão 1:
+  servidor no ar 14,4 e 14,9 s; página pronta 2,2 e 2,1 s; primeiro clique, até
+  o app parar de calcular, 11,8 e 11,2 s. Os números são da pasta de
+  desenvolvimento e servem para comparar versões, não como a espera do aluno.

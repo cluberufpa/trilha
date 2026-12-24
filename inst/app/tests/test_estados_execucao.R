@@ -124,24 +124,18 @@ testServer(mod_lines_server, args = list(data_rv = dados_rv, import_info = info_
   )
 })
 
-testServer(
-  mod_nonparametric_server,
-  args = list(data_rv = dados_rv, import_info = info_rv,
-              contingency_shared = NULL, fixed_test = "quiquadrado"),
-  {
-    session$setInputs(
-      chi_source = "vars", chi_row = "sexo", chi_col = "maturidade",
-      chi_yates = FALSE, chi_fisher = FALSE
-    )
-    session$setInputs(executar_analise = 1)
-    estado <- estado_execucao()
-    stopifnot(
-      identical(estado$analise_id, "np_qui_quadrado"),
-      identical(estado$parametros$fonte, "vars"),
-      is.finite(estado$resultado_resumo$p_valor)
-    )
-  }
-)
+testServer(mod_qui_quadrado_server, args = list(data_rv = dados_rv, import_info = info_rv), {
+  session$setInputs(fonte = "vars", resposta = "maturidade", grupos = "sexo",
+                    evento = "", teste = "auto")
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  stopifnot(
+    identical(estado$analise_id, "np_qui_quadrado"),
+    identical(estado$parametros$fonte, "vars"),
+    is.element(estado$parametros$teste_usado, c("qui_quadrado", "exato")),
+    is.finite(estado$resultado_resumo$p_valor)
+  )
+})
 
 dados_cont_tidy <- data.frame(
   especie = c("a", "a", "b", "b"),
@@ -154,29 +148,38 @@ attr(dados_cont_tidy, "trilha_contingencia") <- list(
 )
 dados_cont_tidy_rv <- reactiveVal(dados_cont_tidy)
 
-testServer(
-  mod_nonparametric_server,
-  args = list(data_rv = dados_cont_tidy_rv, import_info = info_rv,
-              contingency_shared = NULL, fixed_test = "quiquadrado"),
-  {
-    session$setInputs(
-      chi_source = "tidy",
-      chi_tidy_row = "especie",
-      chi_tidy_col = "local",
-      chi_tidy_n = "n",
-      chi_yates = FALSE,
-      chi_fisher = FALSE
-    )
-    session$setInputs(executar_analise = 1)
-    estado <- estado_execucao()
-    stopifnot(
-      identical(estado$analise_id, "np_qui_quadrado"),
-      identical(estado$parametros$fonte, "tidy"),
-      sum(estado$parametros$tabela) == 30,
-      is.finite(estado$resultado_resumo$p_valor)
-    )
-  }
-)
+testServer(mod_qui_quadrado_server, args = list(data_rv = dados_cont_tidy_rv, import_info = info_rv), {
+  session$setInputs(fonte = "tidy", resposta = "local", grupos = "especie",
+                    frequencia = "n", evento = "sul", teste = "auto")
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  stopifnot(
+    identical(estado$parametros$fonte, "tidy"),
+    sum(estado$parametros$tabela) == 30,
+    is.finite(estado$resultado_resumo$p_valor),
+    is.null(estado$base_contexto_override)
+  )
+  # O projeto com várias análises refaz a tabela pelo motor antigo.
+  antigo <- trilha_qui_quadrado(dados_cont_tidy, estado$parametros)
+  stopifnot(isTRUE(all.equal(unname(antigo$objeto$statistic), estado$resultado_resumo$estatistica)))
+})
+
+# A tabela digitada na tela não depende da base importada, e vai inteira no
+# registro da execução.
+testServer(mod_qui_quadrado_server, args = list(data_rv = dados_rv, import_info = info_rv), {
+  session$setInputs(fonte = "manual", man_nrow = 2, man_ncol = 2, evento = "", teste = "auto",
+    man_grupos = "Tanque de cultivo", man_resposta = "Condição",
+    rowlab_1 = "A", rowlab_2 = "B", collab_1 = "Sadio", collab_2 = "Doente",
+    cell_1_1 = 9, cell_1_2 = 1, cell_2_1 = 2, cell_2_2 = 8)
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  stopifnot(
+    identical(estado$parametros$teste_usado, "exato"),
+    identical(estado$parametros$rotulo_grupos, "Tanque de cultivo"),
+    sum(estado$parametros$tabela_digitada$contagem) == 20,
+    identical(estado$base_contexto_override$base_tipo, "entrada_manual")
+  )
+})
 
 testServer(mod_pca_server, args = list(data_rv = dados_rv, import_info = info_rv), {
   session$setInputs(
