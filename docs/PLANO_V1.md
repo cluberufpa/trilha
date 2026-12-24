@@ -143,6 +143,11 @@ plano estamos. Se a fila mudar de ordem, vale o número novo.
 6. **Fechar limpo.** Testes passando, commit nos dois repositórios, uma linha
    nesta fila dizendo o que ficou pronto e qual é a próxima.
 
+**Quem confere o quê** (pedido do professor, 24/12/2026): a sessão vai até onde
+puder sozinha e revisa o próprio trabalho antes de fechar. A cada duas sessões, o
+professor reinstala a Trilha, olha a tela, a análise e o Projeto R de cada uma e
+passa os ajustes finos.
+
 Se o tempo acabar no meio, faz-se o commit da parte que já passa nos testes, e a
 fila diz onde continuar.
 
