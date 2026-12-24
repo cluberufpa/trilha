@@ -264,6 +264,13 @@ exportacao_aba_planilha <- function(import_info = list()) {
   if (!nzchar(aba)) "dados" else substr(aba, 1, 31)
 }
 
+# De onde veio a planilha do projeto. Num conjunto de exemplo é o nome dele:
+# nessa hora, file_name guarda só a planilha padrão da Trilha.
+exportacao_arquivo_origem <- function(import_info, planilha) {
+  origem <- if (identical(import_info$source, "package")) import_info$package_dataset else import_info$file_name
+  basename(origem %||% import_info$package_dataset %||% planilha)
+}
+
 # Trecho `importar`: da planilha ao data.frame bruto, sem mexer em nada.
 exportacao_trecho_importar <- function(import_info = list()) {
   planilha <- exportacao_nome_planilha(import_info)
@@ -272,7 +279,7 @@ exportacao_trecho_importar <- function(import_info = list()) {
     exportacao_marcador("importar"),
     "# Lê a planilha como ela veio, sem mexer em nada. Sai dados_brutos.",
     sprintf("# Entrada: dados/brutos/%s, com somente a aba utilizada.", planilha),
-    sprintf("# Arquivo de origem: %s.", basename(import_info$file_name %||% import_info$package_dataset %||% planilha)),
+    sprintf("# Arquivo de origem: %s.", exportacao_arquivo_origem(import_info, planilha)),
     "",
     "# Se quiser rodar o projeto com outra planilha de mesma estrutura, troque",
     "# o caminho e a aba abaixo. A planilha é somente-leitura: nunca a edite.",
@@ -1902,7 +1909,7 @@ exportacao_modelo_anova <- function(arquivo, manifesto, import_info,
   troca <- c("{{RESPOSTA}}" = resposta, "{{FATOR}}" = fator,
              "{{BASE_RDS}}" = encodeString(exportacao_rds_base(item), quote = '"'),
              "{{PLANILHA}}" = planilha, "{{ABA}}" = aba, "{{TITULO}}" = titulo,
-             "{{ARQUIVO_ORIGEM}}" = basename(import_info$file_name %||% import_info$package_dataset %||% planilha),
+             "{{ARQUIVO_ORIGEM}}" = exportacao_arquivo_origem(import_info, planilha),
              "{{TITULO_YAML}}" = exportacao_yaml_texto(titulo),
              "{{SUBTITULO_YAML}}" = exportacao_yaml_texto(identificacao$subtitulo),
              "{{AUTORES_YAML}}" = paste(identificacao$autores_yaml, collapse = "\n"),
@@ -2475,7 +2482,8 @@ exportacao_versao_clara <- function() {
 # aparece como CRAN. Na rota ClaRa, o pacote clara entra na tabela, logo
 # abaixo do R.
 exportacao_ambiente_computacional <- function(pacotes, clara = FALSE) {
-  nomes <- sort(unique(c("trilha", "EAPADados", pacotes)))
+  # O projeto em ClaRa não usa o EAPADados: não entra na tabela dele.
+  nomes <- sort(unique(c("trilha", if (!isTRUE(clara)) "EAPADados", pacotes)))
   linha_pacote <- function(nome, rotulo = nome) {
     descricao <- suppressWarnings(utils::packageDescription(nome))
     if (!is.list(descricao)) return(paste("|", rotulo, "| não instalado | não registrado |"))
@@ -6169,7 +6177,7 @@ exportacao_clara_importar <- function(import_info = list()) {
                 "read_excel(caminho_planilha, sheet = aba_planilha)", linhas, fixed = TRUE)
   linhas <- sub("^str\\(dados_brutos\\)$", "glimpse(dados_brutos)", linhas)
   planilha <- exportacao_nome_planilha(import_info)
-  origem <- basename(import_info$file_name %||% import_info$package_dataset %||% planilha)
+  origem <- exportacao_arquivo_origem(import_info, planilha)
   linhas <- linhas[!grepl("^# Entrada: ", linhas)]
   if (identical(tools::file_path_sans_ext(origem), tools::file_path_sans_ext(planilha))) {
     linhas <- linhas[!grepl("^# Arquivo de origem: ", linhas)]
@@ -7402,7 +7410,7 @@ exportacao_leiame_projeto <- function(nome_projeto, import_info = list()) {
     "propósito: ele nasce aqui, no RStudio, quando você clica em Render, e é",
     "assim que se vê de onde cada tabela e cada frase saem.", "",
     sprintf("Origem: `%s`, aba `%s`. O Excel exportado contém somente os valores dessa aba, antes do preparo.",
-      basename(import_info$file_name %||% import_info$package_dataset %||% planilha), exportacao_aba_planilha(import_info)), "",
+      exportacao_arquivo_origem(import_info, planilha), exportacao_aba_planilha(import_info)), "",
     "Use R 4.3 ou posterior, RStudio e Quarto. A instalação inicial requer internet.", "",
     "## A estrutura", "",
     "```",

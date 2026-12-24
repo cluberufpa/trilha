@@ -9,7 +9,7 @@
 # Este roteiro é o caderno de estudo: aqui se explora e se confere.
 # O relatório (relatorios/relatorio.qmd) repete as chamadas principais e
 # roda sozinho. Por isso, uma escolha mudada aqui (curva,
-# referência, rótulo, figura) precisa ser mudada lá também.
+# rótulo, confiança, figura) precisa ser mudada lá também.
 
 # 1. Preparar o ambiente ---------------------------------------------------
 library(here)

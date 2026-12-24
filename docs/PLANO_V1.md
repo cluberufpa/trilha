@@ -29,26 +29,26 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências |
-| **Vai para o Projeto R pelo molde antigo** | Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, retas por grupo, potência e Von Bertalanffy (na tela da regressão) |
-| **Não vai para o Projeto R** | Curvas do menu Regressão Não Linear, mapas |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, potência e Von Bertalanffy |
+| **Vai para o Projeto R pelo molde antigo** | Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, retas por grupo |
+| **Não vai para o Projeto R** | Exponencial, polinomial, logarítmica e logística (menu Regressão Não Linear), mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 5 prontas, são 14, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 6 prontas, são 12, e muitos se resolvem juntos:
 
-- **Relação e curvas (7):** retas por grupo, potência, Von
-  Bertalanffy, exponencial, polinomial, logarítmica, logística de crescimento.
+- **Relação e curvas (5):** retas por grupo, exponencial, polinomial,
+  logarítmica, logística de crescimento.
 - **Médias e postos (3):** Friedman, medidas repetidas, ANOVA com subamostras.
 - **Contagens (1):** Poisson e binomial negativa, na mesma tela.
 - **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 14 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 12 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026: parcelas subdivididas, k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 19 ao todo.
+resposta. São 17 ao todo.
 
 ## A fila
 
@@ -63,8 +63,8 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 3 | ~~Duas proporções e McNemar~~ (feita) | a mesma `comparar_proporcoes()`, com o evento ou com `antes` e `depois` |
 | 4 | ~~Correlação (Pearson e Spearman)~~ (feita) | `relacionar_variaveis(correlacao = )`, com a figura nova `grafico_dispersao()` |
 | 5 | ~~Estatística descritiva e frequências~~ (feita) | verbo novo, `descrever_variaveis()` |
-| 6 | Curvas da pesca: potência e Von Bertalanffy | verbo novo, nome a decidir |
-| 7 | As outras quatro curvas e a tela "Descobrindo o Modelo" | o mesmo verbo das curvas |
+| 6 | ~~Curvas da pesca: potência e Von Bertalanffy~~ (feita) | verbo novo, `modelar_curva(curva = )` |
+| 7 | As outras quatro curvas e a tela "Descobrindo o Modelo" | `modelar_curva()`, uma entrada por curva |
 | 8 | Retas por grupo | argumento em `relacionar_variaveis()` |
 | 9 | Friedman e medidas repetidas | argumento em `comparar_medianas()` e `comparar_medias()` |
 | 10 | ANOVA com subamostras | argumento em `comparar_medias()` |
@@ -82,7 +82,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 
 | # | Sessão |
 |---|---|
-| 20 | Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados` |
+| 20 | Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`. Fecha com o teste do professor: um projeto com duas ou mais análises e duas ou mais bases, antes de começar a 21 |
 | 21 | Importar, preparar e bases derivadas, com uma planilha suja |
 | 22 | Planejamentos e Laboratório de Conceitos |
 | 23 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
@@ -157,14 +157,14 @@ fila diz onde continuar.
 - **ClaRa com poucas funções.** São cinco verbos para médias, fatores, medianas,
   proporções e regressões, mais um para a logística. Até a V1, ela pode ganhar
   **até cinco funções novas**, quando a análise pedir e a função não for complexa
-  (decisão do professor, 24/12/2026; antes eram duas). Duas já foram usadas:
+  (decisão do professor, 24/12/2026; antes eram duas). Três já foram usadas:
   `grafico_dispersao()`, na sessão 4, porque `grafico_reta()` desenha uma
-  regressão, e a correlação não tem reta nem resposta; e `descrever_variaveis()`,
-  na sessão 5. Uma tem destino, as curvas. As outras duas ficam para as sessões 12 a 17, que fazem
+  regressão, e a correlação não tem reta nem resposta; `descrever_variaveis()`,
+  na sessão 5; e `modelar_curva()`, na sessão 6, que serve também às curvas da 7. As outras duas ficam para as sessões 12 a 17, que fazem
   perguntas que nenhum verbo atual responde. Variação da mesma pergunta continua
   virando argumento.
-  Saldo em 24/12/2026: 31 funções exportadas (7 verbos, 10 gráficos e 14 de apoio),
-  duas das cinco usadas.
+  Saldo em 24/12/2026: 32 funções exportadas (8 verbos, 12 gráficos e 12 de apoio),
+  três das cinco usadas.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 20, `EAPADados`.
@@ -228,6 +228,30 @@ fila diz onde continuar.
   `cangulo_crescimento` (b = 2,86) e `ruffe_biometria` (736 peixes, b = 2,92) na
   potência; `haemulon_crescimento` (Linf = 313 mm, k = 0,49) e `snapper_hg`
   (Linf = 61,7 cm, k = 0,087) no Von Bertalanffy.
+- 24/12/2026, **sessão 6 feita** (Trilha 0.3.34, ClaRa 0.28.0): `modelar_curva()`,
+  com a potência e o Von Bertalanffy, da tela ao Projeto R. As duas curvas ficam
+  só no menu Regressão Não Linear, cada uma na sua tela, e saíram da regressão
+  linear. A potência se ajusta pela reta dos logaritmos, a prática da área: o peso
+  varia mais nos peixes grandes. O Von Bertalanffy usa `nls()`, com o ponto de
+  partida achado sozinho; quando não se ajusta, a tela diz o que falta nos dados.
+- 24/12/2026, **revisão geral depois da sessão 6:** cinco projetos com uma análise
+  só (correlação, descritiva, frequências, Von Bertalanffy e potência com base
+  derivada) foram montados pela tela, rodados em sessão limpa e lidos no Word.
+  Corrigidos: asteriscos na nota da tabela da potência; a legenda, que podia ficar
+  numa página e a tabela na outra (em todas as análises); a origem da planilha, que
+  nos conjuntos de exemplo saía com o arquivo errado; e o EAPADados no README.
+  **Fica para depois:** o projeto com várias análises e várias bases não foi
+  testado. Esse teste, com duas ou mais análises e duas ou mais bases, fecha a
+  sessão 20 e é do professor, antes de começar a 21.
+- **Próxima: sessão 7,** exponencial, polinomial, logarítmica, logística e
+  "Descobrindo o Modelo". Conjuntos conferidos: `platycephalus_crescimento` na
+  logarítmica (idade_decimal e comprimento_cm: a = 25,04, b = 8,65, R² = 0,737);
+  `cangulo_crescimento` na polinomial de grau 2 (R² = 0,9987);
+  `molinesias_crescimento` na logística (idade_dias e comprimento_padrao_cm:
+  assíntota 4,32 cm, ponto médio 41,9 dias, r = 0,0224), com o aviso de que são
+  1178 medidas de 34 peixes, portanto não independentes; `secagem_bagre` na
+  exponencial (tempo_min e energia_mj: b = 0,003935 por minuto) e, com
+  massa_peixe_kg, em "Descobrindo o Modelo", porque ali a reta ganha (R² = 0,993).
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (108
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o

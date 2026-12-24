@@ -184,11 +184,10 @@ mod_comunicacao_ui <- function(id) {
                 style = "padding:12px 15px;",
                 p(
                   class = "small text-muted",
-                  "Baixe o projeto reproduzível e continue no RStudio: o Word e o caderno HTML nascem lá, no Render."
+                  "Baixe o projeto reproduzível e continue no RStudio: o relatório nasce lá, no Render."
                 ),
-                # A ANOVA de um fator e o teste t de duas amostras saem
-                # sempre em ClaRa (Fase 3 do plano Trilha + ClaRa).
-                helpText("A ANOVA de um fator e o teste t de duas amostras saem escritos em ClaRa. As demais análises ainda saem como antes, sem ClaRa."),
+                # A fila das que faltam passar para a ClaRa: docs/PLANO_V1.md.
+                helpText("Com uma análise só, o projeto sai escrito em ClaRa, menos nas análises que ainda não passaram para ela. Com várias análises, sai no formato anterior, sem ClaRa."),
                 uiOutput(ns("acoes_exportacao"))
               )
             )

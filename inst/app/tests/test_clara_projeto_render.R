@@ -869,7 +869,9 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
          paste(readLines(log_render, warn = FALSE), collapse = "\n"), call. = FALSE)
   }
   docx <- file.path(projeto, "saida", "relatorios", "relatorio.docx")
-  stopifnot(file.exists(docx))
+  stopifnot(file.exists(docx),
+    # O README só lista o que o projeto usa.
+    !any(grepl("EAPADados", readLines(file.path(projeto, "README.md"), encoding = "UTF-8"))))
 
   # 3. O Word traz as duas tabelas da ClaRa (exibir_teste e exibir_resumo),
   #    com a estatística do teste escrita com vírgula, e nenhum erro de chunk.
@@ -884,7 +886,9 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
   stopifnot(grepl(info$tabela, xml, fixed = TRUE),
     grepl(info$resumo %||% "Média ± DP", xml, fixed = TRUE),
     is.element(NA, caso$casas) || grepl(valor_texto, xml, fixed = TRUE),
-    !grepl("Error in|Erro em", xml))
+    !grepl("Error in|Erro em", xml),
+    # O itálico do Markdown não vale dentro das tabelas: *p* sairia com asteriscos.
+    !grepl("\\*[[:alpha:]][[:alnum:]]{0,2}\\*", xml))
   # Um texto que o caso exige no Word (o ajuste do p do Dunn, por exemplo).
   if (!is.null(caso$no_word)) stopifnot(grepl(caso$no_word, xml, fixed = TRUE))
   # No unilateral, o Word diz que o intervalo é aberto.
@@ -895,6 +899,12 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
   cat(sprintf("[ok] %s: analise.R em sessão limpa e Word renderizado (estatística = %s).\n",
               rotulo, valor_texto))
 }
+
+# Num conjunto de exemplo, a origem é o conjunto, e não a planilha padrão.
+stopifnot(
+  identical(exportacao_arquivo_origem(list(source = "package", package_dataset = "ruffe_biometria",
+    file_name = "datasets-projetos.xlsx"), "ruffe_biometria.xlsx"), "ruffe_biometria"),
+  identical(exportacao_arquivo_origem(list(source = "file", file_name = "coleta.xlsx"), "x.xlsx"), "coleta.xlsx"))
 
 cat("OK: projeto da rota ClaRa gerado, rodado em sessão limpa e renderizado em Word:",
     paste(verificados, collapse = "; "), "\n")

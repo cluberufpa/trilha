@@ -499,7 +499,8 @@ mod_descrevendo_dados_server <- function(id, area, dados_rv, registro_bases_rv,
         resultados(atuais)
         updateSelectInput(session, "previa_id", choices = stats::setNames(names(anteriores),
           paste0(vapply(anteriores, `[[`, character(1), "titulo"), " [", seq_along(anteriores), "]")), selected = identificador)
-        showNotification("Resultado disponível na aba Inserir análise.", type = "message", duration = 4)
+        # O painel de retratos se refaz sozinho a cada base: aí não há o que avisar.
+        if (modo != "panorama") showNotification("Resultado disponível na aba Inserir análise.", type = "message", duration = 4)
       })
       pronto <- reactive({
         contexto()

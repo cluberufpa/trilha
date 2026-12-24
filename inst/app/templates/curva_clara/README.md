@@ -47,7 +47,7 @@ Cada arquivo tem um papel só:
 - **`relatorios/relatorio.qmd` é o relatório.** Nele você escreve o artigo ou
   a tese; o Render gera o Word com os resultados principais. Ele **repete as
   chamadas principais da ClaRa**, de forma mais enxuta, e roda sozinho: o
-  Render não lê o script. Por isso, uma escolha mudada no script (a referência,
+  Render não lê o script. Por isso, uma escolha mudada no script (a curva,
   um rótulo, a confiança, um detalhe da figura) precisa ser mudada também no relatório.
 
 | No script e no relatório | O que guarda | Cópia salva pelo script |

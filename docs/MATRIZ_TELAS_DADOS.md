@@ -25,9 +25,9 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Regressão linear múltipla | 1 | solha_baltico_2008_t4 |
 | Regressão logística | 2 | molinesias_parasitos, cabezon_maturidade |
 | Poisson / binomial negativa | 2 | molinesias_parasitos, larvas_peixes_captura |
-| Potência / peso-comprimento | 4 | peixes_neotropicais_biometria, cangulo_crescimento, ruffe_biometria, bighill_peixes |
-| Von Bertalanffy / crescimento | 8 | cangulo_crescimento, snapper_hg, truta_riacho_crescimento, mesocosmos_secagem, molinesias_crescimento, haemulon_crescimento |
-| Polinomial/logarítmica/exponencial | 1 | cangulo_crescimento (D52 vago: busca 14, secagem de pescado) |
+| Potência / peso-comprimento | 4 | peixes_neotropicais_biometria, cangulo_crescimento, ruffe_biometria (os três testados na sessão 6), bighill_peixes |
+| Von Bertalanffy / crescimento | 8 | cangulo_crescimento, snapper_hg, truta_riacho_crescimento, mesocosmos_secagem, molinesias_crescimento, haemulon_crescimento (testados na sessão 6: haemulon e snapper) |
+| Polinomial/logarítmica/exponencial | 3 | cangulo_crescimento, platycephalus_crescimento, secagem_bagre (conferidos na sessão 6) |
 | Séries temporais | 2 | cpue_tubarao, anchova_norte_california |
 | PCA | 11 | morfometria_barbo, lago_vitoria, pinguins, truta_acidos_graxos, crabs_morfometria, peixes_morfometria_multivariada |
 | Agrupamentos (HCA/k-means) | 7 | morfometria_barbo, lago_vitoria, truta_acidos_graxos, peixes_morfometria_multivariada, peixes_nutricao_portugal, qfasa_predadores |
