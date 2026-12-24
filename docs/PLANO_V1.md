@@ -10,7 +10,7 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 1. Toda análise do menu roda, dá o número certo e vai para o Projeto R.
 2. Toda análise vai da tela ao Projeto R em ClaRa, com um só QMD, que gera o
-   Word. Séries temporais e mapas são a exceção, a decidir mais adiante.
+   Word. Só séries temporais e mapas ficam de fora, por enquanto.
 3. O menu só mostra o que funciona. Regressão múltipla, k-means e PERMANOVA, hoje
    só anunciados, entram funcionando.
 4. A Trilha abre e responde pelo menos tão rápido quanto a versão atual.
@@ -57,7 +57,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 4 | Correlação (Pearson e Spearman) | argumento novo em `relacionar_variaveis()` |
 | 5 | Estatística descritiva e frequências | verbo novo, `descrever_variaveis()` |
 | 6 | Curvas da pesca: potência e Von Bertalanffy | verbo novo, nome a decidir |
-| 7 | As outras quatro curvas | o mesmo verbo das curvas |
+| 7 | As outras quatro curvas e a tela "Descobrindo o Modelo" | o mesmo verbo das curvas |
 | 8 | Retas por grupo | argumento em `relacionar_variaveis()` |
 | 9 | Friedman e medidas repetidas | argumento em `comparar_medianas()` e `comparar_medias()` |
 | 10 | ANOVA com subamostras | argumento em `comparar_medias()` |
@@ -93,7 +93,8 @@ que já não muda de nome nem de tela.
 
 Parcelas subdivididas, doses por regressão, Dunnett, Scott-Knott, curvas
 logísticas por grupo e o envio ao CRAN. Previsão, densidade, dependência espacial
-e ambiente nos pontos seguem a decisão sobre séries temporais e mapas. Ideia nova entra nesta lista, não na fila.
+e ambiente nos pontos esperam a decisão sobre séries temporais e mapas. Ideia nova
+entra nesta lista, não na fila.
 
 ## A rotina de uma sessão
 
@@ -129,8 +130,8 @@ fila diz onde continuar.
 2. k-means, PERMANOVA e regressão linear múltipla **entram** na V1, funcionando
    (sessões 15 a 17). Corrigido pelo professor em 24/12/2026; antes estava
    anotado, por engano, que sairiam do menu.
-3. Séries temporais e mapas: decidir mais adiante se ganham Projeto R,
-   e o que fazer com os itens só anunciados dessas duas áreas.
+3. Toda análise do menu entra e gera relatório (24/12/2026). Ficam de fora, por
+   enquanto, só séries temporais e mapas, com os itens anunciados dessas áreas.
 4. A ClaRa ganha só dois verbos novos, se der.
 
 ## Andamento
