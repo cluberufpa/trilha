@@ -96,6 +96,18 @@ logísticas por grupo e o envio ao CRAN. Previsão, densidade, dependência espa
 e ambiente nos pontos esperam a decisão sobre séries temporais e mapas. Ideia nova
 entra nesta lista, não na fila.
 
+### Ideia guardada: compêndio de técnicas avançadas (24/12/2026)
+
+O professor pensa em reunir à parte as técnicas que fogem da formação básica nos
+cursos de ciências agrárias: séries temporais, mapas, delineamento de experimentos
+avançado e outras. Nada decidido: por enquanto, séries temporais e mapas ficam no
+menu como estão.
+
+Se for adiante, as técnicas específicas podem até sair da Trilha. O critério seria
+o que os alunos precisam fazer e o que os artigos recentes da área mais usam, a
+levantar em muitas referências. A força da Trilha é fazer o caminho todo, e bem
+feito.
+
 ## A rotina de uma sessão
 
 1. **Abrir limpo.** `git status` nos dois repositórios; se sobrou algo, resolver
