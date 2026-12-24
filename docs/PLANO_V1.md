@@ -1,0 +1,138 @@
+# Plano da V1: Trilha e ClaRa
+
+Aprovado pelo professor em 23/12/2026. É a fila de trabalho até a V1. Os planos anteriores (`PLANO_TRILHA_E_CLARA.md`,
+`PLANO_PRIORIDADES_E_EXPANSOES.md`, `ROTEIRO_FOCUS_V1.md`) ficam como histórico
+das decisões; a ordem do que fazer é a daqui.
+
+## O que é a V1
+
+A V1 está pronta quando estas cinco frases forem verdadeiras:
+
+1. Toda análise do menu roda, dá o número certo e vai para o Projeto R.
+2. Toda análise vai da tela ao Projeto R em ClaRa, com um só QMD, que gera o
+   Word. Séries temporais e mapas são a exceção, a decidir mais adiante.
+3. O menu só mostra o que funciona; o que é futuro sai dele.
+4. A Trilha abre e responde pelo menos tão rápido quanto a versão atual.
+5. O instalador dos alunos funciona num computador limpo.
+
+## Onde estamos
+
+| Situação | Análises |
+|---|---|
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária |
+| **Metade feita** | Qui-quadrado de independência: pronto na ClaRa 0.23.0; faltam a tela e o Projeto R |
+| **Vai para o Projeto R pelo molde antigo** | Uma e duas proporções, aderência, McNemar, Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, estatística descritiva, retas por grupo, potência e Von Bertalanffy (na tela da regressão) |
+| **Não vai para o Projeto R** | Correlação, curvas do menu Regressão Não Linear, séries temporais, mapas |
+| **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, previsão, densidade, dependência espacial, ambiente nos pontos |
+
+### O que falta levar para a ClaRa
+
+São 21 itens, e muitos se resolvem juntos:
+
+- **Proporções (5):** qui-quadrado de independência, uma proporção, aderência,
+  duas proporções, McNemar.
+- **Relação e curvas (8):** correlação, retas por grupo, potência, Von
+  Bertalanffy, exponencial, polinomial, logarítmica, logística de crescimento.
+- **Médias e postos (3):** Friedman, medidas repetidas, ANOVA com subamostras.
+- **Descrição (1):** estatística descritiva, com a tabela de frequências.
+- **Contagens (1):** Poisson e binomial negativa, na mesma tela.
+- **Variâncias (1):** qui-quadrado para uma variância e F para duas.
+- **Multivariada (2):** PCA e agrupamentos.
+
+## A fila
+
+Uma linha é uma sessão, e cada sessão termina com algo que funciona.
+
+### Etapa 1: levar tudo para a ClaRa
+
+| # | Sessão | Como entra na ClaRa |
+|---|---|---|
+| 1 | Qui-quadrado de independência: tela e Projeto R | `comparar_proporcoes()`, pronta |
+| 2 | Uma proporção e aderência (razão sexual 1:1) | argumento novo em `comparar_proporcoes()` |
+| 3 | Duas proporções e McNemar | a mesma `comparar_proporcoes()` |
+| 4 | Correlação (Pearson e Spearman) | argumento novo em `relacionar_variaveis()` |
+| 5 | Estatística descritiva e frequências | verbo novo, `descrever_variaveis()` |
+| 6 | Curvas da pesca: potência e Von Bertalanffy | verbo novo, nome a decidir |
+| 7 | As outras quatro curvas | o mesmo verbo das curvas |
+| 8 | Retas por grupo | argumento em `relacionar_variaveis()` |
+| 9 | Friedman e medidas repetidas | argumento em `comparar_medianas()` e `comparar_medias()` |
+| 10 | ANOVA com subamostras | argumento em `comparar_medias()` |
+| 11 | Variâncias | a decidir na sessão |
+| 12 | Poisson e binomial negativa | a decidir na sessão |
+| 13 | PCA | a decidir na sessão |
+| 14 | Agrupamentos | a decidir na sessão |
+
+### Etapa 2: revisão geral
+
+| # | Sessão |
+|---|---|
+| 15 | Projeto R com várias análises juntas, e retirada dos moldes antigos |
+| 16 | Importar, preparar e bases derivadas, com uma planilha suja |
+| 17 | Planejamentos e Laboratório de Conceitos |
+| 18 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
+
+### Etapa 3: entrega
+
+| # | Sessão |
+|---|---|
+| 19 | Instalação num R limpo, medida de velocidade e correções finais |
+| 20 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
+
+Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
+16 ainda falam da CatalyseR. Com a V1 congelada, cada capítulo casa com uma análise
+que já não muda de nome nem de tela.
+
+### Fica para depois da V1
+
+Regressão múltipla, parcelas subdivididas, doses por regressão, Dunnett,
+Scott-Knott, curvas logísticas por grupo, k-means, PERMANOVA, previsão, novos
+mapas e o envio ao CRAN. Ideia nova entra nesta lista, não na fila.
+
+## A rotina de uma sessão
+
+1. **Abrir limpo.** `git status` nos dois repositórios; se sobrou algo, resolver
+   antes de começar.
+2. **Uma análise só:** ClaRa, tela, Projeto R e teste, nesta ordem.
+3. **Conferir** os números contra o R comum e ver a tela e o Word com dados reais.
+4. **Refatorar de leve,** só no que a sessão tocou: tirar repetição, apagar o
+   molde que a análise deixou de usar. Nada de reescrever o que funciona.
+5. **Velocidade.** Análise nova entra sob demanda, como as outras. Se a mudança
+   tocar a abertura do app, medir antes e depois.
+6. **Fechar limpo.** Testes passando, commit nos dois repositórios, uma linha
+   nesta fila dizendo o que ficou pronto e qual é a próxima.
+
+Se o tempo acabar no meio, faz-se o commit da parte que já passa nos testes, e a
+fila diz onde continuar.
+
+## Regras que seguram o tamanho
+
+- **ClaRa com poucas funções.** São cinco verbos para médias, fatores, medianas,
+  proporções e regressões, mais um para a logística. A V1 acrescenta
+  dois: descrever e curvas. Variação da mesma pergunta vira argumento. As sessões
+  11 a 14 fazem perguntas que nenhum verbo atual responde; o professor decide, ao
+  chegar nelas, entre um verbo a mais e deixar a análise no molde antigo.
+- **Pacotes:** só CRAN, mais `clara`, `trilha` e `EAPADados`.
+- **Dois arquivos grandes,** `exportacao_comunicacao.R` (6.285 linhas) e
+  `mod_planejamento_observacional.R` (7.554), só se dividem na revisão geral, um
+  de cada vez, sem mudar o comportamento.
+
+## Decisões do professor (23/12/2026)
+
+1. Fila aprovada, com tudo indo da tela ao Projeto R em ClaRa.
+2. Itens só anunciados (k-means, PERMANOVA, linear múltipla e outros) saem do
+   menu na V1 (sessão 18).
+3. Séries temporais e mapas: decidir mais adiante se ganham Projeto R.
+4. A ClaRa ganha só dois verbos novos, se der.
+
+## Andamento
+
+- 23/12/2026: ClaRa 0.23.0 (qui-quadrado) em commit. Próxima: sessão 1, a tela e
+  o Projeto R do qui-quadrado.
+- 23/12/2026, ponto de partida dos testes: dos 113 arquivos `test_*.R`, 111
+  passam. `test_parametricos_complementares.R` ainda procura o nome antigo do
+  menu ("ANOVA a dois fatores"), e `test_relatorio_rds.R` pede uma pasta como
+  argumento e não foi rodado. Na sessão 1, junto com o qui-quadrado: corrigir o
+  primeiro e fazer o `run_tests.R` rodar em filas paralelas, para o teste caber
+  numa sessão de 1 hora.
+- Falta um medidor fixo da velocidade de abertura: o que existia era temporário e
+  se perdeu. Refazê-lo e guardá-lo no repositório na sessão 1.
