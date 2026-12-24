@@ -1172,12 +1172,16 @@ trilha_friedman <- function(dados, p) {
 #' depois ou dois métodos aplicados ao mesmo indivíduo.
 #'
 #' @param dados Um data.frame, com uma linha por par.
-#' @param p Lista com `variavel_1`, `variavel_2` e `correcao`.
+#' @param p Lista com `variavel_1`, `variavel_2` e `correcao`. Opcionais:
+#'   `frequencia` (coluna das contagens), `evento`, `teste_usado`
+#'   (`"qui_quadrado"` ou `"exato"`) e `hipotese` (`"bilateral"`, `"maior"` ou
+#'   `"menor"`: o evento na segunda medição contra a primeira).
 #' @return Lista com narrativa, tabela, gráfico e resultado do teste.
 #' @export
 trilha_mcnemar <- function(dados, p) {
   variavel_1 <- as.character(trilha_ou(p$variavel_1, ""))
   variavel_2 <- as.character(trilha_ou(p$variavel_2, ""))
+  dados <- trilha_linhas_contadas(dados, p)
   trilha_colunas(dados, c(variavel_1, variavel_2))
   if (identical(variavel_1, variavel_2)) {
     stop("Escolha duas variáveis binárias diferentes.", call. = FALSE)
@@ -1194,6 +1198,22 @@ trilha_mcnemar <- function(dados, p) {
   if (any(dim(tabela_pares) != 2L)) stop("O McNemar exige uma tabela 2 por 2.", call. = FALSE)
   teste <- stats::mcnemar.test(tabela_pares, correct = isTRUE(p$correcao))
   discordantes <- tabela_pares[1, 2] + tabela_pares[2, 1]
+  # O teste e a hipótese que a tela escolheu. O qui-quadrado continua na frase.
+  evento <- as.character(trilha_ou(p$evento, niveis[2]))
+  outra <- setdiff(niveis, evento)
+  ganharam <- tabela_pares[outra, evento]
+  hipotese <- trilha_ou(p$hipotese, "bilateral")
+  origem_p <- ""
+  if (identical(p$teste_usado, "exato")) {
+    lado <- c(bilateral = "two.sided", maior = "greater", menor = "less")[[hipotese]]
+    teste$p.value <- stats::binom.test(ganharam, discordantes, alternative = lado)$p.value
+    origem_p <- " (p do teste exato)"
+  } else if (!identical(hipotese, "bilateral")) {
+    z <- (2 * ganharam - discordantes) / sqrt(discordantes)
+    teste$p.value <- stats::pnorm(z, lower.tail = identical(hipotese, "menor"))
+  }
+  if (!identical(hipotese, "bilateral"))
+    origem_p <- paste0(origem_p, sprintf(", na hipótese unilateral (%s %s em %s)", evento, hipotese, variavel_2))
   tabela <- as.data.frame.matrix(tabela_pares, stringsAsFactors = FALSE, check.names = FALSE)
   tabela <- data.frame(`Primeira medição` = rownames(tabela), tabela,
                        row.names = NULL, check.names = FALSE)
@@ -1202,8 +1222,8 @@ trilha_mcnemar <- function(dados, p) {
   if (requireNamespace("ggplot2", quietly = TRUE)) {
     proporcoes <- data.frame(
       Medição = c(variavel_1, variavel_2),
-      Categoria = niveis[2],
-      `Proporção` = c(mean(antes == niveis[2]), mean(depois == niveis[2])),
+      Categoria = evento,
+      `Proporção` = c(mean(antes == evento), mean(depois == evento)),
       check.names = FALSE
     )
     grafico <- ggplot2::ggplot(proporcoes, ggplot2::aes(x = .data$Medição, y = .data$Proporção, fill = .data$Medição)) +
@@ -1211,16 +1231,16 @@ trilha_mcnemar <- function(dados, p) {
       ggplot2::scale_fill_manual(values = c("#0F3B5F", "#2E7D8F")) +
       ggplot2::scale_y_continuous(labels = function(x) paste0(round(100 * x), "%"), limits = c(0, 1)) +
       ggplot2::theme_minimal(base_size = 12) +
-      ggplot2::labs(title = "Proporção da segunda categoria em duas medições pareadas", x = NULL, y = "Proporção")
+      ggplot2::labs(title = paste("Proporção de", evento, "em duas medições pareadas"), x = NULL, y = "Proporção")
   }
-  leitura <- if (teste$p.value < 0.05) {
+  leitura <- if (teste$p.value < 1 - trilha_ou(p$confianca, 0.95)) {
     "Há evidência de mudança nas proporções marginais entre as duas medições."
   } else {
     "Não há evidência de mudança nas proporções marginais entre as duas medições."
   }
   list(
-    narrativa = sprintf("O teste de McNemar comparou %d pares completos: qui-quadrado(1) = %s e %s. %s",
-                        nrow(d), trilha_num(teste$statistic), trilha_p(teste$p.value), leitura),
+    narrativa = sprintf("O teste de McNemar comparou %d pares completos: qui-quadrado(1) = %s e %s%s. %s",
+                        nrow(d), trilha_num(teste$statistic), trilha_p(teste$p.value), origem_p, leitura),
     tabela = tabela, grafico = grafico,
     pressupostos = data.frame(
       Verificação = c("Pares completos", "Resposta binária", "Independência entre pares"),
@@ -1878,6 +1898,18 @@ trilha_qui_quadrado <- function(dados, p) {
 
 # As contagens de cada categoria de uma variável: as digitadas na tela
 # (`contagens`), as de uma coluna (`frequencia`) ou uma por linha.
+# As linhas de uma tabela já contada ou digitada, repetidas pela contagem: uma
+# linha por observação (ou por par), como os motores antigos esperam.
+trilha_linhas_contadas <- function(dados, p) {
+  if (!is.null(p$tabela_digitada)) dados <- p$tabela_digitada
+  frequencia <- as.character(trilha_ou(p$frequencia, ""))
+  if (!nzchar(frequencia)) return(dados)
+  trilha_colunas(dados, frequencia)
+  vezes <- as.numeric(dados[[frequencia]])
+  vezes[is.na(vezes)] <- 0
+  dados[rep(seq_len(nrow(dados)), vezes), , drop = FALSE]
+}
+
 trilha_contagens <- function(dados, p) {
   if (!is.null(p$contagens)) return(p$contagens)
   frequencia <- as.character(trilha_ou(p$frequencia, ""))
@@ -1951,17 +1983,21 @@ trilha_proporcao_uma <- function(dados, p) {
 #'
 #' @param dados Um data.frame com resposta binária e dois grupos independentes.
 #' @param p Lista com `resposta`, `grupo`, `sucesso`, `confianca`, `correcao` e
-#'   `desenho`.
+#'   `desenho`. Opcionais: `frequencia` (coluna das contagens), `teste_usado`
+#'   (`"qui_quadrado"` ou `"exato"`) e `hipotese` (`"bilateral"`, `"maior"` ou
+#'   `"menor"`: o primeiro grupo contra o segundo).
 #' @return Lista com narrativa, tabela, grafico, diagnosticos, console e objeto.
 trilha_proporcao_duas <- function(dados, p) {
   if (!identical(p$desenho, "independente"))
     stop("Esta análise atende dois grupos independentes; pares, blocos e agrupamentos precisam de outro caminho.", call. = FALSE)
+  dados <- trilha_linhas_contadas(dados, p)
   trilha_colunas(dados, c(p$resposta, p$grupo))
   d <- dados[stats::complete.cases(dados[c(p$resposta, p$grupo)]), c(p$resposta, p$grupo), drop = FALSE]
   resposta <- as.character(d[[p$resposta]])
   grupo <- as.character(d[[p$grupo]])
   niveis_resposta <- unique(resposta)
-  niveis_grupo <- unique(grupo)
+  # Os grupos na ordem dos níveis, a mesma da tela.
+  niveis_grupo <- levels(droplevels(as.factor(d[[p$grupo]])))
   if (length(niveis_resposta) != 2L)
     stop("A resposta deve ter exatamente duas categorias válidas.", call. = FALSE)
   if (length(niveis_grupo) != 2L)
@@ -1978,14 +2014,19 @@ trilha_proporcao_duas <- function(dados, p) {
   tab <- rbind(sucessos, contagens - sucessos)
   rownames(tab) <- c(p$sucesso, setdiff(niveis_resposta, p$sucesso))
   colnames(tab) <- niveis_grupo
-  fisher <- stats::fisher.test(tab)
+  # O intervalo da diferença é sempre dos dois lados; a hipótese só muda o p.
+  hipotese <- trilha_ou(p$hipotese, "bilateral")
+  lado <- c(bilateral = "two.sided", maior = "greater", menor = "less")[[hipotese]]
+  teste$p.value <- stats::prop.test(sucessos, contagens, correct = isTRUE(p$correcao),
+                                    alternative = lado)$p.value
+  fisher <- stats::fisher.test(tab, alternative = lado)
   proporcoes <- sucessos / contagens
   tabela <- data.frame(
     Grupo = niveis_grupo, Sucessos = sucessos, Denominador = contagens,
     `Proporção` = proporcoes, check.names = FALSE
   )
   esperado_minimo <- min(stats::chisq.test(tab, correct = FALSE)$expected)
-  usar_fisher <- esperado_minimo < 5
+  usar_fisher <- if (is.null(p$teste_usado)) esperado_minimo < 5 else identical(p$teste_usado, "exato")
   diagnosticos <- data.frame(
     Indicador = c("Diferença (primeiro − segundo)", "Menor frequência esperada", "Teste de Fisher (p)", "Método principal"),
     Valor = c(proporcoes[1] - proporcoes[2], esperado_minimo, fisher$p.value,
@@ -2001,12 +2042,14 @@ trilha_proporcao_duas <- function(dados, p) {
       ggplot2::theme_minimal(base_size = 12) +
       ggplot2::labs(x = NULL, y = "Proporção de sucesso", title = "Comparação entre duas proporções")
   }
-  alerta <- if (usar_fisher) sprintf(" Como há frequência esperada menor que 5, o p do teste exato de Fisher (%s) é a referência para a decisão; o intervalo da diferença continua sendo apresentado como aproximação.", trilha_p(fisher$p.value)) else ""
+  unilateral <- if (identical(hipotese, "bilateral")) "" else
+    sprintf(" A hipótese é unilateral: proporção %s em %s.", hipotese, niveis_grupo[1])
+  alerta <- if (usar_fisher) sprintf(" O p do teste exato de Fisher (%s) é a referência para a decisão; o intervalo da diferença continua sendo apresentado como aproximação.", trilha_p(fisher$p.value)) else ""
   list(
-    narrativa = sprintf("A proporção de %s foi %s%% em %s e %s%% em %s; a diferença estimada (primeiro − segundo) foi %s ponto(s) percentual(is) (IC de %d%%: %s a %s). O teste de duas proporções %s.%s",
+    narrativa = sprintf("A proporção de %s foi %s%% em %s e %s%% em %s; a diferença estimada (primeiro − segundo) foi %s ponto(s) percentual(is) (IC de %d%%: %s a %s). O teste de duas proporções %s.%s%s",
       p$sucesso, trilha_num(100 * proporcoes[1], 1L), niveis_grupo[1], trilha_num(100 * proporcoes[2], 1L), niveis_grupo[2],
       trilha_num(100 * (proporcoes[1] - proporcoes[2]), 1L), round(100 * confianca),
-      trilha_num(100 * teste$conf.int[1], 1L), trilha_num(100 * teste$conf.int[2], 1L), trilha_p(teste$p.value), alerta),
+      trilha_num(100 * teste$conf.int[1], 1L), trilha_num(100 * teste$conf.int[2], 1L), trilha_p(teste$p.value), alerta, unilateral),
     tabela = tabela, grafico = grafico, diagnosticos = diagnosticos,
     console = c(utils::capture.output(print(teste)), "", "Teste exato de Fisher:", utils::capture.output(print(fisher))),
     objeto = list(teste_proporcoes = teste, fisher = fisher)

@@ -115,7 +115,7 @@ source("modules/mod_descrevendo_dados.R", encoding = "UTF-8")
 source("modules/mod_proporcoes.R", encoding = "UTF-8")
 source("modules/mod_proporcoes_referencia.R", encoding = "UTF-8")
 source("modules/mod_parametricos_complementares.R", encoding = "UTF-8")
-source("modules/mod_pareados_categoricos.R", encoding = "UTF-8")
+source("modules/mod_friedman.R", encoding = "UTF-8")
 # Parqueados para a v2 (fora do escopo v1 do menu Mapas — ver mapas.md / BACKLOG):
 # source("modules/mod_mapa_densidade.R") # densidade/heatmap de ocorrências
 # source("modules/mod_mapa_raster.R")    # raster ambiental isolado
@@ -879,7 +879,11 @@ ui <- page_navbar(
     ),
     painel_sob_demanda("proporcao_duas",
       title = "Duas proporções", icon = icon("scale-balanced"),
-      conteudo = function() mod_proporcoes_ui("proporcao_duas")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_proporcao_duas",
+        tagList(mod_seletor_base_analise_ui("base_proporcao_duas"), mod_proporcoes_ui("proporcao_duas", "duas")),
+        mod_registrar_execucao_ui("registrar_proporcao_duas")
+      )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Tabelas de frequência")),
     painel_sob_demanda("qui_aderencia",
@@ -910,7 +914,11 @@ ui <- page_navbar(
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Dados pareados")),
     painel_sob_demanda("mcnemar",
       title = "McNemar (pares binários)", icon = icon("right-left"),
-      conteudo = function() mod_pareados_categoricos_ui("mcnemar", "mcnemar")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_mcnemar",
+        tagList(mod_seletor_base_analise_ui("base_mcnemar"), mod_proporcoes_ui("mcnemar", "mcnemar")),
+        mod_registrar_execucao_ui("registrar_mcnemar")
+      )
     )
   ),
 
@@ -1031,7 +1039,7 @@ ui <- page_navbar(
     ),
     painel_sob_demanda("friedman",
       title = "Friedman (k grupos pareados)", icon = icon("arrows-rotate"),
-      conteudo = function() mod_pareados_categoricos_ui("friedman", "friedman")
+      conteudo = function() mod_friedman_ui("friedman")
     )
   ),
 
@@ -3046,9 +3054,15 @@ trilha::run_app(launch.browser = TRUE)</pre>
     )
   })
   iniciar_sob_demanda("proporcao_duas", function() {
-    proporcao_duas <- mod_proporcoes_server(
-      "proporcao_duas", dados_analise, registro_bases_rv, cache_bases_rv,
-      revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
+    seletor <- mod_seletor_base_analise_server(
+      "base_proporcao_duas", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "Duas proporções"
+    )
+    proporcao_duas <- mod_proporcoes_server("proporcao_duas", "duas", seletor$dados, import_info)
+    mod_registrar_execucao_server(
+      "registrar_proporcao_duas", proporcao_duas$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "proporcao_duas", "Duas proporções"
     )
   })
   iniciar_sob_demanda("qui_aderencia", function() {
@@ -3064,9 +3078,15 @@ trilha::run_app(launch.browser = TRUE)</pre>
     )
   })
   iniciar_sob_demanda("mcnemar", function() {
-    mod_pareados_categoricos_server(
-      "mcnemar", "mcnemar", dados_analise, registro_bases_rv, cache_bases_rv,
-      revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
+    seletor <- mod_seletor_base_analise_server(
+      "base_mcnemar", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "O McNemar"
+    )
+    mcnemar <- mod_proporcoes_server("mcnemar", "mcnemar", seletor$dados, import_info)
+    mod_registrar_execucao_server(
+      "registrar_mcnemar", mcnemar$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "mcnemar", "O McNemar"
     )
   })
   grafico_linhas <- mod_lines_server("lines", seletor_lines$dados, import_info)
@@ -3198,8 +3218,8 @@ trilha::run_app(launch.browser = TRUE)</pre>
 
   # --- MÓDULOS DE TESTES NÃO PARAMÉTRICOS (um por item de menu; qui-quadrado usa a tabela preparada) ---
   iniciar_sob_demanda("friedman", function() {
-    mod_pareados_categoricos_server(
-      "friedman", "friedman", dados_analise, registro_bases_rv, cache_bases_rv,
+    mod_friedman_server(
+      "friedman", dados_analise, registro_bases_rv, cache_bases_rv,
       revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
     )
   })

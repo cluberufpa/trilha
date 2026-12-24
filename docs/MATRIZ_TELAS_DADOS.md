@@ -4,10 +4,10 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 
 | Tela / análise | n | Conjuntos candidatos |
 |---|---:|---|
-| Uma/duas proporções | 4 | lebistes_parasitos, lagostas_kelp_sexo, cowichan_amostragem, pollock_alasca |
-| Qui-quadrado de aderência | 1 | lebistes_parasitos |
+| Uma/duas proporções | 4 | lebistes_parasitos e lagostas_kelp_sexo (testados na tela e no Word, sessões 2 e 3), cowichan_amostragem, pollock_alasca |
+| Qui-quadrado de aderência | 2 | lagostas_kelp_sexo (testado), lebistes_parasitos |
 | Qui-quadrado de independência | 2 | lebistes_parasitos, lagostas_kelp_sexo |
-| McNemar | 1 | garoupa_pcr_histologia |
+| McNemar | 1 | garoupa_pcr_histologia (testado; analisar cada réplica à parte) |
 | Teste t | 3 | pinguins, artemia_fitoesterois, caranguejos_biometria |
 | ANOVA de um fator | 4 | bagre_racao_isoproteica, pinguins, artemia_fitoesterois, tilapia_microalgas |
 | ANOVA com subamostras | 1 | whitefish_salinidade |

@@ -29,16 +29,15 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência, uma proporção, aderência |
-| **Vai para o Projeto R pelo molde antigo** | Duas proporções, McNemar, Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, estatística descritiva, retas por grupo, potência e Von Bertalanffy (na tela da regressão) |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar |
+| **Vai para o Projeto R pelo molde antigo** | Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, estatística descritiva, retas por grupo, potência e Von Bertalanffy (na tela da regressão) |
 | **Não vai para o Projeto R** | Correlação, curvas do menu Regressão Não Linear, mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 e 2 prontas, são 18, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 3 prontas, são 16, e muitos se resolvem juntos:
 
-- **Proporções (2):** duas proporções, McNemar.
 - **Relação e curvas (8):** correlação, retas por grupo, potência, Von
   Bertalanffy, exponencial, polinomial, logarítmica, logística de crescimento.
 - **Médias e postos (3):** Friedman, medidas repetidas, ANOVA com subamostras.
@@ -47,10 +46,10 @@ Eram 21 itens em 23/12/2026; com as sessões 1 e 2 prontas, são 18, e muitos se
 - **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 18 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 16 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026: parcelas subdivididas, k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 23 ao todo.
+resposta. São 21 ao todo.
 
 ## A fila
 
@@ -62,7 +61,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 |---|---|---|
 | 1 | ~~Qui-quadrado de independência: tela e Projeto R~~ (feita) | `comparar_proporcoes()` |
 | 2 | ~~Uma proporção e aderência (razão sexual 1:1)~~ (feita) | `comparar_proporcoes(referencia = )` |
-| 3 | Duas proporções e McNemar | a mesma `comparar_proporcoes()` |
+| 3 | ~~Duas proporções e McNemar~~ (feita) | a mesma `comparar_proporcoes()`, com o evento ou com `antes` e `depois` |
 | 4 | Correlação (Pearson e Spearman) | argumento novo em `relacionar_variaveis()` |
 | 5 | Estatística descritiva e frequências | verbo novo, `descrever_variaveis()` |
 | 6 | Curvas da pesca: potência e Von Bertalanffy | verbo novo, nome a decidir |
@@ -157,10 +156,16 @@ fila diz onde continuar.
 ## Regras que seguram o tamanho
 
 - **ClaRa com poucas funções.** São cinco verbos para médias, fatores, medianas,
-  proporções e regressões, mais um para a logística. A V1 acrescenta
-  dois: descrever e curvas. Variação da mesma pergunta vira argumento. As sessões
-  12 a 17 fazem perguntas que nenhum verbo atual responde; o professor decide, ao
-  chegar nelas, entre um verbo a mais e deixar a análise no molde antigo.
+  proporções e regressões, mais um para a logística. Até a V1, ela pode ganhar
+  **até cinco funções novas**, quando a análise pedir e a função não for complexa
+  (decisão do professor, 24/12/2026; antes eram duas). Duas já têm destino:
+  descrever e curvas. As outras três ficam para as sessões 12 a 17, que fazem
+  perguntas que nenhum verbo atual responde. Variação da mesma pergunta continua
+  virando argumento.
+  Saldo em 24/12/2026: 29 funções exportadas (6 verbos, 9 gráficos e 14 de apoio),
+  nenhuma das cinco usada.
+- **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
+  também os conjuntos de dados em que essas funções se aplicam.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e `EAPADados`.
 - **Dois arquivos grandes,** `exportacao_comunicacao.R` (6.285 linhas) e
   `mod_planejamento_observacional.R` (7.554), só se dividem na revisão geral, um
@@ -174,7 +179,8 @@ fila diz onde continuar.
    anotado, por engano, que sairiam do menu.
 3. Toda análise do menu entra e gera relatório. Só os mapas ficam fora dessa
    exigência, por enquanto (24/12/2026).
-4. A ClaRa ganha só dois verbos novos, se der.
+4. A ClaRa pode ganhar até cinco funções novas até a V1, quando for preciso e a
+   função não for complexa (24/12/2026; antes, a decisão era de só dois verbos).
 5. Séries temporais saem da Trilha, inteiras: o menu de análise e o planejamento
    Monitoramento (24/12/2026, Trilha 0.3.28).
 6. Parcelas subdivididas, NMDS e o modelo de superfície de resposta entram na V1;
@@ -194,6 +200,11 @@ fila diz onde continuar.
   (binomial exato) e aderência (qui-quadrado, exato ou Monte Carlo) rodam a
   ClaRa na tela e no Projeto R, com as mesmas três fontes de dados. **Próxima:
   sessão 3,** duas proporções e McNemar.
+- 24/12/2026, **sessão 3 feita** (Trilha 0.3.30, ClaRa 0.25.0): duas proporções
+  (qui-quadrado ou exato de Fisher, diferença com IC de Newcombe) e McNemar
+  (qui-quadrado ou exato, diferença com IC de Bonett-Price) rodam a ClaRa na tela
+  e no Projeto R, com as três fontes de dados. O McNemar agora sai sem a correção
+  de continuidade, que a tela antiga usava. **Próxima: sessão 4,** correlação.
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (108
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o

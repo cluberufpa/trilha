@@ -228,6 +228,77 @@ testServer(mod_referencia_server, args = list(tipo = "aderencia", data_rv = dado
   )
 })
 
+# Duas proporções e McNemar, com os conjuntos da ClaRa. O motor antigo e o
+# código de estudo, do projeto com várias análises, chegam ao mesmo p.
+conferir_duas <- function(estado, dados, esperado) {
+  antigo <- trilha_executar(list(tipo = estado$tipo, parametros = estado$parametros), dados)
+  ambiente <- new.env()
+  ambiente$dados <- dados
+  eval(parse(text = exportacao_codigo_estudo(list(tipo = estado$tipo, parametros = estado$parametros),
+                                            incluir_carregamento = FALSE)), ambiente)
+  p_antigo <- if (identical(estado$tipo, "mcnemar")) antigo$objeto$p.value else
+    if (identical(estado$parametros$teste_usado, "exato")) antigo$objeto$fisher$p.value else
+      antigo$objeto$teste_proporcoes$p.value
+  stopifnot(isTRUE(all.equal(estado$resultado_resumo$p_valor, esperado)),
+            isTRUE(all.equal(p_antigo, esperado)),
+            isTRUE(all.equal(ambiente$teste$p.value, esperado)))
+}
+lebistes <- as.data.frame(clara::carregar_dados("lebistes_parasitos"))
+testServer(mod_proporcoes_server, args = list(tipo = "duas", data_rv = reactiveVal(lebistes), import_info = info_rv), {
+  session$setInputs(fonte = "vars", var_1 = "sexo", var_2 = "presenca_parasito", evento = "1",
+                    teste = "auto", hipotese = "bilateral", confianca = "0.95")
+  session$setInputs(executar_analise = 1)
+  # Com os juvenis são três grupos: a tela manda filtrar.
+  erro <- try(resultado_rv(), silent = TRUE)
+  stopifnot(inherits(erro, "try-error"), grepl("filtre", as.character(erro)))
+})
+lebistes <- lebistes[lebistes$sexo != "juvenil", ]
+testServer(mod_proporcoes_server, args = list(tipo = "duas", data_rv = reactiveVal(lebistes), import_info = info_rv), {
+  for (h in c("bilateral", "maior", "menor")) {
+    session$setInputs(fonte = "vars", var_1 = "sexo", var_2 = "presenca_parasito", evento = "1",
+                      teste = "auto", hipotese = h, confianca = "0.95")
+    session$setInputs(executar_analise = match(h, c("bilateral", "maior", "menor")))
+    lado <- c(bilateral = "two.sided", maior = "greater", menor = "less")[[h]]
+    conferir_duas(estado_execucao(), lebistes,
+      prop.test(c(722, 501), c(1951, 1520), correct = FALSE, alternative = lado)$p.value)
+  }
+})
+testServer(mod_proporcoes_server, args = list(tipo = "duas", data_rv = dados_rv, import_info = info_rv), {
+  session$setInputs(fonte = "manual", man_linhas = "Tanque", man_colunas = "Condição",
+    lin_1 = "A", lin_2 = "B", col_1 = "Sadio", col_2 = "Doente", cel_1_1 = 9, cel_1_2 = 1,
+    cel_2_1 = 2, cel_2_2 = 8, evento = "Doente", teste = "auto", hipotese = "menor", confianca = "0.95")
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  stopifnot(identical(estado$parametros$teste_usado, "exato"),
+            identical(estado$base_contexto_override$base_tipo, "entrada_manual"))
+  conferir_duas(estado, dados_teste, fisher.test(matrix(c(1, 8, 9, 2), 2), alternative = "less")$p.value)
+})
+garoupas <- as.data.frame(clara::carregar_dados("garoupa_pcr_histologia"))
+garoupas <- garoupas[garoupas$replica == "2", ]
+testServer(mod_proporcoes_server, args = list(tipo = "mcnemar", data_rv = reactiveVal(garoupas), import_info = info_rv), {
+  passo <- 0
+  for (teste in c("auto", "exato")) for (h in c("bilateral", "maior", "menor")) {
+    session$setInputs(fonte = "vars", var_1 = "histologia", var_2 = "pcr", evento = "positivo",
+                      teste = teste, hipotese = h, confianca = "0.95")
+    passo <- passo + 1
+    session$setInputs(executar_analise = passo)
+    lado <- c(bilateral = "two.sided", maior = "greater", menor = "less")[[h]]
+    z <- (28 - 3) / sqrt(31)
+    conferir_duas(estado_execucao(), garoupas,
+      if (teste == "exato") binom.test(28, 31, alternative = lado)$p.value else
+        c(bilateral = 2 * pnorm(-z), maior = pnorm(-z), menor = pnorm(z))[[h]])
+  }
+})
+testServer(mod_proporcoes_server, args = list(tipo = "mcnemar", data_rv = dados_rv, import_info = info_rv), {
+  session$setInputs(fonte = "manual", col_1 = "não", col_2 = "sim", cel_1_1 = 6, cel_1_2 = 9,
+    cel_2_1 = 1, cel_2_2 = 4, evento = "sim", teste = "auto", hipotese = "bilateral", confianca = "0.95")
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  stopifnot(identical(estado$parametros$teste_usado, "exato"),
+            identical(estado$parametros$antes, "antes"))
+  conferir_duas(estado, dados_teste, binom.test(9, 10)$p.value)
+})
+
 testServer(mod_pca_server, args = list(data_rv = dados_rv, import_info = info_rv), {
   session$setInputs(
     vars_selected = c("captura_t", "esforco_h", "cpue"),

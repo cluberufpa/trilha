@@ -619,6 +619,21 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
               texto_r(p$frequencia), texto_r(p$variavel))
     } else sprintf("contagens <- table(dados[[%s]])", texto_r(p$variavel))
   }
+  # A tabela 2 x 2 das duas proporções e do McNemar, das mesmas três fontes.
+  tabela_2x2_r <- function(p, linhas, colunas) {
+    digitada <- p$tabela_digitada
+    if (!is.null(digitada)) {
+      m <- stats::xtabs(digitada[[p$frequencia]] ~ digitada[[linhas]] + digitada[[colunas]])
+      nomes <- function(x) paste0("c(", paste(vapply(x, texto_r, ""), collapse = ", "), ")")
+      return(c(sprintf("tabela <- matrix(c(%s), nrow = 2, byrow = TRUE,", paste(t(m), collapse = ", ")),
+               sprintf("                 dimnames = list(%s, %s))", nomes(rownames(m)), nomes(colnames(m)))))
+    }
+    if (exportacao_clara_escrito(p$frequencia))
+      return(sprintf("tabela <- xtabs(dados[[%s]] ~ dados[[%s]] + dados[[%s]], drop.unused.levels = TRUE)",
+                     texto_r(p$frequencia), texto_r(linhas), texto_r(colunas)))
+    sprintf("tabela <- table(droplevels(dados[c(%s, %s)]))", texto_r(linhas), texto_r(colunas))
+  }
+  alternativa_r <- function(p) c(bilateral = "two.sided", maior = "greater", menor = "less")[[p$hipotese %||% "bilateral"]]
   # Este bloco só aparece quando o código de estudo é lido isolado (fora do
   # relatório). No relatório a base já está montada pelos chunks anteriores, e
   # `incluir_carregamento` é FALSE — nada de instrução duplicada.
@@ -748,17 +763,23 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       "posteste"
     ),
     mcnemar = c(
-      "# 1. Declarar as duas medições binárias feitas nos mesmos pares.",
-      sprintf("primeira_medicao <- %s", texto_r(p$variavel_1)),
-      sprintf("segunda_medicao <- %s", texto_r(p$variavel_2)),
+      "# 1. A tabela dos pares: a primeira medida nas linhas, a segunda nas colunas.",
+      tabela_2x2_r(p, p$variavel_1, p$variavel_2),
       "",
-      "# 2. Manter apenas os pares completos e montar a tabela 2 por 2.",
-      "dados_mcnemar <- dados[stats::complete.cases(dados[c(primeira_medicao, segunda_medicao)]), ]",
-      "tabela_pares <- table(dados_mcnemar[[primeira_medicao]], dados_mcnemar[[segunda_medicao]])",
-      "",
-      "# 3. Testar se as proporções mudaram entre as medições.",
-      sprintf("resultado <- stats::mcnemar.test(tabela_pares, correct = %s)", if (isTRUE(p$correcao)) "TRUE" else "FALSE"),
-      "resultado"
+      "# 2. O McNemar, sem correção de continuidade. Só os pares discordantes informam.",
+      "teste <- stats::mcnemar.test(tabela, correct = FALSE)",
+      if (length(p$niveis) == 2L) c(
+        sprintf("ganharam <- tabela[%s, %s]", texto_r(setdiff(p$niveis, p$evento)), texto_r(p$evento)),
+        sprintf("perderam <- tabela[%s, %s]", texto_r(p$evento), texto_r(setdiff(p$niveis, p$evento)))),
+      if (identical(p$teste_usado, "exato")) c(
+        "# Poucos discordantes: o p vem do teste binomial exato.",
+        sprintf("teste$p.value <- binom.test(ganharam, ganharam + perderam, alternative = %s)$p.value",
+                texto_r(alternativa_r(p)))) else
+      if (!identical(p$hipotese %||% "bilateral", "bilateral")) c(
+        "# A hipótese é unilateral: o p vem da raiz do qui-quadrado com sinal.",
+        sprintf("teste$p.value <- pnorm((ganharam - perderam) / sqrt(ganharam + perderam), lower.tail = %s)",
+                if (identical(p$hipotese, "menor")) "TRUE" else "FALSE")),
+      "teste"
     ),
     anova_medidas_repetidas = c(
       sprintf("resposta <- %s", texto_r(p$resposta)),
@@ -999,6 +1020,21 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
               texto_r(p$alternativa %||% "two.sided"), numero_r(p$confianca %||% .95)),
       "teste"
     ),
+    proporcao_duas = c(
+      "# 1. A tabela 2 x 2: os grupos nas linhas, a resposta nas colunas.",
+      tabela_2x2_r(p, p$grupo, p$resposta),
+      sprintf("eventos <- tabela[, %s]", texto_r(p$sucesso)),
+      "totais <- rowSums(tabela)",
+      "",
+      "# 2. A diferença entre as duas proporções, primeiro grupo menos o segundo.",
+      sprintf("teste <- prop.test(eventos, totais, correct = %s, alternative = %s, conf.level = %s)",
+              if (isTRUE(p$correcao)) "TRUE" else "FALSE", texto_r(alternativa_r(p)), numero_r(p$confianca %||% .95)),
+      if (identical(p$teste_usado, "exato")) c(
+        "# Esperadas pequenas: o p vem do teste exato de Fisher.",
+        sprintf("teste$p.value <- fisher.test(cbind(eventos, totais - eventos), alternative = %s)$p.value",
+                texto_r(alternativa_r(p)))),
+      "teste"
+    ),
     qui_quadrado_aderencia = c(
       "# Unidades independentes; as partes esperadas vêm da hipótese ou da literatura.",
       contagens_r(p),
@@ -1139,6 +1175,7 @@ exportacao_raiz_chunk <- function(execucao) {
     descricao_exploratoria = c(p$analise, p$variavel, p$outra, p$grupo),
     qui_quadrado = c("qui-quadrado", p$var_row),
     mcnemar = c("mcnemar", p$variavel_1),
+    proporcao_duas = c("duas-proporcoes", p$resposta),
     c(exportacao_slug_chunk(execucao$tipo, "analise"))
   )
   partes <- Filter(function(x) length(x) && nzchar(as.character(x)[[1]]), partes)
@@ -4142,6 +4179,258 @@ exportacao_referencia_clara_marcadores_readme <- function(item, nome_projeto, im
   ))
 }
 
+# ---- Duas proporções e McNemar em ClaRa --------------------------------------
+# As duas telas de modules/mod_proporcoes.R (tipos proporcao_duas e mcnemar):
+# comparar_proporcoes() da ClaRa 0.25.0, com dois grupos e o evento ou com antes
+# e depois. No automático, a tela escolhe o teste e guarda a escolha em
+# teste_usado. A tabela digitada vira a planilha (exportacao_tabela_digitada()).
+exportacao_duas_clara_parametros <- function(item) {
+  p <- item$parametros
+  pares <- identical(as.character(item$tipo), "mcnemar")
+  # As linhas da tabela são os grupos ou a primeira medida; as colunas, a
+  # resposta ou a segunda medida.
+  linhas <- as.character(if (pares) p$antes else p$grupos)
+  colunas <- as.character(if (pares) p$depois else p$resposta)
+  rotulos <- if (pares) list(p$rotulo_antes, p$rotulo_depois) else list(p$rotulo_grupos, p$rotulo_resposta)
+  evento <- as.character(p$evento)
+  teste <- as.character(p$teste_usado %||% p$teste %||% "qui_quadrado")
+  rotulo_evento <- exportacao_clara_rotulo(p$rotulo_evento, evento)
+  hipotese <- as.character(p$hipotese %||% "bilateral")
+  rotulo_linhas <- exportacao_clara_rotulo(rotulos[[1]], linhas)
+  rotulo_colunas <- exportacao_clara_rotulo(rotulos[[2]], colunas)
+  # O lado da hipótese unilateral: a segunda medida, ou o primeiro grupo.
+  lado <- if (pares) rotulo_colunas else as.character(p$niveis %||% "")[1]
+  outro <- if (pares) rotulo_linhas else as.character(p$niveis %||% "")[2]
+  relacao <- if (identical(hipotese, "bilateral")) {
+    if (pares) sprintf("difere entre %s e %s", rotulo_linhas, rotulo_colunas) else
+      sprintf("difere entre os dois grupos de %s", rotulo_linhas)
+  } else sprintf("é %s em %s que em %s", hipotese, lado, outro)
+  list(
+    pares = pares, linhas = linhas, colunas = colunas,
+    frequencia = if (exportacao_clara_escrito(p$frequencia)) as.character(p$frequencia)[[1]],
+    evento = evento, rotulo_evento = rotulo_evento,
+    teste = teste,
+    nome_teste = if (pares) c(qui_quadrado = "McNemar", exato = "McNemar exato")[[teste]] else
+      c(qui_quadrado = "qui-quadrado (duas proporções)", exato = "exato de Fisher")[[teste]],
+    hipotese = hipotese, lado = lado, outro = outro,
+    pergunta = sprintf("a proporção de %s %s", rotulo_evento, relacao),
+    rotulo_linhas = rotulo_linhas, rotulo_colunas = rotulo_colunas,
+    linhas_escrito = exportacao_clara_escrito(rotulos[[1]]),
+    colunas_escrito = exportacao_clara_escrito(rotulos[[2]]),
+    confianca = p$nivel_confianca %||% .95,
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+# Uma execução só, incluída no Word, com o teste já escolhido. Os registros
+# antigos (sem o evento e os níveis nos parâmetros) ficam no caminho geral.
+exportacao_duas_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item) || !is.element(as.character(item$tipo %||% ""), c("proporcao_duas", "mcnemar"))) return(FALSE)
+  p <- item$parametros %||% list()
+  colunas <- if (identical(as.character(item$tipo), "mcnemar")) list(p$antes, p$depois) else list(p$grupos, p$resposta)
+  all(vapply(c(colunas, list(p$evento)), exportacao_clara_escrito, logical(1))) &&
+    length(p$niveis) == 2L &&
+    is.element(as.character(p$teste_usado %||% p$teste %||% ""), c("qui_quadrado", "exato"))
+}
+
+# A chamada de comparar_proporcoes(), nas três formas.
+exportacao_duas_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_duas_clara_parametros(item)
+  aspas <- function(x) encodeString(x, quote = '"')
+  exemplo <- function(escrito, texto) paste0("no texto e na figura", if (!escrito) paste0(', ex.: "', texto, '"'))
+  exportacao_clara_chamada(
+    "comparar_proporcoes",
+    argumentos = c(
+      if (q$pares) list(antes  = exportacao_nome_clara(q$linhas),
+                        depois = exportacao_nome_clara(q$colunas))
+      else list(resposta = exportacao_nome_clara(q$colunas),
+                grupos   = exportacao_nome_clara(q$linhas)),
+      if (!is.null(q$frequencia)) list(frequencia = exportacao_nome_clara(q$frequencia)),
+      list(evento      = aspas(q$evento),
+           teste       = aspas(q$teste),
+           alternativa = aspas(q$hipotese)),
+      if (q$pares) list(rotulo_antes  = aspas(q$rotulo_linhas),
+                        rotulo_depois = aspas(q$rotulo_colunas))
+      else list(rotulo_resposta = aspas(q$rotulo_colunas),
+                rotulo_grupos   = aspas(q$rotulo_linhas)),
+      list(rotulo_evento = aspas(q$rotulo_evento),
+           confianca     = format(q$confianca, digits = 15, decimal.mark = "."))
+    ),
+    notas = c(
+      depois          = "a diferença é depois menos antes",
+      frequencia      = "a coluna com as contagens",
+      evento          = "a categoria cuja proporção se compara",
+      teste           = '"qui_quadrado" ou "exato"',
+      alternativa     = sprintf('"bilateral", "maior" (mais em %s) ou "menor"', q$lado),
+      rotulo_antes    = exemplo(q$linhas_escrito, "Histologia"),
+      rotulo_depois   = exemplo(q$colunas_escrito, "PCR"),
+      rotulo_resposta = exemplo(q$colunas_escrito, "Infecção"),
+      rotulo_grupos   = exemplo(q$linhas_escrito, "Sexo"),
+      rotulo_evento   = 'completa "a proporção de ..."'
+    ),
+    forma = forma)
+}
+
+# grafico_proporcoes(): as duas proporções, com o intervalo exato e a contagem.
+exportacao_duas_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_duas_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_proporcoes",
+    list(titulo            = exportacao_clara_titulo_arg(q$titulo),
+         explicacao        = f$explicacao,
+         mostrar_geral     = "TRUE",
+         mostrar_contagens = "TRUE",
+         casas             = "1",
+         tamanho_texto     = "12",
+         fonte             = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas,
+      mostrar_geral     = if (q$pares) "a linha que liga as duas medidas" else
+        "a proporção do conjunto, tracejada, ao fundo",
+      mostrar_contagens = 'a porcentagem e a contagem, como "3 de 22"',
+      casas             = "casas decimais das porcentagens"),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_duas_clara_textos <- function(item) {
+  q <- exportacao_duas_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  hipotese <- if (identical(q$hipotese, "bilateral")) "bilateral" else
+    sprintf("unilateral (proporção %s em %s)", q$hipotese, q$lado)
+  if (q$pares) {
+    introducao <- paste("Algumas perguntas medem o mesmo indivíduo duas vezes: antes e depois de um",
+      "tratamento, ou por dois métodos de diagnóstico. As duas medidas não são independentes, e a",
+      "comparação das proporções precisa respeitar os pares.")
+    teste <- if (identical(q$teste, "exato"))
+      "pelo teste exato de McNemar, o binomial exato nos pares discordantes [@agresti2007]" else
+      "pelo teste de McNemar, sem a correção de continuidade [@mcnemar1947; @agresti2007]"
+    teste <- sprintf("A proporção de %s foi comparada entre %s e %s, medidos nos mesmos indivíduos, %s, com hipótese %s.",
+                     q$rotulo_evento, q$rotulo_linhas, q$rotulo_colunas, teste, hipotese)
+    intervalos <- sprintf(paste("A diferença, %s menos %s, foi estimada com o intervalo de confiança",
+      "de %s%% de Bonett-Price, próprio para pares [@bonett2012], e cada proporção, com o intervalo",
+      "exato de Clopper-Pearson [@clopper1934]. O tamanho de efeito foi o g de Cohen [@cohen1988]."),
+      q$rotulo_colunas, q$rotulo_linhas, ic)
+    # A ressalva do controle e dos métodos vem logo abaixo, em textos$alerta.
+    discussao <- paste("Se as medidas são dois métodos de diagnóstico, a sensibilidade e a especificidade de",
+      "cada um pedem um diagnóstico de referência; se são antes e depois, um grupo controle.")
+  } else {
+    introducao <- paste("Muitas perguntas da pesca e da aquicultura comparam uma proporção entre dois",
+      "grupos: a prevalência de um parasito em machos e fêmeas, a sobrevivência em dois tratamentos,",
+      "a razão sexual em dois locais.")
+    teste <- if (identical(q$teste, "exato"))
+      "pelo teste exato de Fisher, que não depende das frequências esperadas [@agresti2007]" else
+      "pelo qui-quadrado de duas proporções, sem a correção de Yates [@agresti2007]"
+    teste <- paste(sprintf("A proporção de %s foi comparada entre os dois grupos de %s %s, com hipótese %s.",
+                           q$rotulo_evento, q$rotulo_linhas, teste, hipotese),
+      "As frequências esperadas foram conferidas pela regra de Cochran [@cochran1954].")
+    intervalos <- sprintf(paste("A diferença entre as duas proporções foi estimada com o intervalo de",
+      "confiança de %s%% de Newcombe [@newcombe1998], e cada proporção, com o intervalo exato de",
+      "Clopper-Pearson [@clopper1934]. A força da associação foi medida pelo V de Cramér."), ic)
+    discussao <- paste("As proporções representam a população só na medida em que a amostra foi obtida",
+      "de forma representativa em cada grupo.")
+  }
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      introducao, "",
+      sprintf("Neste estudo, examinou-se se %s.", q$pergunta)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral e como cada observação foi classificada.*", "",
+      paste(teste, sprintf("As análises foram feitas no R [@rcore2025], com nível de significância de %s.", alfa)), "",
+      paste(intervalos, "A figura foi construída com o `ggplot2` [@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete a diferença e o seu intervalo e compare-os com estudos do mesmo tema, incluindo as referências consultadas.*", "",
+      discussao),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução com as proporções, a diferença e o intervalo, considerando os pressupostos. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_duas_clara_marcadores_script <- function(item) {
+  q <- exportacao_duas_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else if (q$pares) "Proporções em pares" else "Duas proporções"),
+    PERGUNTA_COMENTARIO = paste0(q$pergunta, "?"),
+    EXPLICACAO_TESTE = if (q$pares) c(
+        "# Só os pares discordantes, os que mudaram de uma medida para a outra,",
+        "# informam o teste: se nada mudou, metade muda para cada lado.",
+        if (identical(q$teste, "exato")) c(
+          "# Aqui, o p exato, da distribuição binomial, que vale com poucos pares.") else c(
+          "# Aqui, o qui-quadrado de McNemar, que pede pelo menos 25 discordantes",
+          "# (resultado$pressupostos).")) else
+      if (identical(q$teste, "exato")) c(
+        "# Aqui, o exato de Fisher: não depende das frequências esperadas, e por",
+        "# isso serve às tabelas com contagens pequenas.") else c(
+        "# Aqui, o qui-quadrado, o mesmo do prop.test() sem correção. Ele pede",
+        "# esperadas suficientes (regra de Cochran, em resultado$pressupostos)."),
+    CHAMADA_COMPARAR = exportacao_duas_clara_chamada(item, "script"),
+    TABELAS_SCRIPT = c(
+      "resultado$teste               # qui-quadrado, graus de liberdade e p",
+      "resultado$proporcoes          # as proporções, com o IC exato",
+      sprintf("resultado$diferenca           # %s, com o IC", if (q$pares) "depois menos antes" else "primeiro grupo menos o segundo"),
+      if (q$pares) "resultado$pares               # quantos pares concordaram e quantos mudaram" else
+        "resultado$celulas             # esperadas e resíduo ajustado de cada célula",
+      sprintf("resultado$pressupostos        # %s", if (q$pares) "a conta dos pares discordantes" else "a regra de Cochran para as esperadas")),
+    SALVAR_TABELAS = c(
+      "               proporcoes          = resultado$proporcoes,",
+      "               diferenca           = resultado$diferenca,",
+      if (q$pares) "               pares               = resultado$pares," else
+        "               celulas             = resultado$celulas,",
+      "               testes_pressupostos = resultado$pressupostos,"),
+    FIGURA_PRINCIPAL = exportacao_duas_clara_figura(item, "script")
+  )
+}
+
+exportacao_duas_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_duas_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_duas_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_duas_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_duas_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    SUBTITULO = if (q$pares) "proporções em pares (McNemar)" else "duas proporções",
+    PARES_QMD = if (q$pares) "`r textos$pares` " else "",
+    TBL_TESTE_CAP = sprintf("Comparação da proporção de %s.", q$rotulo_evento),
+    TBL_CONTINGENCIA_CAP = if (q$pares) sprintf("Pares por resultado em %s e em %s.", q$rotulo_linhas, q$rotulo_colunas) else
+      sprintf("Observações de %s em cada grupo de %s.", q$rotulo_colunas, q$rotulo_linhas)
+  ))
+}
+
+exportacao_duas_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_duas_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    DETALHES = c(
+      if (q$pares) c(sprintf("- primeira medida (antes): **%s**;", q$linhas),
+                     sprintf("- segunda medida (depois): **%s**;", q$colunas)) else
+        c(sprintf("- resposta: **%s**;", q$colunas), sprintf("- grupos: **%s**;", q$linhas)),
+      if (!is.null(q$frequencia)) sprintf("- contagens: **%s** (a planilha já traz a tabela contada);", q$frequencia),
+      sprintf("- categoria de interesse: **%s**;", q$evento),
+      sprintf("- teste: **%s**, hipótese **%s**;", q$nome_teste, q$hipotese)),
+    EXPLICACAO_README = if (q$pares) c(
+        "O McNemar compara a proporção de uma categoria em duas medidas do mesmo",
+        "indivíduo. Os pares que deram o mesmo nas duas não dizem nada sobre a mudança:",
+        "o teste olha só os discordantes. O qui-quadrado pede pelo menos 25 deles; com",
+        "menos, usa-se o exato. A escolha fica escrita em `teste =`. A diferença é a",
+        "segunda medida menos a primeira, em pontos percentuais.", "",
+        "Cada indivíduo entra uma vez só, com as suas duas medidas. Grupos diferentes de",
+        "indivíduos pedem o teste de duas proporções.") else c(
+        "O teste pergunta se a proporção de uma categoria difere entre dois grupos",
+        "independentes. O p do qui-quadrado é confiável quando as frequências esperadas",
+        "bastam (regra de Cochran, em `resultado$pressupostos`); quando não bastam,",
+        "usa-se o exato de Fisher. A escolha fica escrita em `teste =`. A diferença é o",
+        "primeiro grupo menos o segundo, em pontos percentuais.", "",
+        "Cada observação entra na contagem uma vez só; duas medidas do mesmo indivíduo",
+        "pedem o McNemar."),
+    FIGURA_README = c(
+      "Cada ponto é uma proporção, e a barra, o intervalo de confiança exato",
+      if (q$pares) "(Clopper-Pearson); a linha cinza liga as duas medidas." else
+        "(Clopper-Pearson); a linha tracejada e a faixa cinza mostram o conjunto.")
+  ))
+}
+
 # ---- Medianas em ClaRa ------------------------------------------------------
 # A rota ClaRa de comparar_medianas(), que serve a duas telas: o
 # Mann-Whitney (tipo mann_whitney, dois grupos, com a hipótese alternativa)
@@ -5246,8 +5535,12 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   }
   # Na tabela de contingência, a resposta e os grupos são categorias: as duas
   # viram fator, e o carimbo leva a contagem de cada combinação.
-  contingencia <- identical(item$tipo, "qui_quadrado")
-  if (contingencia) fator <- as.character(item$parametros$grupos)
+  # Nas duas proporções, o mesmo; no McNemar, as duas medidas são as duas
+  # colunas da tabela, com as mesmas categorias.
+  mcnemar <- identical(item$tipo, "mcnemar")
+  contingencia <- mcnemar || is.element(item$tipo, c("qui_quadrado", "proporcao_duas"))
+  if (contingencia) fator <- as.character(if (mcnemar) item$parametros$antes else item$parametros$grupos)
+  if (mcnemar) resposta <- as.character(item$parametros$depois)
   # Uma proporção e aderência: uma variável só, de categorias, que vira fator;
   # o carimbo leva a contagem de cada categoria.
   uma_categorica <- is.element(item$tipo, c("proporcao_uma", "qui_quadrado_aderencia"))
@@ -5303,11 +5596,13 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
               paste(encodeString(niveis, quote = '"'), collapse = ", ")))
   } else if (contingencia) {
     # Os níveis na ordem do as.factor(), a que a tela e a ClaRa usam.
-    niveis_de <- function(coluna) levels(droplevels(as.factor(base_tela[[coluna]])))
+    niveis_de <- function(coluna) if (mcnemar) as.character(item$parametros$niveis) else
+      levels(droplevels(as.factor(base_tela[[coluna]])))
     vetor_niveis <- function(coluna) paste0(
       "c(", paste(encodeString(niveis_de(coluna), quote = '"'), collapse = ", "), ")")
     passo_fator <- c(
-      "  # Os grupos e as categorias como fator, na ordem em que a Trilha os mostrou.",
+      if (mcnemar) "  # As duas medidas como fator, com as mesmas categorias, na mesma ordem." else
+        "  # Os grupos e as categorias como fator, na ordem em que a Trilha os mostrou.",
       sprintf("  mutate(%s = factor(%s, levels = %s),", col_fator, col_fator, vetor_niveis(fator)),
       sprintf("         %s = factor(%s, levels = %s))", col_resposta, col_resposta, vetor_niveis(resposta)))
   } else {
@@ -5379,8 +5674,9 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     frequencia <- as.character(item$parametros$frequencia %||% "")
     contada <- length(frequencia) == 1L && nzchar(frequencia)
     pesos <- if (contada) as.numeric(base_tela[[frequencia]]) else rep(1, nrow(base_tela))
-    contagens <- tapply(pesos, list(droplevels(as.factor(base_tela[[fator]])),
-                                    droplevels(as.factor(base_tela[[resposta]]))), sum, na.rm = TRUE)
+    contagens <- tapply(pesos, list(factor(base_tela[[fator]], levels = niveis_de(fator)),
+                                    factor(base_tela[[resposta]], levels = niveis_de(resposta))),
+                        sum, na.rm = TRUE)
     contagens[is.na(contagens)] <- 0
     por_grupo <- vapply(rownames(contagens), function(g) paste0(
       g, ": ", paste(colnames(contagens), contagens[g, ], collapse = ", ")), character(1))
@@ -5577,6 +5873,13 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_referencia_clara_marcadores_script,
     marcadores_qmd = exportacao_referencia_clara_marcadores_qmd,
     marcadores_readme = exportacao_referencia_clara_marcadores_readme),
+  # Duas proporções e McNemar em ClaRa: comparar_proporcoes() com dois grupos
+  # e o evento, ou com antes e depois.
+  duas_proporcoes_clara = molde_clara("proporcao_duas", "duas_proporcoes_clara",
+    seleciona = exportacao_duas_clara_aceita,
+    marcadores_script = exportacao_duas_clara_marcadores_script,
+    marcadores_qmd = exportacao_duas_clara_marcadores_qmd,
+    marcadores_readme = exportacao_duas_clara_marcadores_readme),
   # Wilcoxon pareado em ClaRa: comparar_medianas() com antes e depois.
   medianas_pareadas_clara = molde_clara("wilcoxon_pareado", "medianas_pareadas_clara",
     seleciona = exportacao_wilcoxon_clara_aceita,

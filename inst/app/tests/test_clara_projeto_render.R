@@ -24,6 +24,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_logistica.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_qui_quadrado.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_proporcoes_referencia.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_proporcoes.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -269,12 +270,11 @@ stopifnot(identical(item_digitada$parametros$teste_usado, "exato"),
   identical(qui_escolher_teste(table(pescados$local, pescados$situacao), "auto"), "qui_quadrado"),
   identical(qui_escolher_teste(matrix(c(200, 1, 2, 100, 1, 1), 2), "auto"), "monte_carlo"))
 
-# Uma proporção e aderência: a razão sexual das lagostas (com uma terceira
-# categoria, os não identificados), a tabela já contada, a digitada e a
-# segregação 9:3:3:1 com poucos peixes.
-lagostas <- data.frame(
-  sexo = rep(c("Macho", "Fêmea", "Indeterminado"), c(58, 34, 5)), stringsAsFactors = FALSE)
-lagostas_contadas <- data.frame(sexo = c("Macho", "Fêmea"), n = c(58, 34), stringsAsFactors = FALSE)
+# Uma proporção e aderência: a razão sexual das lagostas da ClaRa (663 fêmeas e
+# 794 machos), a mesma tabela já contada e, inventadas, as digitadas e a
+# segregação 9:3:3:1 com poucos peixes, que os conjuntos não cobrem.
+lagostas <- as.data.frame(clara::carregar_dados("lagostas_kelp_sexo"))
+lagostas_contadas <- as.data.frame(table(sexo = lagostas$sexo), responseName = "n", stringsAsFactors = FALSE)
 cruzamento <- data.frame(cor = rep(c("A", "B", "C", "D"), c(9, 6, 2, 1)), stringsAsFactors = FALSE)
 tanque_digitado <- referencia_tabela_digitada(c("Sobreviveu" = 9, "Morreu" = 0), "Situação")
 item_referencia <- function(tipo, df, resposta, frequencia = "", ...) {
@@ -290,7 +290,7 @@ item_referencia <- function(tipo, df, resposta, frequencia = "", ...) {
 item_uma_digitada <- item_referencia("uma", tanque_digitado, "situacao", "contagem", evento = "Morreu",
   referencia = 0.3, hipotese = "menor", tabela_digitada = tanque_digitado)
 item_1_1 <- item_referencia("aderencia", lagostas_contadas, "sexo", "n",
-                            razao = c("Fêmea" = 1, "Macho" = 1), teste = "auto")
+                            razao = c("fêmea" = 1, "macho" = 1), teste = "auto")
 item_9331 <- item_referencia("aderencia", cruzamento, "cor",
                              razao = c(A = 9, B = 3, C = 3, D = 1), teste = "auto")
 item_exato <- item_referencia("aderencia", tanque_digitado, "situacao", "contagem",
@@ -299,7 +299,54 @@ stopifnot(identical(item_1_1$parametros$teste_usado, "qui_quadrado"),
           identical(item_9331$parametros$teste_usado, "monte_carlo"),
           identical(item_exato$parametros$teste_usado, "exato"))
 
+# Duas proporções e McNemar, com os conjuntos da ClaRa: a prevalência de
+# parasitos em lebistes fêmeas e machos (0 e 1 na planilha), a proporção de
+# fêmeas de lagosta em dois sítios, já contada, e a histologia contra a PCR
+# nas mesmas garoupas, uma réplica por vez. As digitadas são inventadas, para
+# os testes exatos.
+lebistes <- as.data.frame(clara::carregar_dados("lebistes_parasitos"))
+lebistes <- droplevels(lebistes[lebistes$sexo != "juvenil", ])
+sitios <- as.data.frame(table(sitio = lagostas$sitio, sexo = lagostas$sexo),
+                        responseName = "lagostas", stringsAsFactors = FALSE)
+garoupas <- as.data.frame(clara::carregar_dados("garoupa_pcr_histologia"))
+garoupas_1 <- garoupas[garoupas$replica == "1", ]
+garoupas_2 <- as.data.frame(table(histologia = garoupas$histologia[garoupas$replica == "2"],
+                                  pcr = garoupas$pcr[garoupas$replica == "2"]),
+                            responseName = "peixes", stringsAsFactors = FALSE)
+duas_digitada <- qui_tabela_digitada(
+  matrix(c(9, 2, 1, 8), 2, dimnames = list(c("Tanque A", "Tanque B"), c("Sadio", "Doente"))),
+  "Tanque de cultivo", "Condição")
+pares_digitados <- qui_tabela_digitada(
+  matrix(c(6, 1, 9, 4), 2, dimnames = list(c("não", "sim"), c("não", "sim"))), "Antes", "Depois")
+item_duas <- function(tipo, df, linhas, colunas, evento, frequencia = "", hipotese = "bilateral", ...) {
+  p <- c(if (tipo == "mcnemar") list(antes = linhas, depois = colunas, variavel_1 = linhas, variavel_2 = colunas)
+         else list(grupos = linhas, resposta = colunas, grupo = linhas, sucesso = evento, desenho = "independente"),
+         list(evento = evento, frequencia = frequencia, teste = "auto", hipotese = hipotese,
+              nivel_confianca = .95, confianca = .95, correcao = FALSE, ...))
+  list(id = "execucao_0001", tipo = duas_tipo_execucao(tipo), titulo = "Duas proporções",
+    incluir_word = TRUE, estado_dependencia = "Atualizada",
+    base_tipo = if (is.null(p$tabela_digitada)) "compartilhada" else "entrada_manual",
+    base_id = "dados_analise", base_objeto = "dados_analise", parametros = duas_completar(df, p, tipo))
+}
+itens_duas <- list(
+  lebistes = item_duas("duas", lebistes, "sexo", "presenca_parasito", "1", rotulo_evento = "peixes parasitados"),
+  sitios = item_duas("duas", sitios, "sitio", "sexo", "fêmea", "lagostas", hipotese = "maior"),
+  digitada = item_duas("duas", duas_digitada, "tanque_de_cultivo", "condicao", "Doente", "contagem",
+                       tabela_digitada = duas_digitada),
+  garoupas = item_duas("mcnemar", garoupas_1, "histologia", "pcr", "positivo",
+                       rotulo_antes = "Histologia", rotulo_depois = "PCR"),
+  contada = item_duas("mcnemar", garoupas_2, "histologia", "pcr", "positivo", "peixes", hipotese = "maior"),
+  pares_digitados = item_duas("mcnemar", pares_digitados, "antes", "depois", "sim", "contagem",
+                              tabela_digitada = pares_digitados))
+stopifnot(identical(vapply(itens_duas, function(i) i$parametros$teste_usado, ""),
+  c(lebistes = "qui_quadrado", sitios = "qui_quadrado", digitada = "exato",
+    garoupas = "qui_quadrado", contada = "qui_quadrado", pares_digitados = "exato")))
+duas_digitada_rodar <- function(df, p) duas_clara_rodar(p$tabela_digitada, p)
+
 rotas_info <- list(
+  duas_proporcoes_clara = list(chamada = exportacao_duas_clara_chamada,
+    figura = exportacao_duas_clara_figura,
+    estatistica = "resultado$teste$estatistica", tabela = "p.p.", resumo = "Total"),
   proporcoes_referencia_clara = list(chamada = exportacao_referencia_clara_chamada,
     figura = exportacao_referencia_clara_figura,
     estatistica = "resultado$teste$p", tabela = "Referência", resumo = "IC"),
@@ -347,21 +394,42 @@ rotas_info <- list(
 # Os casos de cada rota: os dados, as escolhas da tela, a tela que roda e o
 # esperado, calculado direto com o R, sem a ClaRa.
 casos <- list(
+  # Duas proporções e McNemar: comparar_proporcoes() com o evento. O esperado é
+  # o qui-quadrado do prop.test() ou do mcnemar.test(), sem correção, ou o p.
+  duas_proporcoes_clara = list(
+    lebistes = list(dados = lebistes, item = itens_duas$lebistes, tela = duas_clara_rodar,
+      esperado = function() unname(prop.test(c(722, 501), c(1951, 1520), correct = FALSE)$statistic),
+      import_info = list(source = "local", file_name = "lebistes.xlsx"), no_word = "peixes parasitados"),
+    sitios = list(dados = sitios, item = itens_duas$sitios, tela = duas_clara_rodar,
+      esperado = function() x2(table(lagostas$sitio, lagostas$sexo)),
+      import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "SWB"),
+    digitada = list(dados = bagres, item = itens_duas$digitada, tela = duas_digitada_rodar,
+      esperado = function() x2(matrix(c(9, 2, 1, 8), 2)), no_word = "Tanque B"),
+    garoupas = list(dados = garoupas_1, item = itens_duas$garoupas, tela = duas_clara_rodar,
+      esperado = function() 48^2 / 52,
+      import_info = list(source = "local", file_name = "garoupas.xlsx"), no_word = "Histologia"),
+    mcnemar_contado = list(dados = garoupas_2, item = itens_duas$contada, tela = duas_clara_rodar,
+      esperado = function() 25^2 / 31,
+      import_info = list(source = "local", file_name = "garoupas.xlsx"), no_word = "discordantes"),
+    pares_digitados = list(dados = bagres, item = itens_duas$pares_digitados, tela = duas_digitada_rodar,
+      estatistica = "resultado$teste$p", casas = 3,
+      esperado = function() binom.test(9, 10)$p.value, no_word = "exato")
+  ),
   # Uma proporção e aderência: comparar_proporcoes(referencia = ). O esperado
   # é o p do binom.test() ou o qui-quadrado do chisq.test().
   proporcoes_referencia_clara = list(
-    uma = list(dados = lagostas, item = item_referencia("uma", lagostas, "sexo", evento = "Fêmea",
+    uma = list(dados = lagostas, item = item_referencia("uma", lagostas, "sexo", evento = "fêmea",
         referencia = 0.5, hipotese = "bilateral"),
       tela = referencia_clara_rodar, estatistica = "resultado$teste$proporcao", casas = NA,
-      esperado = function() 34 / 97,
-      import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "35,1%"),
+      esperado = function() 663 / 1457,
+      import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "45,5%"),
     uma_digitada = list(dados = bagres, item = item_uma_digitada,
       tela = function(df, p) referencia_clara_rodar(p$tabela_digitada, p), casas = 3,
       esperado = function() binom.test(0, 9, 0.3, alternative = "less")$p.value, no_word = "Morreu"),
     razao_1_1 = list(dados = lagostas_contadas, item = item_1_1, tela = referencia_clara_rodar,
       estatistica = "resultado$teste$estatistica", tabela = "GL",
-      esperado = function() unname(chisq.test(c(34, 58))$statistic),
-      import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "Fêmea"),
+      esperado = function() unname(chisq.test(c(663, 794))$statistic),
+      import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "fêmea"),
     monte_carlo = list(dados = cruzamento, item = item_9331, tela = referencia_clara_rodar,
       estatistica = "resultado$teste$estatistica", tabela = "GL",
       esperado = function() unname(suppressWarnings(chisq.test(c(9, 6, 2, 1), p = c(9, 3, 3, 1) / 16))$statistic),
