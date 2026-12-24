@@ -28,7 +28,7 @@ execucoes_tipos_reconstruiveis <- c(
   "regressao_linear", "regressao_logistica", "regressao_poisson",
   "regressao_binomial_negativa", "teste_t_one_val", "teste_t_two_ind",
   "teste_t_paired", "anova_um_fator", "anova_mista_subamostras",
-  "anova_medidas_repetidas", "anova_dois_fatores", "friedman", "mcnemar",
+  "anova_medidas_repetidas", "anova_dois_fatores", "friedman", "mcnemar", "correlacao",
   "qui_quadrado_variancia", "teste_f_variancias", "qui_quadrado",
   "proporcao_uma", "proporcao_duas", "qui_quadrado_aderencia", "pca", "hca"
 )

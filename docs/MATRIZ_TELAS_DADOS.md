@@ -19,7 +19,8 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Wilcoxon pareado | 2 | tilapia_sensorial, idades_savel_repetibilidade |
 | Kruskal-Wallis | 4 | bagre_racao_isoproteica, cpue_tubarao, lebistes_parasitos, molinesias_parasitos |
 | Friedman | 1 | tilapia_sensorial |
-| Correlação | 3 | solha_baltico_2008_t4, recifes_ostras_heatmap, anchova_norte_california |
+| Correlação | 2 | solha_baltico_2008_t4 (testado: profundidade × temperatura no Pearson, oxigênio × CPUE no Spearman), recifes_ostras_heatmap (testado no Spearman, uma linha por recife). anchova_norte_california fica fora: os meses não são independentes |
+| Descritiva e frequências | 3 | pinguins (tem faltantes), lebistes_parasitos (contagem assimétrica; três fatores), lagostas_kelp_sexo |
 | Regressão linear simples | 3 | morfometria_barbo, abalone_adultos, camarao_vannamei_biometria |
 | Regressão linear múltipla | 1 | solha_baltico_2008_t4 |
 | Regressão logística | 2 | molinesias_parasitos, cabezon_maturidade |

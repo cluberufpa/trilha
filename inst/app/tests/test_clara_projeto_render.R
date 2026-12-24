@@ -25,6 +25,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_qui_quadrado.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_proporcoes_referencia.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_proporcoes.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_correlacao.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -343,7 +344,26 @@ stopifnot(identical(vapply(itens_duas, function(i) i$parametros$teste_usado, "")
     garoupas = "qui_quadrado", contada = "qui_quadrado", pares_digitados = "exato")))
 duas_digitada_rodar <- function(df, p) duas_clara_rodar(p$tabela_digitada, p)
 
+# Correlação, com os conjuntos da ClaRa: as estações das solhas do Báltico e
+# os recifes de ostras, um por linha (a base repete as medidas do recife em
+# cada levantamento).
+solhas <- as.data.frame(clara::carregar_dados("solha_baltico_2008_t4"))
+recifes <- as.data.frame(clara::carregar_dados("recifes_ostras_heatmap"))
+recifes <- unique(recifes[c("id_recife", "area_2d", "rugosidade")])
+stopifnot(!anyDuplicated(recifes$id_recife))
+item_correlacao <- function(x, y, metodo, hipotese = "bilateral", rotulo_1 = "", rotulo_2 = "",
+                            confianca = .95) {
+  list(id = "execucao_0001", tipo = "correlacao", titulo = "Correlação",
+    incluir_word = TRUE, estado_dependencia = "Atualizada", base_tipo = "compartilhada",
+    base_id = "dados_analise", base_objeto = "dados_analise",
+    parametros = list(variavel_1 = x, variavel_2 = y, metodo = metodo, hipotese = hipotese,
+      rotulo_1 = rotulo_1, rotulo_2 = rotulo_2, titulo_grafico = "", nivel_confianca = confianca))
+}
+
 rotas_info <- list(
+  correlacao_clara = list(chamada = exportacao_correlacao_clara_chamada,
+    figura = exportacao_correlacao_clara_figura,
+    estatistica = "resultado$teste$coeficiente", tabela = "IC 95%", resumo = "Mínimo a máximo"),
   duas_proporcoes_clara = list(chamada = exportacao_duas_clara_chamada,
     figura = exportacao_duas_clara_figura,
     estatistica = "resultado$teste$estatistica", tabela = "p.p.", resumo = "Total"),
@@ -394,6 +414,27 @@ rotas_info <- list(
 # Os casos de cada rota: os dados, as escolhas da tela, a tela que roda e o
 # esperado, calculado direto com o R, sem a ClaRa.
 casos <- list(
+  # Correlação: relacionar_variaveis(correlacao = ). O esperado é o coeficiente
+  # do cor(), direto do R.
+  correlacao_clara = list(
+    pearson = list(dados = solhas,
+      item = item_correlacao("profundidade_m", "temperatura_fundo_c", "pearson",
+                             rotulo_1 = "Profundidade (m)", rotulo_2 = "Temperatura do fundo (°C)"),
+      tela = correlacao_clara_rodar,
+      esperado = function() cor(solhas$profundidade_m, solhas$temperatura_fundo_c),
+      import_info = list(source = "local", file_name = "solhas.xlsx"), no_word = "Shapiro-Wilk"),
+    spearman = list(dados = solhas,
+      item = item_correlacao("oxigenio_dissolvido_mg_l", "cpue_g", "spearman",
+                             rotulo_1 = "Oxigênio dissolvido (mg/L)", rotulo_2 = "CPUE de solha (g)"),
+      tela = correlacao_clara_rodar,
+      esperado = function() cor(solhas$oxigenio_dissolvido_mg_l, solhas$cpue_g, method = "spearman"),
+      import_info = list(source = "local", file_name = "solhas.xlsx"), no_word = "ρ de Spearman"),
+    spearman_menor = list(dados = recifes, tabela = "IC 90%",
+      item = item_correlacao("area_2d", "rugosidade", "spearman", "menor", confianca = .90),
+      tela = correlacao_clara_rodar,
+      esperado = function() cor(recifes$area_2d, recifes$rugosidade, method = "spearman"),
+      import_info = list(source = "local", file_name = "recifes.xlsx"), no_word = "Teste unilateral")
+  ),
   # Duas proporções e McNemar: comparar_proporcoes() com o evento. O esperado é
   # o qui-quadrado do prop.test() ou do mcnemar.test(), sem correção, ou o p.
   duas_proporcoes_clara = list(

@@ -299,6 +299,76 @@ testServer(mod_proporcoes_server, args = list(tipo = "mcnemar", data_rv = dados_
   conferir_duas(estado, dados_teste, binom.test(9, 10)$p.value)
 })
 
+# Correlação, com as solhas da ClaRa: a tela, o motor antigo e o código de
+# estudo chegam ao mesmo p do cor.test().
+solhas <- as.data.frame(clara::carregar_dados("solha_baltico_2008_t4"))
+testServer(mod_correlacao_server, args = list(data_rv = reactiveVal(solhas), import_info = info_rv), {
+  passo <- 0
+  pares <- list(pearson = c("profundidade_m", "temperatura_fundo_c"),
+                spearman = c("oxigenio_dissolvido_mg_l", "cpue_g"))
+  for (metodo in names(pares)) for (h in c("bilateral", "maior", "menor")) {
+    v <- pares[[metodo]]
+    session$setInputs(var_x = v[1], var_y = v[2], metodo = metodo, hipotese = h, confianca = "0.95",
+                      rotulo_x = "", rotulo_y = "", titulo_grafico = "")
+    passo <- passo + 1
+    session$setInputs(executar_analise = passo)
+    lado <- c(bilateral = "two.sided", maior = "greater", menor = "less")[[h]]
+    esperado <- suppressWarnings(cor.test(solhas[[v[1]]], solhas[[v[2]]], method = metodo,
+                                          alternative = lado, exact = FALSE))
+    estado <- estado_execucao()
+    item <- list(tipo = estado$tipo, parametros = estado$parametros)
+    antigo <- trilha_executar(item, solhas)
+    ambiente <- new.env()
+    ambiente$dados <- solhas
+    eval(parse(text = exportacao_codigo_estudo(item, incluir_carregamento = FALSE)), ambiente)
+    stopifnot(
+      identical(estado$analise_id, "correlacao"),
+      isTRUE(all.equal(estado$resultado_resumo$p_valor, esperado$p.value)),
+      isTRUE(all.equal(estado$resultado_resumo$estatistica, unname(esperado$estimate))),
+      isTRUE(all.equal(antigo$objeto$p.value, esperado$p.value)),
+      isTRUE(all.equal(ambiente$teste$p.value, esperado$p.value)),
+      inherits(antigo$grafico, "ggplot"), nzchar(antigo$narrativa))
+    if (metodo == "pearson") {
+      ic <- as.numeric(cor.test(solhas[[v[1]]], solhas[[v[2]]])$conf.int)
+      stopifnot(isTRUE(all.equal(c(estado$resultado_resumo$ic_inf, estado$resultado_resumo$ic_sup), ic)),
+                isTRUE(all.equal(as.numeric(ambiente$teste$conf.int), ic)))
+    }
+  }
+  # A mesma coluna duas vezes: a tela explica, em vez de dar r = 1.
+  session$setInputs(var_x = "cpue_g", var_y = "cpue_g", executar_analise = passo + 1)
+  erro <- try(resultado_rv(), silent = TRUE)
+  stopifnot(inherits(erro, "try-error"), grepl("diferentes", as.character(erro)))
+})
+
+# O rótulo escrito vale para a categoria ou a variável escolhida: na troca,
+# a tela o limpa. Os rótulos que o servidor manda limpar ficam anotados aqui.
+limpos <- character()
+rotulos_limpos <- function(modulo, dados, inicio, trocas) {
+  limpos <<- character()
+  original <- updateTextInput
+  assign("updateTextInput", function(session, inputId, ..., value = NULL) {
+    if (identical(value, "")) limpos <<- c(limpos, inputId)
+    original(session, inputId, ..., value = value)
+  }, envir = globalenv())
+  on.exit(rm("updateTextInput", envir = globalenv()))
+  testServer(modulo, args = list(data_rv = reactiveVal(dados), import_info = info_rv), {
+    do.call(session$setInputs, inicio)
+    limpos <<- character()
+    do.call(session$setInputs, trocas)
+  })
+  sort(unique(limpos))
+}
+inicio <- list(var_y = "maturidade", evento = "Imaturo", var_x = "peso_g",
+               rotulo_evento = "estar imaturo", rotulo_x = "Peso (g)")
+stopifnot(
+  identical(rotulos_limpos(mod_logistica_server, dados_teste, inicio, list(evento = "Maduro")), "rotulo_evento"),
+  identical(rotulos_limpos(mod_logistica_server, dados_teste, inicio, list(var_y = "sexo")), "rotulo_evento"),
+  identical(rotulos_limpos(mod_logistica_server, dados_teste, inicio, list(var_x = "cpue")), "rotulo_x"),
+  identical(rotulos_limpos(mod_logistica_server, dados_teste, inicio, list(nome_pontos = "L")), character()),
+  identical(rotulos_limpos(mod_correlacao_server, dados_teste,
+    list(var_x = "peso_g", var_y = "cpue", rotulo_x = "Peso (g)", rotulo_y = "CPUE"),
+    list(var_y = "captura_t")), "rotulo_y"))
+
 testServer(mod_pca_server, args = list(data_rv = dados_rv, import_info = info_rv), {
   session$setInputs(
     vars_selected = c("captura_t", "esforco_h", "cpue"),

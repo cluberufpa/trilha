@@ -1253,6 +1253,85 @@ trilha_mcnemar <- function(dados, p) {
   )
 }
 
+#' Correlação de Pearson ou de Spearman
+#'
+#' Mede quanto duas variáveis numéricas variam juntas. É o motor do projeto com
+#' várias análises; a tela e o projeto de uma análise só usam a ClaRa.
+#'
+#' @param dados Um data.frame, com uma linha por observação.
+#' @param p Lista com `variavel_1`, `variavel_2` e `metodo` (`"pearson"` ou
+#'   `"spearman"`). Opcionais: `hipotese` (`"bilateral"`, `"maior"` ou
+#'   `"menor"`), `nivel_confianca`, `rotulo_1` e `rotulo_2`.
+#' @return Lista com narrativa, tabela, gráfico, pressupostos e o teste.
+#' @export
+trilha_correlacao <- function(dados, p) {
+  colunas <- as.character(c(trilha_ou(p$variavel_1, ""), trilha_ou(p$variavel_2, "")))
+  trilha_colunas(dados, colunas)
+  if (identical(colunas[1], colunas[2])) stop("Escolha duas variáveis diferentes.", call. = FALSE)
+  d <- as.data.frame(dados[stats::complete.cases(dados[colunas]), colunas, drop = FALSE])
+  if (!all(vapply(d, is.numeric, logical(1)))) stop("A correlação usa duas variáveis numéricas.", call. = FALSE)
+  if (nrow(d) < 4L) stop("A correlação precisa de pelo menos quatro observações completas.", call. = FALSE)
+  spearman <- identical(p$metodo, "spearman")
+  hipotese <- as.character(trilha_ou(p$hipotese, "bilateral"))
+  confianca <- as.numeric(trilha_ou(p$nivel_confianca, 0.95))
+  rotulo <- function(x, padrao) if (length(x) && nzchar(trimws(x[[1]]))) trimws(x[[1]]) else padrao
+  rotulos <- c(rotulo(p$rotulo_1, colunas[1]), rotulo(p$rotulo_2, colunas[2]))
+  x <- d[[1]]; y <- d[[2]]; n <- nrow(d)
+  # Com valores repetidos, o p do Spearman vem da distribuição t.
+  empates <- anyDuplicated(x) > 0L || anyDuplicated(y) > 0L
+  lado <- c(bilateral = "two.sided", maior = "greater", menor = "less")[[hipotese]]
+  teste <- if (spearman) stats::cor.test(x, y, method = "spearman", alternative = lado, exact = !empates) else
+    stats::cor.test(x, y, method = "pearson", alternative = lado)
+  coeficiente <- unname(teste$estimate)
+  # O intervalo, sempre dos dois lados, pela transformação z de Fisher; no
+  # Spearman, com o erro padrão de Bonett e Wright (2000).
+  erro <- sqrt((if (spearman) 1 + coeficiente^2 / 2 else 1) / (n - 3))
+  limites <- tanh(atanh(coeficiente) + c(-1, 1) * stats::qnorm((1 + confianca) / 2) * erro)
+  simbolo <- if (spearman) "\u03c1" else "r"
+  metodo <- if (spearman) "Spearman" else "Pearson"
+  rotulo_ic <- sprintf("IC %s%%", format(100 * confianca, decimal.mark = ","))
+  intervalo <- paste(trilha_num(limites[1]), "a", trilha_num(limites[2]))
+  lado_texto <- c(bilateral = "", maior = " positiva", menor = " negativa")[[hipotese]]
+  leitura <- if (teste$p.value < 1 - confianca) {
+    sprintf("Há evidência de correlação %s.", if (coeficiente > 0) "positiva" else "negativa")
+  } else {
+    sprintf("Não há evidência de correlação%s.", lado_texto)
+  }
+  tabela <- data.frame(Variáveis = paste(rotulos, collapse = " e "), n = n,
+                       Coeficiente = trilha_num(coeficiente), IC = intervalo,
+                       p = trilha_p(teste$p.value), check.names = FALSE)
+  names(tabela)[3:4] <- c(paste(simbolo, "de", metodo), rotulo_ic)
+  grafico <- NULL
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    grafico <- ggplot2::ggplot(d, ggplot2::aes(x = .data[[colunas[1]]], y = .data[[colunas[2]]])) +
+      ggplot2::geom_point(colour = "#2E7D8F", size = 2.2, alpha = 0.7) +
+      ggplot2::theme_classic(base_size = 12) +
+      ggplot2::labs(x = rotulos[1], y = rotulos[2])
+    if (!spearman) grafico <- grafico +
+      ggplot2::geom_smooth(method = "lm", formula = y ~ x, se = FALSE, linetype = "dashed",
+                           linewidth = 0.8, colour = "#0F3B5F")
+  }
+  pressupostos <- if (spearman) {
+    data.frame(Verificação = c("Valores repetidos (empates)", "Forma da relação"),
+               Resultado = c(if (empates) "Há; o p vem da distribuição t" else "Não há",
+                             "Só sobe ou só desce: confira na dispersão"), check.names = FALSE)
+  } else {
+    normal <- vapply(d, function(v) if (n <= 5000L && length(unique(v)) > 1L)
+      stats::shapiro.test(v)$p.value else NA_real_, numeric(1))
+    data.frame(Verificação = c(paste("Normalidade de", rotulos, "(Shapiro-Wilk)"), "Forma da relação"),
+               Resultado = c(ifelse(is.na(normal), "Não testada", vapply(normal, trilha_p, character(1))),
+                             "Linha reta: confira na dispersão"), check.names = FALSE)
+  }
+  list(
+    narrativa = sprintf("A correlação de %s entre %s e %s, em %d observações, foi %s = %s (%s: %s; %s%s). %s",
+                        metodo, rotulos[1], rotulos[2], n, simbolo, trilha_num(coeficiente), rotulo_ic,
+                        intervalo, trilha_p(teste$p.value),
+                        if (identical(hipotese, "bilateral")) "" else ", teste unilateral", leitura),
+    tabela = tabela, grafico = grafico, pressupostos = pressupostos,
+    console = utils::capture.output(print(teste)), objeto = teste
+  )
+}
+
 #' Teste qui-quadrado para uma variância
 #' @param dados Um data.frame.
 #' @param p Lista com `variavel`, `desvio_hipotetico`, `alternativa` e `nivel_confianca`.
@@ -2255,6 +2334,7 @@ trilha_executar <- function(execucao, dados = NULL) {
     proporcao_duas = trilha_proporcao_duas(dados, p),
     qui_quadrado_aderencia = trilha_aderencia(dados, p),
     mcnemar = trilha_mcnemar(dados, p),
+    correlacao = trilha_correlacao(dados, p),
     pca = trilha_pca(dados, p),
     hca = trilha_hca(dados, p),
     stop(sprintf("O tipo de execução '%s' ainda não possui replay no exportador integrado.", tipo), call. = FALSE)

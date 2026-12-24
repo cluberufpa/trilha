@@ -402,6 +402,7 @@ exportacao_tipo_legivel <- function(tipo) {
     grafico_linhas = "grafico_de_linhas",
     regressao_linear = "regressao_linear",
     regressao_logistica = "regressao_logistica",
+    correlacao = "correlacao",
     regressao_poisson = "regressao_poisson",
     regressao_binomial_negativa = "regressao_binomial_negativa",
     teste_t_one_val = "teste_t_uma_amostra",
@@ -453,6 +454,7 @@ exportacao_pergunta <- function(execucao) {
     grafico_linhas = sprintf("como '%s' se comporta ao longo de '%s'?", p$y, p$x),
     regressao_linear = sprintf("'%s' varia em função de '%s'?", p$resposta, p$preditor),
     regressao_logistica = sprintf("o que prevê a ocorrência de '%s'?", p$resposta),
+    correlacao = sprintf("'%s' e '%s' variam juntas?", p$variavel_1, p$variavel_2),
     regressao_poisson = sprintf("como a contagem de '%s' varia com os preditores escolhidos?", p$resposta),
     regressao_binomial_negativa = sprintf("como a contagem de '%s' varia quando há superdispersão?", p$resposta),
     teste_t_two_ind = sprintf("a média de '%s' difere entre os dois grupos de '%s'?",
@@ -761,6 +763,23 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       "posteste <- stats::pairwise.wilcox.test(dados_friedman$valor, dados_friedman$condicao, paired = TRUE, p.adjust.method = 'holm')",
       "resultado",
       "posteste"
+    ),
+    correlacao = c(
+      "# 1. As observações com as duas medidas.",
+      sprintf("pares <- dados[stats::complete.cases(dados[c(%s, %s)]), ]", texto_r(p$variavel_1), texto_r(p$variavel_2)),
+      sprintf("x <- pares[[%s]]", texto_r(p$variavel_1)),
+      sprintf("y <- pares[[%s]]", texto_r(p$variavel_2)),
+      "",
+      if (identical(p$metodo, "spearman")) c(
+        "# 2. O ρ de Spearman, nos postos. Com valores repetidos, o p é aproximado.",
+        "empates <- anyDuplicated(x) > 0 || anyDuplicated(y) > 0",
+        sprintf("teste <- stats::cor.test(x, y, method = 'spearman', alternative = %s, exact = !empates)",
+                texto_r(alternativa_r(p)))) else c(
+        "# 2. O r de Pearson, com o intervalo de confiança dos dois lados.",
+        sprintf("teste <- stats::cor.test(x, y, method = 'pearson', alternative = %s)", texto_r(alternativa_r(p))),
+        sprintf("teste$conf.int <- stats::cor.test(x, y, conf.level = %s)$conf.int",
+                format(p$nivel_confianca %||% .95, decimal.mark = "."))),
+      "teste"
     ),
     mcnemar = c(
       "# 1. A tabela dos pares: a primeira medida nas linhas, a segunda nas colunas.",
@@ -1175,6 +1194,7 @@ exportacao_raiz_chunk <- function(execucao) {
     descricao_exploratoria = c(p$analise, p$variavel, p$outra, p$grupo),
     qui_quadrado = c("qui-quadrado", p$var_row),
     mcnemar = c("mcnemar", p$variavel_1),
+    correlacao = c("correlacao", p$variavel_1, p$variavel_2),
     proporcao_duas = c("duas-proporcoes", p$resposta),
     c(exportacao_slug_chunk(execucao$tipo, "analise"))
   )
@@ -1313,7 +1333,7 @@ exportacao_trecho_resultado <- function(item, raiz, variavel) {
 # leitura (eval: false), até ganharem o mesmo tratamento.
 exportacao_tipos_com_codigo_vivo <- c(
   "anova_um_fator", "anova_mista_subamostras", "anova_medidas_repetidas", "anova_dois_fatores",
-  "friedman", "mcnemar",
+  "friedman", "mcnemar", "correlacao",
   "qui_quadrado_variancia", "teste_f_variancias", "grafico_linhas", "descricao_exploratoria",
   "proporcao_uma", "proporcao_duas", "qui_quadrado_aderencia",
   "regressao_poisson", "regressao_binomial_negativa"
@@ -3570,6 +3590,192 @@ exportacao_regressao_clara_marcadores_readme <- function(item, nome_projeto, imp
   ))
 }
 
+# ---- Correlação em ClaRa ---------------------------------------------------
+# A rota ClaRa da tela da Correlação (tipo correlacao): relacionar_variaveis()
+# com variavel_x, variavel_y e correlacao (ClaRa 0.26.0). O método, Pearson ou
+# Spearman, vai sempre escrito. A figura principal é grafico_dispersao().
+exportacao_correlacao_clara_parametros <- function(item) {
+  p <- item$parametros
+  variavel_1 <- as.character(p$variavel_1 %||% "variavel_x")
+  variavel_2 <- as.character(p$variavel_2 %||% "variavel_y")
+  spearman <- identical(as.character(p$metodo %||% "pearson"), "spearman")
+  list(
+    x = variavel_1,
+    y = variavel_2,
+    spearman = spearman,
+    metodo = if (spearman) "spearman" else "pearson",
+    nome_metodo = if (spearman) "Spearman" else "Pearson",
+    hipotese = as.character(p$hipotese %||% "bilateral"),
+    rotulo_x = exportacao_clara_rotulo(p$rotulo_1, variavel_1),
+    rotulo_y = exportacao_clara_rotulo(p$rotulo_2, variavel_2),
+    rotulo_x_escrito = exportacao_clara_escrito(p$rotulo_1),
+    rotulo_y_escrito = exportacao_clara_escrito(p$rotulo_2),
+    confianca = p$nivel_confianca %||% .95,
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+exportacao_correlacao_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "correlacao")
+}
+
+# A chamada de relacionar_variaveis(), nas três formas.
+exportacao_correlacao_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_correlacao_clara_parametros(item)
+  exportacao_clara_chamada(
+    "relacionar_variaveis",
+    argumentos = list(
+      variavel_x  = exportacao_nome_clara(q$x),
+      variavel_y  = exportacao_nome_clara(q$y),
+      correlacao  = encodeString(q$metodo, quote = '"'),
+      alternativa = encodeString(q$hipotese, quote = '"'),
+      rotulo_x    = encodeString(q$rotulo_x, quote = '"'),
+      rotulo_y    = encodeString(q$rotulo_y, quote = '"'),
+      confianca   = format(q$confianca, digits = 15, decimal.mark = ".")
+    ),
+    notas = c(
+      correlacao  = '"pearson" (reta) ou "spearman" (postos)',
+      alternativa = '"maior" (positiva) ou "menor" (negativa)',
+      rotulo_x    = paste0("no texto e na figura", if (!q$rotulo_x_escrito) ', ex.: "Comprimento (cm)"'),
+      rotulo_y    = paste0("no texto e na figura", if (!q$rotulo_y_escrito) ', ex.: "Peso (g)"')
+    ),
+    forma = forma)
+}
+
+# grafico_dispersao(): os pontos, a tendência que guia o olhar e o coeficiente.
+exportacao_correlacao_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_correlacao_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_dispersao",
+    list(titulo              = exportacao_clara_titulo_arg(q$titulo),
+         explicacao          = f$explicacao,
+         mostrar_tendencia   = "TRUE",
+         mostrar_coeficiente = "TRUE",
+         casas               = if (identical(forma, "relatorio")) "casas" else "2",
+         tamanho_texto       = "12",
+         fonte               = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "fonte")],
+      mostrar_tendencia   = "a linha tracejada, que só guia o olhar",
+      mostrar_coeficiente = "o coeficiente, o IC, o p e o n no canto",
+      casas               = "casas do coeficiente"),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_correlacao_clara_textos <- function(item) {
+  q <- exportacao_correlacao_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  hipotese <- switch(q$hipotese, maior = "unilateral (correlação positiva)",
+                     menor = "unilateral (correlação negativa)", "bilateral")
+  metodo <- if (q$spearman) paste(
+    "pelo coeficiente de correlação de Spearman (ρ), calculado nos postos [@spearman1904], que",
+    "descreve uma tendência só de subida ou só de descida e não supõe distribuição normal") else paste(
+    "pelo coeficiente de correlação de Pearson (*r*), que descreve uma relação em linha reta",
+    "[@zar2010]")
+  intervalo <- if (q$spearman) paste(
+    "pela transformação z de Fisher com o erro padrão de Bonett e Wright [@bonett2000]") else
+    "pela transformação z de Fisher [@bonett2000]"
+  pressupostos <- if (q$spearman) paste(
+    "A forma da relação foi examinada no diagrama de dispersão.") else paste(
+    "A normalidade de cada variável foi avaliada pelo teste de Shapiro-Wilk, lido junto com os",
+    "gráficos quantil-quantil, e a forma da relação, no diagrama de dispersão.")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("A correlação mede quanto duas variáveis numéricas variam juntas, sem apontar qual delas",
+            "explica a outra. É o caminho quando as duas foram apenas observadas, sem que uma tenha",
+            "sido controlada pelo pesquisador."), "",
+      sprintf("Neste estudo, examinou-se se %s e %s variam juntas.", q$rotulo_x, q$rotulo_y)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
+      sprintf("A associação entre %s e %s foi medida %s. O teste foi %s, com nível de significância de %s, e o intervalo de confiança de %s%% foi obtido %s. O tamanho de efeito foi lido pelos critérios de Cohen [@cohen1988].",
+              q$rotulo_x, q$rotulo_y, metodo, hipotese, alfa, ic, intervalo), "",
+      paste(pressupostos, "As análises foram feitas no R [@rcore2025], e a figura, com o",
+            "`ggplot2` [@wickham2016]."), "",
+      paste("A independência das observações depende do delineamento e deve ser justificada pela",
+            "unidade amostral.")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete o sentido e a força da correlação, com o seu intervalo, e compare-os com estudos do mesmo tema, incluindo as referências consultadas.*", "",
+      paste("Uma terceira variável, ligada às duas, pode produzir a correlação observada. A",
+            "interpretação vale para a faixa de valores amostrada.")),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução com o coeficiente e o seu intervalo. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_correlacao_clara_marcadores_script <- function(item) {
+  q <- exportacao_correlacao_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else paste("Correlação de", q$nome_metodo)),
+    PERGUNTA_COMENTARIO = sprintf("%s e %s variam juntas?", q$rotulo_x, q$rotulo_y),
+    EXPLICACAO_METODO = if (q$spearman) c(
+      "# Aqui, o ρ de Spearman: o r calculado nos postos (a posição de cada valor",
+      "# na ordem crescente). Serve a uma relação que só sobe ou só desce, em",
+      "# linha reta ou não, e a medidas assimétricas ou com valores extremos.") else c(
+      "# Aqui, o r de Pearson, que mede a relação em linha reta. Se a figura",
+      "# mostrar uma curva ou pontos extremos, compare com o ρ de Spearman, em",
+      "# resultado$coeficientes."),
+    CHAMADA_RELACIONAR = exportacao_correlacao_clara_chamada(item, "script"),
+    TABELAS_SCRIPT = c(
+      sprintf("resultado$teste               # %s, IC, estatística do teste e p", if (q$spearman) "ρ" else "r"),
+      "resultado$coeficientes        # o r e o ρ lado a lado, para comparar",
+      "resultado$resumo              # cada variável: média, DP, mediana e quartis",
+      sprintf("resultado$pressupostos        # %s", if (q$spearman) "a conta dos valores repetidos (empates)" else
+        "Shapiro-Wilk de cada variável, com a leitura")),
+    FIGURA_PRINCIPAL = exportacao_correlacao_clara_figura(item, "script"),
+    TRECHO_QQ = if (q$spearman) c(
+      "# O Spearman não supõe distribuição normal: não há Q-Q para conferir.") else c(
+      "# 6.2 Q-Q de cada variável: pontos perto da reta, valores compatíveis com",
+      "# a normal; caudas que se afastam indicam assimetria ou valores extremos.",
+      "grafico_normal <- resultado |>",
+      "  grafico_qq()",
+      "",
+      "grafico_normal"),
+    SALVAR_FIGURAS = c(
+      "salvar_figuras(dispersao = grafico_principal,",
+      if (!q$spearman) "               qq        = grafico_normal,")
+  )
+}
+
+exportacao_correlacao_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_correlacao_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_correlacao_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_RELACIONAR = exportacao_correlacao_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_correlacao_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    METODO = q$nome_metodo,
+    ROTULO_X = q$rotulo_x,
+    ROTULO_Y = q$rotulo_y
+  ))
+}
+
+exportacao_correlacao_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_correlacao_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    METODO = q$nome_metodo,
+    HIPOTESE = q$hipotese,
+    ROTULO_X = q$rotulo_x,
+    ROTULO_Y = q$rotulo_y,
+    ARQUIVO_FIGURAS = if (q$spearman) "`saida/figuras/dispersao.png`" else
+      "`saida/figuras/dispersao.png`, `qq.png`",
+    METODO_README = if (q$spearman) c(
+      "O ρ de Spearman é o r calculado nos postos, isto é, na posição de cada valor",
+      "na ordem crescente. Vai de -1 a 1 e mede se uma variável só sobe, ou só",
+      "desce, quando a outra aumenta, em linha reta ou não. Não supõe distribuição",
+      "normal, e um valor extremo pesa pouco. Com valores repetidos (empates), o p",
+      "vem da distribuição t; sem eles, das permutações dos postos.") else c(
+      "O r de Pearson vai de -1 a 1 e mede quanto os pontos se aproximam de uma",
+      "linha reta. Uma relação curva pode ter um r pequeno, e um só ponto extremo",
+      "pode criar um r grande: por isso a figura vem antes da conclusão. O teste",
+      "supõe cada variável com distribuição perto da normal, o que o Shapiro-Wilk",
+      "e os gráficos Q-Q conferem.")
+  ))
+}
+
 # ---- Regressão logística em ClaRa ------------------------------------------
 # A rota ClaRa da tela da Logística Binária (tipo regressao_logistica):
 # prever_ocorrencia() (ClaRa 0.22.0), com a curva da probabilidade do evento
@@ -5516,7 +5722,8 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # e nos pareados (t e Wilcoxon) também não: o carimbo leva as médias das
   # medidas.
   regressao <- identical(item$tipo, "regressao_linear")
-  pareado <- is.element(item$tipo, c("teste_t_paired", "wilcoxon_pareado"))
+  # Na correlação, as duas variáveis também entram como medidas.
+  pareado <- is.element(item$tipo, c("teste_t_paired", "wilcoxon_pareado", "correlacao"))
   sem_grupos <- regressao || pareado || identical(item$tipo, "teste_t_one_val")
   medidas <- if (pareado) c(item$parametros$variavel_1, item$parametros$variavel_2) else
     if (regressao) c(resposta, as.character(item$parametros$preditor %||% "preditor")) else resposta
@@ -5855,6 +6062,12 @@ molde_projeto_registro <- list(
     marcadores_qmd = exportacao_regressao_marcadores_qmd,
     marcadores_readme = exportacao_regressao_marcadores_readme
   ),
+  # Correlação em ClaRa: relacionar_variaveis(correlacao = ).
+  correlacao_clara = molde_clara("correlacao", "correlacao_clara",
+    seleciona = exportacao_correlacao_clara_aceita,
+    marcadores_script = exportacao_correlacao_clara_marcadores_script,
+    marcadores_qmd = exportacao_correlacao_clara_marcadores_qmd,
+    marcadores_readme = exportacao_correlacao_clara_marcadores_readme),
   # Regressão logística binária em ClaRa: prever_ocorrencia().
   logistica_clara = molde_clara("regressao_logistica", "logistica_clara",
     seleciona = exportacao_logistica_clara_aceita,

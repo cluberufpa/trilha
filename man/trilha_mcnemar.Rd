@@ -9,7 +9,10 @@ trilha_mcnemar(dados, p)
 \arguments{
 \item{dados}{Um data.frame, com uma linha por par.}
 
-\item{p}{Lista com \code{variavel_1}, \code{variavel_2} e \code{correcao}.}
+\item{p}{Lista com \code{variavel_1}, \code{variavel_2} e \code{correcao}. Opcionais:
+\code{frequencia} (coluna das contagens), \code{evento}, \code{teste_usado}
+(\code{"qui_quadrado"} ou \code{"exato"}) e \code{hipotese} (\code{"bilateral"}, \code{"maior"} ou
+\code{"menor"}: o evento na segunda medição contra a primeira).}
 }
 \value{
 Lista com narrativa, tabela, gráfico e resultado do teste.

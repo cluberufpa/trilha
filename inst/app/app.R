@@ -1050,8 +1050,11 @@ ui <- page_navbar(
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Associação")),
     painel_sob_demanda("correlacao",
       title = "Correlação", icon = icon("braille"),
-      conteudo = function() # PENDENCIA-V2: ligar Inserir análise (registro de execução) e seletor de base ao módulo Correlação.
-      mod_correlacao_ui("correlacao")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_correlacao",
+        tagList(mod_seletor_base_analise_ui("base_correlacao"), mod_correlacao_ui("correlacao")),
+        mod_registrar_execucao_ui("registrar_correlacao")
+      )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta numérica")),
     painel_sob_demanda("fluxo_regression",
@@ -3104,7 +3107,16 @@ trilha::run_app(launch.browser = TRUE)</pre>
     mod_mapa_pontos_server("mapa_bolhas", dados_analise, import_info, "bolhas")
   })
   iniciar_sob_demanda("correlacao", function() {
-    mod_correlacao_server("correlacao", dados_analise, import_info)
+    seletor <- mod_seletor_base_analise_server(
+      "base_correlacao", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A correlação"
+    )
+    correlacao <- mod_correlacao_server("correlacao", seletor$dados, import_info)
+    mod_registrar_execucao_server(
+      "registrar_correlacao", correlacao$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "correlacao", "A correlação"
+    )
   })
   comunicacao_resultados <- mod_comunicacao_server(
     "comunicacao", dados_analise, import_info,

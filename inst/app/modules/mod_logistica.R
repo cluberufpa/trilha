@@ -183,6 +183,19 @@ mod_logistica_server <- function(id, data_rv, import_info) {
       updateSelectInput(session, "evento", choices = categorias, selected = escolhido)
     })
 
+    # Um rótulo escrito vale para a categoria ou a variável que estava
+    # escolhida: na troca, ele é limpo, para o relatório não chamar imaturas
+    # de maduras.
+    limpar_na_troca <- function(escolha, rotulo) {
+      observeEvent(input[[escolha]], {
+        if (nzchar(isolate(input[[rotulo]]) %||% "")) updateTextInput(session, rotulo, value = "")
+      }, ignoreInit = TRUE)
+    }
+    limpar_na_troca("evento", "rotulo_evento")
+    # Outra resposta pode ter uma categoria com o mesmo nome (sim, 1).
+    limpar_na_troca("var_y", "rotulo_evento")
+    limpar_na_troca("var_x", "rotulo_x")
+
     # As escolhas da tela numa lista só: é ela que vai para o registro da
     # execução e para a chamada da ClaRa. grupo = "none" mantém o replay
     # antigo da Comunicação (trilha_regressao()) com uma curva só.

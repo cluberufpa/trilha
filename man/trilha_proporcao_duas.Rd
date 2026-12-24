@@ -10,7 +10,9 @@ trilha_proporcao_duas(dados, p)
 \item{dados}{Um data.frame com resposta binária e dois grupos independentes.}
 
 \item{p}{Lista com \code{resposta}, \code{grupo}, \code{sucesso}, \code{confianca}, \code{correcao} e
-\code{desenho}.}
+\code{desenho}. Opcionais: \code{frequencia} (coluna das contagens), \code{teste_usado}
+(\code{"qui_quadrado"} ou \code{"exato"}) e \code{hipotese} (\code{"bilateral"}, \code{"maior"} ou
+\code{"menor"}: o primeiro grupo contra o segundo).}
 }
 \value{
 Lista com narrativa, tabela, grafico, diagnosticos, console e objeto.
