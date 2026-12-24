@@ -135,7 +135,10 @@ plano estamos. Se a fila mudar de ordem, vale o número novo.
 1. **Abrir limpo.** `git status` nos dois repositórios; se sobrou algo, resolver
    antes de começar.
 2. **Uma análise só:** ClaRa, tela, Projeto R e teste, nesta ordem.
-3. **Conferir** os números contra o R comum e ver a tela e o Word com dados reais.
+3. **Conferir** os números contra o R comum e ver a tela e o Word com os conjuntos
+   da ClaRa, que a Trilha já carrega em "Conjuntos de exemplo" (candidatos por
+   análise em `MATRIZ_TELAS_DADOS.md`). Pelo menos um caso do teste do Word usa um
+   deles; dado inventado, só para o que nenhum conjunto cobre.
 4. **Refatorar de leve,** só no que a sessão tocou: tirar repetição, apagar o
    molde que a análise deixou de usar. Nada de reescrever o que funciona.
 5. **Velocidade.** Análise nova entra sob demanda, como as outras. Se a mudança
