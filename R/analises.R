@@ -305,11 +305,15 @@ trilha_mostrar <- function(x) {
 #' Estatistica descritiva de uma ou mais variaveis
 #'
 #' @param dados Um data.frame.
-#' @param p Lista com `variaveis` (nomes das colunas), `grupo` (opcional) e
-#'   `metricas` (quais colunas exibir).
-#' @return Lista com `narrativa`, `tabela` e `console`.
+#' @param p Lista com `variaveis` (nomes das colunas) e `medida` (`"media"`,
+#'   `"mediana"` ou `"frequencias"`), com `grupos` (ate dois),
+#'   `amplitude_classe`, `acumulada`, `rotulos` e `casas` opcionais. Sem
+#'   `medida`, vale o formato antigo: `grupo` e `metricas` (quais colunas
+#'   exibir).
+#' @return Lista com `narrativa`, `tabela`, `console` e, com `medida`, `grafico`.
 #' @export
 trilha_resumo_descritivo <- function(dados, p) {
+  if (length(p$medida)) return(trilha_descritiva_medida(dados, p))
   variaveis <- unique(as.character(p$variaveis))
   grupo <- trilha_ou(p$grupo, "none")
   trilha_colunas(dados, c(variaveis, if (!identical(grupo, "none")) grupo))
@@ -366,6 +370,114 @@ trilha_resumo_descritivo <- function(dados, p) {
     ),
     tabela = tabela,
     console = utils::capture.output(print(tabela))
+  )
+}
+
+# A descrição registrada pela tela "Descritiva e frequências", em R comum:
+# uma linha por variável e grupo, nas medidas, ou por categoria, nas
+# frequências. Os números são os de clara::descrever_variaveis().
+trilha_descritiva_medida <- function(dados, p) {
+  variaveis <- as.character(unlist(p$variaveis))
+  grupos <- as.character(unlist(p$grupos))
+  trilha_colunas(dados, c(variaveis, grupos))
+  casas <- as.integer(trilha_ou(p$casas, 2L))
+  amplitude <- suppressWarnings(as.numeric(trilha_ou(p$amplitude_classe, NA)))
+  rotulo <- function(coluna) {
+    x <- trimws(as.character(trilha_ou(as.list(p$rotulos)[[coluna]], "")))
+    if (nzchar(x)) x else coluna
+  }
+  escrever <- function(x, casas) formatC(x, format = "f", digits = casas, decimal.mark = ",")
+
+  # As linhas com o grupo informado, uma parte por grupo, na ordem dos níveis.
+  d <- as.data.frame(dados)
+  if (length(grupos)) d <- d[stats::complete.cases(d[grupos]), , drop = FALSE]
+  if (!nrow(d)) stop("Nenhuma linha tem o grupo informado.", call. = FALSE)
+  chave <- if (length(grupos)) interaction(lapply(d[grupos], function(x) droplevels(as.factor(x))),
+                                           sep = ", ", lex.order = TRUE, drop = TRUE) else
+    factor(rep("Todos", nrow(d)))
+  nome_grupo <- if (length(grupos)) paste(vapply(grupos, rotulo, ""), collapse = ", ") else "Grupo"
+
+  linhas <- list()
+  figura <- list()
+  for (variavel in variaveis) {
+    x <- d[[variavel]]
+    if (identical(p$medida, "frequencias")) {
+      if (is.finite(amplitude)) {
+        posicao <- floor(round(x / amplitude, 8))
+        posicoes <- seq(min(posicao, na.rm = TRUE), max(posicao, na.rm = TRUE))
+        numero <- function(v) format(round(v, 8), decimal.mark = ",", scientific = FALSE, trim = TRUE)
+        x <- factor(posicao, levels = posicoes,
+                    labels = paste(vapply(posicoes * amplitude, numero, ""), "a",
+                                   vapply((posicoes + 1) * amplitude, numero, "")))
+      } else x <- droplevels(as.factor(x))
+      contagens <- table(x, chave)
+      for (g in levels(chave)) {
+        n <- as.vector(contagens[, g])
+        porcentagem <- 100 * n / sum(n)
+        linha <- data.frame(Variável = rotulo(variavel), Grupo = g, Categoria = levels(x), n = n,
+                            `%` = escrever(porcentagem, 1), check.names = FALSE)
+        if (isTRUE(p$acumulada) && !length(grupos)) {
+          linha[["n acumulado"]] <- cumsum(n)
+          linha[["% acumulada"]] <- escrever(100 * cumsum(n) / sum(n), 1)
+        }
+        linhas[[length(linhas) + 1L]] <- linha
+        figura[[length(figura) + 1L]] <- data.frame(
+          variavel = rotulo(variavel), grupo = g, categoria = levels(x), valor = porcentagem)
+      }
+    } else {
+      if (!is.numeric(x)) stop("A média e a mediana pedem variáveis numéricas.", call. = FALSE)
+      for (g in levels(chave)) {
+        v <- x[chave == g]
+        presentes <- v[!is.na(v)]
+        quartis <- stats::quantile(presentes, c(0.25, 0.75), names = FALSE)
+        media <- mean(presentes); dp <- stats::sd(presentes)
+        faixa <- function(a, b) paste(escrever(a, casas), "a", escrever(b, casas))
+        linhas[[length(linhas) + 1L]] <- data.frame(
+          Variável = rotulo(variavel), Grupo = g, n = length(presentes), Faltantes = sum(is.na(v)),
+          if (identical(p$medida, "mediana")) data.frame(
+            Mediana = escrever(stats::median(presentes), casas), `Q1 a Q3` = faixa(quartis[1], quartis[2]),
+            check.names = FALSE) else data.frame(
+            `Média ± DP` = paste(escrever(media, casas), "±", escrever(dp, casas)),
+            `CV (%)` = if (all(presentes >= 0) && media > 0) escrever(100 * dp / media, 1) else "",
+            check.names = FALSE),
+          `Mínimo a máximo` = faixa(min(presentes), max(presentes)), check.names = FALSE)
+        if (length(presentes)) figura[[length(figura) + 1L]] <- data.frame(
+          variavel = rotulo(variavel), grupo = g, valor = presentes)
+      }
+    }
+  }
+  tabela <- do.call(rbind, linhas)
+  if (length(grupos)) names(tabela)[2] <- nome_grupo else tabela$Grupo <- NULL
+
+  figura <- do.call(rbind, figura)
+  figura$grupo <- factor(figura$grupo, levels = levels(chave))
+  figura$variavel <- factor(figura$variavel, levels = unique(figura$variavel))
+  grafico <- NULL
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    grafico <- if (identical(p$medida, "frequencias")) {
+      figura$categoria <- factor(figura$categoria, levels = unique(figura$categoria))
+      ggplot2::ggplot(figura, ggplot2::aes(x = .data$categoria, y = .data$valor)) +
+        ggplot2::geom_col(fill = "#2E7D8F") +
+        ggplot2::labs(x = if (length(variaveis) == 1L) rotulo(variaveis), y = "Porcentagem (%)") +
+        (if (length(grupos) || length(variaveis) > 1L)
+          ggplot2::facet_wrap(if (length(grupos)) c("variavel", "grupo") else "variavel", scales = "free_x"))
+    } else {
+      ggplot2::ggplot(figura, ggplot2::aes(x = .data$grupo, y = .data$valor)) +
+        ggplot2::geom_boxplot(fill = "#62B6B7", colour = "#0F3B5F", width = 0.5) +
+        ggplot2::labs(x = if (length(grupos)) nome_grupo, y = if (length(variaveis) == 1L) rotulo(variaveis)) +
+        (if (length(variaveis) > 1L) ggplot2::facet_wrap("variavel", scales = "free_y"))
+    }
+    grafico <- grafico + ggplot2::theme_classic(base_size = 12)
+  }
+  fora <- nrow(dados) - nrow(d)
+  list(
+    narrativa = paste0(
+      "Foram descritas ", nrow(d), " observações",
+      if (length(grupos)) paste0(", por ", nome_grupo),
+      if (fora > 0) paste0("; ", fora, " ficaram de fora por falta do grupo"),
+      ". O resumo descreve a amostra e não testa diferenças."),
+    tabela = tabela, grafico = grafico,
+    console = utils::capture.output(print(tabela, row.names = FALSE))
   )
 }
 

@@ -26,6 +26,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_proporcoes_referencia.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_proporcoes.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_correlacao.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -360,7 +361,25 @@ item_correlacao <- function(x, y, metodo, hipotese = "bilateral", rotulo_1 = "",
       rotulo_1 = rotulo_1, rotulo_2 = rotulo_2, titulo_grafico = "", nivel_confianca = confianca))
 }
 
+# Descrição e frequências, com os três conjuntos da ClaRa: os pinguins (com
+# faltantes), os lebistes (contagem muito assimétrica) e as lagostas.
+pinguins <- as.data.frame(clara::carregar_dados("pinguins"))
+lebistes_todos <- as.data.frame(clara::carregar_dados("lebistes_parasitos"))
+lagostas_todas <- as.data.frame(clara::carregar_dados("lagostas_kelp_sexo"))
+item_descricao <- function(variaveis, grupos, medida, rotulos = list(), casas = 2L,
+                           amplitude = NA_real_, acumulada = FALSE) {
+  list(id = "execucao_0001", tipo = "estatistica_descritiva", titulo = "Descrição",
+    incluir_word = TRUE, estado_dependencia = "Atualizada", base_tipo = "compartilhada",
+    base_id = "dados_analise", base_objeto = "dados_analise",
+    parametros = list(variaveis = variaveis, grupos = grupos, medida = medida,
+      amplitude_classe = amplitude, acumulada = acumulada, rotulos = rotulos, casas = casas,
+      titulo_grafico = ""))
+}
+
 rotas_info <- list(
+  descricao_clara = list(chamada = exportacao_descricao_clara_chamada,
+    figura = exportacao_descricao_clara_figura,
+    estatistica = "resultado$resumo$media[1]", tabela = "n", resumo = "Mínimo"),
   correlacao_clara = list(chamada = exportacao_correlacao_clara_chamada,
     figura = exportacao_correlacao_clara_figura,
     estatistica = "resultado$teste$coeficiente", tabela = "IC 95%", resumo = "Mínimo a máximo"),
@@ -414,6 +433,50 @@ rotas_info <- list(
 # Os casos de cada rota: os dados, as escolhas da tela, a tela que roda e o
 # esperado, calculado direto com o R, sem a ClaRa.
 casos <- list(
+  # Descrição: descrever_variaveis(). O esperado é a média, a mediana ou a
+  # contagem, direto do R.
+  descricao_clara = list(
+    pinguins = list(dados = pinguins,
+      item = item_descricao(c("massa_g", "comprimento_bico_mm"), c("especie", "sexo"), "media",
+        list(massa_g = "Massa (g)", comprimento_bico_mm = "Bico (mm)", especie = "Espécie", sexo = "Sexo"), 1L),
+      tela = descricao_clara_rodar, casas = 1,
+      esperado = function() with(pinguins, mean(massa_g[which(especie == "Adelie" & sexo == "fêmea")])),
+      import_info = list(source = "local", file_name = "pinguins.xlsx"),
+      no_word = "11 linhas da base ficaram de fora"),
+    lebistes_mediana = list(dados = lebistes_todos,
+      item = item_descricao("contagem_parasitos", "trecho_rio", "mediana",
+        list(contagem_parasitos = "Parasitos por peixe", trecho_rio = "Trecho do rio"), 0L),
+      tela = descricao_clara_rodar, tabela = "Q1 a Q3", casas = 0,
+      estatistica = "resultado$resumo$maximo[1]",
+      esperado = function() max(split(lebistes_todos$contagem_parasitos, lebistes_todos$trecho_rio)[[1]]),
+      import_info = list(source = "local", file_name = "lebistes.xlsx"), no_word = "Trecho do rio"),
+    lebistes_frequencias = list(dados = lebistes_todos, resumo = "%",
+      item = item_descricao(c("sexo", "trecho_rio"), character(), "frequencias"),
+      tela = descricao_clara_rodar, casas = 0,
+      estatistica = "resultado$frequencias$n[1]",
+      esperado = function() as.vector(table(lebistes_todos$sexo))[1],
+      import_info = list(source = "local", file_name = "lebistes.xlsx"), no_word = "trecho_rio"),
+    lagostas_mes = list(dados = lagostas_todas, resumo = "%",
+      item = item_descricao("mes_nome", "sexo", "frequencias", list(mes_nome = "Mês", sexo = "Sexo")),
+      tela = descricao_clara_rodar, casas = 0,
+      estatistica = "resultado$frequencias$n[1]",
+      esperado = function() sum(lagostas_todas$mes_nome == "setembro" & lagostas_todas$sexo == "fêmea"),
+      import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "setembro"),
+    lagostas_classes = list(dados = lagostas_todas, resumo = "%",
+      item = item_descricao("comprimento_cefalotorax_mm", character(), "frequencias",
+        list(comprimento_cefalotorax_mm = "Comprimento (mm)"), amplitude = 5, acumulada = TRUE),
+      tela = descricao_clara_rodar, casas = 0,
+      estatistica = "max(resultado$frequencias$n)",
+      esperado = function() max(table(floor(lagostas_todas$comprimento_cefalotorax_mm / 5))),
+      import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "45 a 50"),
+    lagostas_medidas = list(dados = lagostas_todas,
+      item = item_descricao("comprimento_cefalotorax_mm", c("sitio", "sexo"), "media",
+        list(comprimento_cefalotorax_mm = "Comprimento (mm)", sitio = "Sítio", sexo = "Sexo")),
+      tela = descricao_clara_rodar,
+      esperado = function() with(lagostas_todas, mean(comprimento_cefalotorax_mm[
+        sitio == levels(as.factor(sitio))[1] & sexo == levels(as.factor(sexo))[1]])),
+      import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "Sítio")
+  ),
   # Correlação: relacionar_variaveis(correlacao = ). O esperado é o coeficiente
   # do cor(), direto do R.
   correlacao_clara = list(
@@ -622,6 +685,11 @@ stopifnot(identical(exportacao_molde_projeto_entrada(list(
 
 rotas <- Filter(function(entrada) isTRUE(entrada$clara), molde_projeto_registro)
 stopifnot(length(rotas) >= 2L)
+# Uma descrição registrada antes da ClaRa (metricas, sem medida) segue no
+# caminho antigo.
+antiga <- item_descricao("massa_g", character(), "media")
+antiga$parametros <- list(variaveis = "massa_g", grupo = "none", metricas = list(media = TRUE))
+stopifnot(!exportacao_descricao_clara_aceita(list(execucoes = list(execucao_0001 = antiga), codigo_clara = TRUE)))
 sem_caso <- setdiff(vapply(rotas, `[[`, character(1), "pasta"), intersect(names(casos), names(rotas_info)))
 if (length(sem_caso)) {
   stop("Rota ClaRa sem caso neste teste: ", paste(sem_caso, collapse = ", "), call. = FALSE)
@@ -653,6 +721,7 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
   # da rota (o Kruskal-Wallis, que sai pela rota das medianas, confere o H).
   info$estatistica <- caso$estatistica %||% info$estatistica
   info$tabela <- caso$tabela %||% info$tabela
+  info$resumo <- caso$resumo %||% info$resumo
   rotulo <- paste(entrada$pasta, nome_caso)
   manifesto <- list(execucoes = list(execucao_0001 = caso$item), secoes_globais = list(),
                     codigo_clara = TRUE)

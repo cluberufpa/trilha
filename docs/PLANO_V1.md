@@ -29,27 +29,26 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman) |
-| **Vai para o Projeto R pelo molde antigo** | Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, estatística descritiva, retas por grupo, potência e Von Bertalanffy (na tela da regressão) |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências |
+| **Vai para o Projeto R pelo molde antigo** | Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, retas por grupo, potência e Von Bertalanffy (na tela da regressão) |
 | **Não vai para o Projeto R** | Curvas do menu Regressão Não Linear, mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 4 prontas, são 15, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 5 prontas, são 14, e muitos se resolvem juntos:
 
 - **Relação e curvas (7):** retas por grupo, potência, Von
   Bertalanffy, exponencial, polinomial, logarítmica, logística de crescimento.
 - **Médias e postos (3):** Friedman, medidas repetidas, ANOVA com subamostras.
-- **Descrição (1):** estatística descritiva, com a tabela de frequências.
 - **Contagens (1):** Poisson e binomial negativa, na mesma tela.
 - **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 15 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 14 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026: parcelas subdivididas, k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 20 ao todo.
+resposta. São 19 ao todo.
 
 ## A fila
 
@@ -63,7 +62,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 2 | ~~Uma proporção e aderência (razão sexual 1:1)~~ (feita) | `comparar_proporcoes(referencia = )` |
 | 3 | ~~Duas proporções e McNemar~~ (feita) | a mesma `comparar_proporcoes()`, com o evento ou com `antes` e `depois` |
 | 4 | ~~Correlação (Pearson e Spearman)~~ (feita) | `relacionar_variaveis(correlacao = )`, com a figura nova `grafico_dispersao()` |
-| 5 | Estatística descritiva e frequências | verbo novo, `descrever_variaveis()` |
+| 5 | ~~Estatística descritiva e frequências~~ (feita) | verbo novo, `descrever_variaveis()` |
 | 6 | Curvas da pesca: potência e Von Bertalanffy | verbo novo, nome a decidir |
 | 7 | As outras quatro curvas e a tela "Descobrindo o Modelo" | o mesmo verbo das curvas |
 | 8 | Retas por grupo | argumento em `relacionar_variaveis()` |
@@ -158,14 +157,14 @@ fila diz onde continuar.
 - **ClaRa com poucas funções.** São cinco verbos para médias, fatores, medianas,
   proporções e regressões, mais um para a logística. Até a V1, ela pode ganhar
   **até cinco funções novas**, quando a análise pedir e a função não for complexa
-  (decisão do professor, 24/12/2026; antes eram duas). Uma já foi usada:
+  (decisão do professor, 24/12/2026; antes eram duas). Duas já foram usadas:
   `grafico_dispersao()`, na sessão 4, porque `grafico_reta()` desenha uma
-  regressão, e a correlação não tem reta nem resposta. Duas têm destino:
-  descrever e curvas. As outras duas ficam para as sessões 12 a 17, que fazem
+  regressão, e a correlação não tem reta nem resposta; e `descrever_variaveis()`,
+  na sessão 5. Uma tem destino, as curvas. As outras duas ficam para as sessões 12 a 17, que fazem
   perguntas que nenhum verbo atual responde. Variação da mesma pergunta continua
   virando argumento.
-  Saldo em 24/12/2026: 30 funções exportadas (6 verbos, 10 gráficos e 14 de apoio),
-  uma das cinco usada.
+  Saldo em 24/12/2026: 31 funções exportadas (7 verbos, 10 gráficos e 14 de apoio),
+  duas das cinco usadas.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e `EAPADados`.
@@ -213,6 +212,16 @@ fila diz onde continuar.
   lado. O Kendall, que a tela antiga oferecia, saiu. A tela da logística passou a
   limpar o rótulo do evento quando se troca a categoria. **Próxima: sessão 5,**
   estatística descritiva e frequências.
+- 24/12/2026, **sessão 5 feita** (Trilha 0.3.32, ClaRa 0.27.0): tela nova,
+  "Descritiva e frequências", no menu Explorar e Visualizar, com média, mediana ou
+  frequências, uma ou mais variáveis e até dois grupos, da tela ao Projeto R. As
+  figuras são as que a ClaRa já tinha. "Conhecer as Variáveis" continua como está.
+  De passagem, as tabelas de todas as análises deixaram de escrever 1,457 no lugar
+  de 1457. O `mod_description.R`, fora do menu, ficou para a limpeza da sessão 23.
+  **Próxima: sessão 6,** potência e Von Bertalanffy. Conjuntos conferidos:
+  `cangulo_crescimento` (b = 2,86) e `ruffe_biometria` (736 peixes, b = 2,92) na
+  potência; `haemulon_crescimento` (Linf = 313 mm, k = 0,49) e `snapper_hg`
+  (Linf = 61,7 cm, k = 0,087) no Von Bertalanffy.
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (108
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o

@@ -104,6 +104,7 @@ source("modules/mod_preparar_compartilhada.R", encoding = "UTF-8")
 source("modules/mod_bases_derivadas.R", encoding = "UTF-8")
 source("modules/mod_comunicacao.R", encoding = "UTF-8")
 source("modules/mod_correlacao.R", encoding = "UTF-8")
+source("modules/mod_descritiva.R", encoding = "UTF-8")
 source("modules/mod_laboratorio.R", encoding = "UTF-8")
 source("modules/mod_lab_tlc.R", encoding = "UTF-8")
 source("modules/mod_lab_anova.R", encoding = "UTF-8")
@@ -847,6 +848,15 @@ ui <- page_navbar(
       icon = icon("arrows-rotate"),
       mod_descrevendo_dados_ui("descricao_transformar", "transformar")
     ),
+    nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Descrevendo para o relatório")),
+    painel_sob_demanda("descritiva",
+      title = "Descritiva e frequências", icon = icon("table-cells-large"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_descritiva",
+        tagList(mod_seletor_base_analise_ui("base_descritiva"), mod_descritiva_ui("descritiva")),
+        mod_registrar_execucao_ui("registrar_descritiva")
+      )
+    ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Visualizando os dados")),
     nav_panel(title = "Histograma e densidade", icon = icon("chart-area"), mod_exploracao_visual_ui("visual_histograma", "histograma")),
     nav_panel(title = "Barras", icon = icon("chart-bar"), mod_exploracao_visual_ui("visual_barras", "barras")),
@@ -1409,6 +1419,7 @@ server <- function(input, output, session) {
           <li><b>Primeiro olhar:</b> Explorar Dataset mostra estrutura, tipos sugeridos e dados faltantes.</li>
           <li><b>Uma variável por vez:</b> a IDE sugere frequências e barras para categóricas; centro, dispersão e distribuição para numéricas. Para comparar grupos, use Encontrar Relações. Transformar Variáveis compara alternativas sem alterar a base.</li>
           <li><b>Resultados independentes:</b> Troque a variável e execute novamente. Na aba Inserir análise, escolha qual resultado adicionar ao Projeto R. As opções anteriores ficam disponíveis enquanto a base não mudar.</li>
+          <li><b>Descritiva e frequências:</b> no mesmo menu, monta a tabela do relatório em ClaRa: média e desvio padrão, mediana e quartis ou frequências, de uma ou mais variáveis, com até dois grupos.</li>
         </ul>
       ")
     ),
@@ -3105,6 +3116,18 @@ trilha::run_app(launch.browser = TRUE)</pre>
   mod_mapa_pontos_server("mapa_pontos", dados_analise, import_info, "pontos")
   iniciar_sob_demanda("mapa_bolhas", function() {
     mod_mapa_pontos_server("mapa_bolhas", dados_analise, import_info, "bolhas")
+  })
+  iniciar_sob_demanda("descritiva", function() {
+    seletor <- mod_seletor_base_analise_server(
+      "base_descritiva", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A descrição"
+    )
+    descritiva <- mod_descritiva_server("descritiva", seletor$dados, import_info)
+    mod_registrar_execucao_server(
+      "registrar_descritiva", descritiva$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "estatistica_descritiva", "A descrição"
+    )
   })
   iniciar_sob_demanda("correlacao", function() {
     seletor <- mod_seletor_base_analise_server(

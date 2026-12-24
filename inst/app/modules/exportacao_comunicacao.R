@@ -1027,10 +1027,42 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       "# 5. Exibir o gráfico.",
       "grafico_linhas"
     ),
-    estatistica_descritiva = c(
-      sprintf("variaveis <- %s", vetor_r(p$variaveis)),
-      "summary(dados[variaveis])"
-    ),
+    estatistica_descritiva = {
+      grupos <- as.character(unlist(p$grupos))
+      amplitude <- suppressWarnings(as.numeric(p$amplitude_classe %||% NA))
+      frequencias <- identical(p$medida, "frequencias")
+      variaveis <- as.character(unlist(p$variaveis))
+      por <- sprintf("dados[%s]", vetor_r(grupos))
+      if (frequencias) c(
+        if (length(grupos)) c("# As linhas com o grupo informado.",
+          sprintf("dados <- dados[stats::complete.cases(%s), ]", por), ""),
+        unlist(lapply(variaveis, function(variavel) c(
+          sprintf("# Contagem e porcentagem de %s.", variavel),
+          if (is.finite(amplitude)) c(
+            sprintf("amplitude <- %s", numero_r(amplitude)),
+            sprintf("categorias <- floor(round(dados[[%s]] / amplitude, 8)) * amplitude  # o limite inferior",
+                    texto_r(variavel))) else
+            sprintf("categorias <- dados[[%s]]", texto_r(variavel)),
+          if (length(grupos)) c(
+            sprintf("contagens <- table(categorias, interaction(%s, drop = TRUE, sep = ', '))", por),
+            "contagens", "round(100 * prop.table(contagens, margin = 2), 1)") else c(
+            "contagens <- table(categorias)",
+            "contagens", "round(100 * prop.table(contagens), 1)"), "")))) else
+      if (!is.null(p$medida)) c(
+        "# n, medida central, dispersão e quartis de uma variável, sem os valores que faltam.",
+        "resumir <- function(x) {",
+        "  x <- x[!is.na(x)]",
+        "  c(n = length(x), media = mean(x), dp = sd(x), mediana = median(x),",
+        "    q1 = quantile(x, 0.25, names = FALSE), q3 = quantile(x, 0.75, names = FALSE))",
+        "}",
+        "",
+        unlist(lapply(variaveis, function(variavel) c(
+          sprintf("# %s", variavel),
+          if (length(grupos)) sprintf("aggregate(dados[%s], by = %s, FUN = resumir)", texto_r(variavel), por) else
+            sprintf("resumir(dados[[%s]])", texto_r(variavel)), "")))) else c(
+        sprintf("variaveis <- %s", vetor_r(p$variaveis)),
+        "summary(dados[variaveis])")
+    },
     proporcao_uma = c(
       "# Unidades independentes; ausências na resposta não entram no denominador.",
       contagens_r(p),
@@ -3776,6 +3808,244 @@ exportacao_correlacao_clara_marcadores_readme <- function(item, nome_projeto, im
   ))
 }
 
+# ---- Descrição e frequências em ClaRa --------------------------------------
+# A rota ClaRa da tela "Descritiva e frequências" (tipo
+# estatistica_descritiva): descrever_variaveis() (ClaRa 0.27.0), com a medida,
+# "media", "mediana" ou "frequencias", sempre escrita. A figura principal é
+# grafico_boxplot(), nas medidas, ou grafico_proporcoes(), nas frequências.
+# Um registro antigo, com `metricas` e sem `medida`, segue pelo caminho antigo.
+exportacao_descricao_clara_parametros <- function(item) {
+  p <- item$parametros
+  variaveis <- as.character(p$variaveis %||% "variavel")
+  grupos <- as.character(unlist(p$grupos))
+  grupos <- grupos[nzchar(grupos)]
+  medida <- as.character(p$medida %||% "media")
+  frequencias <- identical(medida, "frequencias")
+  amplitude <- suppressWarnings(as.numeric(p$amplitude_classe %||% NA))
+  colunas <- c(variaveis, grupos)
+  escritos <- vapply(colunas, function(coluna)
+    exportacao_clara_escrito(as.list(p$rotulos)[[coluna]]), logical(1))
+  rotulos <- vapply(colunas, function(coluna)
+    exportacao_clara_rotulo(as.list(p$rotulos)[[coluna]], coluna), character(1))
+  list(
+    variaveis = variaveis,
+    grupos = grupos,
+    medida = medida,
+    frequencias = frequencias,
+    amplitude = if (frequencias && length(amplitude) == 1L && is.finite(amplitude)) amplitude,
+    acumulada = frequencias && !length(grupos) && isTRUE(p$acumulada),
+    rotulos = rotulos,
+    rotulos_escritos = all(escritos),
+    rotulo_variaveis = exportacao_clara_lista(rotulos[variaveis]),
+    rotulo_grupos = exportacao_clara_lista(rotulos[grupos]),
+    casas = as.integer(p$casas %||% 2L),
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+# "Massa (g)", "Massa (g) e Nadadeira (mm)", "A, B e C".
+exportacao_clara_lista <- function(x) {
+  x <- unname(x)
+  if (length(x) < 2L) return(paste(x, collapse = ""))
+  paste(paste(x[-length(x)], collapse = ", "), "e", x[length(x)])
+}
+
+exportacao_descricao_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "estatistica_descritiva") &&
+    exportacao_clara_escrito(item$parametros$medida)
+}
+
+# A chamada de descrever_variaveis(), nas três formas. Os rótulos vão um por
+# linha, alinhados dentro do c().
+exportacao_descricao_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  forma <- match.arg(forma)
+  q <- exportacao_descricao_clara_parametros(item)
+  colunas <- function(x) {
+    x <- vapply(x, exportacao_nome_clara, character(1), USE.NAMES = FALSE)
+    if (!length(x)) "NULL" else if (length(x) == 1L) x else paste0("c(", paste(x, collapse = ", "), ")")
+  }
+  argumentos <- c(
+    list(variaveis = colunas(q$variaveis),
+         grupos    = colunas(q$grupos),
+         medida    = encodeString(q$medida, quote = '"')),
+    if (q$frequencias) list(
+      amplitude_classe = if (is.null(q$amplitude)) "NULL" else
+        format(q$amplitude, digits = 15, decimal.mark = ".", scientific = FALSE),
+      acumulada = if (q$acumulada) "TRUE" else "FALSE"),
+    list(rotulos = "c(")
+  )
+  chamada <- exportacao_clara_chamada(
+    "descrever_variaveis", argumentos,
+    notas = c(
+      grupos           = "NULL (sem grupos), uma coluna ou duas",
+      medida           = '"media", "mediana" ou "frequencias"',
+      amplitude_classe = "a largura das classes de uma medida numérica",
+      acumulada        = "TRUE: a soma até cada categoria, sem grupos"),
+    forma = forma)
+  nomes <- vapply(names(q$rotulos), exportacao_nome_clara, character(1))
+  pares <- sprintf("%s = %s", formatC(nomes, width = -max(nchar(nomes))),
+                   encodeString(unname(q$rotulos), quote = '"'))
+  ultima <- length(chamada)
+  # A chamada termina em "rotulos = c()": o primeiro par entra ali, e os
+  # outros, abaixo dele.
+  inicio <- sub("[)]$", "", chamada[ultima])
+  recuo <- strrep(" ", nchar(inicio))
+  fins <- c(rep(",", length(pares) - 1L), "))")
+  c(chamada[-ultima], paste0(c(inicio, rep(recuo, length(pares) - 1L)), pares, fins))
+}
+
+# A figura: um boxplot por grupo, com os valores, nas medidas; barras com a
+# porcentagem, nas frequências.
+exportacao_descricao_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_descricao_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura(if (q$frequencias) "grafico_proporcoes" else "grafico_boxplot",
+    c(list(titulo     = exportacao_clara_titulo_arg(q$titulo),
+           explicacao = f$explicacao),
+      if (q$frequencias) list(mostrar_contagens = "TRUE"),
+      list(tamanho_texto = "12",
+           fonte         = f$fonte)),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "fonte")],
+      mostrar_contagens = "a contagem ao lado da porcentagem"),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_descricao_clara_textos <- function(item) {
+  q <- exportacao_descricao_clara_parametros(item)
+  por_grupo <- if (length(q$grupos)) sprintf(", segundo %s", q$rotulo_grupos) else ""
+  resumo <- switch(q$medida,
+    media = paste("A média e o desvio padrão resumem cada medida; o coeficiente de variação",
+                  "compara a dispersão com o tamanho da média [@zar2010]."),
+    mediana = paste("A mediana e os quartis (Q1 e Q3) resumem cada medida, porque pesam pouco os",
+                    "valores extremos e servem a distribuições assimétricas [@zar2010]."),
+    if (is.null(q$amplitude)) "Contou-se cada categoria, e a porcentagem usa o total de observações com a informação." else
+      sprintf("Os valores foram contados em classes com amplitude de %s; cada classe inclui o seu limite inferior.",
+              format(q$amplitude, decimal.mark = ",", scientific = FALSE)))
+  if (q$frequencias && length(q$grupos)) resumo <- paste(
+    resumo, "As porcentagens somam 100% dentro de cada grupo.")
+  figura <- if (q$frequencias) "" else
+    " As hastes da figura chegam ao último valor a até 1,5 vez a distância entre os quartis [@tukey1977]."
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      sprintf("Este estudo descreve %s%s.", q$rotulo_variaveis, por_grupo)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
+      paste0(resumo, figura, " Os valores que faltam foram contados e ficaram fora dos resumos. ",
+             "As análises foram feitas no R [@rcore2025], e a figura, com o `ggplot2` [@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: compare os valores encontrados com os de estudos do mesmo tema e comente o que a forma da distribuição revela.*", "",
+      "A generalização para a população depende de como a amostra foi obtida."),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução com os valores típicos e a variação. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_descricao_clara_marcadores_script <- function(item) {
+  q <- exportacao_descricao_clara_parametros(item)
+  por_grupo <- if (length(q$grupos)) paste(" por", q$rotulo_grupos) else ""
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else
+      if (q$frequencias) "Tabela de frequências" else "Estatística descritiva"),
+    PERGUNTA_COMENTARIO = sprintf("como se distribui%s %s%s?", if (length(q$variaveis) > 1L) "em" else "",
+                                  q$rotulo_variaveis, por_grupo),
+    EXPLICACAO_METODO = switch(q$medida,
+      media = c(
+        "# Aqui, a média (o valor típico) e o desvio padrão (quanto os valores se",
+        "# espalham). Servem a medidas simétricas. Se a ClaRa avisar que a medida é",
+        '# assimétrica, compare com medida = "mediana".'),
+      mediana = c(
+        "# Aqui, a mediana (metade dos valores fica abaixo dela) e os quartis (a",
+        "# metade central dos valores fica entre Q1 e Q3). Servem a medidas",
+        "# assimétricas, porque os valores extremos pesam pouco."),
+      c("# Aqui, a contagem e a porcentagem de cada categoria. Com grupos, as",
+        "# porcentagens somam 100% dentro de cada grupo. Uma medida numérica entra",
+        "# em classes, com a largura escrita em amplitude_classe.")),
+    CHAMADA_DESCREVER = exportacao_descricao_clara_chamada(item, "script"),
+    TABELAS_SCRIPT = c(
+      if (q$frequencias)
+        "resultado$frequencias         # n, total e proporção (de 0 a 1) de cada categoria" else
+        "resultado$resumo              # n, faltantes, média, DP, CV, quartis e assimetria",
+      if (q$frequencias)
+        "resultado$resumo              # quantos valores há e quantos faltam",
+      "resultado$amostra             # as linhas da base e as que entraram"),
+    FIGURA_COMENTARIO = if (q$frequencias) c(
+      "# 6.1 Figura principal: uma barra por categoria, com a porcentagem e a",
+      "# contagem. Procure categorias raras e grupos com poucas observações.") else c(
+      "# 6.1 Figura principal: a caixa vai de Q1 a Q3, a linha dentro dela é a",
+      "# mediana, e os pontos são os valores. Procure assimetria, valores",
+      "# isolados e grupos com poucas observações."),
+    DICA_FIGURA = if (!q$frequencias) c(
+      "# A figura é um ggplot: some o que quiser. Em contagens com muitos zeros,",
+      "# uma escala que aproxima os valores altos ajuda a ver:",
+      '# grafico_principal + scale_y_continuous(transform = "log1p")') else c(
+      "# A figura é um ggplot: some o que quiser, como um tema ou outro título."),
+    FIGURA_PRINCIPAL = exportacao_descricao_clara_figura(item, "script"),
+    CASAS = as.character(q$casas),
+    TABELAS_SALVAR = c(
+      if (q$frequencias) "               frequencias = resultado$frequencias,",
+      "               resumo      = resultado$resumo,")
+  )
+}
+
+exportacao_descricao_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_descricao_clara_parametros(item)
+  assunto <- paste0(q$rotulo_variaveis, if (length(q$grupos)) paste(" por", q$rotulo_grupos))
+  c(exportacao_clara_secoes(manifesto, exportacao_descricao_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_DESCREVER = exportacao_descricao_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_descricao_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    SUBTITULO = if (q$frequencias) "tabela de frequências" else "estatística descritiva",
+    CASAS = as.character(q$casas),
+    LEGENDA_TABELA = gsub('"', "'", paste0(if (q$frequencias) "Frequências de " else "Resumo de ", assunto, "."),
+                          fixed = TRUE)
+  ))
+}
+
+exportacao_descricao_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_descricao_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, .95), list(
+    VARIAVEIS = q$rotulo_variaveis,
+    GRUPOS = if (length(q$grupos)) q$rotulo_grupos else "sem grupos",
+    MEDIDA = switch(q$medida, media = "média e desvio padrão", mediana = "mediana e quartis", "frequências"),
+    FUNCAO_FIGURA = if (q$frequencias) "grafico_proporcoes" else "grafico_boxplot",
+    ARQUIVOS_TABELAS = if (q$frequencias) "`saida/tabelas/frequencias.csv`, `resumo.csv`" else
+      "`saida/tabelas/resumo.csv`",
+    METODO_README = switch(q$medida,
+      media = c(
+        "A média é o centro de equilíbrio dos valores, e o desvio padrão diz quanto,",
+        "em geral, eles se afastam dela. O coeficiente de variação (CV) é o desvio",
+        "padrão em porcentagem da média: serve para comparar a dispersão de medidas",
+        "com unidades diferentes. Poucos valores muito altos puxam a média para cima;",
+        "quando isso acontece, a ClaRa avisa, e a mediana resume melhor. A troca vai em",
+        "`medida =`, no script e no relatório."),
+      mediana = c(
+        "A mediana deixa metade dos valores de cada lado. Os quartis Q1 e Q3 marcam",
+        "onde começa e onde termina a metade central. Um valor extremo pesa pouco",
+        "nas três medidas, e por isso elas servem a distribuições assimétricas, como",
+        "as contagens de parasitos. A troca pela média vai em `medida =`, no script e",
+        "no relatório."),
+      c("A frequência é a contagem de cada categoria; a porcentagem divide essa",
+        "contagem pelo total de observações com a informação. Com grupos, o total é o",
+        "de cada grupo, e as porcentagens de cada um somam 100%. Uma medida numérica",
+        "entra em classes: `amplitude_classe` diz a largura delas, e cada classe",
+        "inclui o seu limite inferior.")),
+    LEITURA_FIGURA = if (q$frequencias) c(
+      "Cada barra é uma categoria, com a porcentagem e a contagem escritas. Compare",
+      "as porcentagens entre os grupos, e não as contagens, quando os grupos têm",
+      "tamanhos diferentes. Uma porcentagem tirada de poucas observações oscila",
+      "muito: olhe o n.") else c(
+      "A caixa vai de Q1 a Q3, e a linha dentro dela é a mediana. As hastes chegam",
+      "ao último valor a até 1,5 vez a altura da caixa. Os pontos são as",
+      "observações. Um ponto isolado não é um erro por si só: confira-o na",
+      "planilha de campo antes de decidir.")
+  ))
+}
+
 # ---- Regressão logística em ClaRa ------------------------------------------
 # A rota ClaRa da tela da Logística Binária (tipo regressao_logistica):
 # prever_ocorrencia() (ClaRa 0.22.0), com a curva da probabilidade do evento
@@ -5704,6 +5974,49 @@ exportacao_clara_sem_in <- function(linhas) {
   linhas
 }
 
+# O passo que põe os grupos e as categorias como fator, na ordem da tela. Os
+# níveis que não cabem numa linha seguem na de baixo.
+exportacao_clara_passo_fatores <- function(base, colunas) {
+  if (!length(colunas)) return(character())
+  linhas <- unlist(lapply(colunas, function(coluna) {
+    nome <- exportacao_nome_clara(coluna)
+    niveis <- encodeString(levels(droplevels(as.factor(base[[coluna]]))), quote = '"')
+    abre <- sprintf("%s = factor(%s, levels = c(", nome, nome)
+    recuo <- strrep(" ", nchar(abre))
+    saida <- character()
+    atual <- abre
+    for (i in seq_along(niveis)) {
+      peca <- paste0(niveis[i], if (i < length(niveis)) ", " else ")),")
+      if (nchar(atual) + nchar(peca) > 78L && !is.element(atual, c(abre, recuo))) {
+        saida <- c(saida, sub(" $", "", atual))
+        atual <- recuo
+      }
+      atual <- paste0(atual, peca)
+    }
+    c(saida, atual)
+  }))
+  linhas[length(linhas)] <- sub(",$", ")", linhas[length(linhas)])
+  c("  # Os grupos e as categorias como fator, na ordem em que a Trilha os mostrou.",
+    paste0(c("  mutate(", rep("         ", length(linhas) - 1L)), linhas))
+}
+
+# O carimbo das medidas: a média de cada uma, pelo nome da coluna.
+exportacao_clara_carimbo_medias <- function(base, medidas, numero) {
+  nomes <- make.names(medidas)
+  c(strwrap(paste0("M", substring(paste0(
+      "média de ", medidas, ": ",
+      vapply(medidas, function(m) numero(mean(base[[m]], na.rm = TRUE)), ""),
+      collapse = "; "), 2), "."),
+            width = 76, initial = "# ", prefix = "#   "),
+    "base |>",
+    if (length(medidas) == 1L) sprintf("  summarise(n = n(), media_%s = mean(%s, na.rm = TRUE))",
+                                       nomes, exportacao_nome_clara(medidas)) else c(
+      "  summarise(n = n(),",
+      sprintf("            media_%s = mean(%s, na.rm = TRUE)%s", nomes,
+              vapply(medidas, exportacao_nome_clara, ""),
+              c(rep(",", length(medidas) - 1L), ")"))))
+}
+
 # Rota ClaRa: a base nasce da planilha e da receita, sem fotografia. A receita
 # é a mesma que exportacao_conferir_preparo_anova() já confere contra a base
 # da tela antes do ZIP; aqui ela vira um só encadeamento, da planilha até a
@@ -5752,6 +6065,11 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # o carimbo leva a contagem de cada categoria.
   uma_categorica <- is.element(item$tipo, c("proporcao_uma", "qui_quadrado_aderencia"))
   if (uma_categorica) fator <- resposta
+  # Na descrição, várias variáveis e até dois grupos: os grupos e as categorias
+  # viram fator, e o carimbo leva a média de cada medida ou a contagem de cada
+  # categoria.
+  descricao <- identical(item$tipo, "estatistica_descritiva")
+  descritas <- as.character(unlist(item$parametros$variaveis))
   ramo <- identical(item$base_tipo, "derivada")
 
   receita <- exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa)
@@ -5794,6 +6112,12 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   numero <- function(x) ifelse(is.finite(x), formatC(x, format = "fg", digits = 4, decimal.mark = ","), "sem dados")
   if (sem_grupos) {
     passo_fator <- character()
+  } else if (descricao) {
+    frequencias <- identical(as.character(item$parametros$medida), "frequencias")
+    de_categorias <- function(colunas) colunas[vapply(colunas, function(coluna)
+      is.factor(base_tela[[coluna]]) || is.character(base_tela[[coluna]]), logical(1))]
+    fatores <- de_categorias(c(as.character(unlist(item$parametros$grupos)), if (frequencias) descritas))
+    passo_fator <- exportacao_clara_passo_fatores(base_tela, fatores)
   } else if (uma_categorica) {
     # Na aderência, a ordem é a da razão esperada; na proporção, a da tela.
     niveis <- names(item$parametros$razao) %||% levels(droplevels(as.factor(base_tela[[resposta]])))
@@ -5849,20 +6173,32 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   travar <- sprintf("stopifnot(nrow(base) == %dL)", nrow(base_tela))
   # Sem grupos, uma média por medida (na regressão, chamadas resposta e
   # preditor; nas outras, pelo nome da coluna).
-  nomes_media <- if (regressao) c("resposta", "preditor") else make.names(medidas)
-  carimbo_numeros <- if (sem_grupos) c(
-    strwrap(paste0("M", substring(paste0(
-      "média de ", medidas, ": ",
-      vapply(medidas, function(m) numero(mean(base_tela[[m]], na.rm = TRUE)), ""),
-      collapse = "; "), 2), "."),
+  carimbo_numeros <- if (descricao) {
+    contadas <- if (frequencias) descritas[!vapply(base_tela[descritas], is.numeric, logical(1)) |
+                                             is.na(as.numeric(item$parametros$amplitude_classe %||% NA))]
+    medidas <- setdiff(descritas, contadas)
+    contar <- function(coluna) {
+      contagens <- table(base_tela[[coluna]])
+      if (is.factor(base_tela[[coluna]])) contagens <- contagens[levels(droplevels(base_tela[[coluna]]))]
+      c(strwrap(paste0("Contagens de ", coluna, ": ",
+                       paste(names(contagens), contagens, collapse = "; "), "."),
+                width = 76, initial = "# ", prefix = "#   "),
+        "base |>",
+        sprintf("  count(%s)", exportacao_nome_clara(coluna)))
+    }
+    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero),
+      unlist(lapply(contadas, contar)))
+  } else if (sem_grupos && !regressao) {
+    exportacao_clara_carimbo_medias(base_tela, medidas, numero)
+  } else if (sem_grupos) c(
+    strwrap(sprintf("Média de %s: %s; média de %s: %s.",
+                    medidas[1], numero(mean(base_tela[[medidas[1]]], na.rm = TRUE)),
+                    medidas[2], numero(mean(base_tela[[medidas[2]]], na.rm = TRUE))),
             width = 76, initial = "# ", prefix = "#   "),
     "base |>",
-    if (length(medidas) == 1L) sprintf("  summarise(n = n(), media_%s = mean(%s, na.rm = TRUE))",
-                                       nomes_media, exportacao_nome_clara(medidas)) else c(
-      "  summarise(n = n(),",
-      sprintf("            media_%s = mean(%s, na.rm = TRUE)%s", nomes_media,
-              vapply(medidas, exportacao_nome_clara, ""),
-              c(rep(",", length(medidas) - 1L), ")")))
+    "  summarise(n = n(),",
+    sprintf("            media_%s = mean(%s, na.rm = TRUE)%s", c("resposta", "preditor"),
+            vapply(medidas, exportacao_nome_clara, ""), c(",", ")"))
   ) else if (uma_categorica) {
     frequencia <- as.character(item$parametros$frequencia %||% "")
     contada <- length(frequencia) == 1L && nzchar(frequencia)
@@ -6068,6 +6404,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_correlacao_clara_marcadores_script,
     marcadores_qmd = exportacao_correlacao_clara_marcadores_qmd,
     marcadores_readme = exportacao_correlacao_clara_marcadores_readme),
+  # Descrição e frequências em ClaRa: descrever_variaveis().
+  descricao_clara = molde_clara("estatistica_descritiva", "descricao_clara",
+    seleciona = exportacao_descricao_clara_aceita,
+    marcadores_script = exportacao_descricao_clara_marcadores_script,
+    marcadores_qmd = exportacao_descricao_clara_marcadores_qmd,
+    marcadores_readme = exportacao_descricao_clara_marcadores_readme),
   # Regressão logística binária em ClaRa: prever_ocorrencia().
   logistica_clara = molde_clara("regressao_logistica", "logistica_clara",
     seleciona = exportacao_logistica_clara_aceita,

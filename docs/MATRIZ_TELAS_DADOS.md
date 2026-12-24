@@ -20,7 +20,7 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Kruskal-Wallis | 4 | bagre_racao_isoproteica, cpue_tubarao, lebistes_parasitos, molinesias_parasitos |
 | Friedman | 1 | tilapia_sensorial |
 | Correlação | 2 | solha_baltico_2008_t4 (testado: profundidade × temperatura no Pearson, oxigênio × CPUE no Spearman), recifes_ostras_heatmap (testado no Spearman, uma linha por recife). anchova_norte_california fica fora: os meses não são independentes |
-| Descritiva e frequências | 3 | pinguins (tem faltantes), lebistes_parasitos (contagem assimétrica; três fatores), lagostas_kelp_sexo |
+| Descritiva e frequências | 3 | pinguins (testado: médias por espécie e sexo, com faltantes), lebistes_parasitos (testado: mediana da contagem por trecho; frequências de sexo e trecho), lagostas_kelp_sexo (testado: médias por sítio e sexo, meses e classes de 5 mm) |
 | Regressão linear simples | 3 | morfometria_barbo, abalone_adultos, camarao_vannamei_biometria |
 | Regressão linear múltipla | 1 | solha_baltico_2008_t4 |
 | Regressão logística | 2 | molinesias_parasitos, cabezon_maturidade |

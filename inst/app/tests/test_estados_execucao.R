@@ -340,6 +340,60 @@ testServer(mod_correlacao_server, args = list(data_rv = reactiveVal(solhas), imp
   stopifnot(inherits(erro, "try-error"), grepl("diferentes", as.character(erro)))
 })
 
+# Descrição e frequências, com os conjuntos da ClaRa: a tela, o motor do
+# projeto com várias análises e o código de estudo dão os números do R.
+pinguins <- as.data.frame(clara::carregar_dados("pinguins"))
+testServer(mod_descritiva_server, args = list(data_rv = reactiveVal(pinguins), import_info = info_rv), {
+  session$setInputs(medida = "media", variaveis = c("massa_g", "comprimento_bico_mm"),
+                    grupos = c("especie", "sexo"), casas = "1", amplitude = NA, acumulada = TRUE,
+                    titulo_grafico = "")
+  do.call(session$setInputs, stats::setNames(list("Massa (g)"), descricao_id_rotulo("massa_g")))
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  p <- estado$parametros
+  certo <- aggregate(massa_g ~ sexo + especie, pinguins, function(x) c(mean(x), sd(x), length(x)))$massa_g
+  resumo <- resultado_rv()$resultado$resumo
+  massa <- resumo[resumo$variavel == "massa_g", ]
+  stopifnot(identical(estado$analise_id, "estatistica_descritiva"), !p$acumulada, is.na(p$amplitude_classe),
+            identical(p$rotulos$massa_g, "Massa (g)"), identical(p$rotulos$sexo, ""),
+            identical(estado$resultado_resumo$n, 333L), identical(estado$resultado_resumo$excluidas, 11L),
+            isTRUE(all.equal(cbind(massa$media, massa$dp, massa$n), unname(certo))),
+            grepl("mostrar_codigo = TRUE", estado$codigo_r, fixed = TRUE))
+  antigo <- trilha_executar(list(tipo = estado$tipo, parametros = p), pinguins)
+  stopifnot(nrow(antigo$tabela) == 12L, inherits(antigo$grafico, "ggplot"),
+            identical(antigo$tabela[["Média ± DP"]][1:6],
+                      sprintf("%s ± %s", clara::formatar_numero(certo[, 1], 1), clara::formatar_numero(certo[, 2], 1))))
+  ambiente <- new.env(); ambiente$dados <- pinguins
+  eval(parse(text = exportacao_codigo_estudo(list(tipo = estado$tipo, parametros = p),
+                                             incluir_carregamento = FALSE)), ambiente)
+
+  # Nas frequências, a base troca as colunas oferecidas; uma medida numérica
+  # sem amplitude recebe a orientação da tela.
+  session$setInputs(medida = "frequencias", variaveis = "massa_g", grupos = character(), executar_analise = 2)
+  erro <- try(resultado_rv(), silent = TRUE)
+  stopifnot(inherits(erro, "try-error"), grepl("amplitude", as.character(erro)))
+  session$setInputs(amplitude = 500, executar_analise = 3)
+  p <- estado_execucao()$parametros
+  certo <- as.vector(table(floor(pinguins$massa_g / 500)))
+  frequencias <- resultado_rv()$resultado$frequencias
+  antigo <- trilha_executar(list(tipo = "estatistica_descritiva", parametros = p), pinguins)
+  ambiente$dados <- pinguins
+  eval(parse(text = exportacao_codigo_estudo(list(tipo = "estatistica_descritiva", parametros = p),
+                                             incluir_carregamento = FALSE)), ambiente)
+  stopifnot(p$acumulada, identical(as.integer(frequencias$n), certo), identical(antigo$tabela$n, certo),
+            identical(antigo$tabela[["n acumulado"]], cumsum(certo)),
+            identical(antigo$tabela$Categoria, frequencias$categoria),
+            identical(as.vector(ambiente$contagens), certo))
+  # A mesma coluna nos dois lugares.
+  session$setInputs(variaveis = "sexo", grupos = "sexo", amplitude = NA, executar_analise = 4)
+  erro <- try(resultado_rv(), silent = TRUE)
+  stopifnot(inherits(erro, "try-error"), grepl("num lugar só", as.character(erro)))
+})
+# As colunas oferecidas: medidas numéricas, categorias e poucos grupos.
+stopifnot(identical(descricao_colunas(pinguins, "medidas"), names(pinguins)[vapply(pinguins, is.numeric, NA)]),
+          all(is.element(c("especie", "sexo"), descricao_colunas(pinguins, "grupos"))),
+          !is.element("massa_g", descricao_colunas(pinguins, "grupos")))
+
 # O rótulo escrito vale para a categoria ou a variável escolhida: na troca,
 # a tela o limpa. Os rótulos que o servidor manda limpar ficam anotados aqui.
 limpos <- character()

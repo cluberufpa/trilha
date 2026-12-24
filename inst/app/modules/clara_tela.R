@@ -9,8 +9,9 @@
 # exportacao_<analise>_clara_figura(item, "tela") e clara_tela_figura().
 #
 # Telas que usam este arquivo: ANOVA de um fator, ANOVA fatorial/DBC/DQL,
-# ANCOVA, teste t (as três formas), regressão linear simples e as medianas
-# (Mann-Whitney, Kruskal-Wallis e Wilcoxon pareado).
+# ANCOVA, teste t (as três formas), regressão linear simples, correlação,
+# logística, proporções, medianas (Mann-Whitney, Kruskal-Wallis e Wilcoxon
+# pareado) e a descritiva, que não faz teste.
 
 # Avalia o texto de uma chamada num ambiente que enxerga a ClaRa, com os
 # objetos que ele cita (base, ou resultado nas figuras), e devolve o valor.
@@ -20,15 +21,16 @@ clara_tela_avaliar <- function(chamada, objetos) {
 }
 
 # Roda a análise como o projeto vai rodar e devolve o que as telas mostram.
-# `...` acrescenta campos próprios de uma tela (o tipo, o método usado).
-clara_tela_rodar <- function(chamada, df, parametros = NULL, ...) {
+# `...` acrescenta campos próprios de uma tela (o tipo, o método usado). Na
+# descrição dos dados não há teste nem tamanho de efeito: efeito = FALSE.
+clara_tela_rodar <- function(chamada, df, parametros = NULL, ..., efeito = TRUE, casas = 2) {
   resultado <- clara_tela_avaliar(chamada, list(base = df))
   c(list(
     parametros = parametros,
     chamada = chamada,
     resultado = resultado,
-    efeito = clara::medir_efeito(resultado),
-    textos = clara::escrever_resultados(resultado, casas = 2),
+    efeito = if (efeito) clara::medir_efeito(resultado),
+    textos = clara::escrever_resultados(resultado, casas = casas),
     versao_clara = as.character(utils::packageVersion("clara"))
   ), list(...))
 }
@@ -44,7 +46,11 @@ clara_tela_figura <- function(linhas, resultado) {
 # linhas que a ClaRa imprime.
 clara_tela_codigo <- function(chamada, base) {
   recuo <- strrep(" ", regexpr("(", chamada[2], fixed = TRUE)[[1]])
-  nomes <- sub("^\\s*(?:[a-z_]+\\()?([a-z_]+)\\s*=.*$", "\\1", chamada[-1], perl = TRUE)
+  # Só as linhas que abrem um argumento; as de baixo de um c(...) ficam fora.
+  linhas <- c(substring(chamada[2], nchar(recuo) + 1L),
+              sub(paste0("^", recuo, "(?=[a-z_])"), "", chamada[-(1:2)], perl = TRUE))
+  linhas <- linhas[grepl("^[a-z_]+\\s*=", linhas)]
+  nomes <- sub("^([a-z_]+)\\s*=.*$", "\\1", linhas)
   largura <- max(nchar(c(nomes, "mostrar_codigo")))
   ultima <- length(chamada)
   chamada[ultima] <- sub("[)]$", ",", chamada[ultima])
