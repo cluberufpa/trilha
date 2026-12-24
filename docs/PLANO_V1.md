@@ -82,7 +82,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 
 | # | Sessão |
 |---|---|
-| 20 | Projeto R com várias análises juntas, e retirada dos moldes antigos |
+| 20 | Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados` |
 | 21 | Importar, preparar e bases derivadas, com uma planilha suja |
 | 22 | Planejamentos e Laboratório de Conceitos |
 | 23 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
@@ -167,7 +167,7 @@ fila diz onde continuar.
   duas das cinco usadas.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
-- **Pacotes:** só CRAN, mais `clara`, `trilha` e `EAPADados`.
+- **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 20, `EAPADados`.
 - **Dois arquivos grandes,** `exportacao_comunicacao.R` (6.285 linhas) e
   `mod_planejamento_observacional.R` (7.554), só se dividem na revisão geral, um
   de cada vez, sem mudar o comportamento.
@@ -186,6 +186,12 @@ fila diz onde continuar.
    Monitoramento (24/12/2026, Trilha 0.3.28).
 6. Parcelas subdivididas, NMDS e o modelo de superfície de resposta entram na V1;
    diversidade e redundância, na 1.1 (24/12/2026).
+7. O `EAPADados` sai das dependências da Trilha na sessão 20 (24/12/2026). Antes
+   disso, as curvas (sessões 6 e 7) e as retas por grupo (sessão 8) deixam de usar
+   as funções dele. Na sessão 20 saem o que restar nos moldes antigos e no projeto
+   com várias análises, os dados dele nos testes, a linha do `DESCRIPTION` e o
+   passo do instalador. O repositório continua no ar, porque o livro e projetos já
+   exportados o usam.
 
 ## Andamento
 
