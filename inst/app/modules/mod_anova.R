@@ -303,17 +303,14 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
         ),
         lapply(avisos, function(a) div(class = "alert alert-light border py-2 small", clara_frases_html(a))),
         hr(),
-        clara_tela_titulo("Resumo por grupo"),
-        flextable::htmltools_value(clara::exibir_resumo(res, casas = 2, tema = "cinza")),
-        if (!identical(r$analise, "teste_t")) helpText(
-          "As letras sobrescritas resumem as comparações: grupos que compartilham",
-          "ao menos uma letra não apresentaram evidência de diferença entre si.",
-          "A letra 'a' fica com o grupo de maior média.",
-          style = "font-size: 0.82rem;"
-        ),
-        hr(),
+        # As duas tabelas na ordem e com a nota do relatorio.qmd do Projeto R,
+        # como na tela do fatorial, DBC e DQL: o teste primeiro, depois as
+        # médias com a nota de rodapé que a ClaRa escreve (letras, teste, α).
         clara_tela_titulo(if (identical(r$analise, "teste_t")) "Teste t" else "Tabela da ANOVA"),
         flextable::htmltools_value(clara::exibir_teste(res, tema = "cinza")),
+        clara_tela_titulo("Resumo por grupo"),
+        flextable::htmltools_value(clara::exibir_resumo(res, casas = 2, nota = textos$nota_tabela,
+                                                        tema = "cinza")),
         clara_tela_titulo("Tamanho de efeito"),
         clara_tela_tabela(data.frame(
           Medida = r$efeito$medida,
