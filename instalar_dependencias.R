@@ -79,7 +79,6 @@ if ("EAPADados" %in% exigidos && !requireNamespace("EAPADados", quietly = TRUE))
 # --- 4. Opcionais -------------------------------------------------------------
 # Fora do Imports de proposito: a IDE funciona sem eles e sao pesados.
 opcionais <- list(
-  "Series temporais" = c("tsibble", "feasts", "fabletools"),
   "Mapas (podem exigir GDAL)" = c("sf", "geobr", "ggspatial", "leaflet")
 )
 cat("\n--- Opcionais ---------------------------------------------------------\n")

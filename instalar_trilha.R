@@ -217,11 +217,11 @@ instalar_trilha <- function(iniciar = FALSE) {
   if (length(faltando) == 0) cat(sprintf("\n  %s Todas as dependencias conferidas.\n", OK))
 
   # --- 5. Extras opcionais (so avisa) ---------------------------------------
-  secao("4/4  Extras opcionais (Mapear e Analisar, Series Temporais)")
-  op <- c("sf","geobr","ggspatial","hexbin","PMCMRplus","tsibble","feasts","fabletools")
+  secao("4/4  Extras opcionais (Mapear e Analisar)")
+  op <- c("sf","geobr","ggspatial","hexbin","PMCMRplus")
   faltando_op <- op[!vapply(op, requireNamespace, logical(1), quietly = TRUE)]
   if (length(faltando_op))
-    cat(sprintf("  %s Ausentes (opcional): %s\n     Instale com install.packages(...) so se for usar Mapas, Series ou o teste de Nemenyi.\n",
+    cat(sprintf("  %s Ausentes (opcional): %s\n     Instale com install.packages(...) so se for usar Mapas ou o teste de Nemenyi.\n",
                 SETA, paste(faltando_op, collapse = ", ")))
   else
     cat(sprintf("  %s Todos os extras presentes.\n", OK))

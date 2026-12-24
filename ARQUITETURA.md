@@ -1,5 +1,11 @@
 # Arquitetura da CatalyseR — mapa de entrada
 
+### Monitoramento e séries temporais saíram (0.3.28, 24/12/2026)
+
+O planejamento Monitoramento e o menu Séries Temporais saíram da Trilha por decisão
+do autor; vão para um projeto próprio. As seções abaixo que os citam descrevem até a
+0.3.27. O guia de escolha tem agora quatro grupos observacionais e cinco experimentais.
+
 ### Metodologia experimental — fontes e separação das colunas (01/11/2026)
 
 Por solicitação do autor, as duas subabas da Metodologia usam fontes 20% maiores

@@ -100,7 +100,6 @@ ficha_rotulo_analise <- function(analise) {
     anova_um_fator = "ANOVA de um fator",
     anova_mista_subamostras = "ANOVA com subamostras (modelo misto)",
     regressao_linear_simples = "regressão linear simples",
-    series_temporais = "análise de séries temporais (menu Modelos de Regressão)",
     teste_t_independente = "teste t de duas amostras",
     mann_whitney = "Mann-Whitney",
     teste_t_pareado = "teste t pareado",
@@ -192,10 +191,8 @@ ficha_nome_delineamento <- function(tipo) {
   observacionais <- if (exists("catalogo_delineamentos_observacionais")) catalogo_delineamentos_observacionais() else list()
   experimentais <- c(dic = "DIC", dbc = "DBC", dql = "Quadrado latino", fatorial = "Fatorial", fatorial_dbc = "Fatorial em DBC",
                      split_plot = "Parcelas subdivididas")
-  outros <- c(monitoramento = "Monitoramento (série temporal)")
   if (tipo %in% names(observacionais)) return(observacionais[[tipo]]$titulo)
   if (tipo %in% names(experimentais)) return(unname(experimentais[tipo]))
-  if (tipo %in% names(outros)) return(unname(outros[tipo]))
   tipo
 }
 

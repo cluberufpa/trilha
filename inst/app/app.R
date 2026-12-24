@@ -79,7 +79,6 @@ source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 source("modules/registro_variantes.R", encoding = "UTF-8")
 source("modules/mod_planejamento_observacional.R")
 source("modules/mod_n_poder.R", encoding = "UTF-8")
-source("modules/mod_monitoramento.R", encoding = "UTF-8")
 source("modules/mod_conceitos_coleta.R", encoding = "UTF-8")
 source("modules/mod_nonparametric.R", encoding = "UTF-8")
 source("modules/mod_qui_quadrado.R", encoding = "UTF-8")
@@ -87,7 +86,6 @@ source("modules/mod_viz_extra.R", encoding = "UTF-8")
 source("modules/mod_exploracao_visual.R", encoding = "UTF-8")
 source("modules/mod_mapa.R", encoding = "UTF-8")
 source("modules/mod_mapa_pontos.R", encoding = "UTF-8")
-source("modules/mod_series_temporais.R", encoding = "UTF-8")
 source("modules/mod_arrumar.R", encoding = "UTF-8")
 source("modules/mod_organizar_variaveis.R", encoding = "UTF-8")
 source("modules/mod_calcular.R", encoding = "UTF-8")
@@ -561,10 +559,6 @@ ui <- page_navbar(
     planejamento_observacional_painel("longitudinal", sob_demanda = TRUE),
     planejamento_observacional_painel("gradiente", sob_demanda = TRUE),
     planejamento_observacional_painel("impacto", sob_demanda = TRUE),
-    painel_sob_demanda("monitoramento",
-      title = "Monitoramento (Séries Temporais)", icon = icon("chart-line"),
-      conteudo = function() mod_monitoramento_ui("monitoramento")
-    ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Delineamentos experimentais")),
     painel_sob_demanda("experimental_dic",
       title = "DIC (Inteiramente Casualizado)",
@@ -1129,34 +1123,6 @@ ui <- page_navbar(
     painel_sob_demanda("logistico",
       title = "Curva Logística", icon = icon("chart-line"),
       conteudo = function() mod_nonlinear_ui("logistico", "logistico")
-    )
-  ),
-
-  # 8. Séries Temporais: uma família própria, marcada pela ordem das observações.
-  nav_menu(
-    title = HTML("Séries<br>Temporais"),
-    icon = icon("chart-line", class = "cor-menu-temporais"),
-    painel_sob_demanda("series_visualizar",
-      title = "Visualizar e suavizar", icon = icon("chart-line"),
-      conteudo = function() mod_series_temporais_ui("series_visualizar", "visualizar")
-    ),
-    painel_sob_demanda("series_decompor",
-      title = "Decomposição", icon = icon("layer-group"),
-      conteudo = function() mod_series_temporais_ui("series_decompor", "decompor")
-    ),
-    painel_sob_demanda("series_autocorrelacao",
-      title = "Autocorrelação", icon = icon("wave-square"),
-      conteudo = function() mod_series_temporais_ui("series_autocorrelacao", "autocorrelacao")
-    ),
-    nav_panel(
-      title = "Previsão (introdução)",
-      icon = icon("forward"),
-      # PENDENCIA-V2: implementar Previsão (treino e teste, modelos, exatidão) e o cabeçalho de dados comum.
-      em_preparacao(
-        "Previsão (introdução)",
-        "O que esperar da série nos próximos períodos, e isso supera um modelo ingênuo?",
-        "Separa treino e teste, compara média, sazonal ingênuo e ETS com intervalos, e mostra RMSE e MAE. Fica desmarcada por padrão e sempre exibe o modelo ingênuo ao lado."
-      )
     )
   ),
 
@@ -3096,15 +3062,6 @@ trilha::run_app(launch.browser = TRUE)</pre>
   iniciar_sob_demanda("mapa_bolhas", function() {
     mod_mapa_pontos_server("mapa_bolhas", dados_analise, import_info, "bolhas")
   })
-  iniciar_sob_demanda("series_visualizar", function() {
-    mod_series_temporais_server("series_visualizar", dados_analise, import_info)
-  })
-  iniciar_sob_demanda("series_decompor", function() {
-    mod_series_temporais_server("series_decompor", dados_analise, import_info)
-  })
-  iniciar_sob_demanda("series_autocorrelacao", function() {
-    mod_series_temporais_server("series_autocorrelacao", dados_analise, import_info)
-  })
   iniciar_sob_demanda("correlacao", function() {
     mod_correlacao_server("correlacao", dados_analise, import_info)
   })
@@ -3421,7 +3378,6 @@ trilha::run_app(launch.browser = TRUE)</pre>
       )
     })
   })
-  iniciar_sob_demanda("monitoramento", function() mod_monitoramento_server("monitoramento"))
   
   # Zera as renomeações de colunas ao carregar ou trocar o conjunto de dados
   observeEvent(raw_data(), {

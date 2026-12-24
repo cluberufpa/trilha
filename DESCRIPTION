@@ -1,7 +1,7 @@
 Package: trilha
 Type: Package
 Title: Trilha: da Pergunta ao Relatório, uma Só Trilha de Análise em R
-Version: 0.3.27
+Version: 0.3.28
 Author: Evaldo Silva [aut, cre]
 Maintainer: Evaldo Silva <astuciasnor@gmail.com>
 Authors@R: c(
@@ -22,7 +22,6 @@ Imports:
     bslib,
     ggplot2,
     GGally,
-    ggfortify,
     DT,
     htmlwidgets,
     readxl,

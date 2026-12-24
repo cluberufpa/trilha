@@ -103,7 +103,7 @@ async function checkZoom(zoom) {
     await geometry('Impacto · Ficha e subabas');
     await capture('impacto-ficha');
 
-    for (const module of ['Transversal comparativo', 'Longitudinal Comparativo', 'Estudo de gradiente', 'Monitoramento']) {
+    for (const module of ['Transversal comparativo', 'Longitudinal Comparativo', 'Estudo de gradiente']) {
       await open('Planejando sua Pesquisa', module);
       const panel = page.locator('.obs-estudio:visible, .mon-estudio:visible');
       await panel.getByRole('tab', { name: 'Tipo' }).waitFor({ state: 'visible' });

@@ -70,16 +70,6 @@ const out=path.resolve(__dirname,'../../../outputs/observacionais-layout-global'
   assert.equal(results.at(-1).removed.length,0);
   await page.locator('#obs_longitudinal-etapas >li >a').filter({hasText:'Resumo'}).click();await measure('rodapé essencial dentro dos painéis');
   assert.equal(await page.locator('.obs-layout-global:visible .card-body >p:last-child').count(),0);
-  await open('Monitoramento');
-  await page.locator('#monitoramento-abas >li >a').filter({hasText:'Definições'}).click();
-  await page.locator('#monitoramento-definicoes >li >a').filter({hasText:'Locais, esforço e respostas'}).click();await idle();
-  await page.locator('#monitoramento-local_1').fill('Estação de coleta do estuário');await page.locator('#monitoramento-local_1').press('Tab');
-  await page.locator('#monitoramento-medida_nome_1').fill('captura');await page.locator('#monitoramento-medida_nome_1').press('Tab');
-  await page.locator('#monitoramento-tem_esforco input[value=sim]').check();await idle();
-  await page.locator('#monitoramento-add_local').click();await page.locator('#monitoramento-local_3').waitFor({state:'visible'});
-  await page.locator('#monitoramento-add_medida').click();await idle();
-  await measure('Monitoramento com campos adicionais e listas dinâmicas');
-  assert.equal(await page.locator('#monitoramento-local_1').inputValue(),'Estação de coleta do estuário');
   assert.deepEqual(errors,[]);console.log('OK: dez variáveis, texto longo, cópia completa, validação, ampliação atual e avisos restauráveis.');
  }finally{fs.writeFileSync(path.join(out,'limites.json'),JSON.stringify(results,null,2));await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

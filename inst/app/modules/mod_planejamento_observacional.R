@@ -5232,7 +5232,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     output$avisos_longitudinal <- shiny::renderUI({
       avisos <- character()
       dias <- dias_longitudinal()
-      if (length(dias) > 6) avisos <- c(avisos, "Mais de seis momentos: confira se a pergunta pertence ao Monitoramento.")
+      if (length(dias) > 6) avisos <- c(avisos, "Mais de seis momentos: confira se a pergunta pede uma série temporal, que a Trilha não analisa.")
       if (isTRUE(ou_vazio(input$linha_base, TRUE)) && dias[1] != 0) avisos <- c(avisos, "Linha de base marcada: considere incluir o momento 0 ou justifique o primeiro momento.")
       if (length(dias) > 2 && length(unique(diff(dias))) > 1) avisos <- c(avisos, "Intervalos desiguais: justifique e considere o tempo real na análise.")
       if (ou_vazio(input$janela_dias, 3) > 3) avisos <- c(avisos, "Janela maior que três dias: confira se os grupos permanecem comparáveis.")

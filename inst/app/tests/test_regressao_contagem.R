@@ -76,7 +76,7 @@ posicoes <- vapply(c(
   'title = "Correlação"', 'title = "Linear Simples"', 'title = "Linear Múltipla"',
   'title = "Logística Binária"', 'title = "Poisson"',
   'title = "Binomial Negativa"', 'title = "Descobrindo o Modelo"', 'title = "Curva Exponencial"',
-  'title = HTML("Séries<br>Temporais")'
+  'title = HTML("Estatística<br>Multivariada")'
 ), function(titulo) regexpr(titulo, codigo_app, fixed = TRUE)[[1]], integer(1))
 stopifnot(all(posicoes > 0), identical(posicoes, sort(posicoes)))
 

@@ -85,10 +85,6 @@ eval(parse(text = codigo), envir = ambiente)
 stopifnot(identical(ambiente$dados, as.data.frame(clara::carregar_dados("pinguins"))))
 
 # ---- 5. Telas que leem conjuntos fixos usam a ClaRa ---------------------------------------
-suppressMessages(source("modules/mod_series_temporais.R", encoding = "UTF-8"))
-anchova <- .carrega_anchova_norte_california()
-stopifnot(is.data.frame(anchova), all(c("data", "desembarque_lb") %in% names(anchova)))
-
 # PCA: os papéis sugeridos do Lago Vitória existem no conjunto.
 vitoria <- clara::carregar_dados("lago_vitoria")
 stopifnot(is.numeric(vitoria$clorofila_a), "estacao" %in% names(vitoria))

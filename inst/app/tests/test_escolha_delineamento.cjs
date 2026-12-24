@@ -8,11 +8,11 @@ fs.mkdirSync(out, {recursive:true});
 const paths = [
  ['observacional','impacto'], ['observacional','gradiente'],
  ['observacional','grupos','mesmas'], ['observacional','grupos','novas'],
- ['observacional','tempo','trajetorias'], ['observacional','tempo','serie'], ['observacional','tempo','novas'],
+ ['observacional','tempo','trajetorias'], ['observacional','tempo','novas'],
  ['experimental','duas'], ['experimental','uma','um'], ['experimental','uma','dois'],
  ['experimental','uma','nenhum','um'], ['experimental','uma','nenhum','dois']
 ];
-const expected = ['Estudos de impacto','Estudo de gradiente','Longitudinal comparativo','Transversal comparativo','Longitudinal comparativo','Monitoramento · séries temporais','Transversal comparativo','Parcelas subdivididas','DBC · blocos casualizados','DQL · quadrado latino','DIC · inteiramente casualizado','Fatorial em DIC'];
+const expected = ['Estudos de impacto','Estudo de gradiente','Longitudinal comparativo','Transversal comparativo','Longitudinal comparativo','Transversal comparativo','Parcelas subdivididas','DBC · blocos casualizados','DQL · quadrado latino','DIC · inteiramente casualizado','Fatorial em DIC'];
 const report=[];
 const cases=process.argv[4] ? JSON.parse(process.argv[4]) : [[1606,900,1],[1366,768,1],[1280,720,1],[1366,768,.75]];
 (async()=>{
@@ -46,10 +46,10 @@ const cases=process.argv[4] ? JSON.parse(process.argv[4]) : [[1606,900,1],[1366,
    await geometry('inicio');
    assert.equal(await guide.locator('.pergunta1-abas [role=tab]').count(),3);
    assert.ok((await guide.locator('.pergunta1-abertura').innerText()).includes('Explore as abas antes de escolher.'));
-   assert.equal(await guide.locator('.escolha-mapa-no').count(),10);
-   assert.equal(await guide.locator('[data-mapa-ramo=observacional] .escolha-mapa-no').count(),5);
+   assert.equal(await guide.locator('.escolha-mapa-no').count(),9);
+   assert.equal(await guide.locator('[data-mapa-ramo=observacional] .escolha-mapa-no').count(),4);
    assert.equal(await guide.locator('[data-mapa-ramo=experimental] .escolha-mapa-no').count(),5);
-   assert.deepEqual(await guide.locator('[data-mapa-ramo=observacional] .escolha-mapa-numero').allTextContents(),['4','3','4','4','3']);
+   assert.deepEqual(await guide.locator('[data-mapa-ramo=observacional] .escolha-mapa-numero').allTextContents(),['4','3','4','4']);
    assert.deepEqual(await guide.locator('[data-mapa-ramo=experimental] .escolha-mapa-numero').allTextContents(),['—','—','—','—','—']);
    await p.screenshot({path:path.join(out,label+'-mapa-inicial.png')});
    // Abertura direta também funciona com teclado e conserva o percurso.

@@ -6,8 +6,7 @@ const designs=[
  ['Transversal comparativo','obs_transversal_comparativo','tipo_transversal',['um_fator','dois_fatores','sitios_categorias','tempo_fator']],
  ['Longitudinal Comparativo','obs_longitudinal',null,['longitudinal']],
  ['Estudo de gradiente','obs_gradiente','tipo_gradiente',['continuo','dois_eixos','faixas']],
- ['Estudos de impacto','obs_impacto','tipo_impacto',['ci','ba','baci']],
- ['Monitoramento','monitoramento',null,['mensal','diaria','semanal','quinzenal']]
+ ['Estudos de impacto','obs_impacto','tipo_impacto',['ci','ba','baci']]
 ];
 async function run(zoom){
  const percent=Math.round(zoom*100),profile=fs.mkdtempSync(path.join(out,'perfil-'));
@@ -47,12 +46,11 @@ async function run(zoom){
   const focus=process.argv.includes('--transversal')||process.argv.includes('--acabamento');
   for(const[menu,id,input,allVariants]of designs.filter(d=>!process.argv.includes('--experimental')&&(!focus||d[1]==='obs_transversal_comparativo'))){
    const variants=focus?['dois_fatores']:allVariants;
-   await open(menu);const root=page.locator('.obs-layout-global:visible'),main=()=>page.locator('#'+id+'-'+(id==='monitoramento'?'abas':'etapas')+' >li >a');
+   await open(menu);const root=page.locator('.obs-layout-global:visible'),main=()=>page.locator('#'+id+'-etapas >li >a');
    for(const variant of variants){
     if(input){await main().filter({hasText:'Tipo'}).click();await page.locator('#'+id+'-'+input).selectOption(variant);await idle();
      if(id==='obs_transversal_comparativo'){const form=({sitios_categorias:'sitios',tempo_fator:'tempo'})[variant]||variant;await root.locator('#'+id+'-variante_esquema svg[data-forma="'+form+'"]').first().waitFor({state:'attached'});}
     }
-    if(id==='monitoramento'){await main().filter({hasText:'Definições'}).click();await root.getByRole('tab',{name:'Tempo e calendário',exact:true}).click();await page.locator('#monitoramento-frequencia input[value='+variant+']').check();await idle();}
     if(variant==='tempo_fator'){await main().filter({hasText:'Definições'}).click();await root.getByRole('tab',{name:'Grupos e Quantidades',exact:true}).click();await page.locator('#'+id+'-unidades_tempo').evaluate(n=>n.selectize.setValue('novas'));await idle();}
     for(const label of ['Desenho','Tabelas de coleta']){
      await main().filter({hasText:label}).click();await idle();

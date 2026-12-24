@@ -2,7 +2,7 @@
 library(shiny)
 source("inst/app/modules/registro_variantes.R", encoding = "UTF-8")
 # Ler os catálogos canônicos sem carregar os motores dos módulos.
-for (item in list(c("longitudinal_plano.R", "variantes_longitudinal"), c("mod_monitoramento.R", "variantes_monitoramento"))) {
+for (item in list(c("longitudinal_plano.R", "variantes_longitudinal"))) {
   expressoes <- parse(file.path("inst/app/modules", item[[1]]), encoding = "UTF-8")
   for (expressao in expressoes) if (is.call(expressao) && identical(expressao[[1]], as.name("<-")) && identical(expressao[[2]], as.name(item[[2]]))) eval(expressao)
 }
@@ -42,9 +42,9 @@ stopifnot(sum(vapply(c(exemplos$experimental, exemplos$observacional), function(
 seguro <- as.character(pergunta1_texto_ui("**destaque** <script>alert(1)</script>"))
 stopifnot(grepl("<strong>destaque</strong>", seguro, fixed=TRUE),
   !grepl("<script>", seguro, fixed=TRUE), grepl("&lt;script&gt;", seguro, fixed=TRUE))
-stopifnot(length(mapa$observacional) == 5L, length(mapa$experimental) == 5L)
+stopifnot(length(mapa$observacional) == 4L, length(mapa$experimental) == 5L)
 stopifnot(identical(vapply(mapa$observacional, function(x) x$quantidade, integer(1)),
-  c(transversal=4L, longitudinal=3L, gradiente=4L, impacto=4L, monitoramento=3L)))
+  c(transversal=4L, longitudinal=3L, gradiente=4L, impacto=4L)))
 stopifnot(all(vapply(mapa$experimental, function(x) is.null(x$quantidade), logical(1))))
 for (caminho in percursos) {
   estado <- estado_escolha_delineamento(caminho)
@@ -53,7 +53,7 @@ for (caminho in percursos) {
 }
 alvo <- NULL
 shiny::testServer(mod_escolha_delineamento_server, args = list(on_abrir = function(x) alvo <<- x), {
-  # O mapa abre os dez módulos sem responder nem preencher o planejamento.
+  # O mapa abre os nove módulos sem responder nem preencher o planejamento.
   for (grupo in names(resultados)) {
     session$setInputs(abrir_grupo = grupo)
     stopifnot(identical(alvo, resultados[[grupo]]$alvo), estado()$atual == "inicio", length(caminho()) == 0L)
@@ -82,4 +82,4 @@ shiny::testServer(mod_escolha_delineamento_server, args = list(on_abrir = functi
   session$setInputs(acao="reiniciar")
   stopifnot(estado()$atual == "inicio", length(caminho()) == 0L)
 })
-cat("OK:", length(percursos), "percursos, 10 destinos, candidatos, revisão, evento obsoleto, reinício, apoio e navegação direta pelo mapa.\n")
+cat("OK:", length(percursos), "percursos, 9 destinos, candidatos, revisão, evento obsoleto, reinício, apoio e navegação direta pelo mapa.\n")
