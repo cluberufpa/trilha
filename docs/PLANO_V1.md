@@ -11,7 +11,8 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 1. Toda análise do menu roda, dá o número certo e vai para o Projeto R.
 2. Toda análise vai da tela ao Projeto R em ClaRa, com um só QMD, que gera o
    Word. Séries temporais e mapas são a exceção, a decidir mais adiante.
-3. O menu só mostra o que funciona; o que é futuro sai dele.
+3. O menu só mostra o que funciona. Regressão múltipla, k-means e PERMANOVA, hoje
+   só anunciados, entram funcionando.
 4. A Trilha abre e responde pelo menos tão rápido quanto a versão atual.
 5. O instalador dos alunos funciona num computador limpo.
 
@@ -38,11 +39,15 @@ Eram 21 itens em 23/12/2026; com o qui-quadrado pronto, são 20, e muitos se res
 - **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
+A esses 20 somam-se **3 análises a construir do zero** (cálculo, tela e Projeto R),
+que o professor pôs na V1 em 24/12/2026: regressão linear múltipla, k-means e
+PERMANOVA. São 23 ao todo.
+
 ## A fila
 
 Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 
-### Etapa 1: levar tudo para a ClaRa
+### Etapa 1: levar tudo para a ClaRa e construir o que falta
 
 | # | Sessão | Como entra na ClaRa |
 |---|---|---|
@@ -60,22 +65,25 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 12 | Poisson e binomial negativa | a decidir na sessão |
 | 13 | PCA | a decidir na sessão |
 | 14 | Agrupamentos | a decidir na sessão |
+| 15 | k-means (análise nova) | junto com os agrupamentos, se couber |
+| 16 | PERMANOVA (análise nova, pacote `vegan`) | a decidir na sessão |
+| 17 | Regressão linear múltipla (análise nova) | argumento em `relacionar_variaveis()`, se couber |
 
 ### Etapa 2: revisão geral
 
 | # | Sessão |
 |---|---|
-| 15 | Projeto R com várias análises juntas, e retirada dos moldes antigos |
-| 16 | Importar, preparar e bases derivadas, com uma planilha suja |
-| 17 | Planejamentos e Laboratório de Conceitos |
-| 18 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
+| 18 | Projeto R com várias análises juntas, e retirada dos moldes antigos |
+| 19 | Importar, preparar e bases derivadas, com uma planilha suja |
+| 20 | Planejamentos e Laboratório de Conceitos |
+| 21 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
 
 ### Etapa 3: entrega
 
 | # | Sessão |
 |---|---|
-| 19 | Instalação num R limpo, medida de velocidade e correções finais |
-| 20 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
+| 22 | Instalação num R limpo, medida de velocidade e correções finais |
+| 23 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
 
 Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
 16 ainda falam da CatalyseR. Com a V1 congelada, cada capítulo casa com uma análise
@@ -83,9 +91,9 @@ que já não muda de nome nem de tela.
 
 ### Fica para depois da V1
 
-Regressão múltipla, parcelas subdivididas, doses por regressão, Dunnett,
-Scott-Knott, curvas logísticas por grupo, k-means, PERMANOVA, previsão, novos
-mapas e o envio ao CRAN. Ideia nova entra nesta lista, não na fila.
+Parcelas subdivididas, doses por regressão, Dunnett, Scott-Knott, curvas
+logísticas por grupo e o envio ao CRAN. Previsão, densidade, dependência espacial
+e ambiente nos pontos seguem a decisão sobre séries temporais e mapas. Ideia nova entra nesta lista, não na fila.
 
 ## A rotina de uma sessão
 
@@ -108,7 +116,7 @@ fila diz onde continuar.
 - **ClaRa com poucas funções.** São cinco verbos para médias, fatores, medianas,
   proporções e regressões, mais um para a logística. A V1 acrescenta
   dois: descrever e curvas. Variação da mesma pergunta vira argumento. As sessões
-  11 a 14 fazem perguntas que nenhum verbo atual responde; o professor decide, ao
+  11 a 16 fazem perguntas que nenhum verbo atual responde; o professor decide, ao
   chegar nelas, entre um verbo a mais e deixar a análise no molde antigo.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e `EAPADados`.
 - **Dois arquivos grandes,** `exportacao_comunicacao.R` (6.285 linhas) e
@@ -118,9 +126,11 @@ fila diz onde continuar.
 ## Decisões do professor (23/12/2026)
 
 1. Fila aprovada, com tudo indo da tela ao Projeto R em ClaRa.
-2. Itens só anunciados (k-means, PERMANOVA, linear múltipla e outros) saem do
-   menu na V1 (sessão 18).
-3. Séries temporais e mapas: decidir mais adiante se ganham Projeto R.
+2. k-means, PERMANOVA e regressão linear múltipla **entram** na V1, funcionando
+   (sessões 15 a 17). Corrigido pelo professor em 24/12/2026; antes estava
+   anotado, por engano, que sairiam do menu.
+3. Séries temporais e mapas: decidir mais adiante se ganham Projeto R,
+   e o que fazer com os itens só anunciados dessas duas áreas.
 4. A ClaRa ganha só dois verbos novos, se der.
 
 ## Andamento

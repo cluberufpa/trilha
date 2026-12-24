@@ -1056,7 +1056,7 @@ ui <- page_navbar(
     ),
     nav_panel(
       title = "Linear Múltipla",
-      # PENDENCIA-V2: implementar a Regressão Linear Múltipla (hoje é só tela provisória).
+      # PENDENCIA-V1: implementar a Regressão Linear Múltipla (hoje é só tela provisória).
       icon = icon("table-cells"),
       card(
         card_header("Regressão Linear Múltipla"),
@@ -1189,7 +1189,7 @@ ui <- page_navbar(
       )
     ),
     # Reserve k-means como percurso próprio, sem apresentar cálculo antes da implementação.
-    # PENDENCIA-V2: implementar k-means (hoje é só tela provisória).
+    # PENDENCIA-V1: implementar k-means (hoje é só tela provisória).
     nav_panel(
       title = "Agrupamentos por k-means",
       icon = icon("bullseye"),
@@ -1205,7 +1205,7 @@ ui <- page_navbar(
     nav_panel(
       title = "PERMANOVA",
       icon = icon("diagram-project"),
-      # PENDENCIA-V2: implementar PERMANOVA (abas: Distância e ordenação, Dispersões, Teste global, Comparações par a par, Espécies que explicam).
+      # PENDENCIA-V1: implementar PERMANOVA (abas: Distância e ordenação, Dispersões, Teste global, Comparações par a par, Espécies que explicam).
       em_preparacao(
         "PERMANOVA",
         "As comunidades ou os perfis diferem entre os grupos?",
