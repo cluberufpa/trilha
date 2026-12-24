@@ -1876,25 +1876,36 @@ trilha_qui_quadrado <- function(dados, p) {
   )
 }
 
+# As contagens de cada categoria de uma variável: as digitadas na tela
+# (`contagens`), as de uma coluna (`frequencia`) ou uma por linha.
+trilha_contagens <- function(dados, p) {
+  if (!is.null(p$contagens)) return(p$contagens)
+  frequencia <- as.character(trilha_ou(p$frequencia, ""))
+  trilha_colunas(dados, c(p$variavel, if (nzchar(frequencia)) frequencia))
+  pesos <- if (nzchar(frequencia)) as.numeric(dados[[frequencia]]) else rep(1, nrow(dados))
+  x <- as.character(dados[[p$variavel]])
+  usar <- !is.na(x) & !is.na(pesos)
+  contagens <- tapply(pesos[usar], factor(x[usar], levels = unique(x[usar])), sum)
+  stats::setNames(as.numeric(contagens), names(contagens))
+}
+
 #' Uma proporcao com intervalo de confianca e teste binomial
 #'
-#' @param dados Um data.frame com uma variavel categórica binária.
+#' @param dados Um data.frame com uma variavel categórica.
 #' @param p Lista com `variavel`, `sucesso`, `referencia`, `confianca`,
-#'   `alternativa` e `desenho`.
+#'   `alternativa` e `desenho`; opcionais, `frequencia` (a coluna das
+#'   contagens) ou `contagens` (as contagens prontas, com nomes).
 #' @return Lista com narrativa, tabela, grafico, diagnosticos, console e objeto.
 trilha_proporcao_uma <- function(dados, p) {
   if (!identical(p$desenho, "independente"))
     stop("Esta análise atende somente unidades independentes; pares, blocos e agrupamentos precisam de outro caminho.", call. = FALSE)
-  trilha_colunas(dados, p$variavel)
-  x <- dados[[p$variavel]]
-  x <- as.character(x[!is.na(x)])
-  niveis <- unique(x)
-  if (length(niveis) != 2L)
-    stop("Uma proporção exige uma variável categórica com exatamente duas categorias válidas.", call. = FALSE)
-  if (!p$sucesso %in% niveis)
+  contagens <- trilha_contagens(dados, p)
+  if (!p$sucesso %in% names(contagens))
     stop("Escolha qual categoria representa o sucesso.", call. = FALSE)
-  n <- length(x)
-  sucessos <- sum(x == p$sucesso)
+  n <- sum(contagens)
+  sucessos <- contagens[[p$sucesso]]
+  outras <- setdiff(names(contagens), p$sucesso)
+  outras <- if (length(outras) == 1L) outras else "Outras categorias"
   referencia <- as.numeric(p$referencia)
   confianca <- as.numeric(p$confianca)
   if (!is.finite(referencia) || referencia < 0 || referencia > 1)
@@ -1906,7 +1917,7 @@ trilha_proporcao_uma <- function(dados, p) {
                              conf.level = confianca)
   proporcao <- sucessos / n
   tabela <- data.frame(
-    Resultado = c(p$sucesso, setdiff(niveis, p$sucesso)),
+    Resultado = c(p$sucesso, outras),
     Contagem = c(sucessos, n - sucessos),
     `Proporção` = c(proporcao, 1 - proporcao),
     check.names = FALSE
@@ -1927,7 +1938,7 @@ trilha_proporcao_uma <- function(dados, p) {
       ggplot2::labs(x = NULL, y = "Proporção", title = "Uma proporção", subtitle = "Linha tracejada: proporção de referência")
   }
   list(
-    narrativa = sprintf("Entre %d unidades independentes válidas, %d foram classificadas como %s (%s%%; IC de %d%%: %s a %s). Contra a referência de %s, o teste binomial exato %s.",
+    narrativa = sprintf("Entre %.0f unidades independentes válidas, %.0f foram classificadas como %s (%s%%; IC de %d%%: %s a %s). Contra a referência de %s, o teste binomial exato %s.",
       n, sucessos, p$sucesso, trilha_num(100 * proporcao, 1L), round(100 * confianca),
       trilha_num(100 * teste$conf.int[1], 1L), trilha_num(100 * teste$conf.int[2], 1L),
       trilha_num(referencia, 3L), trilha_p(teste$p.value)),
@@ -2005,25 +2016,39 @@ trilha_proporcao_duas <- function(dados, p) {
 #' Qui-quadrado de aderencia
 #'
 #' @param dados Um data.frame com uma variável categórica.
-#' @param p Lista com `variavel`, `esperadas` e `desenho`.
+#' @param p Lista com `variavel`, `esperadas` e `desenho`; opcionais,
+#'   `teste_usado`, `frequencia` e `contagens`.
 #' @return Lista com narrativa, tabela, grafico, diagnosticos, console e objeto.
 trilha_aderencia <- function(dados, p) {
   if (!identical(p$desenho, "independente"))
     stop("Esta análise atende unidades independentes; pares, blocos e agrupamentos precisam de outro caminho.", call. = FALSE)
-  trilha_colunas(dados, p$variavel)
-  x <- as.character(dados[[p$variavel]])
-  x <- x[!is.na(x)]
-  categorias <- unique(x)
+  contagens <- trilha_contagens(dados, p)
+  categorias <- names(contagens)
   if (length(categorias) < 2L) stop("A aderência exige ao menos duas categorias válidas.", call. = FALSE)
   esperadas <- as.numeric(p$esperadas[categorias])
   if (length(esperadas) != length(categorias) || any(!is.finite(esperadas)) || any(esperadas < 0))
     stop("Informe uma proporção esperada não negativa para cada categoria.", call. = FALSE)
   if (abs(sum(esperadas) - 1) > 1e-8)
     stop("As proporções esperadas devem somar 1 (ou 100%).", call. = FALSE)
-  observadas <- as.numeric(table(factor(x, levels = categorias)))
-  teste <- stats::chisq.test(observadas, p = esperadas)
+  observadas <- unname(contagens)
+  teste <- suppressWarnings(stats::chisq.test(observadas, p = esperadas))
+  # O teste que a tela escolheu: com esperadas pequenas, o exato (duas
+  # categorias) ou o p por Monte Carlo. O qui-quadrado continua na frase.
+  teste_usado <- trilha_ou(p$teste_usado, "qui_quadrado")
+  origem_p <- ""
+  if (identical(teste_usado, "exato")) {
+    teste$p.value <- stats::binom.test(observadas[1], sum(observadas), p = esperadas[1])$p.value
+    origem_p <- " (p do teste binomial exato)"
+  } else if (identical(teste_usado, "monte_carlo")) {
+    set.seed(2026)
+    sorteios <- stats::rmultinom(100000, size = sum(observadas), prob = esperadas)
+    qui <- colSums((sorteios - teste$expected)^2 / teste$expected)
+    teste$p.value <- (sum(qui >= teste$statistic - 1e-9) + 1) / 100001
+    origem_p <- " (p por Monte Carlo)"
+  }
   esperadas_n <- as.numeric(teste$expected)
-  if (any(esperadas_n < 1) || mean(esperadas_n < 5) > .2) {
+  if (identical(teste_usado, "qui_quadrado") && is.null(p$razao) &&
+      (any(esperadas_n < 1) || mean(esperadas_n < 5) > .2)) {
     stop("A aproximação qui-quadrado não é adequada: há frequência esperada menor que 1 ou mais de 20% das frequências esperadas são menores que 5. Reúna categorias de modo justificável ou use outro procedimento.", call. = FALSE)
   }
   tabela <- data.frame(
@@ -2047,8 +2072,8 @@ trilha_aderencia <- function(dados, p) {
   }
   alerta <- if (min(esperadas_n) < 5) " Atenção: há frequência esperada menor que 5; interprete a aproximação com cautela." else ""
   list(
-    narrativa = sprintf("O qui-quadrado de aderência comparou %d unidades independentes às proporções esperadas definidas pela pergunta: χ² = %s, gl = %d e %s.%s",
-      sum(observadas), trilha_num(teste$statistic), as.integer(teste$parameter), trilha_p(teste$p.value), alerta),
+    narrativa = sprintf("O qui-quadrado de aderência comparou %.0f unidades independentes às proporções esperadas definidas pela pergunta: χ² = %s, gl = %d e %s%s.%s",
+      sum(observadas), trilha_num(teste$statistic), as.integer(teste$parameter), trilha_p(teste$p.value), origem_p, alerta),
     tabela = tabela, grafico = grafico, diagnosticos = diagnosticos,
     console = utils::capture.output(print(teste)), objeto = teste
   )

@@ -23,6 +23,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_ancova.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_logistica.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_qui_quadrado.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_proporcoes_referencia.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -268,7 +269,40 @@ stopifnot(identical(item_digitada$parametros$teste_usado, "exato"),
   identical(qui_escolher_teste(table(pescados$local, pescados$situacao), "auto"), "qui_quadrado"),
   identical(qui_escolher_teste(matrix(c(200, 1, 2, 100, 1, 1), 2), "auto"), "monte_carlo"))
 
+# Uma proporção e aderência: a razão sexual das lagostas (com uma terceira
+# categoria, os não identificados), a tabela já contada, a digitada e a
+# segregação 9:3:3:1 com poucos peixes.
+lagostas <- data.frame(
+  sexo = rep(c("Macho", "Fêmea", "Indeterminado"), c(58, 34, 5)), stringsAsFactors = FALSE)
+lagostas_contadas <- data.frame(sexo = c("Macho", "Fêmea"), n = c(58, 34), stringsAsFactors = FALSE)
+cruzamento <- data.frame(cor = rep(c("A", "B", "C", "D"), c(9, 6, 2, 1)), stringsAsFactors = FALSE)
+tanque_digitado <- referencia_tabela_digitada(c("Sobreviveu" = 9, "Morreu" = 0), "Situação")
+item_referencia <- function(tipo, df, resposta, frequencia = "", ...) {
+  p <- list(resposta = resposta, variavel = resposta, frequencia = frequencia, rotulo_resposta = "",
+            titulo_grafico = "", nivel_confianca = .95, desenho = "independente", ...)
+  if (tipo == "aderencia") p$teste_usado <- referencia_escolher_teste(
+    referencia_contagens(df, p), p$razao, p$teste)
+  list(id = "execucao_0001", tipo = referencia_tipo_execucao(tipo), titulo = "Contra a referência",
+    incluir_word = TRUE, estado_dependencia = "Atualizada",
+    base_tipo = if (is.null(p$tabela_digitada)) "compartilhada" else "entrada_manual",
+    base_id = "dados_analise", base_objeto = "dados_analise", parametros = p)
+}
+item_uma_digitada <- item_referencia("uma", tanque_digitado, "situacao", "contagem", evento = "Morreu",
+  referencia = 0.3, hipotese = "menor", tabela_digitada = tanque_digitado)
+item_1_1 <- item_referencia("aderencia", lagostas_contadas, "sexo", "n",
+                            razao = c("Fêmea" = 1, "Macho" = 1), teste = "auto")
+item_9331 <- item_referencia("aderencia", cruzamento, "cor",
+                             razao = c(A = 9, B = 3, C = 3, D = 1), teste = "auto")
+item_exato <- item_referencia("aderencia", tanque_digitado, "situacao", "contagem",
+  razao = c("Sobreviveu" = 9, "Morreu" = 1), teste = "auto", tabela_digitada = tanque_digitado)
+stopifnot(identical(item_1_1$parametros$teste_usado, "qui_quadrado"),
+          identical(item_9331$parametros$teste_usado, "monte_carlo"),
+          identical(item_exato$parametros$teste_usado, "exato"))
+
 rotas_info <- list(
+  proporcoes_referencia_clara = list(chamada = exportacao_referencia_clara_chamada,
+    figura = exportacao_referencia_clara_figura,
+    estatistica = "resultado$teste$p", tabela = "Referência", resumo = "IC"),
   proporcoes_clara = list(chamada = exportacao_proporcoes_clara_chamada,
     figura = exportacao_proporcoes_clara_figura,
     estatistica = "resultado$teste$estatistica", tabela = "GL", resumo = "Total"),
@@ -313,6 +347,30 @@ rotas_info <- list(
 # Os casos de cada rota: os dados, as escolhas da tela, a tela que roda e o
 # esperado, calculado direto com o R, sem a ClaRa.
 casos <- list(
+  # Uma proporção e aderência: comparar_proporcoes(referencia = ). O esperado
+  # é o p do binom.test() ou o qui-quadrado do chisq.test().
+  proporcoes_referencia_clara = list(
+    uma = list(dados = lagostas, item = item_referencia("uma", lagostas, "sexo", evento = "Fêmea",
+        referencia = 0.5, hipotese = "bilateral"),
+      tela = referencia_clara_rodar, estatistica = "resultado$teste$proporcao", casas = NA,
+      esperado = function() 34 / 97,
+      import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "35,1%"),
+    uma_digitada = list(dados = bagres, item = item_uma_digitada,
+      tela = function(df, p) referencia_clara_rodar(p$tabela_digitada, p), casas = 3,
+      esperado = function() binom.test(0, 9, 0.3, alternative = "less")$p.value, no_word = "Morreu"),
+    razao_1_1 = list(dados = lagostas_contadas, item = item_1_1, tela = referencia_clara_rodar,
+      estatistica = "resultado$teste$estatistica", tabela = "GL",
+      esperado = function() unname(chisq.test(c(34, 58))$statistic),
+      import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "Fêmea"),
+    monte_carlo = list(dados = cruzamento, item = item_9331, tela = referencia_clara_rodar,
+      estatistica = "resultado$teste$estatistica", tabela = "GL",
+      esperado = function() unname(suppressWarnings(chisq.test(c(9, 6, 2, 1), p = c(9, 3, 3, 1) / 16))$statistic),
+      import_info = list(source = "local", file_name = "cruzamento.xlsx"), no_word = "Monte Carlo"),
+    exato = list(dados = bagres, item = item_exato,
+      tela = function(df, p) referencia_clara_rodar(p$tabela_digitada, p),
+      tabela = "Sobreviveu", casas = 3,
+      esperado = function() binom.test(9, 9, 0.9)$p.value, no_word = "exato")
+  ),
   # Qui-quadrado: comparar_proporcoes(). O esperado é o qui-quadrado de
   # Pearson sem correção, que a tabela traz também com o p exato. Na tabela
   # digitada, os dados do projeto são os da tela, e não os importados.
@@ -565,10 +623,13 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
   utils::unzip(docx, files = "word/document.xml", exdir = pasta_docx)
   xml <- paste(readLines(file.path(pasta_docx, "word", "document.xml"),
                          encoding = "UTF-8", warn = FALSE), collapse = "")
-  valor_texto <- formatC(caso$esperado(), format = "f", digits = 2, decimal.mark = ",")
+  # casas = NA: o valor não vai ao Word com duas casas (uma porcentagem, por
+  # exemplo); o caso o confere em no_word.
+  valor_texto <- formatC(caso$esperado(), format = "f", digits = if (is.numeric(caso$casas)) caso$casas else 2,
+                         decimal.mark = ",")
   stopifnot(grepl(info$tabela, xml, fixed = TRUE),
     grepl(info$resumo %||% "Média ± DP", xml, fixed = TRUE),
-    grepl(valor_texto, xml, fixed = TRUE),
+    is.element(NA, caso$casas) || grepl(valor_texto, xml, fixed = TRUE),
     !grepl("Error in|Erro em", xml))
   # Um texto que o caso exige no Word (o ajuste do p do Dunn, por exemplo).
   if (!is.null(caso$no_word)) stopifnot(grepl(caso$no_word, xml, fixed = TRUE))

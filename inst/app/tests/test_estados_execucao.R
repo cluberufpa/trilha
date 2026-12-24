@@ -181,6 +181,53 @@ testServer(mod_qui_quadrado_server, args = list(data_rv = dados_rv, import_info 
   )
 })
 
+# Uma proporção: o evento contra a referência, e o motor antigo, do projeto com
+# várias análises, chega ao mesmo p.
+testServer(mod_referencia_server, args = list(tipo = "uma", data_rv = dados_rv, import_info = info_rv), {
+  session$setInputs(fonte = "vars", resposta = "sexo", evento = "F", referencia = 40,
+                    hipotese = "maior", confianca = "0.95")
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  esperado <- binom.test(10, 20, p = 0.4, alternative = "greater")$p.value
+  antigo <- trilha_proporcao_uma(dados_teste, estado$parametros)
+  stopifnot(
+    identical(estado$tipo, "proporcao_uma"),
+    isTRUE(all.equal(estado$resultado_resumo$p_valor, esperado)),
+    isTRUE(all.equal(antigo$objeto$p.value, esperado))
+  )
+  # A referência nos extremos não tem teste.
+  session$setInputs(referencia = 100)
+  session$setInputs(executar_analise = 2)
+  stopifnot(inherits(try(resultado_rv(), silent = TRUE), "try-error"))
+})
+
+# Aderência digitada: 1:1 é o padrão, e a razão escrita muda o p.
+testServer(mod_referencia_server, args = list(tipo = "aderencia", data_rv = dados_rv, import_info = info_rv), {
+  session$setInputs(fonte = "manual", man_n = 2, man_resposta = "Sexo", teste = "auto", confianca = "0.95",
+    man_nome_1 = "Fêmea", man_nome_2 = "Macho", man_cont_1 = 34, man_cont_2 = 58)
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  stopifnot(
+    identical(estado$parametros$teste_usado, "qui_quadrado"),
+    identical(estado$base_contexto_override$base_tipo, "entrada_manual"),
+    isTRUE(all.equal(estado$resultado_resumo$p_valor, chisq.test(c(34, 58))$p.value))
+  )
+  session$setInputs(esperada_1 = 1, esperada_2 = 2)
+  session$setInputs(executar_analise = 2)
+  estado <- estado_execucao()
+  esperado <- chisq.test(c(34, 58), p = c(1, 2) / 3)$p.value
+  antigo <- trilha_aderencia(dados_teste, estado$parametros)
+  # O código do projeto com várias análises, rodado como o aluno o lê.
+  ambiente <- new.env()
+  eval(parse(text = exportacao_codigo_estudo(list(tipo = estado$tipo, parametros = estado$parametros),
+                                            incluir_carregamento = FALSE)), ambiente)
+  stopifnot(
+    isTRUE(all.equal(estado$resultado_resumo$p_valor, esperado)),
+    isTRUE(all.equal(antigo$objeto$p.value, esperado)),
+    isTRUE(all.equal(ambiente$teste$p.value, esperado))
+  )
+})
+
 testServer(mod_pca_server, args = list(data_rv = dados_rv, import_info = info_rv), {
   session$setInputs(
     vars_selected = c("captura_t", "esforco_h", "cpue"),

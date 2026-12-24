@@ -7,10 +7,11 @@
 trilha_proporcao_uma(dados, p)
 }
 \arguments{
-\item{dados}{Um data.frame com uma variavel categórica binária.}
+\item{dados}{Um data.frame com uma variavel categórica.}
 
 \item{p}{Lista com \code{variavel}, \code{sucesso}, \code{referencia}, \code{confianca},
-\code{alternativa} e \code{desenho}.}
+\code{alternativa} e \code{desenho}; opcionais, \code{frequencia} (a coluna das
+contagens) ou \code{contagens} (as contagens prontas, com nomes).}
 }
 \value{
 Lista com narrativa, tabela, grafico, diagnosticos, console e objeto.

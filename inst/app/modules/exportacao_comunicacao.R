@@ -609,6 +609,16 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
   texto_r <- function(x) exportacao_dput_texto(as.character(x))
   numero_r <- function(x) exportacao_dput_texto(as.numeric(x))
   vetor_r <- function(x) exportacao_dput_texto(as.character(x %||% character()))
+  # As contagens de cada categoria: as digitadas na tela, as de uma coluna da
+  # base ou uma observação por linha.
+  contagens_r <- function(p) {
+    if (!is.null(p$contagens)) {
+      sprintf("contagens <- %s", exportacao_referencia_r(p$contagens))
+    } else if (exportacao_clara_escrito(p$frequencia)) {
+      sprintf("contagens <- tapply(dados[[%s]], dados[[%s]], sum, na.rm = TRUE)",
+              texto_r(p$frequencia), texto_r(p$variavel))
+    } else sprintf("contagens <- table(dados[[%s]])", texto_r(p$variavel))
+  }
   # Este bloco só aparece quando o código de estudo é lido isolado (fora do
   # relatório). No relatório a base já está montada pelos chunks anteriores, e
   # `incluir_carregamento` é FALSE — nada de instrução duplicada.
@@ -980,6 +990,30 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
     estatistica_descritiva = c(
       sprintf("variaveis <- %s", vetor_r(p$variaveis)),
       "summary(dados[variaveis])"
+    ),
+    proporcao_uma = c(
+      "# Unidades independentes; ausências na resposta não entram no denominador.",
+      contagens_r(p),
+      sprintf("teste <- binom.test(contagens[[%s]], sum(contagens), p = %s,", texto_r(p$sucesso), numero_r(p$referencia)),
+      sprintf("                    alternative = %s, conf.level = %s)",
+              texto_r(p$alternativa %||% "two.sided"), numero_r(p$confianca %||% .95)),
+      "teste"
+    ),
+    qui_quadrado_aderencia = c(
+      "# Unidades independentes; as partes esperadas vêm da hipótese ou da literatura.",
+      contagens_r(p),
+      sprintf("esperadas <- %s", exportacao_referencia_r(p$razao %||% p$esperadas)),
+      if (is.element(p$teste_usado %||% "qui_quadrado", "exato")) c(
+        "# Duas categorias e esperadas pequenas: o p vem do teste binomial exato.",
+        "teste <- binom.test(contagens[[names(esperadas)[1]]], sum(contagens),",
+        "                    p = esperadas[[1]] / sum(esperadas))") else
+      if (is.element(p$teste_usado %||% "qui_quadrado", "monte_carlo")) c(
+        "# Esperadas pequenas: o p vem de um sorteio (Monte Carlo).",
+        "set.seed(2026)",
+        "teste <- chisq.test(as.vector(contagens[names(esperadas)]), p = esperadas, rescale.p = TRUE,",
+        "                    simulate.p.value = TRUE, B = 10000)") else
+        "teste <- chisq.test(as.vector(contagens[names(esperadas)]), p = esperadas, rescale.p = TRUE)",
+      "teste"
     ),
     qui_quadrado = c(
       if (identical(p$fonte, "tidy"))
@@ -3878,6 +3912,236 @@ exportacao_proporcoes_clara_marcadores_readme <- function(item, nome_projeto, im
   ))
 }
 
+# ---- Proporções com referência em ClaRa: uma proporção e aderência ----------
+# As duas telas de modules/mod_proporcoes_referencia.R (tipos proporcao_uma e
+# qui_quadrado_aderencia): comparar_proporcoes(referencia = ), da ClaRa
+# 0.24.0. Um número em referencia é a proporção do evento; um número por
+# categoria, a razão esperada. As contagens digitadas viram a planilha do
+# projeto (exportacao_tabela_digitada()).
+
+# A razão esperada como se escreve em R: c("Fêmea" = 1, "Macho" = 1).
+exportacao_referencia_r <- function(razao) {
+  numeros <- vapply(as.numeric(razao), format, "", digits = 15, scientific = FALSE, decimal.mark = ".")
+  paste0("c(", paste(encodeString(names(razao), quote = '"'), "=", numeros, collapse = ", "), ")")
+}
+
+exportacao_referencia_clara_parametros <- function(item) {
+  p <- item$parametros
+  uma <- identical(as.character(item$tipo), "proporcao_uma")
+  resposta <- as.character(p$resposta %||% p$variavel %||% "resposta")
+  teste <- if (uma) "exato" else as.character(p$teste_usado %||% p$teste %||% "qui_quadrado")
+  porcento <- function(x) paste0(format(round(100 * x, 2), trim = TRUE, decimal.mark = ","), "%")
+  numeros <- function(x) vapply(x, format, "", digits = 6, decimal.mark = ",")
+  list(
+    uma = uma,
+    resposta = resposta,
+    frequencia = if (exportacao_clara_escrito(p$frequencia)) as.character(p$frequencia)[[1]],
+    evento = if (uma) as.character(p$evento),
+    referencia = if (uma) format(p$referencia, digits = 15, decimal.mark = ".") else exportacao_referencia_r(p$razao),
+    referencia_texto = if (uma) porcento(p$referencia) else
+      paste0(paste(numeros(p$razao), collapse = ":"), " (", paste(names(p$razao), collapse = ", "), ")"),
+    hipotese = as.character(p$hipotese %||% "bilateral"),
+    teste = teste,
+    nome_teste = if (uma) "binomial exato" else c(qui_quadrado = "qui-quadrado de aderência",
+      exato = "binomial exato", monte_carlo = "aderência com p por Monte Carlo")[[teste]],
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    confianca = p$nivel_confianca %||% .95,
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+# Uma execução só, incluída no Word, com a referência no formato novo. Os
+# registros antigos (sem resposta nos parâmetros) ficam no caminho geral.
+exportacao_referencia_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item)) return(FALSE)
+  p <- item$parametros %||% list()
+  if (!exportacao_clara_escrito(p$resposta)) return(FALSE)
+  switch(as.character(item$tipo %||% ""),
+    proporcao_uma = exportacao_clara_escrito(p$evento) && is.numeric(p$referencia),
+    qui_quadrado_aderencia = is.numeric(p$razao) && !is.null(names(p$razao)) &&
+      is.element(as.character(p$teste_usado %||% p$teste %||% ""), c("qui_quadrado", "exato", "monte_carlo")),
+    FALSE)
+}
+
+exportacao_referencia_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_referencia_clara_parametros(item)
+  aspas <- function(x) encodeString(x, quote = '"')
+  exportacao_clara_chamada(
+    "comparar_proporcoes",
+    argumentos = c(
+      list(resposta = exportacao_nome_clara(q$resposta)),
+      if (!is.null(q$frequencia)) list(frequencia = exportacao_nome_clara(q$frequencia)),
+      list(referencia = q$referencia),
+      if (q$uma) list(evento = aspas(q$evento)),
+      list(teste = aspas(q$teste)),
+      if (q$uma) list(alternativa = aspas(q$hipotese)),
+      list(rotulo_resposta = aspas(q$rotulo_resposta),
+           confianca       = format(q$confianca, digits = 15, decimal.mark = "."))
+    ),
+    notas = c(
+      frequencia      = "a coluna com as contagens",
+      referencia      = if (q$uma) paste0("a proporção esperada, ", q$referencia_texto) else
+        "a parte esperada de cada categoria",
+      evento          = "a categoria cuja proporção se compara",
+      teste           = if (q$uma) "" else '"qui_quadrado", "exato" (duas categorias) ou "monte_carlo"',
+      alternativa     = '"bilateral", "maior" ou "menor"',
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_escrito) ', ex.: "Sexo"')
+    ),
+    forma = forma)
+}
+
+# grafico_proporcoes(): as proporções com o intervalo exato e a referência.
+exportacao_referencia_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_referencia_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_proporcoes",
+    list(titulo            = exportacao_clara_titulo_arg(q$titulo),
+         explicacao        = f$explicacao,
+         mostrar_geral     = "TRUE",
+         mostrar_contagens = "TRUE",
+         casas             = "1",
+         tamanho_texto     = "12",
+         fonte             = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas,
+      mostrar_geral     = if (q$uma) "a referência, tracejada" else "as esperadas, em losangos vazios",
+      mostrar_contagens = 'a porcentagem e a contagem, como "3 de 22"',
+      casas             = "casas decimais das porcentagens"),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_referencia_clara_textos <- function(item) {
+  q <- exportacao_referencia_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  teste <- if (q$uma) sprintf(paste(
+      "A proporção de %s foi comparada com a referência de %s pelo teste binomial exato, com",
+      "hipótese %s, que vale em qualquer tamanho de amostra [@agresti2007]."),
+      q$evento, q$referencia_texto,
+      c(bilateral = "bilateral", maior = "unilateral (proporção maior que a referência)",
+        menor = "unilateral (proporção menor que a referência)")[[q$hipotese]]) else
+    paste(sprintf("As contagens de %s foram comparadas com as esperadas pela razão %s", q$rotulo_resposta, q$referencia_texto),
+      switch(q$teste,
+        qui_quadrado = "pelo qui-quadrado de aderência [@agresti2007].",
+        exato = "pelo teste binomial exato, que não depende das frequências esperadas [@agresti2007].",
+        monte_carlo = paste("pelo qui-quadrado de aderência, com o p obtido por Monte Carlo (100 000 amostras",
+                            "sorteadas com as proporções esperadas) [@agresti2007].")),
+      "As frequências esperadas foram conferidas pela regra de Cochran [@cochran1954]: no máximo",
+      "20% delas abaixo de 5 e nenhuma abaixo de 1.")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta, diga de onde vem a referência e acrescente estudos do seu tema antes de compartilhar o relatório.*", "",
+      paste("Muitas perguntas da pesca e da aquicultura comparam uma proporção com um valor",
+            "esperado: a razão sexual com a de 1:1, a sobrevivência com a meta do cultivo, a",
+            "prevalência de um parasito com a da literatura."), "",
+      if (q$uma) sprintf("Neste estudo, examinou-se se a proporção de %s %s %s.", q$evento,
+        c(bilateral = "difere de", maior = "é maior que", menor = "é menor que")[[q$hipotese]], q$referencia_texto) else
+        sprintf("Neste estudo, examinou-se se as categorias de %s seguem a razão esperada de %s.",
+                q$rotulo_resposta, q$referencia_texto)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, como cada observação foi classificada e a origem da referência.*", "",
+      paste(teste, sprintf("As análises foram feitas no R [@rcore2025], com nível de significância de %s.", alfa)), "",
+      paste(sprintf(paste("Cada proporção foi estimada com o intervalo de confiança exato de %s%% de",
+                          "Clopper-Pearson [@clopper1934]."), ic),
+            if (q$uma) "A distância até a referência foi medida pelo h de Cohen [@cohen1988]." else
+              paste("O afastamento foi medido pelo w de Cohen [@cohen1988], e as categorias que mais se",
+                    "afastaram do esperado, pelos resíduos padronizados [@agresti2007]."),
+            "A independência das observações depende do delineamento. A figura foi construída com o",
+            "`ggplot2` [@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete as proporções e os seus intervalos e compare-os com estudos do mesmo tema, incluindo as referências consultadas.*", "",
+      paste("As proporções representam a população só na medida em que o método de coleta captura",
+            "todas as categorias com a mesma chance.")),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução com as proporções e os intervalos, considerando os pressupostos. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_referencia_clara_marcadores_script <- function(item) {
+  q <- exportacao_referencia_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else if (q$uma) "Uma proporção" else "Aderência"),
+    PERGUNTA_COMENTARIO = if (q$uma)
+      sprintf("a proporção de %s %s %s?", q$evento,
+              c(bilateral = "difere de", maior = "é maior que", menor = "é menor que")[[q$hipotese]], q$referencia_texto) else
+      sprintf("as categorias de %s seguem a razão %s?", q$rotulo_resposta, q$referencia_texto),
+    EXPLICACAO_TESTE = if (q$uma) c(
+        "# O teste binomial exato: se a proporção fosse a da referência, qual seria a",
+        "# chance de uma amostra tão distante dela? Vale em qualquer tamanho.") else
+      switch(q$teste,
+        qui_quadrado = c(
+          "# O qui-quadrado de aderência compara cada contagem com a esperada. Pede",
+          "# esperadas suficientes (regra de Cochran, em resultado$pressupostos)."),
+        exato = c(
+          "# Com duas categorias, o p exato vem da distribuição binomial e não depende",
+          "# das frequências esperadas."),
+        monte_carlo = c(
+          "# O p por Monte Carlo: sorteia 100 000 amostras com as proporções esperadas",
+          "# e conta em quantas o qui-quadrado ficou tão grande quanto o observado.")),
+    CHAMADA_COMPARAR = exportacao_referencia_clara_chamada(item, "script"),
+    TABELAS_SCRIPT = if (q$uma) c(
+        "resultado$teste               # a proporção, a referência, o IC e o p",
+        "resultado$proporcoes          # a proporção de cada categoria, com o IC exato") else c(
+        "resultado$teste               # qui-quadrado, graus de liberdade e p",
+        "resultado$proporcoes          # observada, esperada e o IC exato",
+        "resultado$celulas             # contagens esperadas e resíduo padronizado",
+        "resultado$pressupostos        # a regra de Cochran para as esperadas"),
+    SALVAR_TABELAS = c(
+      "               proporcoes          = resultado$proporcoes,",
+      if (!q$uma) c(
+      "               celulas             = resultado$celulas,",
+      "               testes_pressupostos = resultado$pressupostos,")),
+    ALTURA_CM = if (q$uma) "6" else "9",
+    FIGURA_PRINCIPAL = exportacao_referencia_clara_figura(item, "script")
+  )
+}
+
+exportacao_referencia_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_referencia_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_referencia_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_referencia_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_referencia_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    SUBTITULO = if (q$uma) "uma proporção" else "aderência",
+    RESIDUOS_QMD = if (q$uma) "" else "`r textos$residuos` ",
+    ALTURA_POL = if (q$uma) "2.2" else "3.4",
+    TBL_TESTE_CAP = if (q$uma) sprintf("Proporção de %s comparada com a referência.", q$evento) else
+      sprintf("Teste de aderência das categorias de %s.", q$rotulo_resposta),
+    TBL_CATEGORIAS_CAP = if (q$uma) sprintf("Observações de cada categoria de %s.", q$rotulo_resposta) else
+      sprintf("Contagens observadas e esperadas de %s.", q$rotulo_resposta)
+  ))
+}
+
+exportacao_referencia_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_referencia_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    RESPOSTA = q$resposta,
+    DETALHES = c(
+      if (!is.null(q$frequencia)) sprintf("- contagens: **%s** (a planilha já traz as contagens);", q$frequencia),
+      if (q$uma) sprintf("- categoria de interesse: **%s**;", q$evento),
+      sprintf("- referência: **%s**;", q$referencia_texto),
+      sprintf("- teste: **%s**;", q$nome_teste)),
+    EXPLICACAO_README = if (q$uma) c(
+        "O teste binomial exato pergunta: se a proporção na população fosse a da",
+        "referência, qual seria a chance de uma amostra tão distante dela? A conta vale",
+        "em qualquer tamanho de amostra, até com nenhuma ocorrência.") else c(
+        "O teste de aderência pergunta se as contagens seguem as partes esperadas. O p",
+        "do qui-quadrado é confiável quando as frequências esperadas bastam: no máximo",
+        "20% delas abaixo de 5 e nenhuma abaixo de 1 (regra de Cochran, em",
+        "`resultado$pressupostos`). Quando não bastam, usa-se o teste exato, com duas",
+        "categorias, ou o p por Monte Carlo. A escolha fica escrita em `teste =`."),
+    FIGURA_README = if (q$uma) c(
+        "O ponto é a proporção observada, e a barra, o intervalo de confiança exato",
+        "(Clopper-Pearson); a linha tracejada marca a referência.") else c(
+        "Cada ponto é a proporção observada de uma categoria, e a barra, o intervalo de",
+        "confiança exato (Clopper-Pearson); os losangos vazios marcam as esperadas.")
+  ))
+}
+
 # ---- Medianas em ClaRa ------------------------------------------------------
 # A rota ClaRa de comparar_medianas(), que serve a duas telas: o
 # Mann-Whitney (tipo mann_whitney, dois grupos, com a hipótese alternativa)
@@ -4984,6 +5248,10 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # viram fator, e o carimbo leva a contagem de cada combinação.
   contingencia <- identical(item$tipo, "qui_quadrado")
   if (contingencia) fator <- as.character(item$parametros$grupos)
+  # Uma proporção e aderência: uma variável só, de categorias, que vira fator;
+  # o carimbo leva a contagem de cada categoria.
+  uma_categorica <- is.element(item$tipo, c("proporcao_uma", "qui_quadrado_aderencia"))
+  if (uma_categorica) fator <- resposta
   ramo <- identical(item$base_tipo, "derivada")
 
   receita <- exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa)
@@ -5026,6 +5294,13 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   numero <- function(x) ifelse(is.finite(x), formatC(x, format = "fg", digits = 4, decimal.mark = ","), "sem dados")
   if (sem_grupos) {
     passo_fator <- character()
+  } else if (uma_categorica) {
+    # Na aderência, a ordem é a da razão esperada; na proporção, a da tela.
+    niveis <- names(item$parametros$razao) %||% levels(droplevels(as.factor(base_tela[[resposta]])))
+    passo_fator <- c(
+      "  # As categorias como fator, na ordem em que a Trilha as mostrou.",
+      sprintf("  mutate(%s = factor(%s, levels = c(%s)))", col_resposta, col_resposta,
+              paste(encodeString(niveis, quote = '"'), collapse = ", ")))
   } else if (contingencia) {
     # Os níveis na ordem do as.factor(), a que a tela e a ClaRa usam.
     niveis_de <- function(coluna) levels(droplevels(as.factor(base_tela[[coluna]])))
@@ -5086,7 +5361,21 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
       sprintf("            media_%s = mean(%s, na.rm = TRUE)%s", nomes_media,
               vapply(medidas, exportacao_nome_clara, ""),
               c(rep(",", length(medidas) - 1L), ")")))
-  ) else if (contingencia) {
+  ) else if (uma_categorica) {
+    frequencia <- as.character(item$parametros$frequencia %||% "")
+    contada <- length(frequencia) == 1L && nzchar(frequencia)
+    pesos <- if (contada) as.numeric(base_tela[[frequencia]]) else rep(1, nrow(base_tela))
+    contagens <- tapply(pesos, factor(as.character(base_tela[[resposta]]), levels = niveis), sum, na.rm = TRUE)
+    contagens[is.na(contagens)] <- 0
+    c(strwrap(paste0("Contagens de ", resposta, ": ",
+                     paste(niveis, contagens, collapse = "; "), "."),
+              width = 76, initial = "# ", prefix = "#   "),
+      if (anyNA(base_tela[[resposta]]))
+        "# As linhas com NA aparecem na tabela abaixo, mas não entram na análise.",
+      "base |>",
+      sprintf("  count(%s%s, .drop = FALSE)", col_resposta,
+              if (contada) paste0(", wt = ", exportacao_nome_clara(frequencia)) else ""))
+  } else if (contingencia) {
     frequencia <- as.character(item$parametros$frequencia %||% "")
     contada <- length(frequencia) == 1L && nzchar(frequencia)
     pesos <- if (contada) as.numeric(base_tela[[frequencia]]) else rep(1, nrow(base_tela))
@@ -5276,12 +5565,19 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_logistica_clara_marcadores_script,
     marcadores_qmd = exportacao_logistica_clara_marcadores_qmd,
     marcadores_readme = exportacao_logistica_clara_marcadores_readme),
-  # Wilcoxon pareado em ClaRa: comparar_medianas() com antes e depois.
+  # Qui-quadrado de independência em ClaRa: comparar_proporcoes().
   proporcoes_clara = molde_clara("qui_quadrado", "proporcoes_clara",
     seleciona = exportacao_proporcoes_clara_aceita,
     marcadores_script = exportacao_proporcoes_clara_marcadores_script,
     marcadores_qmd = exportacao_proporcoes_clara_marcadores_qmd,
     marcadores_readme = exportacao_proporcoes_clara_marcadores_readme),
+  # Uma proporção e aderência em ClaRa: comparar_proporcoes(referencia = ).
+  proporcoes_referencia_clara = molde_clara("proporcao_uma", "proporcoes_referencia_clara",
+    seleciona = exportacao_referencia_clara_aceita,
+    marcadores_script = exportacao_referencia_clara_marcadores_script,
+    marcadores_qmd = exportacao_referencia_clara_marcadores_qmd,
+    marcadores_readme = exportacao_referencia_clara_marcadores_readme),
+  # Wilcoxon pareado em ClaRa: comparar_medianas() com antes e depois.
   medianas_pareadas_clara = molde_clara("wilcoxon_pareado", "medianas_pareadas_clara",
     seleciona = exportacao_wilcoxon_clara_aceita,
     marcadores_script = exportacao_wilcoxon_clara_marcadores_script,
@@ -6111,7 +6407,7 @@ exportacao_criar_projeto <- function(destino, nome_projeto, dados_brutos,
                                      import_info = list(), templates_dir = "templates",
                                      ficha_planejamento = NULL) {
   manifesto <- exportacao_sem_execucoes_repetidas(manifesto)
-  # Uma tabela digitada na tela (qui-quadrado) vira a planilha do projeto, no
+  # Uma tabela digitada na tela (qui-quadrado, uma proporção e aderência) vira a planilha do projeto, no
   # lugar da base importada e do preparo dela.
   digitada <- exportacao_tabela_digitada(manifesto)
   if (!is.null(digitada)) {

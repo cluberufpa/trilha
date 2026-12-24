@@ -9,7 +9,8 @@ trilha_aderencia(dados, p)
 \arguments{
 \item{dados}{Um data.frame com uma variável categórica.}
 
-\item{p}{Lista com \code{variavel}, \code{esperadas} e \code{desenho}.}
+\item{p}{Lista com \code{variavel}, \code{esperadas} e \code{desenho}; opcionais,
+\code{teste_usado}, \code{frequencia} e \code{contagens}.}
 }
 \value{
 Lista com narrativa, tabela, grafico, diagnosticos, console e objeto.

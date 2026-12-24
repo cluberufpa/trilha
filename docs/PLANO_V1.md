@@ -29,17 +29,16 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência |
-| **Vai para o Projeto R pelo molde antigo** | Uma e duas proporções, aderência, McNemar, Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, estatística descritiva, retas por grupo, potência e Von Bertalanffy (na tela da regressão) |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência, uma proporção, aderência |
+| **Vai para o Projeto R pelo molde antigo** | Duas proporções, McNemar, Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, estatística descritiva, retas por grupo, potência e Von Bertalanffy (na tela da regressão) |
 | **Não vai para o Projeto R** | Correlação, curvas do menu Regressão Não Linear, mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com o qui-quadrado pronto, são 20, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 e 2 prontas, são 18, e muitos se resolvem juntos:
 
-- **Proporções (4):** uma proporção, aderência,
-  duas proporções, McNemar.
+- **Proporções (2):** duas proporções, McNemar.
 - **Relação e curvas (8):** correlação, retas por grupo, potência, Von
   Bertalanffy, exponencial, polinomial, logarítmica, logística de crescimento.
 - **Médias e postos (3):** Friedman, medidas repetidas, ANOVA com subamostras.
@@ -48,10 +47,10 @@ Eram 21 itens em 23/12/2026; com o qui-quadrado pronto, são 20, e muitos se res
 - **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 20 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 18 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026: parcelas subdivididas, k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 25 ao todo.
+resposta. São 23 ao todo.
 
 ## A fila
 
@@ -62,7 +61,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | # | Sessão | Como entra na ClaRa |
 |---|---|---|
 | 1 | ~~Qui-quadrado de independência: tela e Projeto R~~ (feita) | `comparar_proporcoes()` |
-| 2 | Uma proporção e aderência (razão sexual 1:1) | argumento novo em `comparar_proporcoes()` |
+| 2 | ~~Uma proporção e aderência (razão sexual 1:1)~~ (feita) | `comparar_proporcoes(referencia = )` |
 | 3 | Duas proporções e McNemar | a mesma `comparar_proporcoes()` |
 | 4 | Correlação (Pearson e Spearman) | argumento novo em `relacionar_variaveis()` |
 | 5 | Estatística descritiva e frequências | verbo novo, `descrever_variaveis()` |
@@ -183,6 +182,10 @@ fila diz onde continuar.
   proporção e aderência.
 - 24/12/2026, **novo recorte** (Trilha 0.3.28): saíram as séries temporais e o
   planejamento Monitoramento. A próxima continua sendo a sessão 2.
+- 24/12/2026, **sessão 2 feita** (Trilha 0.3.29, ClaRa 0.24.0): uma proporção
+  (binomial exato) e aderência (qui-quadrado, exato ou Monte Carlo) rodam a
+  ClaRa na tela e no Projeto R, com as mesmas três fontes de dados. **Próxima:
+  sessão 3,** duas proporções e McNemar.
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (108
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o

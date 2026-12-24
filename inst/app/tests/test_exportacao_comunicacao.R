@@ -190,10 +190,6 @@ validacao_replay <- exportacao_validar_manifesto(manifesto_sem_replay)
 stopifnot(
   !validacao_replay$ok,
   any(grepl("execucao_0002 (frequencias_proporcoes)", validacao_replay$mensagens, fixed = TRUE)),
-  identical(
-    vapply(c("uma", "duas", "aderencia"), proporcoes_tipo_execucao, character(1)),
-    c(uma = "proporcao_uma", duas = "proporcao_duas", aderencia = "qui_quadrado_aderencia")
-  ),
   all(vapply(c("proporcao_uma", "proporcao_duas", "qui_quadrado_aderencia"),
              execucoes_tipo_reconstruivel, logical(1)))
 )

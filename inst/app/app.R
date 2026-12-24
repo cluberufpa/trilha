@@ -113,6 +113,7 @@ source("modules/mod_ancova.R", encoding = "UTF-8")
 source("modules/mod_logistica.R", encoding = "UTF-8")
 source("modules/mod_descrevendo_dados.R", encoding = "UTF-8")
 source("modules/mod_proporcoes.R", encoding = "UTF-8")
+source("modules/mod_proporcoes_referencia.R", encoding = "UTF-8")
 source("modules/mod_parametricos_complementares.R", encoding = "UTF-8")
 source("modules/mod_pareados_categoricos.R", encoding = "UTF-8")
 # Parqueados para a v2 (fora do escopo v1 do menu Mapas — ver mapas.md / BACKLOG):
@@ -870,16 +871,24 @@ ui <- page_navbar(
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Proporções")),
     painel_sob_demanda("proporcao_uma",
       title = "Uma proporção", icon = icon("percent"),
-      conteudo = function() mod_proporcoes_ui("proporcao_uma", "uma")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_proporcao_uma",
+        tagList(mod_seletor_base_analise_ui("base_proporcao_uma"), mod_referencia_ui("proporcao_uma", "uma")),
+        mod_registrar_execucao_ui("registrar_proporcao_uma")
+      )
     ),
     painel_sob_demanda("proporcao_duas",
       title = "Duas proporções", icon = icon("scale-balanced"),
-      conteudo = function() mod_proporcoes_ui("proporcao_duas", "duas")
+      conteudo = function() mod_proporcoes_ui("proporcao_duas")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Tabelas de frequência")),
     painel_sob_demanda("qui_aderencia",
       title = "Qui-quadrado (aderência)", icon = icon("bullseye"),
-      conteudo = function() mod_proporcoes_ui("qui_aderencia", "aderencia")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_qui_aderencia",
+        tagList(mod_seletor_base_analise_ui("base_qui_aderencia"), mod_referencia_ui("qui_aderencia", "aderencia")),
+        mod_registrar_execucao_ui("registrar_qui_aderencia")
+      )
     ),
     painel_sob_demanda("fluxo_np_qui",
       title = "Qui-quadrado de independência", icon = icon("table-cells"),
@@ -3025,21 +3034,33 @@ trilha::run_app(launch.browser = TRUE)</pre>
     )
   })
   iniciar_sob_demanda("proporcao_uma", function() {
-    proporcao_uma <- mod_proporcoes_server(
-      "proporcao_uma", "uma", dados_analise, registro_bases_rv, cache_bases_rv,
-      revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
+    seletor <- mod_seletor_base_analise_server(
+      "base_proporcao_uma", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "Uma proporção"
+    )
+    proporcao_uma <- mod_referencia_server("proporcao_uma", "uma", seletor$dados, import_info)
+    mod_registrar_execucao_server(
+      "registrar_proporcao_uma", proporcao_uma$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "proporcao_uma", "Uma proporção"
     )
   })
   iniciar_sob_demanda("proporcao_duas", function() {
     proporcao_duas <- mod_proporcoes_server(
-      "proporcao_duas", "duas", dados_analise, registro_bases_rv, cache_bases_rv,
+      "proporcao_duas", dados_analise, registro_bases_rv, cache_bases_rv,
       revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
     )
   })
   iniciar_sob_demanda("qui_aderencia", function() {
-    qui_aderencia <- mod_proporcoes_server(
-      "qui_aderencia", "aderencia", dados_analise, registro_bases_rv, cache_bases_rv,
-      revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
+    seletor <- mod_seletor_base_analise_server(
+      "base_qui_aderencia", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A Aderência"
+    )
+    qui_aderencia <- mod_referencia_server("qui_aderencia", "aderencia", seletor$dados, import_info)
+    mod_registrar_execucao_server(
+      "registrar_qui_aderencia", qui_aderencia$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "qui_quadrado_aderencia", "A Aderência"
     )
   })
   iniciar_sob_demanda("mcnemar", function() {
