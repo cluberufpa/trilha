@@ -27,6 +27,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_proporcoes.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_correlacao.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_curva.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -376,7 +377,44 @@ item_descricao <- function(variaveis, grupos, medida, rotulos = list(), casas = 
       titulo_grafico = ""))
 }
 
+# Curvas da pesca, com os conjuntos da ClaRa. A potência só dos Alfaro
+# cultratus sai de uma base derivada, com o filtro da espécie na receita.
+ruffes <- as.data.frame(clara::carregar_dados("ruffe_biometria"))
+cangulos <- as.data.frame(clara::carregar_dados("cangulo_crescimento"))
+neotropicais <- as.data.frame(clara::carregar_dados("peixes_neotropicais_biometria"))
+haemulons <- as.data.frame(clara::carregar_dados("haemulon_crescimento"))
+pargos <- as.data.frame(clara::carregar_dados("snapper_hg"))
+item_curva <- function(resposta, preditor, curva, referencia = NA_real_, rotulo_resposta = "",
+                       rotulo_preditor = "", confianca = .95, base = NULL) {
+  list(id = "execucao_0001", tipo = "curva", titulo = "Curva",
+    incluir_word = TRUE, estado_dependencia = "Atualizada",
+    base_tipo = if (is.null(base)) "compartilhada" else "derivada",
+    base_id = base$id %||% "dados_analise", base_objeto = base$nome_r %||% "dados_analise",
+    parametros = list(resposta = resposta, preditor = preditor, curva = curva, referencia = referencia,
+      rotulo_resposta = rotulo_resposta, rotulo_preditor = rotulo_preditor, titulo_grafico = "",
+      nivel_confianca = confianca))
+}
+# Um ramo com um filtro só, como a tela de bases derivadas o registra.
+ramo_filtrado <- function(dados, nome, objeto, filtro) {
+  bases <- bases_adicionar(bases_vazio(), bases_novo_registro("base_0001", nome, objeto, finalidade = "geral"))
+  bases <- bases_adicionar_etapa(bases, "base_0001", "filtrar", filtro, dados)
+  cache <- list(base_0001 = bases_recalcular_cache(dados, bases[[1]], 1L))
+  list(id = "base_0001", nome_r = objeto, bases = bases_finalizar(bases, "base_0001", cache, 1L), cache = cache)
+}
+ramo_alfaro <- ramo_filtrado(neotropicais, "Só Alfaro cultratus", "base_alfaro",
+  list(coluna = "especie", origem = "categorica", niveis = "Alfaro cultratus"))
+# O Linf sem o nls(): com k fixo, a curva é uma reta em exp(-k * idade), e
+# optimize() procura o k de menor soma dos quadrados.
+linf_de <- function(dados, y) {
+  reta <- function(k) lm(dados[[y]] ~ exp(-k * dados$idade_anos))
+  unname(coef(reta(optimize(function(k) deviance(reta(k)), c(0.01, 2), tol = 1e-10)$minimum))[1])
+}
+b_potencia <- function(dados, y, x) unname(coef(lm(log(dados[[y]]) ~ log(dados[[x]])))[2])
+
 rotas_info <- list(
+  curva_clara = list(chamada = exportacao_curva_clara_chamada,
+    figura = exportacao_curva_clara_figura,
+    estatistica = "resultado$coeficientes$estimativa[2]", tabela = "IC 95%", resumo = "R²"),
   descricao_clara = list(chamada = exportacao_descricao_clara_chamada,
     figura = exportacao_descricao_clara_figura,
     estatistica = "resultado$resumo$media[1]", tabela = "n", resumo = "Mínimo"),
@@ -476,6 +514,38 @@ casos <- list(
       esperado = function() with(lagostas_todas, mean(comprimento_cefalotorax_mm[
         sitio == levels(as.factor(sitio))[1] & sexo == levels(as.factor(sexo))[1]])),
       import_info = list(source = "local", file_name = "lagostas.xlsx"), no_word = "Sítio")
+  ),
+  # Curvas: modelar_curva(). O esperado é o b do lm() nos logaritmos e o Linf
+  # de linf_de(), que não usa o nls().
+  curva_clara = list(
+    ruffe = list(dados = ruffes, tela = curva_clara_rodar,
+      item = item_curva("peso_g", "comprimento_total_mm", "potencia", 3, "Peso (g)", "Comprimento total (mm)"),
+      esperado = function() b_potencia(ruffes, "peso_g", "comprimento_total_mm"),
+      import_info = list(source = "local", file_name = "ruffe.xlsx"), no_word = "Referência"),
+    cangulo_so_estima = list(dados = cangulos, tela = curva_clara_rodar, tabela = "IC 90%", casas = 3,
+      item = item_curva("peso_medio_g", "comprimento_cm", "potencia", confianca = .90),
+      esperado = function() b_potencia(cangulos, "peso_medio_g", "comprimento_cm"),
+      import_info = list(source = "local", file_name = "cangulo.xlsx"), no_word = "peso_medio_g"),
+    alfaro_derivada = list(dados = neotropicais, ramo = ramo_alfaro, tela = curva_clara_rodar,
+      item = item_curva("peso_g", "comprimento_padrao_mm", "potencia", 3, "Peso (g)",
+                        "Comprimento padrão (mm)", base = ramo_alfaro),
+      esperado = function() b_potencia(neotropicais[which(neotropicais$especie == "Alfaro cultratus"), ],
+                                       "peso_g", "comprimento_padrao_mm"),
+      no_script = c("filter(", "Alfaro cultratus", "stopifnot(nrow(base) == 101L)"),
+      import_info = list(source = "local", file_name = "neotropicais.xlsx"), no_word = "alométrico positivo"),
+    haemulon = list(dados = haemulons, tela = curva_clara_rodar,
+      item = item_curva("comprimento_total_mm", "idade_anos", "von_bertalanffy",
+                        rotulo_resposta = "Comprimento total (mm)", rotulo_preditor = "Idade (anos)"),
+      # O nls() para com uma tolerância própria.
+      estatistica = "resultado$coeficientes$estimativa[1]", tolerancia = 1e-5,
+      esperado = function() linf_de(haemulons, "comprimento_total_mm"),
+      import_info = list(source = "local", file_name = "haemulon.xlsx"), no_word = "pseudo-R²"),
+    pargo = list(dados = pargos, tela = curva_clara_rodar,
+      item = item_curva("comprimento_cm", "idade_anos", "von_bertalanffy"),
+      # O nls() para com uma tolerância própria.
+      estatistica = "resultado$coeficientes$estimativa[1]", tolerancia = 1e-5,
+      esperado = function() linf_de(pargos, "comprimento_cm"),
+      import_info = list(source = "local", file_name = "pargo.xlsx"), no_word = "Linf")
   ),
   # Correlação: relacionar_variaveis(correlacao = ). O esperado é o coeficiente
   # do cor(), direto do R.
@@ -726,10 +796,13 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
   manifesto <- list(execucoes = list(execucao_0001 = caso$item), secoes_globais = list(),
                     codigo_clara = TRUE)
   stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, entrada$pasta))
+  # A base da análise: a compartilhada ou o ramo do caso.
+  base_caso <- if (is.null(caso$ramo)) caso$dados else caso$ramo$cache[[1]]$df
   projeto <- exportacao_criar_projeto(destino = destino,
     nome_projeto = paste0(entrada$pasta, "_", nome_caso),
     dados_brutos = caso$dados, base_resolvida = caso$dados, dados_analise = caso$dados,
-    pipeline = list(), base_externa = NULL, registro_bases = list(), cache_bases = list(),
+    pipeline = list(), base_externa = NULL, registro_bases = caso$ramo$bases %||% list(),
+    cache_bases = caso$ramo$cache %||% list(),
     registro_execucoes = manifesto$execucoes, manifesto = manifesto, revisao_origem = 1L,
     import_info = caso$import_info %||% list(source = "package", package_dataset = "isoproteica_bagre"),
     templates_dir = "templates")
@@ -744,17 +817,20 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
     identical(expressao(info$chamada(caso$item, "relatorio")), expressao(chamada_tela)),
     contem(script, info$chamada(caso$item, "script")),
     contem(relatorio, info$chamada(caso$item, "relatorio")),
+    !any(grepl("{{", c(script, relatorio, readLines(file.path(projeto, "README.md"), encoding = "UTF-8")),
+               fixed = TRUE)),
+    all(vapply(caso$no_script, function(x) any(grepl(x, script, fixed = TRUE)), logical(1))),
     !file.exists(file.path(projeto, "R", "funcoes.R")),
     # Toda rota ClaRa leva o mesmo _quarto.yml, o de um só QMD.
     identical(readLines(file.path(projeto, "_quarto.yml")),
               readLines(file.path("templates", "clara_quarto.yml"))))
   # E a tela, com essa chamada, chega à estatística esperada.
-  tela <- caso$tela(caso$dados, caso$item$parametros)
+  tela <- caso$tela(base_caso, caso$item$parametros)
   ambiente <- new.env()
   ambiente$resultado <- tela$resultado
   stopifnot(identical(tela$chamada, chamada_tela),
             isTRUE(all.equal(unname(eval(parse(text = info$estatistica), envir = ambiente)),
-                             caso$esperado())))
+                             caso$esperado(), tolerance = caso$tolerancia %||% 1.5e-8)))
   # A figura principal também: o roteiro e o relatório trazem a que a função
   # da figura escreve, e a forma da tela desenha um ggplot.
   stopifnot(contem(script, info$figura(caso$item, "script")),
@@ -779,7 +855,7 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
     stop(rotulo, ": o analise.R falhou na sessão limpa.\n",
          paste(readLines(log, warn = FALSE), collapse = "\n"), call. = FALSE)
   }
-  stopifnot(isTRUE(all.equal(readRDS(saida_rds), caso$esperado())))
+  stopifnot(isTRUE(all.equal(readRDS(saida_rds), caso$esperado(), tolerance = caso$tolerancia %||% 1.5e-8)))
 
   # 2. O Render, como o botão do RStudio: quarto render na raiz do projeto.
   #    O Quarto abre o seu próprio R; o relatório não lê nada do roteiro.

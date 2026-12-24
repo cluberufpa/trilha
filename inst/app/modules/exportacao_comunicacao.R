@@ -403,6 +403,7 @@ exportacao_tipo_legivel <- function(tipo) {
     regressao_linear = "regressao_linear",
     regressao_logistica = "regressao_logistica",
     correlacao = "correlacao",
+    curva = "curva",
     regressao_poisson = "regressao_poisson",
     regressao_binomial_negativa = "regressao_binomial_negativa",
     teste_t_one_val = "teste_t_uma_amostra",
@@ -455,6 +456,7 @@ exportacao_pergunta <- function(execucao) {
     regressao_linear = sprintf("'%s' varia em função de '%s'?", p$resposta, p$preditor),
     regressao_logistica = sprintf("o que prevê a ocorrência de '%s'?", p$resposta),
     correlacao = sprintf("'%s' e '%s' variam juntas?", p$variavel_1, p$variavel_2),
+    curva = sprintf("que curva descreve '%s' em função de '%s'?", p$resposta, p$preditor),
     regressao_poisson = sprintf("como a contagem de '%s' varia com os preditores escolhidos?", p$resposta),
     regressao_binomial_negativa = sprintf("como a contagem de '%s' varia quando há superdispersão?", p$resposta),
     teste_t_two_ind = sprintf("a média de '%s' difere entre os dois grupos de '%s'?",
@@ -780,6 +782,40 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
         sprintf("teste$conf.int <- stats::cor.test(x, y, conf.level = %s)$conf.int",
                 format(p$nivel_confianca %||% .95, decimal.mark = "."))),
       "teste"
+    ),
+    curva = c(
+      "# 1. As observações com as duas medidas.",
+      sprintf("y <- dados[[%s]]", texto_r(p$resposta)),
+      sprintf("x <- dados[[%s]]", texto_r(p$preditor)),
+      "medidas <- stats::na.omit(data.frame(x, y))",
+      "",
+      if (identical(p$curva, "potencia")) c(
+        "# 2. A curva y = a * x^b é uma reta nos logaritmos.",
+        "modelo <- stats::lm(log(y) ~ log(x), data = medidas)",
+        "reta <- stats::coef(summary(modelo))",
+        "parametros <- c(a = exp(reta[1, 1]), b = reta[2, 1])",
+        if (is.finite(suppressWarnings(as.numeric(p$referencia %||% NA)))) c(
+          "",
+          sprintf("# 3. O b comparado com %s.", format(as.numeric(p$referencia), decimal.mark = ",")),
+          sprintf("t_b <- (reta[2, 1] - %s) / reta[2, 2]", numero_r(p$referencia)),
+          "p_b <- 2 * stats::pt(-abs(t_b), df = stats::df.residual(modelo))",
+          "c(t = t_b, p = p_b)")) else c(
+        "# 2. O ponto de partida: com k fixo, a curva vira uma reta em exp(-k * x).",
+        "#    De 100 valores de k, fica o de menor soma dos resíduos ao quadrado.",
+        "amplitude <- diff(range(medidas$x))",
+        "ks <- exp(seq(log(0.01), log(100), length.out = 100)) / amplitude",
+        "reta_com_k <- function(k) stats::lm(y ~ exp(-k * (x - min(x))), data = medidas)",
+        "k_inicial <- ks[which.min(sapply(ks, function(k) stats::deviance(reta_com_k(k))))]",
+        "reta <- stats::coef(reta_com_k(k_inicial))",
+        "inicio <- list(linf = reta[[1]], k = k_inicial,",
+        "               t0 = min(medidas$x) + log(-reta[[2]] / reta[[1]]) / k_inicial)",
+        "",
+        "# 3. A curva de Von Bertalanffy, por mínimos quadrados não lineares.",
+        "modelo <- stats::nls(y ~ linf * (1 - exp(-k * (x - t0))), data = medidas, start = inicio)",
+        "parametros <- stats::coef(modelo)"),
+      "",
+      "parametros",
+      sprintf("stats::confint(modelo, level = %s)", format(p$nivel_confianca %||% .95, decimal.mark = "."))
     ),
     mcnemar = c(
       "# 1. A tabela dos pares: a primeira medida nas linhas, a segunda nas colunas.",
@@ -1227,6 +1263,7 @@ exportacao_raiz_chunk <- function(execucao) {
     qui_quadrado = c("qui-quadrado", p$var_row),
     mcnemar = c("mcnemar", p$variavel_1),
     correlacao = c("correlacao", p$variavel_1, p$variavel_2),
+    curva = c("curva", p$curva, p$resposta),
     proporcao_duas = c("duas-proporcoes", p$resposta),
     c(exportacao_slug_chunk(execucao$tipo, "analise"))
   )
@@ -1365,7 +1402,7 @@ exportacao_trecho_resultado <- function(item, raiz, variavel) {
 # leitura (eval: false), até ganharem o mesmo tratamento.
 exportacao_tipos_com_codigo_vivo <- c(
   "anova_um_fator", "anova_mista_subamostras", "anova_medidas_repetidas", "anova_dois_fatores",
-  "friedman", "mcnemar", "correlacao",
+  "friedman", "mcnemar", "correlacao", "curva",
   "qui_quadrado_variancia", "teste_f_variancias", "grafico_linhas", "descricao_exploratoria",
   "proporcao_uma", "proporcao_duas", "qui_quadrado_aderencia",
   "regressao_poisson", "regressao_binomial_negativa"
@@ -3808,6 +3845,232 @@ exportacao_correlacao_clara_marcadores_readme <- function(item, nome_projeto, im
   ))
 }
 
+# ---- Curvas da pesca em ClaRa ------------------------------------------------
+# A rota ClaRa das telas de potência e de Von Bertalanffy (tipo curva):
+# modelar_curva() (ClaRa 0.28.0), com a curva sempre escrita. A figura principal
+# é grafico_dispersao(). Uma curva nova pede uma entrada nesta lista, com os
+# textos dela, e o painel no menu.
+exportacao_curva_clara_tipos <- list(
+  potencia = list(
+    nome = "Curva de potência",
+    artigo = "a curva de potência",
+    pergunta = "como %s aumenta com %s?",
+    explicacao = c(
+      "# A curva de potência, y = a × x^b, vira uma reta nos logaritmos, e é nela",
+      "# que a ClaRa a ajusta: os peixes grandes variam mais no peso do que os",
+      "# pequenos, na mesma proporção, e o logaritmo iguala essa variação."),
+    introducao = paste("A relação entre o peso e o comprimento, descrita por uma curva de potência,",
+      "é usada para estimar o peso de peixes que só foram medidos, para acompanhar a condição do",
+      "estoque e para comparar populações. O expoente *b* diz como a forma do corpo muda com o",
+      "tamanho: perto de 3, o peso acompanha o cubo do comprimento [@froese2006]."),
+    discussao = paste("Um *b* diferente de 3 descreve a amostra, e não só a espécie: ele muda com o sexo,",
+      "a maturação, a alimentação, a estação do ano e a faixa de tamanhos medida [@froese2006]."),
+    formula = "a × x^b, que vira uma reta nos logaritmos naturais, ln(y) = ln(a) + b × ln(x)",
+    readme = c(
+      "A curva de potência é y = a × x^b. Nos logaritmos ela vira uma reta, e é nela",
+      "que a ClaRa a ajusta, por mínimos quadrados: os peixes grandes variam mais no",
+      "peso do que os pequenos, na mesma proporção, e o logaritmo iguala essa",
+      "variação. Por isso o R² é o da reta dos logaritmos, e a curva estima a",
+      "**mediana** da resposta; para a média, multiplique pelo fator de correção,",
+      "em `resultado$ajuste`.",
+      "",
+      "O `b` diz como a resposta cresce com o preditor. Com peso e comprimento, 3 é o",
+      "crescimento isométrico (o peso acompanha o cubo do comprimento), acima de 3 é",
+      "alométrico positivo e abaixo, negativo. Com `referencia = 3`, a ClaRa testa se",
+      "o `b` difere de 3; com `referencia = NULL`, só o estima.")
+  ),
+  von_bertalanffy = list(
+    nome = "Curva de Von Bertalanffy",
+    artigo = "a curva de Von Bertalanffy",
+    pergunta = "como %s cresce com %s?",
+    explicacao = c(
+      "# A curva é L = Linf × (1 - exp(-k × (t - t0))). Linf é o comprimento médio",
+      "# numa idade muito avançada; k, a rapidez com que os peixes se aproximam",
+      "# dele; t0, a idade em que a curva cruza o zero, um ajuste e não uma idade",
+      "# de verdade."),
+    introducao = paste("A curva de Von Bertalanffy [@vonbertalanffy1938] descreve o comprimento dos",
+      "peixes em função da idade e resume o crescimento de uma população em poucos parâmetros,",
+      "usados na avaliação de estoques e na comparação entre populações."),
+    discussao = paste("Linf e *k* são estimados juntos: quando um sobe, o outro tende a descer. Compare-os",
+      "em par com os de outras populações. Peixes muito jovens ou muito velhos que faltam na amostra",
+      "aumentam a incerteza dos parâmetros."),
+    formula = "Linf × [1 − exp(−*k* × (*t* − *t*0))]",
+    readme = c(
+      "A curva é L = Linf × (1 - exp(-k × (t - t0))). `Linf` é o comprimento médio",
+      "que os peixes teriam numa idade muito avançada; `k`, a rapidez com que se",
+      "aproximam dele, por unidade da idade; `t0`, a idade em que a curva cruza o",
+      "zero, um ajuste da curva e não uma idade de verdade.",
+      "",
+      "A curva não vira reta: a ClaRa a ajusta por mínimos quadrados não lineares",
+      "(`nls()`), e o ponto de partida sai de uma busca entre 100 valores de `k`. O",
+      "intervalo de confiança vem do perfil de verossimilhança e pode ser",
+      "assimétrico. O pseudo-R² é a fração da variação que a curva explica.",
+      "Quando a curva não se ajusta, a mensagem diz o que falta nos dados, como",
+      "idades mais velhas ou mais jovens.")
+  )
+)
+
+exportacao_curva_clara_parametros <- function(item) {
+  p <- item$parametros
+  resposta <- as.character(p$resposta %||% "resposta")
+  preditor <- as.character(p$preditor %||% "preditor")
+  curva <- as.character(p$curva %||% "potencia")
+  referencia <- suppressWarnings(as.numeric(p$referencia %||% NA_real_))[1]
+  list(
+    resposta = resposta,
+    preditor = preditor,
+    curva = curva,
+    potencia = identical(curva, "potencia"),
+    textos = exportacao_curva_clara_tipos[[curva]],
+    referencia = if (identical(curva, "potencia") && is.finite(referencia)) referencia else NULL,
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_preditor = exportacao_clara_rotulo(p$rotulo_preditor, preditor),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_preditor_escrito = exportacao_clara_escrito(p$rotulo_preditor),
+    confianca = p$nivel_confianca %||% .95,
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+exportacao_curva_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "curva") &&
+    is.element(as.character(item$parametros$curva %||% ""), names(exportacao_curva_clara_tipos))
+}
+
+# A chamada de modelar_curva(), nas três formas. Na potência, a referência vai
+# sempre escrita, também quando é NULL: é a escolha de testar ou só estimar b.
+exportacao_curva_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_curva_clara_parametros(item)
+  exemplo <- if (q$potencia) c('"Peso (g)"', '"Comprimento (cm)"') else c('"Comprimento (cm)"', '"Idade (anos)"')
+  exportacao_clara_chamada(
+    "modelar_curva",
+    argumentos = c(
+      list(resposta = exportacao_nome_clara(q$resposta),
+           preditor = exportacao_nome_clara(q$preditor),
+           curva    = encodeString(q$curva, quote = '"')),
+      if (q$potencia) list(referencia = if (is.null(q$referencia)) "NULL" else
+        format(q$referencia, digits = 15, decimal.mark = ".")),
+      list(rotulo_resposta = encodeString(q$rotulo_resposta, quote = '"'),
+           rotulo_preditor = encodeString(q$rotulo_preditor, quote = '"'),
+           confianca       = format(q$confianca, digits = 15, decimal.mark = "."))
+    ),
+    notas = c(
+      referencia      = "o b para comparar (3, isométrico); NULL só estima",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) paste0(", ex.: ", exemplo[1])),
+      rotulo_preditor = paste0("no texto e na figura", if (!q$rotulo_preditor_escrito) paste0(", ex.: ", exemplo[2]))
+    ),
+    forma = forma)
+}
+
+# grafico_dispersao(): os pontos, a curva, a faixa de confiança e a equação.
+exportacao_curva_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_curva_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_dispersao",
+    list(titulo              = exportacao_clara_titulo_arg(q$titulo),
+         explicacao          = f$explicacao,
+         mostrar_tendencia   = "TRUE",
+         mostrar_faixa       = "TRUE",
+         mostrar_coeficiente = "TRUE",
+         casas               = if (identical(forma, "relatorio")) "casas" else "2",
+         tamanho_texto       = "12",
+         fonte               = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "fonte")],
+      mostrar_tendencia   = "a curva ajustada",
+      mostrar_faixa       = "o intervalo de confiança da curva",
+      mostrar_coeficiente = "a equação e o R² no canto",
+      casas               = "casas dos parâmetros na equação"),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_curva_clara_textos <- function(item) {
+  q <- exportacao_curva_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  ajuste <- if (q$potencia) paste0(
+    "A curva foi ajustada por mínimos quadrados nessa reta, porque a variação da resposta aumenta com o tamanho dos indivíduos. ",
+    if (!is.null(q$referencia)) sprintf(
+      "O expoente *b* foi comparado com %s%s pelo teste *t*, com nível de significância de %s. ",
+      format(q$referencia, decimal.mark = ","),
+      if (q$referencia == 3) ", o valor do crescimento isométrico quando se relacionam peso e comprimento," else "", alfa),
+    sprintf("Os intervalos de confiança foram de %s%%.", ic)) else paste0(
+    "O ajuste foi feito por mínimos quadrados não lineares, com a função `nls()`, e o ponto de partida ",
+    "foi buscado entre 100 valores de *k*. ",
+    sprintf("Os intervalos de confiança de %s%% vieram do perfil de verossimilhança.", ic))
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      q$textos$introducao, "",
+      sprintf("Neste estudo, ajustou-se %s a %s em função de %s.", q$textos$artigo,
+              q$rotulo_resposta, q$rotulo_preditor)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, o aparelho de coleta, as unidades de medida e os critérios de seleção.*", "",
+      sprintf("A relação entre %s (resposta) e %s (preditor) foi descrita por %s: y = %s. %s",
+              q$rotulo_resposta, q$rotulo_preditor,
+              if (q$potencia) "uma curva de potência" else "uma curva de Von Bertalanffy [@vonbertalanffy1938]",
+              q$textos$formula, ajuste), "",
+      paste("Nos resíduos, a normalidade foi avaliada pelo teste de Shapiro-Wilk e a variância constante,",
+            "pelo de Breusch-Pagan, lidos junto com os gráficos. As análises foram feitas no R [@rcore2025],",
+            "e a figura, com o `ggplot2` [@wickham2016]."), "",
+      paste("A independência das observações depende do delineamento e deve ser justificada pela",
+            "unidade amostral.")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete os parâmetros com os seus intervalos e compare-os com os de outras populações, incluindo as referências consultadas.*", "",
+      q$textos$discussao, "",
+      "A curva vale para a faixa medida; fora dela, é extrapolação."),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução com os parâmetros da curva e os seus intervalos. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_curva_clara_marcadores_script <- function(item) {
+  q <- exportacao_curva_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else q$textos$nome),
+    PERGUNTA_COMENTARIO = sprintf(q$textos$pergunta, q$rotulo_resposta, q$rotulo_preditor),
+    EXPLICACAO_CURVA = q$textos$explicacao,
+    CHAMADA_CURVA = exportacao_curva_clara_chamada(item, "script"),
+    TABELAS_SCRIPT = c(
+      sprintf("resultado$coeficientes        # %s: estimativa, EP e IC", if (q$potencia) "a e b" else "Linf, k e t0"),
+      if (!is.null(q$referencia)) "resultado$teste               # o b contra a referência: t, GL e p",
+      sprintf("resultado$ajuste              # n, R² e erro padrão dos resíduos%s",
+              if (q$potencia) "; fator de correção" else "")),
+    FIGURA_PRINCIPAL = exportacao_curva_clara_figura(item, "script"),
+    SALVAR_TESTE = if (!is.null(q$referencia)) "               teste               = resultado$teste," else character()
+  )
+}
+
+exportacao_curva_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_curva_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_curva_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_CURVA = exportacao_curva_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_curva_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    NOME_CURVA = tolower(substr(q$textos$nome, 1, 1)) |> paste0(substring(q$textos$nome, 2)),
+    ROTULO_RESPOSTA = q$rotulo_resposta,
+    ROTULO_PREDITOR = q$rotulo_preditor
+  ))
+}
+
+exportacao_curva_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_curva_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    NOME_CURVA = tolower(substr(q$textos$nome, 1, 1)) |> paste0(substring(q$textos$nome, 2)),
+    RESPOSTA = q$rotulo_resposta,
+    PREDITOR = q$rotulo_preditor,
+    LINHA_REFERENCIA = if (!q$potencia) character() else if (is.null(q$referencia))
+      "- valor de referência do b: **nenhum**, só a estimativa;" else
+      sprintf("- valor de referência do b: **%s**;", format(q$referencia, decimal.mark = ",")),
+    ARQUIVOS_TABELAS = if (is.null(q$referencia)) "`saida/tabelas/coeficientes.csv`, `ajuste.csv`" else
+      "`saida/tabelas/coeficientes.csv`, `teste.csv`, `ajuste.csv`",
+    METODO_README = q$textos$readme
+  ))
+}
+
 # ---- Descrição e frequências em ClaRa --------------------------------------
 # A rota ClaRa da tela "Descritiva e frequências" (tipo
 # estatistica_descritiva): descrever_variaveis() (ClaRa 0.27.0), com a medida,
@@ -6030,11 +6293,11 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   item <- exportacao_execucoes_incluidas(manifesto)[[1]]
   resposta <- as.character(item$parametros$resposta %||% item$parametros$variavel %||%
                              item$parametros$variavel_1 %||% "resposta")
-  # Na regressão não há grupos: o carimbo leva as médias da resposta e do
+  # Na regressão e nas curvas não há grupos: o carimbo leva as médias da resposta e do
   # preditor, e a base não ganha o passo do fator. No teste t de uma amostra
   # e nos pareados (t e Wilcoxon) também não: o carimbo leva as médias das
   # medidas.
-  regressao <- identical(item$tipo, "regressao_linear")
+  regressao <- is.element(item$tipo, c("regressao_linear", "curva"))
   # Na correlação, as duas variáveis também entram como medidas.
   pareado <- is.element(item$tipo, c("teste_t_paired", "wilcoxon_pareado", "correlacao"))
   sem_grupos <- regressao || pareado || identical(item$tipo, "teste_t_one_val")
@@ -6404,6 +6667,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_correlacao_clara_marcadores_script,
     marcadores_qmd = exportacao_correlacao_clara_marcadores_qmd,
     marcadores_readme = exportacao_correlacao_clara_marcadores_readme),
+  # Potência e Von Bertalanffy em ClaRa: modelar_curva().
+  curva_clara = molde_clara("curva", "curva_clara",
+    seleciona = exportacao_curva_clara_aceita,
+    marcadores_script = exportacao_curva_clara_marcadores_script,
+    marcadores_qmd = exportacao_curva_clara_marcadores_qmd,
+    marcadores_readme = exportacao_curva_clara_marcadores_readme),
   # Descrição e frequências em ClaRa: descrever_variaveis().
   descricao_clara = molde_clara("estatistica_descritiva", "descricao_clara",
     seleciona = exportacao_descricao_clara_aceita,

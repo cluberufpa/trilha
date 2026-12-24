@@ -1,4 +1,5 @@
-# Módulo de Regressão Não Linear (Modelos de Crescimento e Alometria) para IDE_R
+# Módulo de Regressão Não Linear: exponencial, polinomial, logarítmica e
+# logística. A potência e a de Von Bertalanffy ficam em mod_curva.R, na ClaRa.
 
 # Garante o carregamento do motor de ajuste não linear (EAPADados ou fallback local)
 if (requireNamespace("EAPADados", quietly = TRUE)) {
@@ -9,8 +10,7 @@ if (requireNamespace("EAPADados", quietly = TRUE)) {
 }
 
 # ---- Heurística: seleciona X/Y padrão por nome de coluna e tipo de modelo ----
-# Crescimento (von Bertalanffy, logístico): X = idade/tempo, Y = comprimento.
-# Potência (relação peso-comprimento): X = comprimento, Y = peso.
+# Crescimento (logístico): X = idade/tempo, Y = comprimento.
 # Demais modelos: evita colunas de ID/ano e usa as duas primeiras numéricas.
 .nl_pick_defaults <- function(num_cols, model_type) {
   if (length(num_cols) == 0) return(list(x = NULL, y = NULL))
@@ -25,17 +25,13 @@ if (requireNamespace("EAPADados", quietly = TRUE)) {
 
   age_pat    <- c("idade", "\\bage\\b", "tempo", "\\btime\\b", "^t$", "\\bdias?\\b", "semanas?", "\\bmes(es)?\\b")
   length_pat <- c("comprimento", "compr", "length", "tamanho", "\\bsize\\b", "altura", "^ct", "^lt?$")
-  weight_pat <- c("peso", "weight", "massa", "\\bmass\\b", "biomassa", "^wt?$", "^pt$")
   id_pat     <- c("^id", "c[oó]digo", "grade", "lance", "\\bano\\b", "year")
 
   x <- NA_character_
   y <- NA_character_
-  if (model_type %in% c("von_bertalanffy", "logistico")) {
+  if (model_type == "logistico") {
     x <- match_first(age_pat)
     y <- match_first(length_pat)
-  } else if (model_type == "potencia") {
-    x <- match_first(length_pat)
-    y <- match_first(weight_pat)
   }
 
   # Fallback genérico: prioriza colunas que não sejam de ID/ano
@@ -57,8 +53,6 @@ mod_nonlinear_ui <- function(id, model_type) {
   
   # Rótulo de título amigável para a barra lateral
   model_label <- switch(model_type,
-    "potencia"        = "Modelo de Potência (W = a·L^b)",
-    "von_bertalanffy" = "Curva de Von Bertalanffy",
     "logistico"       = "Modelo Logístico Sigmoidal",
     "exponencial"     = "Modelo Exponencial (Y = a·e^(b·X))",
     "polinomial"      = "Modelo Polinomial (Regressão Quadrática)",
@@ -206,8 +200,6 @@ mod_nonlinear_server <- function(id, data_rv, import_info, model_type) {
       req(input$active_tab, input$var_x, input$var_y)
       
       model_label <- switch(model_type,
-        "potencia"        = "Modelo de Potência",
-        "von_bertalanffy" = "Curva de Von Bertalanffy",
         "logistico"       = "Curva Logística Sigmoidal",
         "exponencial"     = "Curva Exponencial",
         "polinomial"      = "Modelo Polinomial",

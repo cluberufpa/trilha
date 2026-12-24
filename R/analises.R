@@ -1444,6 +1444,51 @@ trilha_correlacao <- function(dados, p) {
   )
 }
 
+#' Curva de potência ou de Von Bertalanffy
+#'
+#' Ajusta uma curva com nome. É o motor do projeto com várias análises; os
+#' números e as frases são os de `clara::modelar_curva()`.
+#'
+#' @param dados Um data.frame, com uma linha por observação.
+#' @param p Lista com `resposta`, `preditor` e `curva` (`"potencia"` ou
+#'   `"von_bertalanffy"`). Opcionais: `referencia` (só na potência, o valor de
+#'   b para comparar), `nivel_confianca`, `rotulo_resposta` e `rotulo_preditor`.
+#' @return Lista com narrativa, tabela, gráfico, pressupostos e o resultado.
+#' @export
+trilha_curva <- function(dados, p) {
+  colunas <- as.character(c(trilha_ou(p$resposta, ""), trilha_ou(p$preditor, "")))
+  trilha_colunas(dados, colunas)
+  rotulo <- function(x, padrao) if (length(x) && nzchar(trimws(x[[1]]))) trimws(x[[1]]) else padrao
+  referencia <- suppressWarnings(as.numeric(trilha_ou(p$referencia, NA_real_)))[1]
+  resultado <- do.call(clara::modelar_curva, list(
+    as.data.frame(dados), resposta = as.name(colunas[1]), preditor = as.name(colunas[2]),
+    curva = as.character(p$curva),
+    referencia = if (identical(p$curva, "potencia") && is.finite(referencia)) referencia,
+    rotulo_resposta = rotulo(p$rotulo_resposta, colunas[1]),
+    rotulo_preditor = rotulo(p$rotulo_preditor, colunas[2]),
+    confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95))))
+  textos <- clara::escrever_resultados(resultado)
+  coeficientes <- resultado$coeficientes
+  # Quatro algarismos significativos: o a da potência costuma ser minúsculo.
+  numero <- function(x) vapply(x, function(v) formatC(v, digits = 4, format = "fg", flag = "#",
+                                                       decimal.mark = ","), character(1))
+  tabela <- data.frame(Parâmetro = coeficientes$parametro, Estimativa = numero(coeficientes$estimativa),
+                       EP = numero(coeficientes$ep),
+                       IC = paste(numero(coeficientes$ic_inf), "a", numero(coeficientes$ic_sup)),
+                       check.names = FALSE)
+  names(tabela)[4] <- sprintf("IC %s%%", format(100 * resultado$nomes$confianca, decimal.mark = ","))
+  pressupostos <- resultado$pressupostos
+  list(
+    # Sem o itálico do Markdown das frases da ClaRa (*b*, *p*).
+    narrativa = gsub("*", "", paste(textos$teste, textos$equacao, textos$ajuste), fixed = TRUE),
+    tabela = tabela,
+    grafico = clara::grafico_dispersao(resultado, explicacao = FALSE),
+    pressupostos = data.frame(Verificação = sprintf("%s (%s)", pressupostos$pressuposto, pressupostos$teste),
+                              Resultado = vapply(pressupostos$p, trilha_p, character(1)), check.names = FALSE),
+    console = utils::capture.output(print(summary(resultado$modelo))), objeto = resultado
+  )
+}
+
 #' Teste qui-quadrado para uma variância
 #' @param dados Um data.frame.
 #' @param p Lista com `variavel`, `desvio_hipotetico`, `alternativa` e `nivel_confianca`.
@@ -2447,6 +2492,7 @@ trilha_executar <- function(execucao, dados = NULL) {
     qui_quadrado_aderencia = trilha_aderencia(dados, p),
     mcnemar = trilha_mcnemar(dados, p),
     correlacao = trilha_correlacao(dados, p),
+    curva = trilha_curva(dados, p),
     pca = trilha_pca(dados, p),
     hca = trilha_hca(dados, p),
     stop(sprintf("O tipo de execução '%s' ainda não possui replay no exportador integrado.", tipo), call. = FALSE)

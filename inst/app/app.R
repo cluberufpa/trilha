@@ -63,6 +63,7 @@ source("modules/mod_regression.R", encoding = "UTF-8")
 source("modules/mod_regressao_contagem.R", encoding = "UTF-8")
 source("modules/mod_model_discovery.R", encoding = "UTF-8")
 source("modules/mod_nonlinear.R", encoding = "UTF-8")
+source("modules/mod_curva.R", encoding = "UTF-8")
 source("modules/mod_description.R", encoding = "UTF-8")
 source("modules/mod_parametric.R", encoding = "UTF-8")
 source("modules/ficha_planejamento.R", encoding = "UTF-8")
@@ -1130,17 +1131,25 @@ ui <- page_navbar(
       conteudo = function() mod_model_discovery_ui("discovery")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Ajustar a curva")),
+    painel_sob_demanda("potencia",
+      title = "Potência (peso e comprimento)", icon = icon("circle-nodes"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_potencia",
+        tagList(mod_seletor_base_analise_ui("base_potencia"), mod_curva_ui("potencia", "potencia")),
+        mod_registrar_execucao_ui("registrar_potencia")
+      )
+    ),
+    painel_sob_demanda("von_bertalanffy",
+      title = "Von Bertalanffy (crescimento)", icon = icon("fish"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_von_bertalanffy",
+        tagList(mod_seletor_base_analise_ui("base_von_bertalanffy"), mod_curva_ui("von_bertalanffy", "von_bertalanffy")),
+        mod_registrar_execucao_ui("registrar_von_bertalanffy")
+      )
+    ),
     painel_sob_demanda("exponencial",
       title = "Curva Exponencial", icon = icon("arrow-trend-up"),
       conteudo = function() mod_nonlinear_ui("exponencial", "exponencial")
-    ),
-    painel_sob_demanda("potencia",
-      title = "Curva de Modelo de Potência", icon = icon("circle-nodes"),
-      conteudo = function() mod_nonlinear_ui("potencia", "potencia")
-    ),
-    painel_sob_demanda("von_bertalanffy",
-      title = "Curva de Crescimento de Peixes", icon = icon("fish"),
-      conteudo = function() mod_nonlinear_ui("von_bertalanffy", "von_bertalanffy")
     ),
     painel_sob_demanda("polinomial",
       title = "Curva Polinomial", icon = icon("chart-area"),
@@ -3014,10 +3023,28 @@ trilha::run_app(launch.browser = TRUE)</pre>
     mod_nonlinear_server("exponencial", dados_analise, import_info, "exponencial")
   })
   iniciar_sob_demanda("potencia", function() {
-    mod_nonlinear_server("potencia", dados_analise, import_info, "potencia")
+    seletor <- mod_seletor_base_analise_server(
+      "base_potencia", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A curva de potência"
+    )
+    curva <- mod_curva_server("potencia", seletor$dados, import_info, "potencia")
+    mod_registrar_execucao_server(
+      "registrar_potencia", curva$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "curva_potencia", "A curva de potência"
+    )
   })
   iniciar_sob_demanda("von_bertalanffy", function() {
-    mod_nonlinear_server("von_bertalanffy", dados_analise, import_info, "von_bertalanffy")
+    seletor <- mod_seletor_base_analise_server(
+      "base_von_bertalanffy", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A curva de Von Bertalanffy"
+    )
+    curva <- mod_curva_server("von_bertalanffy", seletor$dados, import_info, "von_bertalanffy")
+    mod_registrar_execucao_server(
+      "registrar_von_bertalanffy", curva$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "curva_von_bertalanffy", "A curva de Von Bertalanffy"
+    )
   })
   iniciar_sob_demanda("polinomial", function() {
     mod_nonlinear_server("polinomial", dados_analise, import_info, "polinomial")

@@ -10,7 +10,7 @@
 #
 # Telas que usam este arquivo: ANOVA de um fator, ANOVA fatorial/DBC/DQL,
 # ANCOVA, teste t (as três formas), regressão linear simples, correlação,
-# logística, proporções, medianas (Mann-Whitney, Kruskal-Wallis e Wilcoxon
+# curvas (potência e Von Bertalanffy), logística, proporções, medianas (Mann-Whitney, Kruskal-Wallis e Wilcoxon
 # pareado) e a descritiva, que não faz teste.
 
 # Avalia o texto de uma chamada num ambiente que enxerga a ClaRa, com os
@@ -22,7 +22,7 @@ clara_tela_avaliar <- function(chamada, objetos) {
 
 # Roda a análise como o projeto vai rodar e devolve o que as telas mostram.
 # `...` acrescenta campos próprios de uma tela (o tipo, o método usado). Na
-# descrição dos dados não há teste nem tamanho de efeito: efeito = FALSE.
+# descrição dos dados e nas curvas não há tamanho de efeito: efeito = FALSE.
 clara_tela_rodar <- function(chamada, df, parametros = NULL, ..., efeito = TRUE, casas = 2) {
   resultado <- clara_tela_avaliar(chamada, list(base = df))
   c(list(

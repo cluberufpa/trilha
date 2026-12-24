@@ -340,6 +340,65 @@ testServer(mod_correlacao_server, args = list(data_rv = reactiveVal(solhas), imp
   stopifnot(inherits(erro, "try-error"), grepl("diferentes", as.character(erro)))
 })
 
+# Curvas da pesca, com os conjuntos da ClaRa: a tela, o motor do projeto com
+# várias análises e o código de estudo chegam aos parâmetros do lm() e do nls().
+conferir_curva <- function(estado, dados, esperado) {
+  item <- list(tipo = estado$tipo, parametros = estado$parametros)
+  antigo <- trilha_executar(item, dados)
+  ambiente <- new.env(); ambiente$dados <- dados
+  eval(parse(text = exportacao_codigo_estudo(item, incluir_carregamento = FALSE)), ambiente)
+  stopifnot(identical(estado$tipo, "curva"),
+            isTRUE(all.equal(unname(unlist(estado$resultado_resumo[1:length(esperado)])), esperado, tolerance = 1e-5)),
+            isTRUE(all.equal(antigo$objeto$coeficientes$estimativa, esperado, tolerance = 1e-5)),
+            isTRUE(all.equal(unname(ambiente$parametros), esperado, tolerance = 1e-5)),
+            inherits(antigo$grafico, "ggplot"), !grepl("*", antigo$narrativa, fixed = TRUE),
+            grepl("mostrar_codigo = TRUE", estado$codigo_r, fixed = TRUE))
+  ambiente
+}
+ruffes <- as.data.frame(clara::carregar_dados("ruffe_biometria"))
+testServer(mod_curva_server, args = list(data_rv = reactiveVal(ruffes), import_info = info_rv, curva = "potencia"), {
+  session$setInputs(var_y = "peso_g", var_x = "comprimento_total_mm", referencia = 3, confianca = "0.95",
+                    rotulo_x = "", rotulo_y = "", titulo_grafico = "")
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  reta <- lm(log(peso_g) ~ log(comprimento_total_mm), ruffes)
+  b <- coef(summary(reta))[2, ]
+  p <- 2 * pt(-abs((b[[1]] - 3) / b[[2]]), df.residual(reta))
+  ambiente <- conferir_curva(estado, ruffes, c(exp(coef(reta)[[1]]), b[[1]]))
+  stopifnot(identical(estado$analise_id, "curva_potencia"), identical(estado$resultado_resumo$n, 736L),
+            isTRUE(all.equal(estado$resultado_resumo$p_valor, p)), isTRUE(all.equal(ambiente$p_b, p)))
+  # Sem a referência, só a estimativa do b.
+  session$setInputs(referencia = NA, executar_analise = 2)
+  stopifnot(is.null(estado_execucao()$resultado_resumo$p_valor), is.null(resultado_rv()$resultado$teste))
+  session$setInputs(var_x = "peso_g", executar_analise = 3)
+  erro <- try(resultado_rv(), silent = TRUE)
+  stopifnot(inherits(erro, "try-error"), grepl("diferentes", as.character(erro)))
+})
+haemulons <- as.data.frame(clara::carregar_dados("haemulon_crescimento"))
+# Dado inventado: peixes que ainda crescem quase em reta, sem idades velhas.
+# Nenhum conjunto da ClaRa cobre o ajuste que não sai.
+em_reta <- data.frame(idade_anos = rep(1:5, each = 4))
+em_reta$comprimento_total_mm <- 50 * em_reta$idade_anos + 0.8 * em_reta$idade_anos^2 + rep(c(-2, 1, 2, -1), 5)
+base_curva <- reactiveVal(haemulons)
+testServer(mod_curva_server, args = list(data_rv = base_curva, import_info = info_rv, curva = "von_bertalanffy"), {
+  session$setInputs(var_y = "comprimento_total_mm", var_x = "idade_anos", confianca = "0.95",
+                    rotulo_x = "", rotulo_y = "", titulo_grafico = "")
+  session$setInputs(executar_analise = 1)
+  esperado <- coef(nls(comprimento_total_mm ~ L * (1 - exp(-k * (idade_anos - t0))), haemulons,
+                       start = list(L = 320, k = 0.4, t0 = -1)))
+  invisible(conferir_curva(estado_execucao(), haemulons, unname(esperado)))
+  base_curva(em_reta)
+  session$setInputs(executar_analise = 2)
+  erro <- try(resultado_rv(), silent = TRUE)
+  stopifnot(inherits(erro, "try-error"), grepl("mais velh", as.character(erro)))
+})
+# As colunas com que cada tela abre.
+stopifnot(
+  identical(curva_colunas_padrao(names(haemulons)[vapply(haemulons, is.numeric, NA)], "von_bertalanffy"),
+            list(x = "idade_anos", y = "comprimento_total_mm")),
+  identical(curva_colunas_padrao(names(ruffes)[vapply(ruffes, is.numeric, NA)], "potencia"),
+            list(x = "comprimento_total_mm", y = "peso_g")))
+
 # Descrição e frequências, com os conjuntos da ClaRa: a tela, o motor do
 # projeto com várias análises e o código de estudo dão os números do R.
 pinguins <- as.data.frame(clara::carregar_dados("pinguins"))

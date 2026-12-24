@@ -1,12 +1,11 @@
-# Módulo de Regressão Linear Simples e Não-Linear da Trilha
+# Módulo de Regressão Linear Simples da Trilha. As curvas (potência, Von
+# Bertalanffy e outras) ficam no menu Regressão Não Linear.
 
 # ---- Regressão linear simples pela ClaRa ------------------------------------
-# Com "Linear (reta)" e uma reta só (sem retas separadas por grupo), a tela
-# roda a análise como o projeto vai rodar: monta o texto da chamada de
+# Com uma reta só (sem retas separadas por grupo), a tela roda a análise como o projeto vai rodar: monta o texto da chamada de
 # relacionar_variaveis() com a mesma função do exportador e o avalia num
 # ambiente em que `base` é a base da tela. Devolve a chamada, o resultado, o
-# efeito e as frases. Potência, Von Bertalanffy e retas por grupo seguem sem
-# a ClaRa.
+# efeito e as frases. As retas por grupo seguem sem a ClaRa.
 regressao_clara_rodar <- function(df, parametros) {
   item <- list(tipo = "regressao_linear", parametros = parametros)
   clara_tela_rodar(exportacao_regressao_clara_chamada(item, "tela"), df, parametros)
@@ -19,25 +18,15 @@ regressao_clara_figura <- function(r) {
   clara_tela_figura(exportacao_regressao_clara_figura(item, "tela"), r$resultado)
 }
 
-# Motor de ajuste não-linear (potência, Von Bertalanffy, logístico).
-# Fonte canônica: EAPADados; fallback local para execução offline.
-if (requireNamespace("EAPADados", quietly = TRUE)) {
-  library(EAPADados)
-} else if (!exists("ajustar_curva")) {
-  .fc_path <- file.path("templates", "funcoes_crescimento.R")
-  if (file.exists(.fc_path)) source(.fc_path, encoding = "UTF-8")
-}
-
 mod_regression_ui <- function(id) {
   ns <- NS(id)
   aba_ajuste <- "Reta Ajustada"
   aba_residuos <- "Resíduos vs Ajustados"
   aba_diagnostico <- "Normalidade (Q-Q Plot)"
-  # Uma reta só (linear, sem retas por grupo): a tela usa a ClaRa, com o tema
+  # Uma reta só (sem retas por grupo): a tela usa a ClaRa, com o tema
   # Ocean e os rótulos da análise; os controles de aparência antigos somem.
   usa_clara_js <- sprintf(
-    "input['%s'] == 'linear' && (input['%s'] == 'none' || !input['%s'])",
-    ns("model_type"), ns("var_group"), ns("grp_reg"))
+    "(input['%s'] == 'none' || !input['%s'])", ns("var_group"), ns("grp_reg"))
   tagList(
     layout_columns(
       col_widths = c(1, 1, 1),
@@ -51,18 +40,11 @@ mod_regression_ui <- function(id) {
             style = "padding: 12px 15px;",
             selectInput(ns("var_y"), "Variável Dependente (Y):", choices = NULL),
             div(style = "margin-top: -8px;", selectInput(ns("var_x"), "Variável Independente (X):", choices = NULL)),
-            div(style = "margin-top: -8px;", selectInput(ns("model_type"), "Tipo de Modelo:",
-              choices = c(
-                "Linear (reta)"          = "linear",
-                "Potência (W = a·L^b)"   = "potencia",
-                "Von Bertalanffy"        = "von_bertalanffy"
-              ), selected = "linear")),
-            conditionalPanel(
-              condition = sprintf("input['%s'] == 'linear'", ns("model_type")),
-              checkboxInput(ns("avaliar_autocorrelacao"),
-                "Testar autocorrelação (linhas na ordem de coleta)", value = FALSE),
-              helpText("Ative somente com ordem real de tempo ou posição. A independência também depende do delineamento.")
-            ),
+            helpText("Se os pontos fazem uma curva, use o menu Regressão Não Linear: potência",
+                     "(peso e comprimento), Von Bertalanffy (crescimento) e outras."),
+            checkboxInput(ns("avaliar_autocorrelacao"),
+              "Testar autocorrelação (linhas na ordem de coleta)", value = FALSE),
+            helpText("Ative somente com ordem real de tempo ou posição. A independência também depende do delineamento."),
             execucao_explicita_controles_ui(ns)
           )
         ),
@@ -237,10 +219,10 @@ mod_regression_server <- function(id, data_rv, import_info,
     })
 
     assinatura_execucao <- reactive({
-      req(input$var_x, input$var_y, input$model_type)
+      req(input$var_x, input$var_y)
       execucao_assinatura(
         input,
-        c("var_y", "var_x", "model_type", "var_group",
+        c("var_y", "var_x", "var_group",
           "grp_reg", "avaliar_autocorrelacao", "conf_level", "graph_theme",
           "custom_title", "custom_label_x", "custom_label_y"),
         revisao_execucao()
@@ -280,47 +262,30 @@ mod_regression_server <- function(id, data_rv, import_info,
       req(df, input$var_x, input$var_y)
       req(input$var_x %in% names(df), input$var_y %in% names(df))
 
-      mt <- input$model_type
-      if (is.null(mt) || !nzchar(mt)) mt <- "linear"
-
-      # X e Y devem ser numéricos (linear, potência, Von Bertalanffy)
       validate(
-        need(is.numeric(df[[input$var_y]]), "A variável dependente (Y) deve ser numérica para este tipo de modelo."),
-        need(is.numeric(df[[input$var_x]]), "A variável independente (X) deve ser numérica para este tipo de modelo.")
+        need(is.numeric(df[[input$var_y]]), "A variável dependente (Y) deve ser numérica."),
+        need(is.numeric(df[[input$var_x]]), "A variável independente (X) deve ser numérica.")
       )
 
       # Remover valores ausentes antes de ajustar o modelo
       clean_df <- df[, c(input$var_x, input$var_y), drop = FALSE]
       clean_df <- na.omit(clean_df)
 
-      if (mt == "linear") {
-        validate(
-          need(input$var_x != input$var_y, "Escolha variáveis diferentes para X e Y."),
-          need(nrow(clean_df) >= 3, "A regressão precisa de pelo menos três pares completos."),
-          need(all(vapply(clean_df, function(x) all(is.finite(x)), logical(1))),
-            "Há valores infinitos. Confira os cálculos no preparo."),
-          need(all(vapply(clean_df, function(x) length(unique(x)) > 1, logical(1))),
-            "Resposta e preditor precisam variar; confira as colunas constantes.")
-        )
-        formula_obj <- as.formula(paste(backtick(input$var_y), "~", backtick(input$var_x)))
-        lm(formula_obj, data = clean_df)
-      } else {
-        # Ajuste não-linear (potência / Von Bertalanffy)
-        validate(need(exists("ajustar_curva"), "Motor de ajuste não-linear indisponível."))
-        tryCatch(
-          ajustar_curva(clean_df, var_y = input$var_y, var_x = input$var_x, tipo = mt),
-          error = function(e) validate(need(FALSE, paste("Falha no ajuste:", conditionMessage(e))))
-        )
-      }
+      validate(
+        need(input$var_x != input$var_y, "Escolha variáveis diferentes para X e Y."),
+        need(nrow(clean_df) >= 3, "A regressão precisa de pelo menos três pares completos."),
+        need(all(vapply(clean_df, function(x) all(is.finite(x)), logical(1))),
+          "Há valores infinitos. Confira os cálculos no preparo."),
+        need(all(vapply(clean_df, function(x) length(unique(x)) > 1, logical(1))),
+          "Resposta e preditor precisam variar; confira as colunas constantes.")
+      )
+      lm(as.formula(paste(backtick(input$var_y), "~", backtick(input$var_x))), data = clean_df)
     }, ignoreInit = FALSE)
 
     # Auxiliar para colocar crase em nomes de variáveis com espaços
     backtick <- function(s) {
       paste0("`", s, "`")
     }
-
-    # Detecta se o ajuste é uma curva não-linear (lista de ajustar_curva) vs lm
-    is_curve <- function(fit) is.list(fit) && !is.null(fit$tipo) && !inherits(fit, "lm")
 
     # As escolhas da tela numa lista só: é ela que vai para o registro da
     # execução e para a chamada da ClaRa, para a tela e o projeto falarem o
@@ -330,7 +295,7 @@ mod_regression_server <- function(id, data_rv, import_info,
         resposta = input$var_y,
         preditor = input$var_x,
         grupo = input$var_group %||% "none",
-        tipo_modelo = input$model_type %||% "linear",
+        tipo_modelo = "linear",
         regressao_por_grupo = isTRUE(input$grp_reg),
         nivel_confianca = nivel_confianca(),
         avaliar_autocorrelacao = isTRUE(input$avaliar_autocorrelacao),
@@ -343,7 +308,7 @@ mod_regression_server <- function(id, data_rv, import_info,
     }
 
     # Com uma reta só, a análise é a da ClaRa: a mesma chamada que o Projeto R
-    # escreve. NULL nos outros modelos e nas retas por grupo.
+    # escreve. NULL nas retas por grupo.
     clara_rv <- eventReactive(gatilho_execucao(), {
       parametros <- parametros_tela()
       if (!exportacao_regressao_clara_simples(list(tipo = "regressao_linear", parametros = parametros)))
@@ -370,11 +335,9 @@ mod_regression_server <- function(id, data_rv, import_info,
           div(style = "margin-bottom: -20px;", DTOutput(session$ns("coef_table"), height = "auto")),
           hr(style = "margin: 10px 0; border-color: #dee2e6;"),
           uiOutput(session$ns("metrics_summary")),
-          if (identical(input$model_type, "linear")) tagList(
-            hr(), tags$h5("Pressupostos da reta global"),
-            DTOutput(session$ns("pressupostos_table")),
-            helpText("Leia os testes junto aos gráficos de resíduos e Q-Q. Retas por grupo exigem diagnóstico de cada grupo.")
-          )
+          hr(), tags$h5("Pressupostos da reta global"),
+          DTOutput(session$ns("pressupostos_table")),
+          helpText("Leia os testes junto aos gráficos de resíduos e Q-Q. Retas por grupo exigem diagnóstico de cada grupo.")
         ))
       }
       res <- r$resultado
@@ -434,13 +397,8 @@ mod_regression_server <- function(id, data_rv, import_info,
     output$formula_text <- renderPrint({
       fit <- model_fit()
       req(fit)
-      if (is_curve(fit)) {
-        cat("Modelo:", tipo_curva_label(fit$tipo), "\n")
-        cat("Equação ajustada:\n  ", equacao_curva(fit), "\n")
-      } else {
-        cat("Fórmula do Modelo:\n")
-        print(fit$call)
-      }
+      cat("Fórmula do Modelo:\n")
+      print(fit$call)
     })
 
     # Tabela de coeficientes científica
@@ -448,42 +406,21 @@ mod_regression_server <- function(id, data_rv, import_info,
       fit <- model_fit()
       req(fit)
 
-      if (inherits(fit, "lm")) {
-        nivel <- nivel_confianca()
-        ic_rotulo <- paste0("IC ", formatC(100 * nivel, digits = 0, format = "f"), "%")
-        coefs <- broom::tidy(fit, conf.int = TRUE, conf.level = nivel)
-        numero <- function(x) formatC(x, digits = 2, format = "f", decimal.mark = ",")
-        tabela <- data.frame(
-          Parâmetro = c("Intercepto", input$var_x),
-          `β estimado` = numero(coefs$estimate), EP = numero(coefs$std.error),
-          `IC` = paste0("[", numero(coefs$conf.low), "; ", numero(coefs$conf.high), "]"),
-          t = numero(coefs$statistic),
-          `p-valor` = ifelse(coefs$p.value < .001, "< 0,001",
-            formatC(coefs$p.value, digits = 3, format = "f", decimal.mark = ",")),
-          check.names = FALSE)
-        names(tabela)[4] <- ic_rotulo
-        return(datatable(tabela, options = list(dom = "t", ordering = FALSE),
-          rownames = FALSE, selection = "none"))
-      }
-
-      coef_matrix <- if (is_curve(fit)) fit$coefs else summary(fit)$coefficients
-
-      # Converte para data frame legível
-      df_coef <- as.data.frame(coef_matrix)
-
-      stat_col <- "Valor t"
-      names(df_coef) <- c("Estimativa", "Erro Padrão", stat_col, "p-valor")
-      df_coef <- cbind(Termo = rownames(df_coef), df_coef)
-
-      # Formatação científica da tabela
-      datatable(
-        df_coef,
-        options = list(dom = 't', ordering = FALSE),
-        rownames = FALSE,
-        selection = 'none'
-      ) %>%
-        formatRound(columns = c("Estimativa", "Erro Padrão", stat_col), digits = 4) %>%
-        formatSignif(columns = "p-valor", digits = 4)
+      nivel <- nivel_confianca()
+      ic_rotulo <- paste0("IC ", formatC(100 * nivel, digits = 0, format = "f"), "%")
+      coefs <- broom::tidy(fit, conf.int = TRUE, conf.level = nivel)
+      numero <- function(x) formatC(x, digits = 2, format = "f", decimal.mark = ",")
+      tabela <- data.frame(
+        Parâmetro = c("Intercepto", input$var_x),
+        `β estimado` = numero(coefs$estimate), EP = numero(coefs$std.error),
+        `IC` = paste0("[", numero(coefs$conf.low), "; ", numero(coefs$conf.high), "]"),
+        t = numero(coefs$statistic),
+        `p-valor` = ifelse(coefs$p.value < .001, "< 0,001",
+          formatC(coefs$p.value, digits = 3, format = "f", decimal.mark = ",")),
+        check.names = FALSE)
+      names(tabela)[4] <- ic_rotulo
+      datatable(tabela, options = list(dom = "t", ordering = FALSE),
+        rownames = FALSE, selection = "none")
     })
 
     # O mesmo ajuste alimenta os testes, sem tratar p > alfa como confirmação.
@@ -520,19 +457,6 @@ mod_regression_server <- function(id, data_rv, import_info,
       fit <- model_fit()
       req(fit)
 
-      # Ajuste não-linear: pseudo-R², RSE, AIC e equação
-      if (is_curve(fit)) {
-        return(HTML(paste0(
-          "<div style='line-height: 1.3;'>",
-          "<p style='margin-bottom: 5px;'><b>Pseudo-R²:</b> ", round(fit$pseudo_r2, 4), " (", round(fit$pseudo_r2 * 100, 2), "%)</p>",
-          "<p style='margin-bottom: 5px;'><b>Erro Padrão Residual (RSE):</b> ", round(fit$rse, 4), "</p>",
-          "<p style='margin-bottom: 5px;'><b>AIC:</b> ", if (is.na(fit$aic)) "-" else round(fit$aic, 2), "</p>",
-          "<p style='margin-bottom: 5px;'><b>N (observações):</b> ", fit$n, "</p>",
-          "<p style='margin-bottom: 0;'><b>Equação ajustada:</b> ", equacao_curva(fit), "</p>",
-          "</div>"
-        )))
-      }
-
       sum_fit <- summary(fit)
       r2 <- sum_fit$r.squared
       adj_r2 <- sum_fit$adj.r.squared
@@ -566,7 +490,7 @@ mod_regression_server <- function(id, data_rv, import_info,
       ))
     })
 
-    # Gráfico 1: Reta / Curva Ajustada
+    # Gráfico 1: Reta Ajustada
     output$fit_plot <- renderPlot({
       # Uma reta só: a figura principal da ClaRa, a mesma do roteiro. A
       # equação segue a caixa da tela, mesmo depois da execução.
@@ -579,34 +503,6 @@ mod_regression_server <- function(id, data_rv, import_info,
       req(df, input$var_x, input$var_y)
       fit <- model_fit()
       req(fit)
-
-      # --- Ajuste NÃO-LINEAR: sobrepõe a curva ajustada (potência / VB / logístico) ---
-      if (is_curve(fit)) {
-        g_theme_nl <- switch(input$graph_theme,
-                             "minimal" = theme_minimal(base_size = 14),
-                             "classic" = theme_classic(base_size = 14),
-                             "bw"      = theme_bw(base_size = 14),
-                             "gray"    = theme_gray(base_size = 14),
-                             "light"   = theme_light(base_size = 14),
-                             theme_minimal(base_size = 14))
-        title_nl <- if (nzchar(input$custom_title)) input$custom_title else paste(tipo_curva_label(fit$tipo), "—", input$var_y, "vs", input$var_x)
-        x_label_nl <- if (nzchar(input$custom_label_x)) input$custom_label_x else input$var_x
-        y_label_nl <- if (nzchar(input$custom_label_y)) input$custom_label_y else input$var_y
-        subtitle_nl <- if (input$show_eq) equacao_curva(fit) else NULL
-        grid <- curva_predita(fit)
-        return(
-          ggplot(df, aes(x = .data[[input$var_x]], y = .data[[input$var_y]])) +
-            geom_point(color = "#495057", alpha = 0.7, size = 2.5) +
-            geom_line(data = grid, aes(x = .data[[input$var_x]], y = .data[[input$var_y]]),
-                      color = "#0d6efd", linewidth = 1.2) +
-            g_theme_nl +
-            labs(title = title_nl, subtitle = subtitle_nl, x = x_label_nl, y = y_label_nl) +
-            theme(
-              plot.title = element_text(face = "bold", size = 16, color = "#212529"),
-              plot.subtitle = element_text(color = "#0d6efd", face = "italic", size = 13)
-            )
-        )
-      }
 
       # Determina títulos, rótulos e legenda da equação
       if (input$show_eq) {
@@ -708,11 +604,10 @@ mod_regression_server <- function(id, data_rv, import_info,
       if (!is.null(r)) return(clara::grafico_residuos(r$resultado))
       fit <- model_fit()
       req(fit)
-      mdl <- if (is_curve(fit)) fit$modelo else fit
 
       diag_data <- data.frame(
-        Ajustados = fitted(mdl),
-        Residuos = residuals(mdl)
+        Ajustados = fitted(fit),
+        Residuos = residuals(fit)
       )
 
       # Títulos e rótulos customizados
@@ -750,12 +645,7 @@ mod_regression_server <- function(id, data_rv, import_info,
       fit <- model_fit()
       req(fit)
 
-      # Resíduos padronizados (rstandard não existe para nls: usa z-score dos resíduos)
-      std_resid <- if (is_curve(fit)) {
-        as.numeric(scale(residuals(fit$modelo)))
-      } else {
-        tryCatch(rstandard(fit), error = function(e) residuals(fit, type = "pearson"))
-      }
+      std_resid <- tryCatch(rstandard(fit), error = function(e) residuals(fit, type = "pearson"))
       diag_data <- data.frame(ResiduosStd = std_resid)
 
       # Títulos e rótulos customizados
@@ -890,45 +780,33 @@ mod_regression_server <- function(id, data_rv, import_info,
       }
 
       # 3. Ajuste do Modelo
-      mt <- input$model_type
-      if (is.null(mt) || !nzchar(mt)) mt <- "linear"
+      code <- c(code,
+        "# Ajustar modelo de Regressão Linear Simples",
+        sprintf("modelo <- lm(`%s` ~ `%s`, data = dados)", input$var_y, input$var_x),
+        "print(summary(modelo))",
+        "# Coeficientes com IC e métricas globais, ainda sem arredondamento.",
+        "tabela_coeficientes <- broom::tidy(modelo, conf.int = TRUE, conf.level = ",
+        format(nivel_confianca(), digits = 15, decimal.mark = "."), ")",
+        "metricas_modelo <- broom::glance(modelo)",
+        "print(tabela_coeficientes)",
+        "print(metricas_modelo)",
+        "# Examine os resíduos, não a normalidade de X ou Y isoladamente.",
+        "dados_diagnostico <- broom::augment(modelo)",
+        "residuos <- dados_diagnostico$.resid",
+        "if (length(residuos) >= 3 && length(residuos) <= 5000 && sd(residuos) > 0) {",
+        "  print(shapiro.test(residuos))",
+        "}",
+        "print(performance::check_heteroscedasticity(modelo))",
+        if (isTRUE(input$avaliar_autocorrelacao)) c(
+          "# A ordem das linhas foi confirmada como ordem real de coleta.",
+          "set.seed(2026)",
+          "print(performance::check_autocorrelation(modelo))"
+        ) else "# Independência: confira o delineamento; autocorrelação não foi testada.",
+        "# p acima de 0,05 não comprova pressupostos. Complete com os gráficos.",
+        ""
+      )
 
-      if (mt == "linear") {
-        code <- c(code,
-          "# Ajustar modelo de Regressão Linear Simples",
-          sprintf("modelo <- lm(`%s` ~ `%s`, data = dados)", input$var_y, input$var_x),
-          "print(summary(modelo))",
-          "# Coeficientes com IC e métricas globais, ainda sem arredondamento.",
-          "tabela_coeficientes <- broom::tidy(modelo, conf.int = TRUE, conf.level = ",
-          format(nivel_confianca(), digits = 15, decimal.mark = "."), ")",
-          "metricas_modelo <- broom::glance(modelo)",
-          "print(tabela_coeficientes)",
-          "print(metricas_modelo)",
-          "# Examine os resíduos, não a normalidade de X ou Y isoladamente.",
-          "dados_diagnostico <- broom::augment(modelo)",
-          "residuos <- dados_diagnostico$.resid",
-          "if (length(residuos) >= 3 && length(residuos) <= 5000 && sd(residuos) > 0) {",
-          "  print(shapiro.test(residuos))",
-          "}",
-          "print(performance::check_heteroscedasticity(modelo))",
-          if (isTRUE(input$avaliar_autocorrelacao)) c(
-            "# A ordem das linhas foi confirmada como ordem real de coleta.",
-            "set.seed(2026)",
-            "print(performance::check_autocorrelation(modelo))"
-          ) else "# Independência: confira o delineamento; autocorrelação não foi testada.",
-          "# p acima de 0,05 não comprova pressupostos. Complete com os gráficos.",
-          ""
-        )
-      } else {
-        code <- c(code,
-          "# Ajustar modelo não-linear usando EAPADados",
-          sprintf("modelo <- ajustar_curva(dados, var_y = '%s', var_x = '%s', tipo = '%s')", input$var_y, input$var_x, mt),
-          "print(modelo$coefs)",
-          ""
-        )
-      }
-
-      if (mt == "linear" && input$var_group != "none" && isTRUE(input$grp_reg)) {
+      if (input$var_group != "none" && isTRUE(input$grp_reg)) {
         code <- c(code,
           "# Ajustes separados: cada equação e R² usa apenas sua categoria.",
           sprintf("grupos_regressao <- split(dados, dados[[%s]], drop = TRUE)", encodeString(input$var_group, quote = '"')),
@@ -949,10 +827,7 @@ mod_regression_server <- function(id, data_rv, import_info,
                            "theme_minimal(base_size = 14)")
 
       # Os rótulos da reta são preservados, qualquer que seja a aba em exibição.
-      title_val <- if (nzchar(input$custom_title)) input$custom_title else {
-        if (mt == "linear") paste("Ajuste Linear:", input$var_y, "vs", input$var_x)
-        else paste("Modelo Ajustado:", input$var_y, "vs", input$var_x)
-      }
+      title_val <- if (nzchar(input$custom_title)) input$custom_title else paste("Ajuste Linear:", input$var_y, "vs", input$var_x)
       x_label <- if (nzchar(input$custom_label_x)) input$custom_label_x else input$var_x
       y_label <- if (nzchar(input$custom_label_y)) input$custom_label_y else input$var_y
 
@@ -985,15 +860,10 @@ mod_regression_server <- function(id, data_rv, import_info,
       if (input$show_eq) {
         fit <- tryCatch(model_fit(), error = function(e) NULL)
         if (!is.null(fit)) {
-          coefs <- coef(fit)
-          if (mt == "linear") {
-            plot_lines <- c(plot_lines,
-              if (input$var_group != "none" && isTRUE(input$grp_reg))
-                "    subtitle = paste(texto_grupos, collapse = '\n')," else
-                "    subtitle = sprintf('Y = %.4f + (%.4f) * X; R² = %.4f', coef(modelo)[1], coef(modelo)[2], summary(modelo)$r.squared),")
-          } else {
-            plot_lines <- c(plot_lines, sprintf("    subtitle = 'Y = %.4f + (%.4f) * X',", coefs[1], coefs[2]))
-          }
+          plot_lines <- c(plot_lines,
+            if (input$var_group != "none" && isTRUE(input$grp_reg))
+              "    subtitle = paste(texto_grupos, collapse = '\n')," else
+              "    subtitle = sprintf('Y = %.4f + (%.4f) * X; R² = %.4f', coef(modelo)[1], coef(modelo)[2], summary(modelo)$r.squared),")
         } else {
           plot_lines <- c(plot_lines, "    subtitle = 'Equação ajustada',")
         }
@@ -1051,19 +921,13 @@ mod_regression_server <- function(id, data_rv, import_info,
       req(exec_ctrl$atualizada())
       fit <- model_fit()
       req(fit, input$var_x, input$var_y)
-      tipo <- if (is_curve(fit)) paste0("regressao_", fit$tipo) else "regressao_linear"
-      analise_id <- "regression"
       titulo <- paste("Regressão linear:", input$var_y, "por", input$var_x)
-      resumo <- if (is_curve(fit)) {
-        list(n = fit$n, pseudo_r2 = fit$pseudo_r2, aic = fit$aic)
-      } else {
-        sm <- summary(fit)
-        list(n = stats::nobs(fit), r2 = sm$r.squared,
-             r2_ajustado = sm$adj.r.squared, aic = stats::AIC(fit))
-      }
+      sm <- summary(fit)
+      resumo <- list(n = stats::nobs(fit), r2 = sm$r.squared,
+                     r2_ajustado = sm$adj.r.squared, aic = stats::AIC(fit))
       list(
-        analise_id = analise_id,
-        tipo = tipo,
+        analise_id = "regression",
+        tipo = "regressao_linear",
         titulo = titulo,
         parametros = parametros_tela(),
         saidas_disponiveis = c(
