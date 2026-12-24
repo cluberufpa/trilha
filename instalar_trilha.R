@@ -132,6 +132,21 @@ instalar_trilha <- function(iniciar = FALSE) {
     }
   }
 
+  # helper: a versão mínima que a Trilha publicada exige de um pacote nosso
+  # (EAPADados, clara), lida do DESCRIPTION dela. Assim o número não fica para
+  # trás aqui quando a Trilha passa a pedir uma versão mais nova. Se a leitura
+  # falhar, vale o número de reserva.
+  exigida_pela_trilha <- function(pkg, reserva) {
+    tryCatch({
+      desc <- read.dcf(url("https://raw.githubusercontent.com/cluberufpa/trilha/main/DESCRIPTION"),
+                       fields = c("Depends", "Imports"))
+      itens <- trimws(strsplit(paste(desc[!is.na(desc)], collapse = ","), ",")[[1]])
+      item <- itens[trimws(sub("\\(.*$", "", itens)) == pkg & grepl(">=", itens)]
+      versao <- trimws(sub(".*>=\\s*([^)]+)\\).*", "\\1", item[1]))
+      as.character(base::package_version(versao))
+    }, error = function(e) reserva)
+  }
+
   # helper: instala se faltar e, quando pedido, atualiza a partir do GitHub.
   # Usa packageVersion() para não carregar o namespace antes da reinstalação.
   garante <- function(pkg, github = NULL, versao_minima = NULL, atualizar = FALSE) {
@@ -175,13 +190,13 @@ instalar_trilha <- function(iniciar = FALSE) {
   } else {
     ok_dados <- garante(
       "EAPADados", github = "astuciasnor/EAPADados",
-      versao_minima = "0.1.16"
+      versao_minima = exigida_pela_trilha("EAPADados", reserva = "0.1.16")
     )
     # A ClaRa roda as análises da tela e dos projetos exportados
     # (library(clara)). Enquanto não estiver no CRAN, vem do GitHub.
     ok_clara <- garante(
       "clara", github = "cluberufpa/ClaRa",
-      versao_minima = "0.22.1"
+      versao_minima = exigida_pela_trilha("clara", reserva = "0.26.0")
     )
     # A IDE é sempre atualizada: assim executar novamente este instalador
     # realmente traz o conteúdo mais recente da branch main.
