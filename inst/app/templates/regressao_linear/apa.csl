@@ -101,6 +101,12 @@
       <term name="et-al">i in.</term>
     </terms>
   </locale>
+  <!-- Só a edição usa o ordinal: 2ª ed. -->
+  <locale xml:lang="pt">
+    <terms>
+      <term name="ordinal">ª</term>
+    </terms>
+  </locale>
   <locale xml:lang="ro">
     <terms>
       <term name="et-al">et al.</term>

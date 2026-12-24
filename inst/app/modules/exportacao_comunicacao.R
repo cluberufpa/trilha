@@ -4790,8 +4790,8 @@ exportacao_duas_clara_textos <- function(item) {
       "exato de Clopper-Pearson [@clopper1934]. O tamanho de efeito foi o g de Cohen [@cohen1988]."),
       q$rotulo_colunas, q$rotulo_linhas, ic)
     # A ressalva do controle e dos métodos vem logo abaixo, em textos$alerta.
-    discussao <- paste("Se as medidas são dois métodos de diagnóstico, a sensibilidade e a especificidade de",
-      "cada um pedem um diagnóstico de referência; se são antes e depois, um grupo controle.")
+    discussao <- paste("Se as medidas são dois métodos de diagnóstico, saber qual deles acerta mais pede um",
+      "diagnóstico de referência, com a sensibilidade e a especificidade de cada um.")
   } else {
     introducao <- paste("Muitas perguntas da pesca e da aquicultura comparam uma proporção entre dois",
       "grupos: a prevalência de um parasito em machos e fêmeas, a sobrevivência em dois tratamentos,",
