@@ -29,26 +29,25 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, potência e Von Bertalanffy |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
 | **Vai para o Projeto R pelo molde antigo** | Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, retas por grupo |
-| **Não vai para o Projeto R** | Exponencial, polinomial, logarítmica e logística (menu Regressão Não Linear), mapas |
+| **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 6 prontas, são 12, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 7 prontas, são 8, e muitos se resolvem juntos:
 
-- **Relação e curvas (5):** retas por grupo, exponencial, polinomial,
-  logarítmica, logística de crescimento.
+- **Relação e curvas (1):** retas por grupo.
 - **Médias e postos (3):** Friedman, medidas repetidas, ANOVA com subamostras.
 - **Contagens (1):** Poisson e binomial negativa, na mesma tela.
 - **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 12 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 8 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026: parcelas subdivididas, k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 17 ao todo.
+resposta. São 13 ao todo.
 
 ## A fila
 
@@ -64,7 +63,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 4 | ~~Correlação (Pearson e Spearman)~~ (feita) | `relacionar_variaveis(correlacao = )`, com a figura nova `grafico_dispersao()` |
 | 5 | ~~Estatística descritiva e frequências~~ (feita) | verbo novo, `descrever_variaveis()` |
 | 6 | ~~Curvas da pesca: potência e Von Bertalanffy~~ (feita) | verbo novo, `modelar_curva(curva = )` |
-| 7 | As outras quatro curvas e a tela "Descobrindo o Modelo" | `modelar_curva()`, uma entrada por curva |
+| 7 | ~~As outras quatro curvas e a tela "Descobrindo o Modelo"~~ (feita) | `modelar_curva()`, uma entrada por curva |
 | 8 | Retas por grupo | argumento em `relacionar_variaveis()` |
 | 9 | Friedman e medidas repetidas | argumento em `comparar_medianas()` e `comparar_medias()` |
 | 10 | ANOVA com subamostras | argumento em `comparar_medias()` |
@@ -187,8 +186,8 @@ fila diz onde continuar.
 6. Parcelas subdivididas, NMDS e o modelo de superfície de resposta entram na V1;
    diversidade e redundância, na 1.1 (24/12/2026).
 7. O `EAPADados` sai das dependências da Trilha na sessão 20 (24/12/2026). Antes
-   disso, as curvas (sessões 6 e 7) e as retas por grupo (sessão 8) deixam de usar
-   as funções dele. Na sessão 20 saem o que restar nos moldes antigos e no projeto
+   disso, as curvas (sessões 6 e 7, feito) e as retas por grupo (sessão 8) deixam de
+   usar as funções dele. Na sessão 20 saem o que restar nos moldes antigos e no projeto
    com várias análises, os dados dele nos testes, a linha do `DESCRIPTION` e o
    passo do instalador. O repositório continua no ar, porque o livro e projetos já
    exportados o usam.
@@ -243,15 +242,32 @@ fila diz onde continuar.
   **Fica para depois:** o projeto com várias análises e várias bases não foi
   testado. Esse teste, com duas ou mais análises e duas ou mais bases, fecha a
   sessão 20 e é do professor, antes de começar a 21.
-- **Próxima: sessão 7,** exponencial, polinomial, logarítmica, logística e
-  "Descobrindo o Modelo". Conjuntos conferidos: `platycephalus_crescimento` na
-  logarítmica (idade_decimal e comprimento_cm: a = 25,04, b = 8,65, R² = 0,737);
-  `cangulo_crescimento` na polinomial de grau 2 (R² = 0,9987);
-  `molinesias_crescimento` na logística (idade_dias e comprimento_padrao_cm:
-  assíntota 4,32 cm, ponto médio 41,9 dias, r = 0,0224), com o aviso de que são
-  1178 medidas de 34 peixes, portanto não independentes; `secagem_bagre` na
-  exponencial (tempo_min e energia_mj: b = 0,003935 por minuto) e, com
-  massa_peixe_kg, em "Descobrindo o Modelo", porque ali a reta ganha (R² = 0,993).
+- 25/12/2026, **sessão 7 feita** (Trilha 0.3.35, ClaRa 0.29.0): exponencial,
+  logarítmica, polinomial (grau 2 ou 3, escrito na chamada) e logística em
+  `modelar_curva()`, da tela ao Projeto R, sem função nova na ClaRa. As telas
+  antigas (`mod_nonlinear.R`) saíram, e as curvas não usam mais o EAPADados.
+  Decisões da sessão:
+  - a exponencial se ajusta pela reta do logaritmo da resposta, como a potência;
+  - a polinomial testa se o termo de maior grau melhora a curva; no grau 2, o ponto
+    de máximo ou de mínimo só vai ao texto quando o seu intervalo cabe na faixa
+    medida;
+  - "Descobrindo o Modelo" ordena a reta e as curvas pelo AICc, com o das curvas em
+    logaritmo levado à unidade da resposta (soma de 2 × Σ ln y). O R² e o erro típico
+    também estão nessa unidade. Quando a curva que passa mais perto dos pontos é
+    outra, a tela diz por quê. Ela tem o seletor de base, e não vai para o Projeto R.
+- **Próxima: sessão 8,** retas por grupo, num argumento de
+  `relacionar_variaveis()`. Conjuntos conferidos (p da interação, isto é, de as
+  inclinações serem diferentes):
+  - inclinações diferentes: `crabs_morfometria`, largura_posterior_mm por
+    comprimento_carapaca_mm e sexo (0,403 nas fêmeas e 0,284 nos machos; 100 de cada;
+    p < 0,001);
+  - inclinações paralelas, alturas diferentes, com três grupos: `pinguins`,
+    comprimento_bico_mm por massa_g e especie (p = 0,20; 342 aves; sem os grupos, a
+    reta engana);
+  - uma reta basta: `abalone_adultos`, diametro_mm por comprimento_mm e sexo
+    (p = 0,71; alturas, p = 0,089; 2641 animais);
+  - caso intermediário: `pinguins`, massa_g por comprimento_nadadeira_mm e especie
+    (p = 0,004), em que só a Gentoo tem inclinação maior.
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (108
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o

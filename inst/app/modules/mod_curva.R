@@ -1,4 +1,5 @@
-# Módulo: curvas com nome (potência e Von Bertalanffy), pela ClaRa.
+# Módulo: curvas com nome (potência, Von Bertalanffy, logística, exponencial,
+# logarítmica e polinomial), pela ClaRa.
 # O módulo segue o contrato das telas que vão para o Projeto R:
 # Base Compartilhada/Base Derivada -> Executar -> Registrar -> Comunicação.
 #
@@ -47,6 +48,73 @@ curva_telas <- list(
       "t0 é a idade em que a curva cruza o zero: um ajuste, e não uma idade de verdade. Sem peixes jovens, ele fica muito incerto.",
       "Linf e k são estimados juntos: quando um sobe, o outro desce. Compare-os em par com os de outras populações.",
       "O pseudo-R² pode ser baixo com parâmetros bem estimados, quando quase todos os peixes já estão perto de Linf.")
+  ),
+  logistica = list(
+    titulo = "Curva logística",
+    analise = "A curva logística",
+    campo_x = "Idade ou tempo (eixo horizontal):",
+    campo_y = "Comprimento, peso ou contagem (eixo vertical):",
+    exemplo_x = "ex.: Idade (dias)",
+    exemplo_y = "ex.: Comprimento padrão (cm)",
+    procurar_x = c("idade", "\\bage\\b", "tempo", "\\btime\\b", "^t$", "^dias?", "semanas?", "^mes(es)?$"),
+    procurar_y = c("comprimento", "compr", "length", "tamanho", "altura", "peso", "massa", "densidade", "biomassa"),
+    ajuda = paste("y = Assíntota / (1 + exp(-r × (x - ponto médio))). Crescimento em S: lento no começo, rápido no meio",
+                  "e lento perto do limite. Não é a regressão logística, que prevê sim ou não."),
+    ler = c(
+      "A assíntota é o valor de que a curva se aproxima no fim. Sem medidas perto dele, ela fica incerta.",
+      "O ponto médio é o tempo em que a curva chega à metade da assíntota: é aí que o crescimento é mais rápido.",
+      "O r é a rapidez do crescimento, por unidade do eixo horizontal. Quanto maior, mais curto é o S.",
+      "Cada linha deve ser um indivíduo. Se os mesmos animais foram medidos várias vezes, os pontos não são independentes: os parâmetros descrevem a média, mas os intervalos saem estreitos demais.",
+      "Com medidas repetidas, você pode ajustar a curva de um animal só, numa base derivada.")
+  ),
+  exponencial = list(
+    titulo = "Curva exponencial",
+    analise = "A curva exponencial",
+    campo_x = "Tempo ou preditor (eixo horizontal):",
+    campo_y = "Resposta (eixo vertical):",
+    exemplo_x = "ex.: Tempo (min)",
+    exemplo_y = "ex.: Energia (MJ)",
+    procurar_x = c("tempo", "\\btime\\b", "^t$", "^dias?", "idade", "semanas?", "temperatura", "profundidade"),
+    procurar_y = c("energia", "contagem", "numero", "densidade", "concentracao", "peso", "massa"),
+    ajuda = "y = a × exp(b × x). A resposta muda sempre na mesma porcentagem, para cima ou para baixo, e é sempre maior que zero.",
+    ler = c(
+      "O a é o valor da curva quando o preditor é zero.",
+      "O b diz quanto a resposta muda a cada unidade do preditor. As frases o traduzem em porcentagem e no tempo de dobrar ou de cair à metade.",
+      "A curva é ajustada no logaritmo da resposta, porque valores grandes variam mais. O R² é o dessa reta.",
+      "A curva estima a mediana da resposta. Para a média, multiplique pelo fator de correção.",
+      "Olhe os resíduos: se fazem um arco, a porcentagem não é constante, e outra curva pode servir melhor.")
+  ),
+  logaritmica = list(
+    titulo = "Curva logarítmica",
+    analise = "A curva logarítmica",
+    campo_x = "Preditor, maior que zero (eixo horizontal):",
+    campo_y = "Resposta (eixo vertical):",
+    exemplo_x = "ex.: Idade (anos)",
+    exemplo_y = "ex.: Comprimento (cm)",
+    procurar_x = c("idade.*decimal", "idade", "tempo", "\\btime\\b", "area", "esforco", "^dias?"),
+    procurar_y = c("comprimento", "compr", "length", "riqueza", "especies", "peso", "massa"),
+    ajuda = "y = a + b × ln(x). A resposta muda depressa no começo e cada vez menos depois, sem chegar a um limite.",
+    ler = c(
+      "Cada vez que o preditor dobra, a resposta muda sempre a mesma quantidade: b × 0,693. As frases trazem esse valor.",
+      "O a é o valor da curva quando o preditor vale 1.",
+      "O preditor precisa ser maior que zero. A resposta pode ser qualquer número.",
+      "A curva nunca para de subir. Para um comprimento máximo, use Von Bertalanffy.")
+  ),
+  polinomial = list(
+    titulo = "Curva polinomial",
+    analise = "A curva polinomial",
+    campo_x = "Preditor (eixo horizontal):",
+    campo_y = "Resposta (eixo vertical):",
+    exemplo_x = "ex.: Proteína na ração (%)",
+    exemplo_y = "ex.: Ganho de peso (g)",
+    procurar_x = c("dose", "nivel", "proteina", "temperatura", "comprimento", "tempo", "idade"),
+    procurar_y = c("ganho", "peso.*medio", "peso", "massa", "crescimento", "energia"),
+    ajuda = "Grau 2: y = a + b × x + c × x². Uma curva flexível, útil para achar a dose ou a temperatura com a melhor resposta.",
+    ler = c(
+      "O p testa se o termo de maior grau melhora a curva. Se não melhora, fique com o grau abaixo: a reta ou a parábola.",
+      "No grau 2, a curva tem um ponto de máximo ou de mínimo. Ele só aparece nas frases quando o seu intervalo cabe na faixa medida.",
+      "Os coeficientes não têm um sentido biológico próprio, como o Linf ou o b da potência. Leia a forma da curva.",
+      "Fora da faixa medida, a curva sobe ou desce sem parar: não a prolongue.")
   )
 )
 
@@ -93,11 +161,11 @@ curva_validar <- function(df, p) {
 # Os parâmetros na tela: quatro algarismos significativos, porque o a da
 # potência costuma ser minúsculo e o Linf, grande.
 curva_numero <- function(x) {
-  vapply(x, function(v) if (is.finite(v)) formatC(v, digits = 4, format = "fg", flag = "#",
-                                                 decimal.mark = ",") else "-", character(1))
+  trimws(vapply(x, function(v) if (is.finite(v)) formatC(v, digits = 4, format = "fg", flag = "#",
+                                                         decimal.mark = ",") else "-", character(1)))
 }
 
-mod_curva_ui <- function(id, curva = c("potencia", "von_bertalanffy")) {
+mod_curva_ui <- function(id, curva = names(curva_telas)) {
   curva <- match.arg(curva)
   ns <- NS(id)
   tela <- curva_telas[[curva]]
@@ -125,6 +193,10 @@ mod_curva_ui <- function(id, curva = c("potencia", "von_bertalanffy")) {
               numericInput(ns("referencia"), "Comparar o b com:", value = 3, step = 0.1),
               helpText("3 é o crescimento isométrico, com peso e comprimento. Vazio: só estima o b.")
             ),
+            if (curva == "polinomial") radioButtons(
+              ns("grau"), "Grau da curva:",
+              choices = c("2: parábola, uma volta" = "2", "3: cúbica, até duas voltas" = "3"),
+              selected = "2"),
             selectInput(ns("confianca"), "Nível de confiança:",
                         choices = c("90%" = "0.9", "95%" = "0.95", "99%" = "0.99"),
                         selected = "0.95"),
@@ -178,7 +250,7 @@ mod_curva_ui <- function(id, curva = c("potencia", "von_bertalanffy")) {
   )
 }
 
-mod_curva_server <- function(id, data_rv, import_info, curva = c("potencia", "von_bertalanffy")) {
+mod_curva_server <- function(id, data_rv, import_info, curva = names(curva_telas)) {
   curva <- match.arg(curva)
   tela <- curva_telas[[curva]]
   moduleServer(id, function(input, output, session) {
@@ -215,6 +287,7 @@ mod_curva_server <- function(id, data_rv, import_info, curva = c("potencia", "vo
     parametros <- reactive({
       list(resposta = input$var_y %||% "", preditor = input$var_x %||% "",
            curva = curva,
+           grau = if (curva == "polinomial") as.integer(input$grau %||% "2") else NA_integer_,
            referencia = if (curva == "potencia") as.numeric(input$referencia %||% NA_real_) else NA_real_,
            rotulo_resposta = trimws(input$rotulo_y %||% ""),
            rotulo_preditor = trimws(input$rotulo_x %||% ""),
@@ -253,7 +326,7 @@ mod_curva_server <- function(id, data_rv, import_info, curva = c("potencia", "vo
       tagList(
         div(class = "small text-muted mb-2",
             sprintf("Análise feita pela ClaRa %s: %s (modelar_curva()).",
-                    r$versao_clara, sub("^C", "c", tela$titulo))),
+                    r$versao_clara, exportacao_curva_clara_parametros(list(parametros = r$parametros))$nome)),
         clara_tela_titulo("Narrativa automática"),
         div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
             clara_frases_html(frases)),
@@ -375,4 +448,30 @@ mod_curva_server <- function(id, data_rv, import_info, curva = c("potencia", "vo
       execucao_atualizada = exec_ctrl$atualizada
     ))
   })
+}
+
+# ---- O menu e o servidor de cada curva -------------------------------------
+# As seis curvas têm o mesmo painel: o seletor da base, a tela e o botão de
+# registrar. `id` é o do painel; o app.R dá o título e o ícone.
+curva_painel <- function(id, curva, title, icon) {
+  painel_sob_demanda(id, title = title, icon = icon, conteudo = function() mod_analise_registravel_ui(
+    paste0("fluxo_", id),
+    tagList(mod_seletor_base_analise_ui(paste0("base_", id)), mod_curva_ui(id, curva)),
+    mod_registrar_execucao_ui(paste0("registrar_", id))
+  ))
+}
+
+curva_painel_server <- function(id, curva, dados_analise, import_info, registro_bases_rv, cache_bases_rv,
+                                revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv) {
+  nome <- curva_telas[[curva]]$analise
+  seletor <- mod_seletor_base_analise_server(
+    paste0("base_", id), dados_analise, registro_bases_rv, cache_bases_rv,
+    revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = nome
+  )
+  tela <- mod_curva_server(id, seletor$dados, import_info, curva)
+  mod_registrar_execucao_server(
+    paste0("registrar_", id), tela$estado_execucao, seletor$contexto,
+    registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+    registro_bases_rv, cache_bases_rv, paste0("curva_", curva), nome
+  )
 }

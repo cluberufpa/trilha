@@ -10,8 +10,9 @@
 #
 # Telas que usam este arquivo: ANOVA de um fator, ANOVA fatorial/DBC/DQL,
 # ANCOVA, teste t (as três formas), regressão linear simples, correlação,
-# curvas (potência e Von Bertalanffy), logística, proporções, medianas (Mann-Whitney, Kruskal-Wallis e Wilcoxon
-# pareado) e a descritiva, que não faz teste.
+# curvas (as seis de modelar_curva()) e "Descobrindo o Modelo", logística,
+# proporções, medianas (Mann-Whitney, Kruskal-Wallis e Wilcoxon pareado) e a
+# descritiva, que não faz teste.
 
 # Avalia o texto de uma chamada num ambiente que enxerga a ClaRa, com os
 # objetos que ele cita (base, ou resultado nas figuras), e devolve o valor.

@@ -62,7 +62,6 @@ source("modules/utils_export.R", encoding = "UTF-8")
 source("modules/mod_regression.R", encoding = "UTF-8")
 source("modules/mod_regressao_contagem.R", encoding = "UTF-8")
 source("modules/mod_model_discovery.R", encoding = "UTF-8")
-source("modules/mod_nonlinear.R", encoding = "UTF-8")
 source("modules/mod_curva.R", encoding = "UTF-8")
 source("modules/mod_description.R", encoding = "UTF-8")
 source("modules/mod_parametric.R", encoding = "UTF-8")
@@ -1128,41 +1127,24 @@ ui <- page_navbar(
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Escolher a curva")),
     painel_sob_demanda("discovery",
       title = "Descobrindo o Modelo", icon = icon("magnifying-glass-chart"),
-      conteudo = function() mod_model_discovery_ui("discovery")
+      conteudo = function() div(
+        mod_seletor_base_analise_ui("base_discovery"),
+        mod_model_discovery_ui("discovery")
+      )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Ajustar a curva")),
-    painel_sob_demanda("potencia",
-      title = "Potência (peso e comprimento)", icon = icon("circle-nodes"),
-      conteudo = function() mod_analise_registravel_ui(
-        "fluxo_potencia",
-        tagList(mod_seletor_base_analise_ui("base_potencia"), mod_curva_ui("potencia", "potencia")),
-        mod_registrar_execucao_ui("registrar_potencia")
-      )
-    ),
-    painel_sob_demanda("von_bertalanffy",
-      title = "Von Bertalanffy (crescimento)", icon = icon("fish"),
-      conteudo = function() mod_analise_registravel_ui(
-        "fluxo_von_bertalanffy",
-        tagList(mod_seletor_base_analise_ui("base_von_bertalanffy"), mod_curva_ui("von_bertalanffy", "von_bertalanffy")),
-        mod_registrar_execucao_ui("registrar_von_bertalanffy")
-      )
-    ),
-    painel_sob_demanda("exponencial",
-      title = "Curva Exponencial", icon = icon("arrow-trend-up"),
-      conteudo = function() mod_nonlinear_ui("exponencial", "exponencial")
-    ),
-    painel_sob_demanda("polinomial",
-      title = "Curva Polinomial", icon = icon("chart-area"),
-      conteudo = function() mod_nonlinear_ui("polinomial", "polinomial")
-    ),
-    painel_sob_demanda("logaritmica",
-      title = "Curva Logarítmica", icon = icon("chart-simple"),
-      conteudo = function() mod_nonlinear_ui("logaritmica", "logaritmica")
-    ),
-    painel_sob_demanda("logistico",
-      title = "Curva Logística", icon = icon("chart-line"),
-      conteudo = function() mod_nonlinear_ui("logistico", "logistico")
-    )
+    curva_painel("potencia", "potencia",
+      title = "Potência (peso e comprimento)", icon = icon("circle-nodes")),
+    curva_painel("von_bertalanffy", "von_bertalanffy",
+      title = "Von Bertalanffy (crescimento)", icon = icon("fish")),
+    curva_painel("logistico", "logistica",
+      title = "Logística (crescimento em S)", icon = icon("chart-line")),
+    curva_painel("exponencial", "exponencial",
+      title = "Exponencial (porcentagem constante)", icon = icon("arrow-trend-up")),
+    curva_painel("logaritmica", "logaritmica",
+      title = "Logarítmica (ganho cada vez menor)", icon = icon("chart-simple")),
+    curva_painel("polinomial", "polinomial",
+      title = "Polinomial (máximo ou mínimo)", icon = icon("chart-area"))
   ),
 
   # 9. Estatística Multivariada
@@ -3019,42 +3001,15 @@ trilha::run_app(launch.browser = TRUE)</pre>
 
   
   # --- CHAMADA DOS MÓDULOS DE REGRESSÃO NÃO LINEAR ---
-  iniciar_sob_demanda("exponencial", function() {
-    mod_nonlinear_server("exponencial", dados_analise, import_info, "exponencial")
-  })
-  iniciar_sob_demanda("potencia", function() {
-    seletor <- mod_seletor_base_analise_server(
-      "base_potencia", dados_analise, registro_bases_rv, cache_bases_rv,
-      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A curva de potência"
-    )
-    curva <- mod_curva_server("potencia", seletor$dados, import_info, "potencia")
-    mod_registrar_execucao_server(
-      "registrar_potencia", curva$estado_execucao, seletor$contexto,
-      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-      registro_bases_rv, cache_bases_rv, "curva_potencia", "A curva de potência"
-    )
-  })
-  iniciar_sob_demanda("von_bertalanffy", function() {
-    seletor <- mod_seletor_base_analise_server(
-      "base_von_bertalanffy", dados_analise, registro_bases_rv, cache_bases_rv,
-      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A curva de Von Bertalanffy"
-    )
-    curva <- mod_curva_server("von_bertalanffy", seletor$dados, import_info, "von_bertalanffy")
-    mod_registrar_execucao_server(
-      "registrar_von_bertalanffy", curva$estado_execucao, seletor$contexto,
-      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-      registro_bases_rv, cache_bases_rv, "curva_von_bertalanffy", "A curva de Von Bertalanffy"
-    )
-  })
-  iniciar_sob_demanda("polinomial", function() {
-    mod_nonlinear_server("polinomial", dados_analise, import_info, "polinomial")
-  })
-  iniciar_sob_demanda("logaritmica", function() {
-    mod_nonlinear_server("logaritmica", dados_analise, import_info, "logaritmica")
-  })
-  iniciar_sob_demanda("logistico", function() {
-    mod_nonlinear_server("logistico", dados_analise, import_info, "logistico")
-  })
+  # Um painel por curva, todos com o mesmo servidor (curva_painel_server); o id
+  # do painel da logística difere do nome da curva, para não se confundir com o
+  # da regressão logística.
+  curvas_dos_paineis <- c(potencia = "potencia", von_bertalanffy = "von_bertalanffy", logistico = "logistica",
+                          exponencial = "exponencial", logaritmica = "logaritmica", polinomial = "polinomial")
+  lapply(names(curvas_dos_paineis), function(id) iniciar_sob_demanda(id, function() {
+    curva_painel_server(id, curvas_dos_paineis[[id]], dados_analise, import_info, registro_bases_rv, cache_bases_rv,
+                        revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv)
+  }))
   iniciar_sob_demanda("regressao_poisson", function() {
     regressao_poisson <- mod_regressao_contagem_server(
       "regressao_poisson", "poisson", dados_analise,
@@ -3070,7 +3025,11 @@ trilha::run_app(launch.browser = TRUE)</pre>
     )
   })
   iniciar_sob_demanda("discovery", function() {
-    mod_model_discovery_server("discovery", dados_analise, import_info)
+    seletor <- mod_seletor_base_analise_server(
+      "base_discovery", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "Descobrindo o Modelo"
+    )
+    mod_model_discovery_server("discovery", seletor$dados)
   })
 
   # --- CHAMADAS DOS MÓDULOS DE DESCRIÇÃO DE DADOS ---

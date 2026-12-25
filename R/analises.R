@@ -1444,15 +1444,16 @@ trilha_correlacao <- function(dados, p) {
   )
 }
 
-#' Curva de potência ou de Von Bertalanffy
+#' Curvas com nome
 #'
 #' Ajusta uma curva com nome. É o motor do projeto com várias análises; os
 #' números e as frases são os de `clara::modelar_curva()`.
 #'
 #' @param dados Um data.frame, com uma linha por observação.
-#' @param p Lista com `resposta`, `preditor` e `curva` (`"potencia"` ou
-#'   `"von_bertalanffy"`). Opcionais: `referencia` (só na potência, o valor de
-#'   b para comparar), `nivel_confianca`, `rotulo_resposta` e `rotulo_preditor`.
+#' @param p Lista com `resposta`, `preditor` e `curva` (`"potencia"`,
+#'   `"von_bertalanffy"`, `"logistica"`, `"exponencial"`, `"logaritmica"` ou
+#'   `"polinomial"`, esta com `grau`, 2 ou 3). Opcionais: `referencia` (só na
+#'   potência, o valor de b para comparar), `nivel_confianca`, `rotulo_resposta` e `rotulo_preditor`.
 #' @return Lista com narrativa, tabela, gráfico, pressupostos e o resultado.
 #' @export
 trilha_curva <- function(dados, p) {
@@ -1463,6 +1464,7 @@ trilha_curva <- function(dados, p) {
   resultado <- do.call(clara::modelar_curva, list(
     as.data.frame(dados), resposta = as.name(colunas[1]), preditor = as.name(colunas[2]),
     curva = as.character(p$curva),
+    grau = if (identical(p$curva, "polinomial")) as.integer(trilha_ou(p$grau, 2L)),
     referencia = if (identical(p$curva, "potencia") && is.finite(referencia)) referencia,
     rotulo_resposta = rotulo(p$rotulo_resposta, colunas[1]),
     rotulo_preditor = rotulo(p$rotulo_preditor, colunas[2]),

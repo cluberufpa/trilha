@@ -19,12 +19,13 @@ stopifnot(
 )
 
 html_curva <- htmltools::renderTags(
-  mod_nonlinear_ui("teste_curva_logistica", "logistico")
+  mod_curva_ui("teste_curva_logistica", "logistica")
 )$html
 
 stopifnot(
-  grepl("Modelo Logístico Sigmoidal", html_curva, fixed = TRUE),
-  !grepl("Base utilizada", html_curva, fixed = TRUE)
+  grepl("Configuração — Curva logística", html_curva, fixed = TRUE),
+  grepl("Não é a regressão logística", html_curva, fixed = TRUE),
+  !grepl("Evento (a categoria que vale 1)", html_curva, fixed = TRUE)
 )
 
 codigo_app <- paste(readLines("app.R", encoding = "UTF-8"), collapse = "\n")
@@ -33,10 +34,12 @@ stopifnot(
   grepl('mod_logistica_ui("logistic_regression")', codigo_app, fixed = TRUE),
   grepl('mod_logistica_server("logistic_regression"', codigo_app, fixed = TRUE),
   !grepl("is_logistic", codigo_app, fixed = TRUE),
-  grepl('title = "Curva Logística"', codigo_app, fixed = TRUE),
-  grepl('mod_nonlinear_ui("logistico", "logistico")', codigo_app, fixed = TRUE),
-  grepl('mod_nonlinear_server("logistico", dados_analise, import_info, "logistico")',
-        codigo_app, fixed = TRUE)
+  grepl('title = "Logística (crescimento em S)"', codigo_app, fixed = TRUE),
+  grepl('curva_painel("logistico", "logistica"', codigo_app, fixed = TRUE),
+  grepl('logistico = "logistica"', codigo_app, fixed = TRUE),
+  # As telas antigas das curvas saíram: todas passam por modelar_curva().
+  !grepl("mod_nonlinear", codigo_app, fixed = TRUE),
+  !file.exists("modules/mod_nonlinear.R"), !file.exists("templates/funcoes_crescimento.R")
 )
 
 # A tela da regressão linear não carrega mais o caminho antigo da logística
@@ -53,27 +56,15 @@ stopifnot(
   !grepl("glm(", codigo_regressao, fixed = TRUE)
 )
 
-# Exercita diretamente o motor canônico da curva logística não linear.
-motor <- new.env(parent = globalenv())
-source("templates/funcoes_crescimento.R", local = motor, encoding = "UTF-8")
-
-x <- seq(0, 12, length.out = 80)
-y <- 42 / (1 + exp(-0.75 * (x - 5.5))) + 0.15 * sin(x)
-dados_curva <- data.frame(tempo = x, comprimento_cm = y)
-
-ajuste_curva <- motor$ajustar_curva(
-  dados_curva,
-  var_y = "comprimento_cm",
-  var_x = "tempo",
-  tipo = "logistico"
-)
-
+# A curva logística é a de modelar_curva(), com os peixes da ClaRa.
+molinesias <- as.data.frame(clara::carregar_dados("molinesias_crescimento"))
+ajuste_curva <- curva_clara_rodar(molinesias, list(
+  resposta = "comprimento_padrao_cm", preditor = "idade_dias", curva = "logistica"))$resultado
 stopifnot(
-  identical(ajuste_curva$tipo, "logistico"),
+  identical(ajuste_curva$nomes$analise, "curva_logistica"),
   inherits(ajuste_curva$modelo, "nls"),
-  all(c("Linf", "k", "tm") %in% names(ajuste_curva$params)),
-  is.finite(ajuste_curva$pseudo_r2),
-  ajuste_curva$pseudo_r2 > 0.99
+  identical(ajuste_curva$coeficientes$parametro, c("Assíntota", "r", "Ponto médio")),
+  isTRUE(all.equal(round(ajuste_curva$coeficientes$estimativa, c(2, 4, 1)), c(4.32, 0.0224, 41.9)))
 )
 
 cat("OK: regressão logística binária e curva logística não linear permanecem separadas\n")

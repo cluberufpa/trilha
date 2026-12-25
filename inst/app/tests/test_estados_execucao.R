@@ -392,8 +392,71 @@ testServer(mod_curva_server, args = list(data_rv = base_curva, import_info = inf
   erro <- try(resultado_rv(), silent = TRUE)
   stopifnot(inherits(erro, "try-error"), grepl("mais velh", as.character(erro)))
 })
+# As outras quatro curvas, com os conjuntos da ClaRa.
+curva_na_tela <- function(dados, curva, y, x, esperado, ...) {
+  testServer(mod_curva_server, args = list(data_rv = reactiveVal(dados), import_info = info_rv, curva = curva), {
+    session$setInputs(var_y = y, var_x = x, confianca = "0.95", rotulo_x = "", rotulo_y = "", titulo_grafico = "", ...)
+    session$setInputs(executar_analise = 1)
+    estado <- estado_execucao()
+    invisible(conferir_curva(estado, dados, esperado))
+    stopifnot(identical(estado$analise_id, paste0("curva_", curva)),
+              identical(is.null(estado$resultado_resumo$p_valor), curva != "polinomial"))
+  })
+}
+secagem <- as.data.frame(clara::carregar_dados("secagem_bagre"))
+solhas_idade <- as.data.frame(clara::carregar_dados("platycephalus_crescimento"))
+cangulos <- as.data.frame(clara::carregar_dados("cangulo_crescimento"))
+molinesias <- as.data.frame(clara::carregar_dados("molinesias_crescimento"))
+reta <- coef(lm(log(energia_mj) ~ tempo_min, secagem))
+curva_na_tela(secagem, "exponencial", "energia_mj", "tempo_min", c(exp(reta[[1]]), reta[[2]]))
+curva_na_tela(solhas_idade, "logaritmica", "comprimento_cm", "idade_decimal",
+              unname(coef(lm(comprimento_cm ~ log(idade_decimal), solhas_idade))))
+for (grau in 2:3) curva_na_tela(cangulos, "polinomial", "peso_medio_g", "comprimento_cm", grau = as.character(grau),
+  unname(coef(lm(peso_medio_g ~ poly(comprimento_cm, grau, raw = TRUE), cangulos))))
+# SSlogis() é a mesma curva, com a escala 1/r.
+esperado <- coef(nls(comprimento_padrao_cm ~ SSlogis(idade_dias, A, m, escala), molinesias))
+curva_na_tela(molinesias, "logistica", "comprimento_padrao_cm", "idade_dias",
+              c(esperado[["A"]], 1 / esperado[["escala"]], esperado[["m"]]))
+
+# Descobrindo o Modelo: o AICc na unidade da resposta, para todas.
+base_descobrir <- reactiveVal(secagem)
+testServer(mod_model_discovery_server, args = list(data_rv = base_descobrir), {
+  session$setInputs(var_y = "massa_peixe_kg", var_x = "tempo_min", executar_analise = 1)
+  r <- comparacao_rv()
+  modelo <- lm(massa_peixe_kg ~ tempo_min, secagem)
+  # O logLik da exponencial na unidade da resposta é o da distribuição lognormal.
+  no_log <- lm(log(massa_peixe_kg) ~ tempo_min, secagem)
+  s <- sqrt(mean(residuals(no_log)^2))
+  aicc <- function(loglik, k, n = nrow(secagem)) -2 * loglik + 2 * k + 2 * k * (k + 1) / (n - k - 1)
+  exponencial <- aicc(sum(dlnorm(secagem$massa_peixe_kg, fitted(no_log), s, log = TRUE)), 3)
+  stopifnot(identical(r$tabela$id[1], "reta"), round(r$tabela$r2[1], 3) == 0.993,
+            isTRUE(all.equal(r$tabela$aicc[1], aicc(as.numeric(logLik(modelo)), 3))),
+            isTRUE(all.equal(r$tabela$aicc[r$tabela$id == "exponencial"], exponencial)),
+            # Zeros e queda: a tela diz por que a curva ficou de fora.
+            identical(names(r$fora), c("potencia", "von_bertalanffy", "logistica", "logaritmica")),
+            grepl("a reta", descobrir_frases(r)), inherits(descobrir_figura(r, r$tabela$id), "ggplot"))
+  # O script da aba dá a mesma tabela.
+  ambiente <- new.env(); ambiente$base <- secagem
+  diferencas <- eval(parse(text = descobrir_codigo(r)), ambiente)
+  stopifnot(identical(names(diferencas), r$tabela$id), isTRUE(all.equal(unname(diferencas), r$tabela$delta)))
+  # A melhor pelo AICc não é a que passa mais perto dos pontos: a tela explica.
+  base_descobrir(solhas_idade)
+  session$setInputs(var_y = "comprimento_cm", var_x = "idade_decimal", executar_analise = 2)
+  r <- comparacao_rv()
+  stopifnot(identical(r$tabela$id[1:2], c("potencia", "von_bertalanffy")), !length(r$fora),
+            grepl("Von Bertalanffy (R² = 0,744", descobrir_frases(r), fixed = TRUE))
+  session$setInputs(var_x = "comprimento_cm", executar_analise = 3)
+  erro <- try(comparacao_rv(), silent = TRUE)
+  stopifnot(inherits(erro, "try-error"), grepl("diferentes", as.character(erro)))
+})
 # As colunas com que cada tela abre.
 stopifnot(
+  identical(curva_colunas_padrao(names(secagem)[vapply(secagem, is.numeric, NA)], "exponencial"),
+            list(x = "tempo_min", y = "energia_mj")),
+  identical(curva_colunas_padrao(names(solhas_idade)[vapply(solhas_idade, is.numeric, NA)], "logaritmica"),
+            list(x = "idade_decimal", y = "comprimento_cm")),
+  identical(curva_colunas_padrao(names(molinesias)[vapply(molinesias, is.numeric, NA)], "logistica"),
+            list(x = "idade_dias", y = "comprimento_padrao_cm")),
   identical(curva_colunas_padrao(names(haemulons)[vapply(haemulons, is.numeric, NA)], "von_bertalanffy"),
             list(x = "idade_anos", y = "comprimento_total_mm")),
   identical(curva_colunas_padrao(names(ruffes)[vapply(ruffes, is.numeric, NA)], "potencia"),

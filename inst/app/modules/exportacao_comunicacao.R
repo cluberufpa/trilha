@@ -796,7 +796,8 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       sprintf("x <- dados[[%s]]", texto_r(p$preditor)),
       "medidas <- stats::na.omit(data.frame(x, y))",
       "",
-      if (identical(p$curva, "potencia")) c(
+      switch(as.character(p$curva %||% "potencia"),
+        potencia = c(
         "# 2. A curva y = a * x^b é uma reta nos logaritmos.",
         "modelo <- stats::lm(log(y) ~ log(x), data = medidas)",
         "reta <- stats::coef(summary(modelo))",
@@ -806,7 +807,8 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
           sprintf("# 3. O b comparado com %s.", format(as.numeric(p$referencia), decimal.mark = ",")),
           sprintf("t_b <- (reta[2, 1] - %s) / reta[2, 2]", numero_r(p$referencia)),
           "p_b <- 2 * stats::pt(-abs(t_b), df = stats::df.residual(modelo))",
-          "c(t = t_b, p = p_b)")) else c(
+          "c(t = t_b, p = p_b)")),
+        von_bertalanffy = c(
         "# 2. O ponto de partida: com k fixo, a curva vira uma reta em exp(-k * x).",
         "#    De 100 valores de k, fica o de menor soma dos resíduos ao quadrado.",
         "amplitude <- diff(range(medidas$x))",
@@ -820,6 +822,41 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
         "# 3. A curva de Von Bertalanffy, por mínimos quadrados não lineares.",
         "modelo <- stats::nls(y ~ linf * (1 - exp(-k * (x - t0))), data = medidas, start = inicio)",
         "parametros <- stats::coef(modelo)"),
+        exponencial = c(
+        "# 2. A curva y = a * exp(b * x) é uma reta no logaritmo da resposta.",
+        "modelo <- stats::lm(log(y) ~ x, data = medidas)",
+        "reta <- stats::coef(modelo)",
+        "parametros <- c(a = exp(reta[[1]]), b = reta[[2]])",
+        "100 * (exp(parametros[[\"b\"]]) - 1)  # a mudança, em %, a cada unidade do preditor"),
+        logaritmica = c(
+        "# 2. A curva y = a + b * ln(x) é uma reta no logaritmo do preditor.",
+        "modelo <- stats::lm(y ~ log(x), data = medidas)",
+        "parametros <- stats::coef(modelo)",
+        "parametros[[2]] * log(2)  # a mudança da resposta cada vez que o preditor dobra"),
+        polinomial = c(
+        sprintf("# 2. A curva de grau %s: o preditor e as potências dele.", p$grau %||% 2),
+        sprintf("modelo <- stats::lm(y ~ x + I(x^2)%s, data = medidas)", if (identical(as.integer(p$grau %||% 2L), 3L)) " + I(x^3)" else ""),
+        "parametros <- stats::coef(modelo)",
+        "stats::coef(summary(modelo))  # a última linha testa o termo de maior grau"),
+        logistica = c(
+        "# 2. O ponto de partida: com r e o ponto médio fixos, a melhor assíntota sai",
+        "#    de uma reta pela origem. Fica o par de menor soma dos resíduos ao quadrado.",
+        "amplitude <- diff(range(medidas$x))",
+        "pares <- expand.grid(r = exp(seq(log(0.5), log(100), length.out = 30)) / amplitude,",
+        "                     ponto_medio = seq(min(medidas$x) - amplitude, max(medidas$x) + amplitude, length.out = 60))",
+        "reta_com_par <- function(r, ponto_medio) {",
+        "  s <- 1 / (1 + exp(-r * (medidas$x - ponto_medio)))",
+        "  assintota <- sum(medidas$y * s) / sum(s^2)",
+        "  c(assintota = assintota, soma = sum((medidas$y - assintota * s)^2))",
+        "}",
+        "retas <- mapply(reta_com_par, pares$r, pares$ponto_medio)",
+        "melhor <- which.min(retas[\"soma\", ])",
+        "inicio <- list(assintota = retas[[\"assintota\", melhor]], r = pares$r[melhor],",
+        "               ponto_medio = pares$ponto_medio[melhor])",
+        "",
+        "# 3. A curva logística, por mínimos quadrados não lineares.",
+        "modelo <- stats::nls(y ~ assintota / (1 + exp(-r * (x - ponto_medio))), data = medidas, start = inicio)",
+        "parametros <- stats::coef(modelo)")),
       "",
       "parametros",
       sprintf("stats::confint(modelo, level = %s)", format(p$nivel_confianca %||% .95, decimal.mark = "."))
@@ -3854,14 +3891,22 @@ exportacao_correlacao_clara_marcadores_readme <- function(item, nome_projeto, im
 }
 
 # ---- Curvas da pesca em ClaRa ------------------------------------------------
-# A rota ClaRa das telas de potência e de Von Bertalanffy (tipo curva):
-# modelar_curva() (ClaRa 0.28.0), com a curva sempre escrita. A figura principal
-# é grafico_dispersao(). Uma curva nova pede uma entrada nesta lista, com os
-# textos dela, e o painel no menu.
+# A rota ClaRa das telas de curvas (tipo curva): modelar_curva() (ClaRa
+# 0.29.0), com a curva sempre escrita e, na polinomial, também o grau. A figura
+# principal é grafico_dispersao(). Uma curva nova pede uma entrada nesta lista,
+# com os textos dela, e o painel no menu. Em cada entrada: `metodo`, a frase dos
+# métodos que diz como a curva foi ajustada; `ic`, de onde vem o intervalo de
+# confiança ("t", o do lm(), ou "perfil", o do nls()); `parametros` e
+# `exemplos`, para os comentários do roteiro.
 exportacao_curva_clara_tipos <- list(
   potencia = list(
-    nome = "Curva de potência",
-    artigo = "a curva de potência",
+    nome = "curva de potência",
+    parametros = "a e b",
+    exemplos = c("Peso (g)", "Comprimento (cm)"),
+    ic = "t",
+    logaritmos = TRUE,
+    metodo = paste("A curva foi ajustada por mínimos quadrados nessa reta, porque a variação da resposta",
+      "aumenta com o tamanho dos indivíduos."),
     pergunta = "como %s aumenta com %s?",
     explicacao = c(
       "# A curva de potência, y = a × x^b, vira uma reta nos logaritmos, e é nela",
@@ -3888,8 +3933,13 @@ exportacao_curva_clara_tipos <- list(
       "o `b` difere de 3; com `referencia = NULL`, só o estima.")
   ),
   von_bertalanffy = list(
-    nome = "Curva de Von Bertalanffy",
-    artigo = "a curva de Von Bertalanffy",
+    nome = "curva de Von Bertalanffy",
+    parametros = "Linf, k e t0",
+    exemplos = c("Comprimento (cm)", "Idade (anos)"),
+    ic = "perfil",
+    citacao = " [@vonbertalanffy1938]",
+    metodo = paste("O ajuste foi feito por mínimos quadrados não lineares, com a função `nls()`, e o ponto",
+      "de partida foi buscado entre 100 valores de *k*."),
     pergunta = "como %s cresce com %s?",
     explicacao = c(
       "# A curva é L = Linf × (1 - exp(-k × (t - t0))). Linf é o comprimento médio",
@@ -3915,6 +3965,118 @@ exportacao_curva_clara_tipos <- list(
       "assimétrico. O pseudo-R² é a fração da variação que a curva explica.",
       "Quando a curva não se ajusta, a mensagem diz o que falta nos dados, como",
       "idades mais velhas ou mais jovens.")
+  ),
+  logistica = list(
+    nome = "curva logística",
+    parametros = "assíntota, r e ponto médio",
+    exemplos = c("Comprimento (cm)", "Idade (dias)"),
+    ic = "perfil",
+    metodo = paste("O ajuste foi feito por mínimos quadrados não lineares, com a função `nls()`, e o ponto",
+      "de partida foi buscado entre 1800 pares de *r* e ponto médio."),
+    pergunta = "como %s cresce, em S, com %s?",
+    explicacao = c(
+      "# A curva é y = Assíntota / (1 + exp(-r × (x - ponto médio))): lenta no",
+      "# começo, rápida no meio e lenta de novo perto do limite. A assíntota é",
+      "# esse limite; o ponto médio, onde a curva chega à metade dele; o r, a",
+      "# rapidez do crescimento."),
+    introducao = paste("A curva logística descreve um crescimento em S: lento no início, rápido no meio e de",
+      "novo lento perto de um limite, a assíntota. É usada para o crescimento de indivíduos nas primeiras",
+      "fases da vida e para o de populações com espaço ou alimento limitados."),
+    discussao = paste("A assíntota só é bem estimada quando há medidas perto do limite do crescimento. Compare-a",
+      "com o tamanho máximo conhecido, e o ponto médio, com a fase de crescimento mais rápido da espécie."),
+    formula = "Assíntota / [1 + exp(−*r* × (*x* − ponto médio))]",
+    readme = c(
+      "A curva é y = Assíntota / (1 + exp(-r × (x - ponto médio))). A `Assíntota` é o",
+      "limite de que a curva se aproxima; o `ponto médio`, o valor do preditor em que",
+      "ela chega à metade desse limite e cresce mais depressa; o `r`, a rapidez do",
+      "crescimento, por unidade do preditor. Não é a regressão logística, que prevê a",
+      "probabilidade de um evento.",
+      "",
+      "A ClaRa a ajusta por mínimos quadrados não lineares (`nls()`), e o ponto de",
+      "partida sai de uma busca entre 1800 pares de `r` e ponto médio. O intervalo de",
+      "confiança vem do perfil de verossimilhança e pode ser assimétrico. O pseudo-R²",
+      "é a fração da variação que a curva explica. Quando a curva não se ajusta, a",
+      "mensagem diz que parte do S falta nos dados.")
+  ),
+  exponencial = list(
+    nome = "curva exponencial",
+    parametros = "a e b",
+    exemplos = c("Energia (MJ)", "Tempo (min)"),
+    ic = "t",
+    logaritmos = TRUE,
+    metodo = paste("A curva foi ajustada por mínimos quadrados nessa reta, porque o que muda em proporção",
+      "costuma variar também em proporção."),
+    pergunta = "em que porcentagem %s muda a cada unidade de %s?",
+    explicacao = c(
+      "# A curva exponencial, y = a × exp(b × x), muda sempre na mesma porcentagem.",
+      "# No logaritmo da resposta ela vira uma reta, e é nela que a ClaRa a ajusta."),
+    introducao = paste("A curva exponencial descreve o que muda sempre na mesma porcentagem: o crescimento de",
+      "uma população sem limites, a queda de uma concentração ou o consumo que se acumula cada vez mais",
+      "depressa. O *b* é a taxa dessa mudança."),
+    discussao = paste("Compare a taxa com a de outros estudos na mesma unidade do preditor. A porcentagem por",
+      "unidade e o tempo de dobrar, ou de cair à metade, são mais fáceis de discutir do que o *b*."),
+    formula = "a × exp(b × x), que vira uma reta no logaritmo natural da resposta, ln(y) = ln(a) + b × x",
+    readme = c(
+      "A curva exponencial é y = a × exp(b × x). No logaritmo da resposta ela vira uma",
+      "reta, e é nela que a ClaRa a ajusta, por mínimos quadrados: o que muda em",
+      "proporção costuma variar também em proporção, e o logaritmo iguala essa",
+      "variação. Por isso o R² é o da reta do logaritmo, e a curva estima a",
+      "**mediana** da resposta; para a média, multiplique pelo fator de correção, em",
+      "`resultado$ajuste`.",
+      "",
+      "O `a` é o valor da curva quando o preditor é zero. O `b` é a taxa: a resposta",
+      "muda 100 × (exp(b) - 1) por cento a cada unidade do preditor e dobra (ou cai à",
+      "metade) a cada 0,693 / b unidades. As frases trazem as duas contas.")
+  ),
+  logaritmica = list(
+    nome = "curva logarítmica",
+    parametros = "a e b",
+    exemplos = c("Comprimento (cm)", "Idade (anos)"),
+    ic = "t",
+    metodo = "A curva foi ajustada por mínimos quadrados, com o logaritmo natural do preditor.",
+    pergunta = "quanto %s muda cada vez que %s dobra?",
+    explicacao = c(
+      "# A curva logarítmica, y = a + b × ln(x), muda depressa no começo e cada vez",
+      "# menos depois. Cada vez que o preditor dobra, a resposta muda a mesma",
+      "# quantidade: b × 0,693."),
+    introducao = paste("A curva logarítmica descreve uma resposta que muda depressa no começo e cada vez menos",
+      "depois, sem chegar a um limite. Cada vez que o preditor dobra, a resposta muda a mesma quantidade."),
+    discussao = paste("A curva logarítmica resume os dados, mas não tem um limite: não estima um comprimento",
+      "máximo, como faz a de Von Bertalanffy, e cai sem parar quando o preditor se aproxima de zero."),
+    formula = "a + b × ln(x)",
+    readme = c(
+      "A curva logarítmica é y = a + b × ln(x), uma reta no logaritmo do preditor,",
+      "ajustada por mínimos quadrados na unidade da resposta. O R² é a fração da",
+      "variação da resposta que a curva explica.",
+      "",
+      "O `a` é o valor da curva quando o preditor vale 1. Cada vez que o preditor",
+      "dobra, a resposta muda `b` × 0,693, e as frases trazem esse valor. O preditor",
+      "precisa ser maior que zero.")
+  ),
+  polinomial = list(
+    nome = "curva polinomial",
+    exemplos = c("Ganho de peso (g)", "Proteína na ração (%)"),
+    ic = "t",
+    metodo = "A curva foi ajustada por mínimos quadrados.",
+    pergunta = "que curva descreve %s em função de %s?",
+    explicacao = c(
+      "# Uma curva flexível: o preditor e as potências dele. O teste diz se o termo",
+      "# de maior grau melhora a curva; se não melhora, fique com o grau abaixo."),
+    introducao = paste("Uma curva polinomial descreve uma relação que não é uma reta sem supor um mecanismo.",
+      "Com grau 2, é uma parábola, usada para achar a dose ou a temperatura em que a resposta é máxima ou",
+      "mínima."),
+    discussao = paste("Discuta a forma da curva, e não cada coeficiente. Quando houver uma curva com sentido",
+      "para o fenômeno, como a de potência para peso e comprimento, compare as duas."),
+    readme = c(
+      "A curva polinomial soma o preditor e as potências dele, e é ajustada por mínimos",
+      "quadrados na unidade da resposta. O grau vai escrito na chamada: `grau = 2`, uma",
+      "parábola, ou `grau = 3`, uma cúbica. A ClaRa nunca escolhe o grau sozinha.",
+      "",
+      "O teste diz se o termo de maior grau melhora a curva em relação ao grau abaixo;",
+      "se não melhora, fique com a curva mais simples. Com grau 2, `resultado$vertice`",
+      "traz o ponto de máximo ou de mínimo, com um intervalo aproximado (método delta).",
+      "Ele só vai para as frases quando esse intervalo cabe inteiro na faixa medida.",
+      "Os coeficientes não têm um sentido biológico próprio.")
   )
 )
 
@@ -3924,12 +4086,24 @@ exportacao_curva_clara_parametros <- function(item) {
   preditor <- as.character(p$preditor %||% "preditor")
   curva <- as.character(p$curva %||% "potencia")
   referencia <- suppressWarnings(as.numeric(p$referencia %||% NA_real_))[1]
+  textos <- exportacao_curva_clara_tipos[[curva]]
+  polinomial <- identical(curva, "polinomial")
+  grau <- suppressWarnings(as.integer(p$grau %||% 2L))[1]
+  if (!is.element(grau, 2:3)) grau <- 2L
+  if (polinomial) {
+    textos$nome <- sprintf("curva polinomial de grau %d", grau)
+    textos$parametros <- c("a, b e c", "a, b, c e d")[grau - 1L]
+    textos$formula <- paste0("a + b × x + c × x²", if (grau == 3L) " + d × x³")
+  }
   list(
     resposta = resposta,
     preditor = preditor,
     curva = curva,
     potencia = identical(curva, "potencia"),
-    textos = exportacao_curva_clara_tipos[[curva]],
+    polinomial = polinomial,
+    grau = if (polinomial) grau else NULL,
+    vertice = polinomial && grau == 2L,
+    textos = textos,
     referencia = if (identical(curva, "potencia") && is.finite(referencia)) referencia else NULL,
     rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
     rotulo_preditor = exportacao_clara_rotulo(p$rotulo_preditor, preditor),
@@ -3948,15 +4122,17 @@ exportacao_curva_clara_aceita <- function(manifesto) {
 
 # A chamada de modelar_curva(), nas três formas. Na potência, a referência vai
 # sempre escrita, também quando é NULL: é a escolha de testar ou só estimar b.
+# Na polinomial, o grau.
 exportacao_curva_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
   q <- exportacao_curva_clara_parametros(item)
-  exemplo <- if (q$potencia) c('"Peso (g)"', '"Comprimento (cm)"') else c('"Comprimento (cm)"', '"Idade (anos)"')
+  exemplo <- encodeString(q$textos$exemplos, quote = '"')
   exportacao_clara_chamada(
     "modelar_curva",
     argumentos = c(
       list(resposta = exportacao_nome_clara(q$resposta),
            preditor = exportacao_nome_clara(q$preditor),
            curva    = encodeString(q$curva, quote = '"')),
+      if (q$polinomial) list(grau = as.character(q$grau)),
       if (q$potencia) list(referencia = if (is.null(q$referencia)) "NULL" else
         format(q$referencia, digits = 15, decimal.mark = ".")),
       list(rotulo_resposta = encodeString(q$rotulo_resposta, quote = '"'),
@@ -3964,6 +4140,7 @@ exportacao_curva_clara_chamada <- function(item, forma = c("tela", "script", "re
            confianca       = format(q$confianca, digits = 15, decimal.mark = "."))
     ),
     notas = c(
+      grau            = "2, parábola; 3, cúbica",
       referencia      = "o b para comparar (3, isométrico); NULL só estima",
       rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) paste0(", ex.: ", exemplo[1])),
       rotulo_preditor = paste0("no texto e na figura", if (!q$rotulo_preditor_escrito) paste0(", ex.: ", exemplo[2]))
@@ -3998,27 +4175,28 @@ exportacao_curva_clara_textos <- function(item) {
   q <- exportacao_curva_clara_parametros(item)
   ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
   alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
-  ajuste <- if (q$potencia) paste0(
-    "A curva foi ajustada por mínimos quadrados nessa reta, porque a variação da resposta aumenta com o tamanho dos indivíduos. ",
+  ajuste <- paste0(
+    q$textos$metodo, " ",
     if (!is.null(q$referencia)) sprintf(
       "O expoente *b* foi comparado com %s%s pelo teste *t*, com nível de significância de %s. ",
       format(q$referencia, decimal.mark = ","),
       if (q$referencia == 3) ", o valor do crescimento isométrico quando se relacionam peso e comprimento," else "", alfa),
-    sprintf("Os intervalos de confiança foram de %s%%.", ic)) else paste0(
-    "O ajuste foi feito por mínimos quadrados não lineares, com a função `nls()`, e o ponto de partida ",
-    "foi buscado entre 100 valores de *k*. ",
-    sprintf("Os intervalos de confiança de %s%% vieram do perfil de verossimilhança.", ic))
+    if (q$polinomial) sprintf(
+      "O termo de maior grau foi avaliado pelo teste *t*, com nível de significância de %s. ", alfa),
+    if (q$vertice) "O intervalo do ponto de máximo ou de mínimo foi aproximado pelo método delta. ",
+    if (identical(q$textos$ic, "perfil"))
+      sprintf("Os intervalos de confiança de %s%% vieram do perfil de verossimilhança.", ic) else
+      sprintf("Os intervalos de confiança foram de %s%%.", ic))
   list(
     introducao = c(
       "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
       q$textos$introducao, "",
-      sprintf("Neste estudo, ajustou-se %s a %s em função de %s.", q$textos$artigo,
+      sprintf("Neste estudo, ajustou-se a %s a %s em função de %s.", q$textos$nome,
               q$rotulo_resposta, q$rotulo_preditor)),
     metodos = c(
       "*Sugestão de redação: complete a origem dos dados, o período, o local, o aparelho de coleta, as unidades de medida e os critérios de seleção.*", "",
-      sprintf("A relação entre %s (resposta) e %s (preditor) foi descrita por %s: y = %s. %s",
-              q$rotulo_resposta, q$rotulo_preditor,
-              if (q$potencia) "uma curva de potência" else "uma curva de Von Bertalanffy [@vonbertalanffy1938]",
+      sprintf("A relação entre %s (resposta) e %s (preditor) foi descrita por uma %s%s: y = %s. %s",
+              q$rotulo_resposta, q$rotulo_preditor, q$textos$nome, q$textos$citacao %||% "",
               q$textos$formula, ajuste), "",
       paste("Nos resíduos, a normalidade foi avaliada pelo teste de Shapiro-Wilk e a variância constante,",
             "pelo de Breusch-Pagan, lidos junto com os gráficos. As análises foram feitas no R [@rcore2025],",
@@ -4042,12 +4220,16 @@ exportacao_curva_clara_marcadores_script <- function(item) {
     EXPLICACAO_CURVA = q$textos$explicacao,
     CHAMADA_CURVA = exportacao_curva_clara_chamada(item, "script"),
     TABELAS_SCRIPT = c(
-      sprintf("resultado$coeficientes        # %s: estimativa, EP e IC", if (q$potencia) "a e b" else "Linf, k e t0"),
+      sprintf("resultado$coeficientes        # %s: estimativa, EP e IC", q$textos$parametros),
       if (!is.null(q$referencia)) "resultado$teste               # o b contra a referência: t, GL e p",
+      if (q$polinomial) "resultado$teste               # o termo de maior grau melhora a curva? t, GL e p",
+      if (q$vertice) "resultado$vertice             # o máximo ou o mínimo; na_faixa diz se cabe nos dados",
       sprintf("resultado$ajuste              # n, R² e erro padrão dos resíduos%s",
-              if (q$potencia) "; fator de correção" else "")),
+              if (isTRUE(q$textos$logaritmos)) "; fator de correção" else "")),
     FIGURA_PRINCIPAL = exportacao_curva_clara_figura(item, "script"),
-    SALVAR_TESTE = if (!is.null(q$referencia)) "               teste               = resultado$teste," else character()
+    SALVAR_TESTE = c(
+      if (!is.null(q$referencia) || q$polinomial) "               teste               = resultado$teste,",
+      if (q$vertice) "               vertice             = resultado$vertice,") %||% character()
   )
 }
 
@@ -4058,7 +4240,7 @@ exportacao_curva_clara_marcadores_qmd <- function(item, manifesto, import_info) 
     CHAMADA_CURVA = exportacao_curva_clara_chamada(item, "relatorio"),
     FIGURA_PRINCIPAL = exportacao_curva_clara_figura(item, "relatorio"),
     TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
-    NOME_CURVA = tolower(substr(q$textos$nome, 1, 1)) |> paste0(substring(q$textos$nome, 2)),
+    NOME_CURVA = q$textos$nome,
     ROTULO_RESPOSTA = q$rotulo_resposta,
     ROTULO_PREDITOR = q$rotulo_preditor
   ))
@@ -4067,14 +4249,14 @@ exportacao_curva_clara_marcadores_qmd <- function(item, manifesto, import_info) 
 exportacao_curva_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
   q <- exportacao_curva_clara_parametros(item)
   c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
-    NOME_CURVA = tolower(substr(q$textos$nome, 1, 1)) |> paste0(substring(q$textos$nome, 2)),
+    NOME_CURVA = q$textos$nome,
     RESPOSTA = q$rotulo_resposta,
     PREDITOR = q$rotulo_preditor,
     LINHA_REFERENCIA = if (!q$potencia) character() else if (is.null(q$referencia))
       "- valor de referência do b: **nenhum**, só a estimativa;" else
       sprintf("- valor de referência do b: **%s**;", format(q$referencia, decimal.mark = ",")),
-    ARQUIVOS_TABELAS = if (is.null(q$referencia)) "`saida/tabelas/coeficientes.csv`, `ajuste.csv`" else
-      "`saida/tabelas/coeficientes.csv`, `teste.csv`, `ajuste.csv`",
+    ARQUIVOS_TABELAS = paste0("`saida/tabelas/coeficientes.csv`, ",
+      if (!is.null(q$referencia) || q$polinomial) "`teste.csv`, ", if (q$vertice) "`vertice.csv`, ", "`ajuste.csv`"),
     METODO_README = q$textos$readme
   ))
 }
@@ -6675,7 +6857,7 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_correlacao_clara_marcadores_script,
     marcadores_qmd = exportacao_correlacao_clara_marcadores_qmd,
     marcadores_readme = exportacao_correlacao_clara_marcadores_readme),
-  # Potência e Von Bertalanffy em ClaRa: modelar_curva().
+  # As curvas em ClaRa: modelar_curva().
   curva_clara = molde_clara("curva", "curva_clara",
     seleciona = exportacao_curva_clara_aceita,
     marcadores_script = exportacao_curva_clara_marcadores_script,

@@ -86,7 +86,7 @@ execucao_assinatura <- function(input, ids, revisao_dados) {
 
 execucao_explicita_server <- function(input, output, session, assinatura_rv,
                                       resultado_rv, nome_analise = "A análise",
-                                      gatilho_rv = NULL) {
+                                      gatilho_rv = NULL, registravel = TRUE) {
   assinatura_executada_rv <- reactiveVal(NULL)
   tentativa_execucao_rv <- reactiveVal(0L)
 
@@ -189,7 +189,8 @@ execucao_explicita_server <- function(input, output, session, assinatura_rv,
       ),
       atualizada = div(
         class = "alert alert-success mt-2 mb-0 py-2 small",
-        icon("check"), " Prévia executada e pronta para ser registrada."
+        icon("check"),
+        if (registravel) " Prévia executada e pronta para ser registrada." else " Resultado atualizado."
       )
     )
   })

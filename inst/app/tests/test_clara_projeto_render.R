@@ -384,13 +384,16 @@ cangulos <- as.data.frame(clara::carregar_dados("cangulo_crescimento"))
 neotropicais <- as.data.frame(clara::carregar_dados("peixes_neotropicais_biometria"))
 haemulons <- as.data.frame(clara::carregar_dados("haemulon_crescimento"))
 pargos <- as.data.frame(clara::carregar_dados("snapper_hg"))
+secagem <- as.data.frame(clara::carregar_dados("secagem_bagre"))
+solhas_idade <- as.data.frame(clara::carregar_dados("platycephalus_crescimento"))
+molinesias <- as.data.frame(clara::carregar_dados("molinesias_crescimento"))
 item_curva <- function(resposta, preditor, curva, referencia = NA_real_, rotulo_resposta = "",
-                       rotulo_preditor = "", confianca = .95, base = NULL) {
+                       rotulo_preditor = "", confianca = .95, base = NULL, grau = NA_integer_) {
   list(id = "execucao_0001", tipo = "curva", titulo = "Curva",
     incluir_word = TRUE, estado_dependencia = "Atualizada",
     base_tipo = if (is.null(base)) "compartilhada" else "derivada",
     base_id = base$id %||% "dados_analise", base_objeto = base$nome_r %||% "dados_analise",
-    parametros = list(resposta = resposta, preditor = preditor, curva = curva, referencia = referencia,
+    parametros = list(resposta = resposta, preditor = preditor, curva = curva, referencia = referencia, grau = grau,
       rotulo_resposta = rotulo_resposta, rotulo_preditor = rotulo_preditor, titulo_grafico = "",
       nivel_confianca = confianca))
 }
@@ -403,6 +406,11 @@ ramo_filtrado <- function(dados, nome, objeto, filtro) {
 }
 ramo_alfaro <- ramo_filtrado(neotropicais, "Só Alfaro cultratus", "base_alfaro",
   list(coluna = "especie", origem = "categorica", niveis = "Alfaro cultratus"))
+# As molinésias foram medidas várias vezes: um peixe só sai numa base derivada.
+ramo_molinesia <- ramo_filtrado(molinesias, "Só a molinésia m1_19", "base_m1_19",
+  list(coluna = "id_peixe", origem = "categorica", niveis = "m1_19"))
+assintota_de <- function(dados) unname(coef(nls(
+  comprimento_padrao_cm ~ SSlogis(idade_dias, A, m, escala), dados))[1])
 # O Linf sem o nls(): com k fixo, a curva é uma reta em exp(-k * idade), e
 # optimize() procura o k de menor soma dos quadrados.
 linf_de <- function(dados, y) {
@@ -545,7 +553,41 @@ casos <- list(
       # O nls() para com uma tolerância própria.
       estatistica = "resultado$coeficientes$estimativa[1]", tolerancia = 1e-5,
       esperado = function() linf_de(pargos, "comprimento_cm"),
-      import_info = list(source = "local", file_name = "pargo.xlsx"), no_word = "Linf")
+      import_info = list(source = "local", file_name = "pargo.xlsx"), no_word = "Linf"),
+    secagem = list(dados = secagem, tela = curva_clara_rodar,
+      item = item_curva("energia_mj", "tempo_min", "exponencial",
+                        rotulo_resposta = "Energia (MJ)", rotulo_preditor = "Tempo (min)"),
+      esperado = function() unname(coef(lm(log(energia_mj) ~ tempo_min, secagem))[2]),
+      import_info = list(source = "local", file_name = "secagem.xlsx"), casas = NA, no_word = "0,003935"),
+    solha = list(dados = solhas_idade, tela = curva_clara_rodar,
+      item = item_curva("comprimento_cm", "idade_decimal", "logaritmica",
+                        rotulo_resposta = "Comprimento (cm)", rotulo_preditor = "Idade (anos)"),
+      esperado = function() unname(coef(lm(comprimento_cm ~ log(idade_decimal), solhas_idade))[2]),
+      import_info = list(source = "local", file_name = "solha.xlsx"), no_word = "dobra"),
+    cangulo_parabola = list(dados = cangulos, tela = curva_clara_rodar,
+      item = item_curva("peso_medio_g", "comprimento_cm", "polinomial", grau = 2L,
+                        rotulo_resposta = "Peso (g)", rotulo_preditor = "Comprimento (cm)"),
+      esperado = function() unname(coef(lm(peso_medio_g ~ comprimento_cm + I(comprimento_cm^2), cangulos))[2]),
+      no_script = c("grau            = 2", "resultado$vertice", "vertice             = resultado$vertice"),
+      import_info = list(source = "local", file_name = "cangulo.xlsx"), no_word = "polinomial de grau 2"),
+    cangulo_cubica = list(dados = cangulos, tela = curva_clara_rodar, casas = 3,
+      item = item_curva("peso_medio_g", "comprimento_cm", "polinomial", grau = 3L),
+      esperado = function() unname(coef(lm(peso_medio_g ~ poly(comprimento_cm, 3, raw = TRUE), cangulos))[2]),
+      import_info = list(source = "local", file_name = "cangulo.xlsx"), no_word = "polinomial de grau 3"),
+    molinesia = list(dados = molinesias, tela = curva_clara_rodar,
+      item = item_curva("comprimento_padrao_cm", "idade_dias", "logistica",
+                        rotulo_resposta = "Comprimento padrão (cm)", rotulo_preditor = "Idade (dias)"),
+      estatistica = "resultado$coeficientes$estimativa[1]", tolerancia = 1e-5,
+      esperado = function() assintota_de(molinesias),
+      import_info = list(source = "local", file_name = "molinesias.xlsx"), no_word = "não são independentes"),
+    molinesia_derivada = list(dados = molinesias, ramo = ramo_molinesia, tela = curva_clara_rodar,
+      item = item_curva("comprimento_padrao_cm", "idade_dias", "logistica",
+                        rotulo_resposta = "Comprimento padrão (cm)", rotulo_preditor = "Idade (dias)",
+                        base = ramo_molinesia),
+      estatistica = "resultado$coeficientes$estimativa[1]", tolerancia = 1e-5,
+      esperado = function() assintota_de(molinesias[molinesias$id_peixe == "m1_19", ]),
+      no_script = c("filter(", "m1_19", "stopifnot(nrow(base) == 38L)"),
+      import_info = list(source = "local", file_name = "molinesias.xlsx"), no_word = "Ponto médio")
   ),
   # Correlação: relacionar_variaveis(correlacao = ). O esperado é o coeficiente
   # do cor(), direto do R.

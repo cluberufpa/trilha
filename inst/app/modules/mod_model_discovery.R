@@ -1,432 +1,315 @@
-# Módulo Descobrindo o Modelo (Trendlines do Excel) para IDE_R
+# Módulo: Descobrindo o Modelo. Que curva descreve melhor a relação?
+#
+# A tela ajusta a reta e as curvas do menu aos mesmos dados, pela ClaRa, e as
+# ordena pelo AICc, que desconta os parâmetros a mais. É exploração: a tela não
+# vai para o Projeto R. Escolhida a curva, ela se ajusta na tela própria, e é
+# essa análise que se registra.
+#
+# Por que não o R² de cada ajuste: a potência e a exponencial se ajustam no
+# logaritmo da resposta, e o R² delas é o do logaritmo. Não se compara com o de
+# uma reta em gramas ou centímetros. O AICc tem o mesmo problema, mas com
+# conserto exato: a soma 2 * sum(log(y)) o leva de volta à unidade da resposta
+# (é o Jacobiano da transformação). O R² e o erro típico da tabela também são
+# calculados na unidade da resposta, para todas.
+
+# As candidatas, na ordem do menu. `no_log` diz se o ajuste é no logaritmo da
+# resposta. Curva nova na ClaRa = uma entrada aqui. A cúbica fica de fora: com
+# duas voltas, ela se amolda a quase tudo e não ajuda a escolher.
+descobrir_candidatas <- list(
+  reta            = list(nome = "Reta", cor = "#6B7280"),
+  potencia        = list(nome = "Potência", cor = "#0F3B5F", no_log = TRUE),
+  von_bertalanffy = list(nome = "Von Bertalanffy", cor = "#3A8F5C"),
+  logistica       = list(nome = "Logística", cor = "#8E5EA2"),
+  exponencial     = list(nome = "Exponencial", cor = "#E76F51", no_log = TRUE),
+  logaritmica     = list(nome = "Logarítmica", cor = "#62B6B7"),
+  polinomial      = list(nome = "Polinomial (grau 2)", cor = "#E89B3C", grau = 2L)
+)
+
+# A chamada da ClaRa de cada candidata: a que a tela roda e a que ela mostra.
+descobrir_chamada <- function(id, resposta, preditor) {
+  y <- exportacao_nome_clara(resposta); x <- exportacao_nome_clara(preditor)
+  if (identical(id, "reta")) return(sprintf("relacionar_variaveis(base, resposta = %s, preditor = %s)", y, x))
+  grau <- descobrir_candidatas[[id]]$grau
+  sprintf("modelar_curva(base, resposta = %s, preditor = %s, curva = \"%s\"%s)", y, x, id,
+          if (is.null(grau)) "" else sprintf(", grau = %d", grau))
+}
+
+# As medidas da comparação, sempre na unidade da resposta. `no_log`: o modelo
+# foi ajustado em log(y).
+descobrir_medidas <- function(modelo, y, no_log = FALSE) {
+  previsto <- as.numeric(stats::fitted(modelo))
+  if (no_log) previsto <- exp(previsto)
+  n <- length(y)
+  k <- length(stats::coef(modelo)) + 1  # os parâmetros e o desvio padrão dos resíduos
+  aic <- stats::AIC(modelo) + if (no_log) 2 * sum(log(y)) else 0
+  data.frame(parametros = k - 1,
+             aicc = if (n > k + 1) aic + 2 * k * (k + 1) / (n - k - 1) else NA_real_,
+             r2 = 1 - sum((y - previsto)^2) / sum((y - mean(y))^2),
+             erro = sqrt(mean((y - previsto)^2)))
+}
+
+# Ajusta as candidatas. Devolve a tabela, da melhor para a pior, os modelos e o
+# motivo das que não se aplicam a estes dados.
+descobrir_comparar <- function(df, resposta, preditor) {
+  base <- as.data.frame(df)
+  ajustes <- lapply(names(descobrir_candidatas), function(id) tryCatch(
+    clara_tela_avaliar(descobrir_chamada(id, resposta, preditor), list(base = base)),
+    error = function(e) conditionMessage(e)))
+  names(ajustes) <- names(descobrir_candidatas)
+  falhou <- vapply(ajustes, is.character, logical(1))
+  completas <- stats::complete.cases(base[c(resposta, preditor)])
+  y <- base[[resposta]][completas]
+  linhas <- lapply(names(ajustes)[!falhou], function(id) {
+    r <- ajustes[[id]]
+    p <- r$coeficientes
+    valores <- if (identical(id, "reta")) c(a = stats::coef(r$modelo)[[1]], b = stats::coef(r$modelo)[[2]]) else
+      stats::setNames(p$estimativa, p$parametro)
+    cbind(id = id, curva = descobrir_candidatas[[id]]$nome,
+          equacao = paste(names(valores), "=", curva_numero(valores), collapse = "; "),
+          descobrir_medidas(r$modelo, y, isTRUE(descobrir_candidatas[[id]]$no_log)))
+  })
+  tabela <- do.call(rbind, linhas)
+  if (!is.null(tabela)) {
+    tabela <- tabela[order(tabela$aicc), ]
+    tabela$delta <- tabela$aicc - tabela$aicc[1]
+    rownames(tabela) <- NULL
+  }
+  list(resposta = resposta, preditor = preditor, n = sum(completas), tabela = tabela,
+       modelos = lapply(ajustes[!falhou], `[[`, "modelo"), fora = unlist(ajustes[falhou]),
+       dados = data.frame(x = base[[preditor]][completas], y = y))
+}
+
+# A leitura do delta, pelas faixas de Burnham e Anderson.
+descobrir_leitura <- function(delta) {
+  ifelse(is.na(delta), "Poucos dados para comparar",
+         ifelse(delta == 0, "A melhor destas", ifelse(delta < 2, "Tão boa quanto a melhor",
+                                                      ifelse(delta <= 10, "Menos apoio nos dados", "Quase sem apoio"))))
+}
+
+# O nome de uma candidata no meio de uma frase.
+descobrir_nome <- function(id) c(
+  reta = "a reta", potencia = "a potência", von_bertalanffy = "a de Von Bertalanffy", logistica = "a logística",
+  exponencial = "a exponencial", logaritmica = "a logarítmica", polinomial = "a polinomial de grau 2")[id]
+
+# A conclusão em frases.
+descobrir_frases <- function(comparacao) {
+  tabela <- comparacao$tabela
+  empate <- tabela[which(tabela$delta < 2), ]
+  if (!nrow(empate)) return("Há observações de menos para comparar curvas pelo AICc.")
+  nomes <- unname(descobrir_nome(empate$id))
+  if (nrow(empate) == 1L) {
+    frase <- sprintf("Em %d observações, a melhor destas curvas foi %s.", comparacao$n, nomes)
+    if (nrow(tabela) > 1L && is.finite(tabela$delta[2])) frase <- paste(frase, sprintf(
+      "A segunda, %s, ficou %s pontos atrás.", descobrir_nome(tabela$id[2]), clara::formatar_numero(tabela$delta[2], 1)))
+  } else {
+    frase <- sprintf(paste("Em %d observações, %d curvas descrevem os dados igualmente bem, com menos de 2 pontos",
+                           "de diferença: %s e %s. Fique com a que tem sentido para o seu fenômeno%s."),
+                     comparacao$n, nrow(empate), paste(utils::head(nomes, -1L), collapse = ", "), utils::tail(nomes, 1L),
+                     if (length(unique(empate$parametros)) > 1L)
+                       sprintf("; se nenhuma tiver, com a mais simples, %s", nomes[which.min(empate$parametros)]) else "")
+  }
+  # O AICc julga a curva e também o modo como os pontos variam em torno dela. Se
+  # a curva que passa mais perto dos pontos é outra, de outro tipo, isso é dito.
+  no_log <- function(id) isTRUE(descobrir_candidatas[[id]]$no_log)
+  perto <- tabela[which.min(tabela$erro), ]
+  if (!is.element(perto$id, empate$id) && no_log(perto$id) != no_log(tabela$id[1]) &&
+      perto$erro < 0.99 * tabela$erro[1]) frase <- paste(frase, sprintf(
+    paste("A que passa mais perto dos pontos, porém, é %s (R² = %s, contra %s). A vantagem da primeira vem do modo",
+          "como os pontos variam: nela, a variação %s. Se a outra tem mais sentido para o seu fenômeno, prefira-a."),
+    descobrir_nome(perto$id), clara::formatar_numero(perto$r2, 3), clara::formatar_numero(tabela$r2[1], 3),
+    if (no_log(tabela$id[1])) "aumenta junto com a resposta" else "é a mesma do começo ao fim"))
+  frase
+}
+
+# Os pontos e as curvas escolhidas, só dentro da faixa medida.
+descobrir_figura <- function(comparacao, quais) {
+  quais <- intersect(comparacao$tabela$id, quais)
+  faixa <- range(comparacao$dados$x)
+  grade <- data.frame(seq(faixa[1], faixa[2], length.out = 300))
+  names(grade) <- comparacao$preditor
+  curvas <- do.call(rbind, lapply(quais, function(id) {
+    y <- as.numeric(stats::predict(comparacao$modelos[[id]], newdata = grade))
+    if (isTRUE(descobrir_candidatas[[id]]$no_log)) y <- exp(y)
+    data.frame(x = grade[[1]], y = y, curva = descobrir_candidatas[[id]]$nome)
+  }))
+  virgula <- function(v) format(v, decimal.mark = ",", trim = TRUE, scientific = FALSE)
+  figura <- ggplot2::ggplot(comparacao$dados, ggplot2::aes(x, y)) +
+    ggplot2::scale_x_continuous(labels = virgula) + ggplot2::scale_y_continuous(labels = virgula) +
+    ggplot2::geom_point(color = "#495057", alpha = 0.45, size = 2) +
+    ggplot2::labs(x = comparacao$preditor, y = comparacao$resposta) +
+    ggplot2::theme_minimal(base_size = 14) +
+    ggplot2::theme(legend.position = "bottom")
+  if (is.null(curvas)) return(figura)
+  nomes <- vapply(descobrir_candidatas[quais], `[[`, character(1), "nome")
+  curvas$curva <- factor(curvas$curva, levels = nomes)
+  figura +
+    ggplot2::geom_line(data = curvas, ggplot2::aes(color = curva), linewidth = 1.1) +
+    ggplot2::scale_color_manual(name = NULL, values = stats::setNames(
+      vapply(descobrir_candidatas[quais], `[[`, character(1), "cor"), nomes))
+}
+
+# O roteiro da comparação: as mesmas chamadas da ClaRa e a mesma conta.
+descobrir_codigo <- function(comparacao) {
+  ids <- names(descobrir_candidatas)[is.element(names(descobrir_candidatas), names(comparacao$modelos))]
+  no_log <- ids[vapply(ids, function(id) isTRUE(descobrir_candidatas[[id]]$no_log), logical(1))]
+  c("# Que curva descreve melhor a relação? As curvas, ajustadas pela ClaRa.",
+    "# `base` é a base que a tela usou.",
+    "library(clara)",
+    "",
+    sprintf("%-15s <- %s", ids, vapply(ids, descobrir_chamada, character(1),
+                                       comparacao$resposta, comparacao$preditor)),
+    "",
+    "# O AICc: quanto menor, melhor. Ele premia o ajuste e desconta cada parâmetro",
+    "# a mais. A potência e a exponencial se ajustam em log(y); a soma",
+    "# 2 * sum(log(y)) leva o AICc delas para a unidade da resposta. Sem isso, a",
+    "# comparação com as outras não vale.",
+    sprintf("y <- na.omit(base[c(%s, %s)])[[1]]", encodeString(comparacao$resposta, quote = '"'),
+            encodeString(comparacao$preditor, quote = '"')),
+    "aicc <- function(resultado, no_log = FALSE) {",
+    "  modelo <- resultado$modelo",
+    "  k <- length(coef(modelo)) + 1  # os parâmetros e o desvio padrão dos resíduos",
+    "  AIC(modelo) + 2 * k * (k + 1) / (length(y) - k - 1) + if (no_log) 2 * sum(log(y)) else 0",
+    "}",
+    "",
+    "comparacao <- c(",
+    paste0(sprintf("  %-15s = aicc(%s%s)", ids, ids, ifelse(is.element(ids, no_log), ", no_log = TRUE", "")),
+           c(rep(",", length(ids) - 1L), "")),
+    ")",
+    "",
+    "# A diferença para a melhor. Menos de 2 pontos: as curvas se equivalem.",
+    "sort(comparacao - min(comparacao))")
+}
 
 mod_model_discovery_ui <- function(id) {
   ns <- NS(id)
-  tagList(
-    layout_columns(
-      col_widths = c(1, 1),
-      style = "grid-template-columns: 3fr 9fr !important;",
-      
-      # COLUNA 1: CONFIGURAÇÃO E ESCOLHA DE MODELOS
-      div(
-        card(
-          card_header("Configuração do Ajuste"),
-          card_body(
-            style = "padding: 12px 15px;",
-            selectInput(ns("var_y"), "Variável Dependente (Y):", choices = NULL),
-            div(style = "margin-top: -8px;", selectInput(ns("var_x"), "Variável Independente (X):", choices = NULL)),
-            
-            checkboxGroupInput(
-              inputId = ns("selected_curves"),
-              label = "Exibir no Gráfico:",
-              choices = c(
-                "Linear" = "linear",
-                "Exponencial" = "exponencial",
-                "Logarítmico" = "logaritmica",
-                "Potência" = "potencia",
-                "Polinomial (Grau 2)" = "polinomial"
-              ),
-              selected = c("linear")
-            )
-          )
-        ),
-        card(
-          card_header("Exportar Análise"),
-          card_body(
-            style = "padding: 12px 15px;",
-            downloadButton(ns("download_code"), "Baixar Script (.R)", class = "btn-success w-100"),
-            helpText("Baixa o script R que ajusta todos os modelos e gera o gráfico correspondente.", style = "margin-top: 10px; margin-bottom: 0; font-size: 0.85rem;")
-          )
-        )
-      ),
-      
-      # COLUNA 2: GRÁFICO E TABELA DE COMPARATIVO DE R²
-      navset_card_tab(
-        title = "Explorador e Comparador de Modelos:",
-        nav_panel(
-          title = "Comparativo de Modelos",
-          icon = icon("chart-line"),
-          card_body(
-            style = "padding: 15px;",
-            layout_columns(
-              col_widths = c(1, 1),
-              style = "grid-template-columns: 1fr 1fr !important;",
-              # Coluna 1: gráfico de dispersão com as linhas de tendência
-              div(
-                plotOutput(ns("discovery_plot"), height = "460px")
-              ),
-              # Coluna 2: tabela de comparação dos ajustes (espremida)
-              div(
-                h5("Comparação dos Ajustes (Ordenado por R²)", style = "margin-bottom: 10px; font-weight: bold; color: #495057;"),
-                DTOutput(ns("summary_table"))
-              )
-            )
-          )
-        ),
-        nav_panel(
-          title = "Código R",
-          icon = icon("code"),
-          card_body(
-            p("Abaixo está o script R de reprodutibilidade exata contendo o ajuste de todos os modelos e o gráfico correspondente:"),
-            verbatimTextOutput(ns("r_code_preview"))
-          )
-        )
+  layout_columns(
+    col_widths = c(1, 1, 1), fill = FALSE, fillable = FALSE,
+    style = "grid-template-columns: 3fr 6fr 2.5fr !important; align-items:start !important;",
+    card(
+      fill = FALSE,
+      card_header("Configuração — Descobrindo o Modelo"),
+      card_body(
+        style = "padding: 12px 15px;",
+        helpText("Ajusta a reta e as curvas do menu aos mesmos dados e as compara."),
+        selectInput(ns("var_y"), "Resposta (eixo vertical):", choices = NULL),
+        selectInput(ns("var_x"), "Preditor (eixo horizontal):", choices = NULL),
+        execucao_explicita_controles_ui(ns)
+      )
+    ),
+    execucao_explicita_resultados_ui(ns, navset_card_tab(
+      nav_panel(title = "Comparação", icon = icon("ranking-star"),
+        card_body(
+          uiOutput(ns("conclusao")),
+          checkboxGroupInput(ns("curvas"), "Curvas na figura:", choices = character(), inline = TRUE),
+          plotOutput(ns("figura"), height = "400px"),
+          uiOutput(ns("tabela")))),
+      nav_panel(title = "Script", icon = icon("code"),
+        card_body(tags$pre(style = "white-space:pre-wrap; font-size:0.82rem;", verbatimTextOutput(ns("script")))))
+    )),
+    card(
+      fill = FALSE,
+      card_header("Como ler"),
+      card_body(
+        style = "padding:12px 15px; font-size:0.82rem; line-height:1.5;",
+        tags$ol(style = "padding-left:16px; margin:0;", lapply(c(
+          "As curvas estão ordenadas pelo AICc, que mede o ajuste e desconta cada parâmetro a mais. A diferença é contada a partir da melhor.",
+          "Menos de 2 pontos de diferença: as curvas se equivalem. Mais de 10: a de baixo quase não tem apoio nos dados.",
+          "O R² e o erro típico estão na unidade da resposta, para todas. O R² sozinho não serve para escolher: ele quase sempre sobe com mais parâmetros.",
+          "O AICc também julga como os pontos variam: na potência e na exponencial, os valores grandes variam mais. Por isso uma curva com R² um pouco menor pode vencer.",
+          "A melhor da lista pode ser ruim. Olhe a figura e, na tela da curva, os resíduos.",
+          "O sentido biológico decide junto: potência para peso e comprimento, Von Bertalanffy ou logística para crescimento.",
+          "Cada linha deve ser um indivíduo. Com os mesmos animais medidos várias vezes, as diferenças de AICc saem exageradas."),
+          tags$li)),
+        div(class = "alert alert-light border small mt-3 mb-0", icon("file-export"),
+            " Esta tela é para explorar. Escolhida a curva, abra-a no menu, execute e clique em ",
+            strong("Adicionar ao Projeto R", .noWS = "after"), ".")
       )
     )
   )
 }
 
-mod_model_discovery_server <- function(id, data_rv, import_info) {
+mod_model_discovery_server <- function(id, data_rv) {
   moduleServer(id, function(input, output, session) {
-    
-    # Atualiza as escolhas de variáveis com base nas colunas numéricas
-    observe({
-      df <- data_rv()
-      req(df)
-      num_cols <- names(df)[sapply(df, is.numeric)]
-      
-      curr_y <- input$var_y
-      curr_x <- input$var_x
-      
-      selected_y <- if (!is.null(curr_y) && curr_y %in% num_cols) curr_y else (if (length(num_cols) > 0) num_cols[1] else NULL)
-      selected_x <- if (!is.null(curr_x) && curr_x %in% num_cols) curr_x else (if (length(num_cols) > 1 && num_cols[1] == selected_y) num_cols[2] else if (length(num_cols) > 0) num_cols[1] else NULL)
-      
-      updateSelectInput(session, "var_y", choices = num_cols, selected = selected_y)
-      updateSelectInput(session, "var_x", choices = num_cols, selected = selected_x)
+    revisao_execucao <- execucao_revisao_dados(data_rv)
+    gatilho_execucao <- reactiveVal(0L)
+
+    # As colunas com que a tela abre: comprimento ou peso por idade ou tempo e,
+    # sem esses nomes, as primeiras numéricas.
+    observeEvent(data_rv(), {
+      df <- data_rv(); req(df)
+      num <- names(df)[vapply(df, is.numeric, logical(1))]
+      padrao <- curva_colunas_padrao(num, "von_bertalanffy")
+      manter <- function(atual, padrao) if (!is.null(atual) && is.element(atual, num)) atual else padrao
+      y <- manter(isolate(input$var_y), padrao$y)
+      x <- manter(isolate(input$var_x), padrao$x)
+      if (identical(x, y)) x <- setdiff(num, y)[1]
+      escolhido <- function(v) if (length(v) && !is.na(v)) v else character()
+      updateSelectInput(session, "var_y", choices = num, selected = escolhido(y))
+      updateSelectInput(session, "var_x", choices = num, selected = escolhido(x))
     })
-    
-    # Tabela comparativa reativa dos modelos com suas equações e R²
-    models_summary <- reactive({
-      df <- data_rv()
-      req(df, input$var_x, input$var_y)
-      
-      clean_df <- df[, c(input$var_x, input$var_y), drop = FALSE]
-      clean_df <- na.omit(clean_df)
-      names(clean_df) <- c("x", "y")
-      
-      req(nrow(clean_df) > 2)
-      
-      # 1. Linear
-      fit_lin <- tryCatch(lm(y ~ x, data = clean_df), error = function(e) NULL)
-      r2_lin <- if (!is.null(fit_lin)) summary(fit_lin)$r.squared else NA
-      eq_lin <- if (!is.null(fit_lin)) sprintf("Y = %.4f + (%.4f) * X", coef(fit_lin)[1], coef(fit_lin)[2]) else "Erro no ajuste"
-      
-      # 2. Exponencial
-      fit_exp <- tryCatch({
-        if (any(clean_df$y <= 0)) stop("Valores de Y <= 0")
-        lm(log(y) ~ x, data = clean_df)
-      }, error = function(e) NULL)
-      r2_exp <- if (!is.null(fit_exp)) summary(fit_exp)$r.squared else NA
-      eq_exp <- if (!is.null(fit_exp)) sprintf("Y = %.4f * e^(%.4f * X)", exp(coef(fit_exp)[1]), coef(fit_exp)[2]) else "N/A (Y deve ser > 0)"
-      
-      # 3. Logarítmico
-      fit_log <- tryCatch({
-        if (any(clean_df$x <= 0)) stop("Valores de X <= 0")
-        lm(y ~ log(x), data = clean_df)
-      }, error = function(e) NULL)
-      r2_log <- if (!is.null(fit_log)) summary(fit_log)$r.squared else NA
-      eq_log <- if (!is.null(fit_log)) sprintf("Y = %.4f + (%.4f) * ln(X)", coef(fit_log)[1], coef(fit_log)[2]) else "N/A (X deve ser > 0)"
-      
-      # 4. Potência
-      fit_pot <- tryCatch({
-        if (any(clean_df$y <= 0) || any(clean_df$x <= 0)) stop("Valores <= 0")
-        lm(log(y) ~ log(x), data = clean_df)
-      }, error = function(e) NULL)
-      r2_pot <- if (!is.null(fit_pot)) summary(fit_pot)$r.squared else NA
-      eq_pot <- if (!is.null(fit_pot)) sprintf("Y = %.4f * X^(%.4f)", exp(coef(fit_pot)[1]), coef(fit_pot)[2]) else "N/A (X e Y devem ser > 0)"
-      
-      # 5. Polinomial (Grau 2)
-      fit_poly <- tryCatch(lm(y ~ x + I(x^2), data = clean_df), error = function(e) NULL)
-      r2_poly <- if (!is.null(fit_poly)) summary(fit_poly)$r.squared else NA
-      eq_poly <- if (!is.null(fit_poly)) sprintf("Y = %.4f + (%.4f) * X + (%.4f) * X²", coef(fit_poly)[1], coef(fit_poly)[2], coef(fit_poly)[3]) else "Erro no ajuste"
-      
-      # Monta data frame
-      tbl <- data.frame(
-        ID = c("linear", "exponencial", "logaritmica", "potencia", "polinomial"),
-        Modelo = c("Linear", "Exponencial", "Logarítmico", "Potência", "Polinomial (Grau 2)"),
-        Equacao = c(eq_lin, eq_exp, eq_log, eq_pot, eq_poly),
-        R2 = c(r2_lin, r2_exp, r2_log, r2_pot, r2_poly),
-        Cor = c("#0d6efd", "#198754", "#fd7e14", "#6f42c1", "#dc3545"),
-        stringsAsFactors = FALSE
-      )
-      
-      # Ordena por R2 de forma decrescente (NAs por último)
-      tbl <- tbl[order(tbl$R2, decreasing = TRUE, na.last = TRUE), ]
-      tbl
+
+    parametros <- reactive(list(resposta = input$var_y %||% "", preditor = input$var_x %||% ""))
+    assinatura_execucao <- reactive({
+      p <- parametros()
+      req(nzchar(p$resposta), nzchar(p$preditor))
+      list(revisao_dados = as.integer(revisao_execucao()), parametros = p)
     })
-    
-    # Gráfico de Dispersão com Curvas selecionadas sobrepostas
-    output$discovery_plot <- renderPlot({
-      df <- data_rv()
-      req(df, input$var_x, input$var_y)
-      
-      clean_df <- df[, c(input$var_x, input$var_y), drop = FALSE]
-      clean_df <- na.omit(clean_df)
-      names(clean_df) <- c("x", "y")
-      req(nrow(clean_df) > 2)
-      
-      x_range <- range(clean_df$x, na.rm = TRUE)
-      grade <- data.frame(x = seq(x_range[1], x_range[2], length.out = 300))
-      
-      p <- ggplot(clean_df, aes(x = x, y = y)) +
-        geom_point(color = "#495057", alpha = 0.6, size = 2.5) +
-        theme_gray(base_size = 14) +
-        labs(
-          title = paste("Explorador de Ajustes:", input$var_y, "vs", input$var_x),
-          x = input$var_x,
-          y = input$var_y
-        ) +
-        theme(
-          plot.title = element_text(face = "bold", size = 16, color = "#212529"),
-          legend.position = "bottom"
-        )
-      
-      curves <- input$selected_curves
-      
-      # 1. Linear
-      if ("linear" %in% curves) {
-        fit <- tryCatch(lm(y ~ x, data = clean_df), error = function(e) NULL)
-        if (!is.null(fit)) {
-          grade$y_lin <- predict(fit, newdata = grade)
-          p <- p + geom_line(data = grade, aes(x = x, y = y_lin, color = "Linear"), linewidth = 1.2)
-        }
-      }
-      # 2. Exponencial
-      if ("exponencial" %in% curves && !any(clean_df$y <= 0)) {
-        fit <- tryCatch(lm(log(y) ~ x, data = clean_df), error = function(e) NULL)
-        if (!is.null(fit)) {
-          grade$y_exp <- exp(predict(fit, newdata = grade))
-          p <- p + geom_line(data = grade, aes(x = x, y = y_exp, color = "Exponencial"), linewidth = 1.2)
-        }
-      }
-      # 3. Logarítmico
-      if ("logaritmica" %in% curves && !any(clean_df$x <= 0)) {
-        fit <- tryCatch(lm(y ~ log(x), data = clean_df), error = function(e) NULL)
-        if (!is.null(fit)) {
-          grade$y_log <- predict(fit, newdata = grade)
-          p <- p + geom_line(data = grade, aes(x = x, y = y_log, color = "Logarítmico"), linewidth = 1.2)
-        }
-      }
-      # 4. Potência
-      if ("potencia" %in% curves && !any(clean_df$y <= 0) && !any(clean_df$x <= 0)) {
-        fit <- tryCatch(lm(log(y) ~ log(x), data = clean_df), error = function(e) NULL)
-        if (!is.null(fit)) {
-          grade$y_pot <- exp(predict(fit, newdata = grade))
-          p <- p + geom_line(data = grade, aes(x = x, y = y_pot, color = "Potência"), linewidth = 1.2)
-        }
-      }
-      # 5. Polinomial
-      if ("polinomial" %in% curves) {
-        fit <- tryCatch(lm(y ~ x + I(x^2), data = clean_df), error = function(e) NULL)
-        if (!is.null(fit)) {
-          grade$y_poly <- predict(fit, newdata = grade)
-          p <- p + geom_line(data = grade, aes(x = x, y = y_poly, color = "Polinomial (Grau 2)"), linewidth = 1.2)
-        }
-      }
-      
-      p + scale_color_manual(
-        name = "Linhas de Tendência",
-        values = c(
-          "Linear" = "#0d6efd",
-          "Exponencial" = "#198754",
-          "Logarítmico" = "#fd7e14",
-          "Potência" = "#6f42c1",
-          "Polinomial (Grau 2)" = "#dc3545"
-        )
-      )
-    })
-    
-    # Tabela DT comparativa
-    output$summary_table <- renderDT({
-      tbl <- models_summary()
-      req(tbl)
-      
-      tbl$Visual <- sprintf(
-        "<span style='color: %s; font-weight: bold; font-size: 1.1rem; line-height: 1;'>⬤ <span style='color: #212529; font-weight: 500; font-size: 0.9rem;'>%s</span></span>",
-        tbl$Cor, tbl$Modelo
-      )
-      
-      disp_tbl <- tbl[, c("Visual", "Equacao", "R2")]
-      names(disp_tbl) <- c("Modelo", "Equação Ajustada", "R²")
-      
-      datatable(
-        disp_tbl,
-        escape = FALSE,
-        class = "compact stripe",
-        options = list(
-          dom = 't', ordering = FALSE, pageLength = 5, scrollX = TRUE,
-          columnDefs = list(list(className = "dt-right", targets = 2))
-        ),
-        rownames = FALSE,
-        selection = 'none'
-      ) %>%
-        formatRound(columns = "R²", digits = 4)
-    })
-    
-    # Código de Reprodutibilidade reativo
-    r_code_text <- reactive({
-      req(input$var_x, input$var_y, import_info())
-      info <- import_info()
-      
-      code <- c(
-        "# --- Código de Reprodutibilidade (Descobrindo o Modelo) ---",
-        "library(ggplot2)",
-        "library(readxl)",
-        ""
-      )
-      
-      if (info$source == "package") {
-        code <- c(code,
-          "# Carregar pacote e dataset",
-          pacote_leitura_linhas(info, "dados", "lazy"),
-          ""
-        )
-      } else {
-        ext <- tolower(tools::file_ext(info$file_name))
-        if (ext %in% c("xlsx", "xls")) {
-          code <- c(code,
-            "# Carregar dados do Excel",
-            sprintf("dados <- as.data.frame(read_excel('%s', sheet = '%s'))", info$file_name, info$excel_sheet),
-            ""
-          )
-        } else {
-          code <- c(code,
-            "# Carregar dados do CSV",
-            sprintf("dados <- read.csv('%s', header = %s, sep = '%s', dec = '%s')", 
-                    info$file_name, as.character(info$csv_header), info$csv_sep, info$csv_dec),
-            ""
-          )
-        }
-      }
-      
-      code <- c(code,
-        "# Limpar dados ausentes",
-        sprintf("dados_limpos <- na.omit(dados[, c('%s', '%s')])", input$var_x, input$var_y),
-        sprintf("names(dados_limpos) <- c('x', 'y')"),
-        ""
-      )
-      
-      code <- c(code,
-        "# 1. Ajuste do Modelo Linear",
-        "fit_lin <- lm(y ~ x, data = dados_limpos)",
-        "print(summary(fit_lin))",
-        ""
-      )
-      
-      code <- c(code,
-        "# 2. Ajuste do Modelo Exponencial",
-        "if (all(dados_limpos$y > 0)) {",
-        "  fit_exp <- lm(log(y) ~ x, data = dados_limpos)",
-        "  print(summary(fit_exp))",
-        "}",
-        ""
-      )
-      
-      code <- c(code,
-        "# 3. Ajuste do Modelo Logarítmico",
-        "if (all(dados_limpos$x > 0)) {",
-        "  fit_log <- lm(y ~ log(x), data = dados_limpos)",
-        "  print(summary(fit_log))",
-        "}",
-        ""
-      )
-      
-      code <- c(code,
-        "# 4. Ajuste do Modelo de Potência",
-        "if (all(dados_limpos$y > 0) && all(dados_limpos$x > 0)) {",
-        "  fit_pot <- lm(log(y) ~ log(x), data = dados_limpos)",
-        "  print(summary(fit_pot))",
-        "}",
-        ""
-      )
-      
-      code <- c(code,
-        "# 5. Ajuste do Modelo Polinomial (Grau 2)",
-        "fit_poly <- lm(y ~ x + I(x^2), data = dados_limpos)",
-        "print(summary(fit_poly))",
-        ""
-      )
-      
-      code <- c(code,
-        "# --- Gráfico de Comparação com ggplot2 ---",
-        "p <- ggplot(dados_limpos, aes(x = x, y = y)) +",
-        "  geom_point(color = '#495057', alpha = 0.6, size = 2.5) +",
-        "  theme_gray(base_size = 14) +",
-        sprintf("  labs(title = 'Comparação de Modelos', x = '%s', y = '%s') +", input$var_x, input$var_y),
-        "  theme(plot.title = element_text(face = 'bold', size = 16))",
-        "",
-        "# Adicionar curvas baseadas nas seleções",
-        "x_seq <- seq(min(dados_limpos$x), max(dados_limpos$x), length.out = 300)",
-        "grade <- data.frame(x = x_seq)",
-        ""
-      )
-      
-      curves <- input$selected_curves
-      if ("linear" %in% curves) {
-        code <- c(code,
-          "grade$y_lin <- predict(fit_lin, newdata = grade)",
-          "p <- p + geom_line(data = grade, aes(x = x, y = y_lin, color = 'Linear'), linewidth = 1.2)",
-          ""
-        )
-      }
-      if ("exponencial" %in% curves) {
-        code <- c(code,
-          "if (exists('fit_exp')) {",
-          "  grade$y_exp <- exp(predict(fit_exp, newdata = grade))",
-          "  p <- p + geom_line(data = grade, aes(x = x, y = y_exp, color = 'Exponencial'), linewidth = 1.2)",
-          "}",
-          ""
-        )
-      }
-      if ("logaritmica" %in% curves) {
-        code <- c(code,
-          "if (exists('fit_log')) {",
-          "  grade$y_log <- predict(fit_log, newdata = grade)",
-          "  p <- p + geom_line(data = grade, aes(x = x, y = y_log, color = 'Logarítmico'), linewidth = 1.2)",
-          "}",
-          ""
-        )
-      }
-      if ("potencia" %in% curves) {
-        code <- c(code,
-          "if (exists('fit_pot')) {",
-          "  grade$y_pot <- exp(predict(fit_pot, newdata = grade))",
-          "  p <- p + geom_line(data = grade, aes(x = x, y = y_pot, color = 'Potência'), linewidth = 1.2)",
-          "}",
-          ""
-        )
-      }
-      if ("polinomial" %in% curves) {
-        code <- c(code,
-          "grade$y_poly <- predict(fit_poly, newdata = grade)",
-          "p <- p + geom_line(data = grade, aes(x = x, y = y_poly, color = 'Polinomial (Grau 2)'), linewidth = 1.2)",
-          ""
-        )
-      }
-      
-      code <- c(code,
-        "p + scale_color_manual(",
-        "  name = 'Linhas de Tendência',",
-        "  values = c('Linear' = '#0d6efd', 'Exponencial' = '#198754', 'Logarítmico' = '#fd7e14', 'Potência' = '#6f42c1', 'Polinomial (Grau 2)' = '#dc3545')",
-        ")"
-      )
-      
-      paste(code, collapse = "\n")
-    })
-    
-    # Preview do código na UI
-    output$r_code_preview <- renderPrint({
-      cat(r_code_text())
-    })
-    
-    # Download do script .R
-    output$download_code <- downloadHandler(
-      filename = function() {
-        paste0("descobrindo_modelo_", format(Sys.Date(), "%Y-%m-%d"), ".R")
-      },
-      content = function(file) {
-        writeLines(r_code_text(), file)
-      }
+
+    comparacao_rv <- eventReactive(gatilho_execucao(), {
+      df <- data_rv(); p <- parametros(); req(df)
+      problema <- curva_validar(df, p)
+      validate(need(is.null(problema), problema))
+      r <- descobrir_comparar(df, p$resposta, p$preditor)
+      validate(need(!is.null(r$tabela), paste("Nenhuma curva se ajustou a estes dados.", r$fora[[1]] %||% "")))
+      r
+    }, ignoreInit = FALSE)
+
+    exec_ctrl <- execucao_explicita_server(
+      input, output, session, assinatura_execucao, comparacao_rv,
+      nome_analise = "A comparação das curvas", gatilho_rv = gatilho_execucao, registravel = FALSE
     )
+
+    # A figura abre com as três melhores; o pesquisador escolhe outras.
+    observeEvent(comparacao_rv(), {
+      tabela <- comparacao_rv()$tabela
+      updateCheckboxGroupInput(session, "curvas", inline = TRUE,
+                               choices = stats::setNames(tabela$id, tabela$curva),
+                               selected = utils::head(tabela$id, 3L))
+    })
+
+    output$conclusao <- renderUI({
+      r <- comparacao_rv(); req(r)
+      div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;", descobrir_frases(r))
+    })
+    output$figura <- renderPlot({
+      r <- comparacao_rv(); req(r)
+      descobrir_figura(r, input$curvas)
+    })
+    output$tabela <- renderUI({
+      r <- comparacao_rv(); req(r)
+      tabela <- r$tabela
+      tagList(
+        clara_tela_titulo("Da melhor para a pior"),
+        clara_tela_tabela(data.frame(
+          Curva = tabela$curva,
+          `Diferença no AICc` = clara::formatar_numero(tabela$delta, 1),
+          `R²` = clara::formatar_numero(tabela$r2, 3),
+          `Erro típico` = curva_numero(tabela$erro),
+          Leitura = descobrir_leitura(tabela$delta),
+          check.names = FALSE)),
+        div(class = "small text-muted mb-2",
+            sprintf("R² e erro típico (a raiz da média dos resíduos ao quadrado) na unidade de %s.", r$resposta)),
+        clara_tela_titulo("Parâmetros"),
+        clara_tela_tabela(data.frame(Curva = tabela$curva, Parâmetros = tabela$equacao, check.names = FALSE)),
+        if (length(r$fora)) tagList(
+          clara_tela_titulo("Não se aplicam a estes dados"),
+          tags$ul(class = "small", lapply(names(r$fora), function(id)
+            tags$li(strong(descobrir_candidatas[[id]]$nome), ": ", sub("(?<=[.]) .*$", "", r$fora[[id]], perl = TRUE)))))
+      )
+    })
+    output$script <- renderText(paste(descobrir_codigo(comparacao_rv()), collapse = "\n"))
+
+    invisible(list(comparacao = comparacao_rv, estado_execucao_ui = exec_ctrl$estado,
+                   execucao_atualizada = exec_ctrl$atualizada))
   })
 }

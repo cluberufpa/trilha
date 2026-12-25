@@ -2,16 +2,17 @@
 % Please edit documentation in R/analises.R
 \name{trilha_curva}
 \alias{trilha_curva}
-\title{Curva de potência ou de Von Bertalanffy}
+\title{Curvas com nome}
 \usage{
 trilha_curva(dados, p)
 }
 \arguments{
 \item{dados}{Um data.frame, com uma linha por observação.}
 
-\item{p}{Lista com \code{resposta}, \code{preditor} e \code{curva} (\code{"potencia"} ou
-\code{"von_bertalanffy"}). Opcionais: \code{referencia} (só na potência, o valor de
-b para comparar), \code{nivel_confianca}, \code{rotulo_resposta} e \code{rotulo_preditor}.}
+\item{p}{Lista com \code{resposta}, \code{preditor} e \code{curva} (\code{"potencia"},
+\code{"von_bertalanffy"}, \code{"logistica"}, \code{"exponencial"}, \code{"logaritmica"} ou
+\code{"polinomial"}, esta com \code{grau}, 2 ou 3). Opcionais: \code{referencia} (só na
+potência, o valor de b para comparar), \code{nivel_confianca}, \code{rotulo_resposta} e \code{rotulo_preditor}.}
 }
 \value{
 Lista com narrativa, tabela, gráfico, pressupostos e o resultado.

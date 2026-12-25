@@ -26,6 +26,7 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Regressão logística | 2 | molinesias_parasitos, cabezon_maturidade |
 | Poisson / binomial negativa | 2 | molinesias_parasitos, larvas_peixes_captura |
 | Potência / peso-comprimento | 4 | peixes_neotropicais_biometria, cangulo_crescimento, ruffe_biometria (os três testados na sessão 6), bighill_peixes |
+| Logística, exponencial, logarítmica, polinomial e Descobrindo o Modelo | 4 | molinesias_crescimento, secagem_bagre, platycephalus_crescimento, cangulo_crescimento (testados na tela e no Word, sessão 7) |
 | Von Bertalanffy / crescimento | 8 | cangulo_crescimento, snapper_hg, truta_riacho_crescimento, mesocosmos_secagem, molinesias_crescimento, haemulon_crescimento (testados na sessão 6: haemulon e snapper) |
 | Polinomial/logarítmica/exponencial | 3 | cangulo_crescimento, platycephalus_crescimento, secagem_bagre (conferidos na sessão 6) |
 | Séries temporais | 2 | cpue_tubarao, anchova_norte_california |
