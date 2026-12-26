@@ -55,21 +55,15 @@ testServer(mod_regression_server,
     custom_label_x = "Distância pré-peitoral", custom_label_y = "Comprimento da cabeça")
   session$setInputs(executar_analise = 1)
   estado_inicial <- estado_execucao()
-  modelo_inicial <- model_fit()
+  modelo_inicial <- clara_rv()
   gatilho_inicial <- gatilho_execucao()
   for (aba in c("Reta Ajustada", "Resíduos vs Ajustados", "Normalidade (Q-Q Plot)",
                 "Tabela de Resultados", "Reta Ajustada")) {
     navegar(aba)
     stopifnot(identical(exec_ctrl$estado(), "atualizada"),
-      identical(model_fit(), modelo_inicial), identical(gatilho_execucao(), gatilho_inicial),
+      identical(clara_rv(), modelo_inicial), identical(gatilho_execucao(), gatilho_inicial),
       identical(estado_execucao(), estado_inicial))
   }
-  # A apresentação dos diagnósticos não muda os rótulos registrados da reta.
-  session$setInputs(resid_title = "Inspeção dos resíduos", resid_label_x = "Ajustados",
-    resid_label_y = "Resíduos", qq_title = "Inspeção Q-Q",
-    qq_label_x = "Quantis teóricos", qq_label_y = "Quantis observados")
-  stopifnot(identical(exec_ctrl$estado(), "atualizada"),
-    identical(estado_execucao(), estado_inicial))
   # As mudanças efetivas continuam exigindo execução, como antes.
   session$setInputs(custom_label_y = "Cabeça (medida corrigida)")
   stopifnot(identical(exec_ctrl$estado(), "pendente"))

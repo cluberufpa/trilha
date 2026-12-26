@@ -50,8 +50,6 @@ codigo_regressao <- paste(
   collapse = "\n"
 )
 stopifnot(
-  grepl("Os rótulos da reta são preservados, qualquer que seja a aba em exibição",
-        codigo_regressao, fixed = TRUE),
   !grepl("is_logistic", codigo_regressao, fixed = TRUE),
   !grepl("glm(", codigo_regressao, fixed = TRUE)
 )

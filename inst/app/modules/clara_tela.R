@@ -9,7 +9,8 @@
 # exportacao_<analise>_clara_figura(item, "tela") e clara_tela_figura().
 #
 # Telas que usam este arquivo: ANOVA de um fator, ANOVA fatorial/DBC/DQL,
-# ANCOVA, teste t (as três formas), regressão linear simples, correlação,
+# ANCOVA, teste t (as três formas), regressão linear (uma reta ou uma por
+# grupo), correlação,
 # curvas (as seis de modelar_curva()) e "Descobrindo o Modelo", logística,
 # proporções, medianas (Mann-Whitney, Kruskal-Wallis e Wilcoxon pareado) e a
 # descritiva, que não faz teste.

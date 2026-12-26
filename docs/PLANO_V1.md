@@ -29,25 +29,24 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
-| **Vai para o Projeto R pelo molde antigo** | Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos, retas por grupo |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples e retas por grupo, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Vai para o Projeto R pelo molde antigo** | Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 7 prontas, são 8, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 8 prontas, são 7, e muitos se resolvem juntos:
 
-- **Relação e curvas (1):** retas por grupo.
 - **Médias e postos (3):** Friedman, medidas repetidas, ANOVA com subamostras.
 - **Contagens (1):** Poisson e binomial negativa, na mesma tela.
 - **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 8 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 7 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026: parcelas subdivididas, k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 13 ao todo.
+resposta. São 12 ao todo.
 
 ## A fila
 
@@ -64,7 +63,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 5 | ~~Estatística descritiva e frequências~~ (feita) | verbo novo, `descrever_variaveis()` |
 | 6 | ~~Curvas da pesca: potência e Von Bertalanffy~~ (feita) | verbo novo, `modelar_curva(curva = )` |
 | 7 | ~~As outras quatro curvas e a tela "Descobrindo o Modelo"~~ (feita) | `modelar_curva()`, uma entrada por curva |
-| 8 | Retas por grupo | argumento em `relacionar_variaveis()` |
+| 8 | ~~Retas por grupo~~ (feita) | `relacionar_variaveis(grupos = )` |
 | 9 | Friedman e medidas repetidas | argumento em `comparar_medianas()` e `comparar_medias()` |
 | 10 | ANOVA com subamostras | argumento em `comparar_medias()` |
 | 11 | Parcelas subdivididas (análise nova; o planejamento já existe) | argumento em `comparar_fatores()`, se couber |
@@ -167,7 +166,7 @@ fila diz onde continuar.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 20, `EAPADados`.
-- **Dois arquivos grandes,** `exportacao_comunicacao.R` (6.285 linhas) e
+- **Dois arquivos grandes,** `exportacao_comunicacao.R` (8.131 linhas) e
   `mod_planejamento_observacional.R` (7.554), só se dividem na revisão geral, um
   de cada vez, sem mudar o comportamento.
 
@@ -186,7 +185,7 @@ fila diz onde continuar.
 6. Parcelas subdivididas, NMDS e o modelo de superfície de resposta entram na V1;
    diversidade e redundância, na 1.1 (24/12/2026).
 7. O `EAPADados` sai das dependências da Trilha na sessão 20 (24/12/2026). Antes
-   disso, as curvas (sessões 6 e 7, feito) e as retas por grupo (sessão 8) deixam de
+   disso, as curvas (sessões 6 e 7) e as retas por grupo (sessão 8) deixaram de
    usar as funções dele. Na sessão 20 saem o que restar nos moldes antigos e no projeto
    com várias análises, os dados dele nos testes, a linha do `DESCRIPTION` e o
    passo do instalador. O repositório continua no ar, porque o livro e projetos já
@@ -260,19 +259,37 @@ fila diz onde continuar.
   só na notificação do canto; vale para todas as telas com Executar análise. Os
   campos da potência dizem que ela serve a outras medidas, além de peso e
   comprimento.
-- **Próxima: sessão 8,** retas por grupo, num argumento de
-  `relacionar_variaveis()`. Conjuntos conferidos (p da interação, isto é, de as
-  inclinações serem diferentes):
-  - inclinações diferentes: `crabs_morfometria`, largura_posterior_mm por
-    comprimento_carapaca_mm e sexo (0,403 nas fêmeas e 0,284 nos machos; 100 de cada;
-    p < 0,001);
-  - inclinações paralelas, alturas diferentes, com três grupos: `pinguins`,
-    comprimento_bico_mm por massa_g e especie (p = 0,20; 342 aves; sem os grupos, a
-    reta engana);
-  - uma reta basta: `abalone_adultos`, diametro_mm por comprimento_mm e sexo
-    (p = 0,71; alturas, p = 0,089; 2641 animais);
-  - caso intermediário: `pinguins`, massa_g por comprimento_nadadeira_mm e especie
-    (p = 0,004), em que só a Gentoo tem inclinação maior.
+- 25/12/2026, **sessão 8 feita** (Trilha 0.3.37, ClaRa 0.30.0): retas por grupo com
+  `relacionar_variaveis(grupos = )`, da tela ao Projeto R, sem função nova na ClaRa.
+  O molde antigo `regressao_linear` saiu, menos o roteiro usado no projeto com várias
+  análises (sessão 20) e os arquivos de apoio que outros moldes copiam. Decisões:
+  - duas perguntas, nesta ordem: as inclinações diferem (teste F da interação)? Se
+    não, as alturas diferem (retas paralelas contra uma reta só)? A resposta fica em
+    `resultado$conclusao`: `"inclinacoes_diferentes"`, `"paralelas"` ou `"uma_reta"`;
+  - as inclinações se comparam duas a duas por Tukey, com letras;
+  - a tela diz o próximo passo: com retas paralelas, a ANCOVA compara os grupos com X
+    no mesmo valor; com inclinações diferentes, a ANCOVA não cabe; quando uma reta
+    basta, fica a regressão simples. Um p alto não prova que as inclinações são iguais;
+  - o grupo com a caixa desmarcada só colore os pontos, como antes.
+  De passagem: grupos com nome de número (5, 10, 20) saíam em ordem alfabética no
+  projeto, em todas as análises com grupos; agora seguem a ordem da tela.
+- **Próxima: sessão 9,** Friedman e medidas repetidas, em argumentos de
+  `comparar_medianas()` e `comparar_medias()`. Conjuntos conferidos no R comum:
+  - Friedman com diferença: `tilapia_sensorial`, as três notas de aroma por avaliador
+    (122 avaliadores; X²(2) = 18,00; p < 0,001; W de Kendall = 0,07, efeito pequeno
+    apesar do p). Está no formato largo: é preciso empilhar antes;
+  - Friedman sem diferença: `tilapia_sensorial`, as três notas de sabor (X²(2) = 3,28;
+    p = 0,194; W = 0,01);
+  - medidas repetidas com esfericidade: `percas_hipoxia` filtrado para o grupo
+    Aquecimento agudo a 23 °C e as saturações 30, 50, 70 e 90, consumo_o2_mg_kg_h por
+    saturacao_ar_pct e id_peixe (13 peixes completos; F(3, 36) = 33,63; Mauchly
+    p = 0,506). Tem peixes com medida faltando, que saem inteiros da análise. A saturação
+    foi sempre reduzida na mesma ordem, e isso se confunde com o tempo;
+  - medidas repetidas sem esfericidade: `esgana_gata_ruido`, velocidade_mm_s por
+    ruido_visual e id_peixe (144 peixes; F(3, 429) = 373,70; Mauchly p < 0,001;
+    épsilon de Greenhouse-Geisser = 0,898);
+  - para não usar de cara: `molinesias_crescimento` tem 40 idades e peixes de poucas
+    mães; o crescimento é curva, não comparação de médias.
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (108
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o

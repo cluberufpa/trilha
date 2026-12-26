@@ -455,6 +455,11 @@ rotas_info <- list(
     figura = exportacao_regressao_clara_figura,
     estatistica = "resultado$coeficientes$t[2]", tabela = "Intercepto",
     resumo = "R² ajustado"),
+  # As retas por grupo: a mesma função, com grupos. Confere o F das inclinações.
+  retas_clara = list(chamada = exportacao_regressao_clara_chamada,
+    figura = exportacao_regressao_clara_figura,
+    estatistica = "resultado$teste$f[1]", tabela = "Inclinações das retas",
+    resumo = "Inclinação"),
   medianas_clara = list(chamada = exportacao_medianas_clara_chamada,
     figura = exportacao_medianas_clara_figura,
     estatistica = "resultado$teste$deslocamento", tabela = "Deslocamento",
@@ -713,6 +718,32 @@ casos <- list(
       tela = regressao_clara_rodar, esperado = t_inclinacao,
       import_info = list(source = "package", package_dataset = "morfometria_barbo"))
   ),
+  # Uma reta por grupo, nas três conclusões: inclinações diferentes
+  # (caranguejos, pinguins pela nadadeira), paralelas e uma reta só.
+  retas_clara = lapply(list(
+    caranguejos = list("crabs_morfometria", "largura_posterior_mm", "comprimento_carapaca_mm", "sexo",
+      c("Largura posterior (mm)", "Comprimento da carapaça (mm)", "Sexo"), "inclinações das retas diferiram"),
+    pinguins_bico = list("pinguins", "comprimento_bico_mm", "massa_g", "especie",
+      c("Comprimento do bico (mm)", "Massa (g)", "Espécie"), "Alturas das retas"),
+    abalones = list("abalone_adultos", "diametro_mm", "comprimento_mm", "sexo",
+      c("Diâmetro (mm)", "Comprimento (mm)", "Sexo"), "uma reta só descreve os grupos"),
+    pinguins_nadadeira = list("pinguins", "massa_g", "comprimento_nadadeira_mm", "especie",
+      c("", "", ""), "Adelie e Gentoo")), function(k) {
+    dados <- as.data.frame(clara::carregar_dados(k[[1]]))
+    list(dados = dados, tela = regressao_clara_rodar, no_word = k[[6]],
+      item = list(id = "execucao_0001", tipo = "regressao_linear", titulo = "Retas por grupo",
+        incluir_word = TRUE, estado_dependencia = "Atualizada", base_tipo = "compartilhada",
+        base_id = "dados_analise", base_objeto = "dados_analise",
+        parametros = list(resposta = k[[2]], preditor = k[[3]], grupo = k[[4]],
+          tipo_modelo = "linear", regressao_por_grupo = TRUE, nivel_confianca = .95,
+          avaliar_autocorrelacao = FALSE, mostrar_equacao = TRUE, titulo_personalizado = "",
+          rotulo_resposta = k[[5]][1], rotulo_preditor = k[[5]][2], rotulo_grupo = k[[5]][3]),
+        saidas_word = c("narrativa", "tabela", "grafico")),
+      esperado = function() anova(lm(reformulate(k[[3]], k[[2]]), dados) |>
+                                    update(as.formula(paste("~ . +", k[[4]]))),
+                                  lm(reformulate(paste(k[[3]], k[[4]], sep = "*"), k[[2]]), dados))$F[2],
+      import_info = list(source = "package", package_origem = "clara", package_dataset = k[[1]]))
+  }),
   # Regressão logística: prever_ocorrencia(). No Word, os pontos da curva
   # pelo nome (L50, L95, T50).
   logistica_clara = list(
@@ -789,11 +820,6 @@ casos <- list(
       import_info = list(source = "local", file_name = "fatorial_blocos.xlsx"), no_word = "Blocos")
   )
 )
-
-# Uma reta por grupo é outro modelo, ainda sem ClaRa: segue no molde antigo.
-stopifnot(identical(exportacao_molde_projeto_entrada(list(
-  execucoes = list(execucao_0001 = item_reta("populacao", TRUE)), codigo_clara = TRUE))$pasta,
-  "regressao_linear"))
 
 rotas <- Filter(function(entrada) isTRUE(entrada$clara), molde_projeto_registro)
 stopifnot(length(rotas) >= 2L)

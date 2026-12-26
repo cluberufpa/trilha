@@ -2353,27 +2353,6 @@ exportacao_sanitizar_molde <- function(linhas) {
 # a conferência e a adoção da base desta análise (seção 3, etapas 3.1 a 3.4).
 # A seção 1 é montada depois, a partir dos pacotes que esses blocos usam.
 
-# A regressão reaproveita os trechos homologados do exportador geral, sem o
-# cabeçalho nem a instalação, que pertencem ao template e ao README.
-exportacao_regressao_projeto_prefixo <- function(manifesto, nome_projeto,
-                                                 registro_bases = list(), pipeline = list(),
-                                                 base_externa = NULL, import_info = list(),
-                                                 templates_dir = "templates") {
-  item <- manifesto$execucoes[[1]]
-  raizes <- exportacao_raizes_chunk(manifesto$execucoes)
-  raiz <- unname(raizes[[item$id]])
-  list(
-    importar = exportacao_molde_importar(import_info),
-    preparo = c(
-      exportacao_molde_tratar(pipeline, base_externa, import_info),
-      "",
-      exportacao_molde_adotar(),
-      "",
-      exportacao_molde_base_analise(item, raiz, registro_bases)
-    )
-  )
-}
-
 # ANOVA e teste t montam os mesmos dois blocos; as etapas 3.1 a 3.3 são as
 # mesmas para toda análise, e só a 3.4 depende da base desta análise.
 exportacao_molde_projeto_prefixo_preparo <- function(manifesto, nome_projeto, banner,
@@ -2563,79 +2542,6 @@ exportacao_molde_projeto_readme <- function(entrada, manifesto, nome_projeto,
 # variáveis, rótulos e confiança que entram em R/analise.R), marcadores dos
 # QMDs (seções autorais, com sugestões padrão quando vazias) e marcadores do
 # README. Os textos padrão de cada tipo moram em exportacao_textos_<tipo>.
-exportacao_regressao_marcadores_script <- function(item) {
-  p <- item$parametros
-  rotulo <- function(x, padrao) {
-    x <- as.character(x %||% "")
-    if (nzchar(trimws(x))) x else padrao
-  }
-  resposta <- rotulo(p$rotulo_resposta, p$resposta)
-  preditor <- rotulo(p$rotulo_preditor, p$preditor)
-  grupo <- as.character(p$grupo %||% "none")
-  grupo_r <- if (identical(grupo, "none")) "NA_character_" else encodeString(grupo, quote = '"')
-  rotulo_grupo <- if (identical(grupo, "none")) "Grupo" else grupo
-  pergunta <- sprintf("como %s varia, em média, em função de %s?", resposta, preditor)
-  list(
-    TITULO_COMENTARIO = toupper(as.character(item$titulo %||% "REGRESSÃO LINEAR SIMPLES")),
-    PERGUNTA_COMENTARIO = pergunta,
-    RESPOSTA_R = encodeString(p$resposta, quote = '"'),
-    PREDITOR_R = encodeString(p$preditor, quote = '"'),
-    GRUPO_R = grupo_r,
-    RETAS_POR_GRUPO = if (isTRUE(p$regressao_por_grupo)) "TRUE" else "FALSE",
-    ROTULO_RESPOSTA_R = encodeString(resposta, quote = '"'),
-    ROTULO_PREDITOR_R = encodeString(preditor, quote = '"'),
-    ROTULO_GRUPO_R = encodeString(rotulo_grupo, quote = '"'),
-    CONFIANCA = format(p$nivel_confianca %||% .95, digits = 15, decimal.mark = "."),
-    EQUACAO = if (isFALSE(p$mostrar_equacao)) "FALSE" else "TRUE",
-    AUTOCORRELACAO = if (isTRUE(p$avaliar_autocorrelacao)) "TRUE" else "FALSE",
-    TITULO_R = encodeString(as.character(p$titulo_personalizado %||% ""), quote = '"')
-  )
-}
-
-exportacao_regressao_marcadores_qmd <- function(item, manifesto, import_info) {
-  globais <- manifesto$secoes_globais %||% list()
-  sugestoes <- exportacao_textos_regressao(item, import_info)
-  secao <- function(nome, padrao) {
-    texto <- globais[[nome]] %||% ""
-    if (nzchar(trimws(texto))) texto else padrao
-  }
-  barbo <- identical(import_info$source, "package") &&
-    identical(import_info$package_dataset, "morfometria_barbo")
-  conclusao_padrao <- c(
-    "*Sugestão de escrita: responda à pergunta na escala observada e revise a síntese depois de examinar os diagnósticos.*",
-    "",
-    if (barbo) paste(
-      "As medidas do barbo já estavam corrigidas pelo comprimento padrão.",
-      "A associação descreve covariação de forma nesta amostra; não demonstra",
-      "causalidade nem representa crescimento individual."
-    ) else paste(
-      "A associação estimada descreve a variação média observada na faixa dos dados.",
-      "A interpretação causal, a extrapolação e a generalização dependem do",
-      "delineamento e do contexto científico."
-    )
-  )
-  list(
-    INTRODUCAO = secao("introducao", sugestoes$introducao),
-    METODOS = secao("metodos", sugestoes$metodos),
-    DISCUSSAO = secao("discussao", sugestoes$discussao),
-    CONCLUSAO = secao("conclusao", conclusao_padrao)
-  )
-}
-
-exportacao_regressao_marcadores_readme <- function(item, nome_projeto, import_info) {
-  p <- item$parametros
-  grupo <- as.character(p$grupo %||% "none")
-  list(
-    TITULO = as.character(item$titulo %||% nome_projeto),
-    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
-    ARQUIVO_BRUTO = exportacao_nome_planilha(import_info),
-    RESPOSTA = as.character(p$rotulo_resposta %||% p$resposta),
-    PREDITOR = as.character(p$rotulo_preditor %||% p$preditor),
-    GRUPO = if (identical(grupo, "none")) "nenhum" else grupo,
-    IC = format(100 * (p$nivel_confianca %||% .95), trim = TRUE, decimal.mark = ",")
-  )
-}
-
 exportacao_anova_marcadores_script <- function(item) {
   p <- item$parametros
   rotulo <- function(x, padrao) {
@@ -3530,9 +3436,9 @@ exportacao_t_sem_grupos_clara_marcadores_readme <- function(item, nome_projeto, 
 # ---- Regressão linear simples em ClaRa --------------------------------------
 # A rota ClaRa da regressão linear simples: uma reta só, com
 # relacionar_variaveis(). A variável de grupo da tela só colore os pontos de
-# grafico_reta(); com "uma reta por grupo" marcada, o projeto segue no molde
-# antigo (outro modelo, ainda sem ClaRa). Os parâmetros da tela viram uma
-# lista só, de onde saem a chamada, os marcadores e os textos.
+# grafico_reta(); com "uma reta por grupo" marcada, ela vira o argumento
+# grupos, e o projeto sai pelo molde retas_clara, logo adiante. Os parâmetros
+# da tela viram uma lista só, de onde saem a chamada, os marcadores e os textos.
 exportacao_regressao_clara_parametros <- function(item) {
   p <- item$parametros
   resposta <- as.character(p$resposta %||% "resposta")
@@ -3542,6 +3448,9 @@ exportacao_regressao_clara_parametros <- function(item) {
     resposta = resposta,
     preditor = preditor,
     grupo = if (identical(grupo, "none") || !nzchar(grupo)) NULL else grupo,
+    por_grupo = nzchar(grupo) && !identical(grupo, "none") && isTRUE(p$regressao_por_grupo),
+    rotulo_grupos = exportacao_clara_rotulo(p$rotulo_grupo, grupo),
+    rotulo_grupos_escrito = exportacao_clara_escrito(p$rotulo_grupo),
     rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
     rotulo_preditor = exportacao_clara_rotulo(p$rotulo_preditor, preditor),
     rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
@@ -3563,11 +3472,17 @@ exportacao_regressao_clara_aceita <- function(manifesto) {
 
 # Uma reta só: modelo linear e, havendo grupo, sem uma reta por grupo.
 exportacao_regressao_clara_simples <- function(item) {
-  p <- item$parametros %||% list()
-  grupo <- as.character(p$grupo %||% "none")
   identical(item$tipo, "regressao_linear") &&
-    identical(p$tipo_modelo %||% "linear", "linear") &&
-    !(nzchar(grupo) && !identical(grupo, "none") && isTRUE(p$regressao_por_grupo))
+    identical(item$parametros$tipo_modelo %||% "linear", "linear") &&
+    !exportacao_regressao_clara_parametros(item)$por_grupo
+}
+
+# Uma reta por grupo: o mesmo tipo de registro, com o grupo e a caixa marcada.
+exportacao_retas_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(item$tipo, "regressao_linear") &&
+    identical(item$parametros$tipo_modelo %||% "linear", "linear") &&
+    exportacao_regressao_clara_parametros(item)$por_grupo
 }
 
 # A chamada de relacionar_variaveis(), nas três formas da ANOVA (ver
@@ -3578,41 +3493,47 @@ exportacao_regressao_clara_chamada <- function(item, forma = c("tela", "script",
   q <- exportacao_regressao_clara_parametros(item)
   exportacao_clara_chamada(
     "relacionar_variaveis",
-    argumentos = list(
-      resposta               = exportacao_nome_clara(q$resposta),
-      preditor               = exportacao_nome_clara(q$preditor),
-      rotulo_resposta        = encodeString(q$rotulo_resposta, quote = '"'),
-      rotulo_preditor        = encodeString(q$rotulo_preditor, quote = '"'),
-      confianca              = format(q$confianca, digits = 15, decimal.mark = "."),
-      avaliar_autocorrelacao = if (q$autocorrelacao) "TRUE" else "FALSE"
+    argumentos = c(
+      list(resposta = exportacao_nome_clara(q$resposta),
+           preditor = exportacao_nome_clara(q$preditor)),
+      if (q$por_grupo) list(grupos = exportacao_nome_clara(q$grupo)),
+      list(rotulo_resposta = encodeString(q$rotulo_resposta, quote = '"'),
+           rotulo_preditor = encodeString(q$rotulo_preditor, quote = '"')),
+      if (q$por_grupo) list(rotulo_grupos = encodeString(q$rotulo_grupos, quote = '"')),
+      list(confianca              = format(q$confianca, digits = 15, decimal.mark = "."),
+           avaliar_autocorrelacao = if (q$autocorrelacao) "TRUE" else "FALSE")
     ),
     notas = c(
+      grupos                 = "uma reta para cada grupo",
       rotulo_resposta        = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Peso (g)"'),
       rotulo_preditor        = paste0("no texto e na figura", if (!q$rotulo_preditor_escrito) ', ex.: "Comprimento (cm)"'),
+      rotulo_grupos          = paste0("no texto e na legenda", if (!q$rotulo_grupos_escrito) ', ex.: "Espécie"'),
       avaliar_autocorrelacao = "TRUE só se a ordem das linhas for a da coleta"
     ),
     forma = forma)
 }
 
-# grafico_reta(): a regressão. O grupo da tela só colore os pontos.
+# grafico_reta(): a regressão. Com uma reta só, o grupo da tela colore os
+# pontos; com uma reta por grupo, a cor já é a do grupo.
 exportacao_regressao_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
   forma <- match.arg(forma)
   q <- exportacao_regressao_clara_parametros(item)
   f <- exportacao_clara_figura_forma(forma)
-  grupo <- !is.null(q$grupo)
   exportacao_clara_figura("grafico_reta",
     c(list(titulo          = exportacao_clara_titulo_arg(q$titulo),
            explicacao      = f$explicacao,
            mostrar_faixa   = "TRUE",
            mostrar_equacao = if (q$mostrar_equacao) "TRUE" else "FALSE"),
-      if (grupo) list(colorir_por  = exportacao_nome_clara(q$grupo),
-                      rotulo_cores = encodeString(q$grupo, quote = '"')),
+      if (!is.null(q$grupo) && !q$por_grupo) list(
+        colorir_por  = exportacao_nome_clara(q$grupo),
+        rotulo_cores = encodeString(q$rotulo_grupos, quote = '"')),
       list(cores         = '"ocean"',
            casas         = if (identical(forma, "relatorio")) "casas" else "2",
            tamanho_texto = "12",
            fonte         = f$fonte)),
     notas_script = c(exportacao_clara_figura_notas,
-      mostrar_equacao = "a equação da reta e o R² no canto",
+      mostrar_equacao = if (q$por_grupo) "a equação e o R² de cada reta, na legenda" else
+        "a equação da reta e o R² no canto",
       colorir_por     = "só a cor dos pontos; a reta é uma só",
       casas           = "casas dos coeficientes na equação"),
     forma = forma)
@@ -3702,6 +3623,91 @@ exportacao_regressao_clara_marcadores_readme <- function(item, nome_projeto, imp
     RESPOSTA = q$rotulo_resposta,
     PREDITOR = q$rotulo_preditor
   ))
+}
+
+# ---- Uma reta por grupo em ClaRa --------------------------------------------
+# A mesma relacionar_variaveis(), com grupos = (ClaRa 0.30.0). A chamada e a
+# figura são as da regressão, acima; aqui ficam os textos e os marcadores.
+exportacao_retas_clara_textos <- function(item) {
+  q <- exportacao_regressao_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("A relação entre duas medidas pode mudar de um grupo para outro: machos e fêmeas, espécies",
+            "ou locais podem crescer em proporções diferentes. Comparar as retas de cada grupo",
+            "mostra se a mudança está na inclinação, na altura ou em nenhuma das duas."), "",
+      sprintf("Neste estudo, examinou-se se a relação entre %s e %s muda com %s.",
+              q$rotulo_preditor, q$rotulo_resposta, q$rotulo_grupos)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e como os grupos foram formados.*", "",
+      sprintf(paste(
+        "As análises foram feitas no R [@rcore2025]. A relação entre %s (resposta) e %s (preditor) foi",
+        "descrita por regressão linear, com uma reta para cada grupo de %s, num modelo só, ajustado por",
+        "mínimos quadrados, com intervalo de confiança de %s%% e nível de significância de %s."),
+        q$rotulo_resposta, q$rotulo_preditor, q$rotulo_grupos, ic, alfa), "",
+      paste("As retas foram comparadas por testes F entre modelos, em duas etapas [@zar2010]. Primeiro,",
+            "testou-se se as inclinações diferem, comparando o modelo com uma reta por grupo com o de",
+            "retas paralelas (a interação entre o preditor e os grupos). Só quando não houve evidência",
+            "de inclinações diferentes testou-se se as alturas diferem, comparando as retas paralelas",
+            "com uma reta única. As inclinações foram comparadas duas a duas pelo teste de Tukey, com o",
+            "pacote `emmeans` [@lenth2026], e as letras, com o `multcompView` [@graves2026]."), "",
+      paste("A normalidade dos resíduos foi avaliada pelo teste de Shapiro-Wilk, a constância da",
+            "variância ao longo das retas pelo de Breusch-Pagan e a igualdade das variâncias entre os",
+            "grupos pelo de Levene, do pacote `car` [@fox2019]; os testes foram lidos junto com os",
+            "gráficos de resíduos [@kozak2018]. O tamanho de efeito foi descrito pelo R² e pelo η²",
+            "parcial, com intervalos de confiança [@benshachar2020]. As figuras foram construídas com",
+            "o `ggplot2` [@wickham2016]."), "",
+      if (q$autocorrelacao) paste(
+        "A independência das observações foi conferida pelo teste de Durbin-Watson na ordem",
+        "das linhas, que corresponde à ordem da coleta.") else paste(
+        "A independência das observações depende do delineamento e deve ser justificada pela",
+        "unidade amostral.")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete as inclinações na unidade das variáveis e diga o que a diferença entre elas, ou a falta de diferença, significa para o organismo estudado, com as referências consultadas.*", "",
+      paste("Com inclinações diferentes, a distância entre os grupos depende do valor do preditor, e",
+            "não cabe resumi-la num número só. Com retas paralelas, a distância é a mesma em toda a",
+            "faixa, e a análise de covariância, que supõe esse paralelismo, compara os grupos com o",
+            "preditor no mesmo valor. A comparação só vale na faixa do preditor que os grupos têm em",
+            "comum.")),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução e revise esta síntese depois de examinar os diagnósticos.*", "")
+  )
+}
+
+exportacao_retas_clara_marcadores_script <- function(item) {
+  q <- exportacao_regressao_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Regressão com uma reta por grupo"),
+    PERGUNTA_COMENTARIO = sprintf("a relação entre %s e %s muda com %s?",
+                                  q$rotulo_preditor, q$rotulo_resposta, q$rotulo_grupos),
+    CHAMADA_RELACIONAR = exportacao_regressao_clara_chamada(item, "script"),
+    COMENTARIO_INDEPENDENCIA = if (q$autocorrelacao) c(
+      "# A ordem das linhas é a ordem da coleta: por isso o Durbin-Watson entra",
+      "# (avaliar_autocorrelacao = TRUE).") else c(
+      "# A independência vem do delineamento; o Durbin-Watson só entra quando a",
+      "# ordem das linhas é a ordem da coleta (avaliar_autocorrelacao = TRUE)."),
+    FIGURA_RETAS = exportacao_regressao_clara_figura(item, "script")
+  )
+}
+
+exportacao_retas_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_regressao_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_retas_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_RELACIONAR = exportacao_regressao_clara_chamada(item, "relatorio"),
+    FIGURA_RETAS = exportacao_regressao_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    ROTULO_RESPOSTA = q$rotulo_resposta,
+    ROTULO_PREDITOR = q$rotulo_preditor,
+    ROTULO_GRUPOS = q$rotulo_grupos
+  ))
+}
+
+exportacao_retas_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  c(exportacao_regressao_clara_marcadores_readme(item, nome_projeto, import_info),
+    list(GRUPOS = exportacao_regressao_clara_parametros(item)$rotulo_grupos))
 }
 
 # ---- Correlação em ClaRa ---------------------------------------------------
@@ -6487,7 +6493,11 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # preditor, e a base não ganha o passo do fator. No teste t de uma amostra
   # e nos pareados (t e Wilcoxon) também não: o carimbo leva as médias das
   # medidas.
-  regressao <- is.element(item$tipo, c("regressao_linear", "curva"))
+  # Com uma reta por grupo, a regressão segue o caminho dos grupos: o fator na
+  # ordem da tela e, no carimbo, a contagem e a média da resposta em cada um.
+  retas <- identical(item$tipo, "regressao_linear") &&
+    exportacao_regressao_clara_parametros(item)$por_grupo
+  regressao <- is.element(item$tipo, c("regressao_linear", "curva")) && !retas
   # Na correlação, as duas variáveis também entram como medidas.
   pareado <- is.element(item$tipo, c("teste_t_paired", "wilcoxon_pareado", "correlacao"))
   sem_grupos <- regressao || pareado || identical(item$tipo, "teste_t_one_val")
@@ -6591,7 +6601,8 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
       sprintf("         %s = factor(%s, levels = %s))", col_resposta, col_resposta, vetor_niveis(resposta)))
   } else {
     grupos <- base_tela[[fator]]
-    niveis <- if (is.factor(grupos)) levels(grupos) else sort(unique(as.character(stats::na.omit(grupos))))
+    # Como o as.factor() da tela e da ClaRa: 5, 10, 20, e não "10", "20", "5".
+    niveis <- if (is.factor(grupos)) levels(grupos) else levels(as.factor(grupos))
     grupos <- factor(as.character(grupos), levels = niveis)
     contagem <- as.vector(table(grupos))
     medias <- as.vector(tapply(base_tela[[resposta]], grupos, mean, na.rm = TRUE))
@@ -6829,28 +6840,18 @@ molde_projeto_registro <- list(
     marcadores_readme = exportacao_t_degrau_marcadores_readme
   ),
 
-  # Regressão linear simples em ClaRa: uma reta só. Vem antes da entrada da
-  # regressão antiga, que fica para as retas separadas por grupo.
+  # Regressão linear simples em ClaRa: uma reta só, relacionar_variaveis().
   regressao_clara = molde_clara("regressao_linear", "regressao_clara",
     seleciona = exportacao_regressao_clara_aceita,
     marcadores_script = exportacao_regressao_clara_marcadores_script,
     marcadores_qmd = exportacao_regressao_clara_marcadores_qmd,
     marcadores_readme = exportacao_regressao_clara_marcadores_readme),
-  regressao_linear = list(
-    tipo = "regressao_linear",
-    pasta = "regressao_linear",
-    apoio = "regressao_linear",
-    seleciona = function(manifesto) {
-      itens <- manifesto$execucoes %||% list()
-      length(itens) == 1L &&
-        isTRUE(itens[[1]]$incluir_word) &&
-        identical(itens[[1]]$tipo, "regressao_linear")
-    },
-    prefixo = exportacao_regressao_projeto_prefixo,
-    marcadores_script = exportacao_regressao_marcadores_script,
-    marcadores_qmd = exportacao_regressao_marcadores_qmd,
-    marcadores_readme = exportacao_regressao_marcadores_readme
-  ),
+  # Uma reta por grupo: relacionar_variaveis(grupos = ).
+  retas_clara = molde_clara("regressao_linear", "retas_clara",
+    seleciona = exportacao_retas_clara_aceita,
+    marcadores_script = exportacao_retas_clara_marcadores_script,
+    marcadores_qmd = exportacao_retas_clara_marcadores_qmd,
+    marcadores_readme = exportacao_retas_clara_marcadores_readme),
   # Correlação em ClaRa: relacionar_variaveis(correlacao = ).
   correlacao_clara = molde_clara("correlacao", "correlacao_clara",
     seleciona = exportacao_correlacao_clara_aceita,

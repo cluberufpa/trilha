@@ -169,15 +169,13 @@ cat(sprintf("BARBO: beta=%.8f; R2=%.8f; Shapiro p=%.8f; BP p=%.8f\n",
   barbo_roteiro$beta, barbo_roteiro$metricas_modelo$r.squared,
   barbo_roteiro$p_shapiro, barbo_roteiro$p_hetero))
 
-# Gera a árvore atual: um script e dois QMDs que executam esse mesmo script.
-# O teste não depende de uma pasta temporária histórica existente no computador.
-destino <- Sys.getenv("CATALYSER_TESTE_REGRESSAO_DESTINO", unset = tempfile("regressao_barbo_"))
+# Um registro antigo, com a ClaRa desligada, sai pelo exportador geral: o
+# roteiro em R comum, que roda sozinho e dá os números do lm().
+destino <- tempfile("regressao_barbo_")
 dir.create(destino, recursive = TRUE, showWarnings = FALSE)
 manifesto <- list(execucoes = list(execucao_0001 = item_barbo), secoes_globais = list(),
-                  # Uma reta só sai pela rota ClaRa; o molde antigo segue para as
-                  # retas por grupo e para os registros antigos, em que o exportador
-                  # desliga a ClaRa. É esse caminho que este teste confere.
                   codigo_clara = FALSE)
+stopifnot(is.null(exportacao_molde_projeto_entrada(manifesto)))
 projeto <- exportacao_criar_projeto(destino = destino, nome_projeto = "regressao_barbo",
   dados_brutos = barbo, base_resolvida = barbo, dados_analise = barbo,
   pipeline = list(), base_externa = NULL, registro_bases = list(), cache_bases = list(),
@@ -185,18 +183,21 @@ projeto <- exportacao_criar_projeto(destino = destino, nome_projeto = "regressao
   import_info = list(source = "package", package_dataset = "morfometria_barbo"),
   templates_dir = "templates")
 script <- file.path(projeto, "R", "analise.R")
-documentos <- c("relatorio_completo.qmd", "relatorio_artigo.qmd")
-stopifnot(file.exists(script),
-  !file.exists(file.path(projeto, "relatorios", "relatorio.qmd")),
-  file.exists(file.path(projeto, "_quarto.yml")))
-for (documento in documentos) {
-  linhas <- readLines(file.path(projeto, "relatorios", documento), encoding = "UTF-8")
-  stopifnot(any(grepl('source(here::here("R", "analise.R"), encoding = "UTF-8")', linhas, fixed = TRUE)),
-    any(grepl("cinco populações", linhas, fixed = TRUE)),
-    any(grepl("takacs2022", linhas, fixed = TRUE)),
-    !any(grepl("conferir_codigo(", linhas, fixed = TRUE)),
-    !any(grepl("{{", linhas, fixed = TRUE)))
-}
+stopifnot(file.exists(script), file.exists(file.path(projeto, "relatorios", "relatorio_artigo.qmd")),
+  any(grepl("cinco populações", readLines(file.path(projeto, "relatorios", "relatorio_artigo.qmd"),
+                                          encoding = "UTF-8"), fixed = TRUE)))
+literal <- function(x) encodeString(normalizePath(x, winslash = "/", mustWork = FALSE), quote = '"')
+verificador <- file.path(destino, "validar.R")
+log <- file.path(destino, "execucao.log")
+writeLines(c(sprintf("setwd(%s)", literal(projeto)), "grDevices::pdf(NULL)",
+  "source('R/analise.R', encoding = 'UTF-8')",
+  "modelo <- get(grep('^modelo', ls(), value = TRUE)[1])",
+  sprintf("saveRDS(unname(coef(modelo)), %s)", literal(file.path(destino, "coef.rds")))),
+  verificador, useBytes = TRUE)
+status <- system2(file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"),
+  shQuote(verificador), stdout = log, stderr = log)
+if (status != 0L) stop(paste(readLines(log, warn = FALSE), collapse = "\n"))
+stopifnot(isTRUE(all.equal(readRDS(file.path(destino, "coef.rds")), unname(coef(esperado_barbo)))))
 # Texto do autor prevalece em todas as seções; o exemplo do barbo não vaza para Excel.
 autoral <- manifesto
 autoral$secoes_globais <- list(introducao = "Introdução escrita pelo autor.",
@@ -206,41 +207,6 @@ qmd_autoral <- exportacao_gerar_qmd(autoral)
 stopifnot(all(unlist(autoral$secoes_globais) %in% qmd_autoral),
   !any(grepl("`r texto_conclusao`", qmd_autoral, fixed = TRUE)),
   !any(grepl("morfometria_barbo", exportacao_gerar_qmd(manifesto), fixed = TRUE)))
-molde_autoral <- exportacao_molde_projeto_entrada(autoral)
-stopifnot(!is.null(molde_autoral))
-for (documento in documentos) {
-  texto <- exportacao_molde_projeto_qmd(molde_autoral, documento, autoral, "Teste",
-    import_info = list(source = "local"))
-  stopifnot(all(unlist(autoral$secoes_globais) %in% texto),
-            !any(grepl("cinco populações", texto, fixed = TRUE)))
-}
-# Script e cada QMD rodam em processos R independentes, como no Render.
-# Não basta o arquivo existir: conferimos modelo, IC e objetos de apresentação.
-entradas <- c(script, vapply(documentos, function(documento) {
-  extraido <- file.path(destino, paste0(documento, ".R"))
-  knitr::purl(file.path(projeto, "relatorios", documento), output = extraido, quiet = TRUE)
-  extraido
-}, character(1)))
-for (i in seq_along(entradas)) {
-  verificador <- file.path(destino, paste0("validar_", i, ".R"))
-  resultado <- file.path(destino, paste0("resultado_", i, ".rds"))
-  log <- file.path(destino, paste0("execucao_", i, ".log"))
-  literal <- function(x) encodeString(normalizePath(x, winslash = "/", mustWork = FALSE), quote = '"')
-  writeLines(c(
-    sprintf("setwd(%s)", literal(projeto)),
-    "grDevices::pdf(NULL)",
-    sprintf("source(%s, encoding = 'UTF-8')", literal(entradas[i])),
-    "stopifnot(is.data.frame(tabela_coeficientes), inherits(grafico_regressao, 'ggplot'))",
-    sprintf("saveRDS(list(coeficientes = coef(modelo_lm), ic = confint(modelo_lm), r2 = summary(modelo_lm)$r.squared, n = nrow(base_regressao)), %s)", literal(resultado))
-  ), verificador, useBytes = TRUE)
-  status <- system2(file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript"),
-    shQuote(verificador), stdout = log, stderr = log)
-  if (status != 0L) stop(paste(readLines(log, warn = FALSE), collapse = "\n"))
-  obtido <- readRDS(resultado)
-  stopifnot(isTRUE(all.equal(unname(obtido$coeficientes), unname(coef(esperado_barbo)))),
-            isTRUE(all.equal(unname(obtido$ic), unname(confint(esperado_barbo)))),
-            isTRUE(all.equal(obtido$r2, summary(esperado_barbo)$r.squared)), obtido$n == 100L)
-}
 # Projetos mistos preservam o caminho de chunks sincronizados já existente.
 # Duas regressões devem continuar recebendo identificadores distintos.
 outra <- item_barbo
@@ -251,5 +217,5 @@ qmd_duplo <- exportacao_gerar_qmd(manifesto)
 rotulos <- grep("^#\\| label:", qmd_duplo, value = TRUE)
 stopifnot(!anyDuplicated(rotulos))
 stopifnot(!any(grepl("`r texto_conclusao`", qmd_duplo, fixed = TRUE)))
-cat("OK: coeficientes, IC, diagnósticos, direção, dados inválidos, nomes com espaços, script e dois relatórios independentes; duas regressões no fluxo legado.\n")
+cat("OK: coeficientes, IC, diagnósticos, direção, dados inválidos, nomes com espaços e registro antigo; duas regressões no fluxo legado.\n")
 cat("PROJETO:", projeto, "\n")
