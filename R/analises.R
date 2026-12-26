@@ -1146,6 +1146,74 @@ trilha_anova_mista <- function(dados, p) {
   )
 }
 
+#' ANOVA em parcelas subdivididas
+#'
+#' Compara dois fatores quando um deles foi aplicado à parcela inteira (o
+#' tanque) e o outro, às partes dela. É o motor do projeto com várias análises; os
+#' números e as frases são os de `clara::comparar_fatores()` com `parcela`: a
+#' ANOVA com dois erros, com o modelo misto ao lado, para conferir.
+#'
+#' @param dados Um data.frame em formato longo, uma linha por subparcela.
+#' @param p Lista com `resposta`, `fator_a` (o da parcela), `fator_b` (o da
+#'   subparcela), `parcela` e `nivel_confianca`. Opcionais: `bloco` e os rótulos
+#'   `rotulo_resposta`, `rotulo_fator_a`, `rotulo_fator_b` e `rotulo_parcela`.
+#' @return Lista com narrativa, tabelas, gráfico, pressupostos e o resultado.
+#' @export
+trilha_parcelas_subdivididas <- function(dados, p) {
+  colunas <- c(trilha_ou(p$resposta, ""), trilha_ou(p$fator_a, ""), trilha_ou(p$fator_b, ""),
+               trilha_ou(p$parcela, ""))
+  bloco <- trilha_ou(p$bloco, "")
+  trilha_colunas(dados, c(colunas, if (nzchar(bloco)) bloco))
+  rotulo <- function(x, padrao) if (length(x) && nzchar(trimws(x[[1]]))) trimws(x[[1]]) else padrao
+  resultado <- do.call(clara::comparar_fatores, c(list(
+    as.data.frame(dados), resposta = as.name(colunas[1]), fator_a = as.name(colunas[2]),
+    fator_b = as.name(colunas[3]), parcela = as.name(colunas[4])),
+    if (nzchar(bloco)) list(blocos = as.name(bloco)),
+    list(rotulo_resposta = rotulo(p$rotulo_resposta, colunas[1]),
+         rotulo_fator_a = rotulo(p$rotulo_fator_a, colunas[2]),
+         rotulo_fator_b = rotulo(p$rotulo_fator_b, colunas[3]),
+         rotulo_parcela = rotulo(p$rotulo_parcela, colunas[4]),
+         confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95)))))
+  textos <- clara::escrever_resultados(resultado)
+  resumo <- resultado$resumo
+  anova <- resultado$anova
+  pares <- resultado$pares
+  erros <- resultado$erros
+  pressupostos <- resultado$pressupostos
+  efeito <- clara::medir_efeito(resultado)
+  descritivos <- data.frame(
+    as.character(resumo[[1]]), as.character(resumo[[2]]), n = resumo$n,
+    `Média` = resumo$media, DP = resumo$dp, check.names = FALSE)
+  names(descritivos)[1:2] <- c(resultado$nomes$rotulo_fator_a, resultado$nomes$rotulo_fator_b)
+  if (is.element("letra", names(resumo))) descritivos$Letras <- unname(resumo$letra)
+  list(
+    # Sem o itálico do Markdown das frases da ClaRa (*F*, *p*).
+    narrativa = gsub("*", "", paste(textos$amostra, textos$teste, textos$misto, textos$efeito,
+                                    textos$comparacoes), fixed = TRUE),
+    descritivos = descritivos,
+    tabela = data.frame(
+      Fonte = anova$fonte, GL = anova$gl, SQ = anova$sq, QM = anova$qm, F = anova$f,
+      `p-valor` = anova$p, check.names = FALSE),
+    comparacoes = data.frame(
+      Fator = pares$fator, `Dentro de` = ifelse(is.na(pares$dentro_de), "média sobre o outro", pares$dentro_de),
+      `Comparação` = pares$comparacao, `Diferença` = pares$diferenca,
+      `IC inferior` = pares$ic_inf, `IC superior` = pares$ic_sup, `p ajustado` = pares$p_ajustado,
+      check.names = FALSE),
+    grafico = clara::grafico_interacao(resultado, explicacao = FALSE),
+    pressupostos = data.frame(
+      Verificação = sprintf("%s (%s)", pressupostos$pressuposto, pressupostos$teste),
+      Resultado = ifelse(is.na(pressupostos$p), pressupostos$leitura,
+                         paste0(trilha_p(pressupostos$p), ": ", pressupostos$leitura)), check.names = FALSE),
+    diagnosticos = data.frame(
+      Indicador = c("Linhas excluídas", "Parcelas completas", "Parcelas incompletas, de fora",
+                    "CV entre parcelas (%)", "CV entre subparcelas (%)",
+                    paste(efeito$medida, efeito$efeito, sep = ": ")),
+      Valor = c(resultado$amostra$excluidas, resultado$amostra$parcelas,
+                resultado$amostra$parcelas_excluidas, erros$cv[1:2], efeito$valor)),
+    console = utils::capture.output(print(resultado)), objeto = resultado
+  )
+}
+
 #' Teste de Friedman para k condições pareadas
 #'
 #' Compara três ou mais condições observadas nos mesmos indivíduos ou blocos,
@@ -2397,6 +2465,7 @@ trilha_executar <- function(execucao, dados = NULL) {
     anova_um_fator = trilha_anova(dados, p),
     anova_mista_subamostras = trilha_anova_mista(dados, p),
     anova_medidas_repetidas = trilha_anova_medidas_repetidas(dados, p),
+    parcelas_subdivididas = trilha_parcelas_subdivididas(dados, p),
     friedman = trilha_friedman(dados, p),
     anova_dois_fatores = trilha_anova_dois_fatores(dados, p),
     qui_quadrado_variancia = trilha_variancia_uma(dados, p),

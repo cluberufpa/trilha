@@ -29,23 +29,23 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, regressão linear simples e retas por grupo, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, regressão linear simples e retas por grupo, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
 | **Vai para o Projeto R pelo molde antigo** | variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 10 prontas, são 4, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 11 prontas, são 4, e muitos se resolvem juntos:
 
 - **Contagens (1):** Poisson e binomial negativa, na mesma tela.
 - **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 4 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
-que o professor pôs na V1 em 24/12/2026: parcelas subdivididas, k-means,
+A esses 4 somam-se **4 análises a construir do zero** (cálculo, tela e Projeto R),
+que o professor pôs na V1 em 24/12/2026 (as parcelas subdivididas já estão prontas): k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 9 ao todo.
+resposta. São 8 ao todo.
 
 ## A fila
 
@@ -65,7 +65,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 8 | ~~Retas por grupo~~ (feita) | `relacionar_variaveis(grupos = )` |
 | 9 | ~~Friedman e medidas repetidas~~ (feita) | `comparar_medianas(individuo = )` e `comparar_medias(individuo = )` |
 | 10 | ~~ANOVA com subamostras~~ (feita) | `comparar_medias(unidade = )` |
-| 11 | Parcelas subdivididas (análise nova; o planejamento já existe) | argumento em `comparar_fatores()`, se couber |
+| 11 | ~~Parcelas subdivididas~~ (feita) | `comparar_fatores(parcela = )` |
 | 12 | Variâncias | a decidir na sessão |
 | 13 | Poisson e binomial negativa | a decidir na sessão |
 | 14 | PCA | a decidir na sessão |
@@ -318,30 +318,32 @@ fila diz onde continuar.
     réplica?") e no roteiro, marcada como erro, e não vai para o Word;
   - variância entre unidades estimada em zero não torna as subamostras independentes.
   De passagem: `trilha_anova_mista()`, do projeto com várias análises, agora usa a ClaRa.
-- **Próxima: sessão 11,** parcelas subdivididas, num argumento de `comparar_fatores()`,
-  se couber. O fator A é da parcela, o B é da subparcela, e cada um tem o seu erro.
-  Conjuntos conferidos no R comum (`aov()` com `Error()`, igual ao `nlme::lme()` nos
-  dados completos):
-  - `recifes_ostras_heatmap`, verão de 2021: riqueza_especies_zona por sitio (parcela) e
-    zona_recife (subparcela), com o recife (id_recife) como parcela. Com os 21 recifes
-    que têm as três zonas (7, 6 e 8): sítio F(2, 18) = 45,62, p < 0,001; zona
-    F(2, 36) = 21,11, p < 0,001; interação F(4, 36) = 4,92, p = 0,003. É o caso com
-    interação;
-  - o mesmo conjunto, inverno de 2020 (só dois sítios), com os 11 recifes completos (6 e
-    5): sítio F(1, 9) = 14,87, p = 0,004; zona F(2, 18) = 11,48, p < 0,001; interação
-    F(2, 18) = 1,60, p = 0,230. É o caso sem interação;
-  - `enobieta_baci`, com baci_elegivel verdadeiro e a média das 5 subamostras em cada
-    local e período: riqueza_taxons por condicao (parcela) e periodo, com 4 locais por
-    condição. Condição F(1, 6) = 3,67, p = 0,104; com um erro só, daria F(1, 18) = 6,07,
-    p = 0,024. É o exemplo do erro trocado.
-  Dois cuidados. Nos recifes, 12 dos 33 (verão de 2021) e 21 dos 32 (inverno de 2020)
-  não têm as três zonas: decidir se saem ou se o modelo misto os aproveita. E nenhum
-  dos três é um experimento com subparcelas sorteadas, nem tem blocos: as zonas são
-  partes do recife, e os períodos são medidas repetidas no tempo. Os outros conjuntos
-  que a matriz sugeria não servem: `gammarus_dieta_temperatura_resumo` só tem médias, e
-  os demais não têm dois níveis de unidade. Para o caso com blocos, que o planejamento
-  da Trilha desenha, falta um conjunto real; até lá, só dados simulados nos testes.
-- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (109
+- 26/12/2026, **sessão 11 feita** (Trilha 0.3.40, ClaRa 0.33.0): parcelas subdivididas em
+  `comparar_fatores(parcela = )`, da tela ao Projeto R, sem função nova na ClaRa. As
+  decisões e a conferência estão em `PARCELAS_SUBDIVIDIDAS.md`. Em resumo:
+  - a conclusão vem do `aov()` com `Error()`, e o modelo misto confere;
+  - a parcela sem alguma subparcela sai inteira e é nomeada; o misto a aproveita;
+  - Tukey com o erro de cada comparação; A dentro de B usa os dois, com Satterthwaite;
+  - o fatorial de erro único aparece na tela e no roteiro, marcado como erro;
+  - tela própria, `modules/mod_parcelas.R`.
+  Falta um conjunto real com subparcelas sorteadas e blocos; os testes usam simulados.
+- **Próxima: sessão 12,** variâncias: qui-quadrado para uma variância e F para duas. A
+  tela atual é `modules/mod_parametricos_complementares.R`, com `trilha_variancia_uma()`
+  e `trilha_variancias_duas()`. Conjuntos conferidos no R comum:
+  - `camarao_vannamei_biometria`: peso_g por origem (130 da fazenda, 40 do viveiro).
+    DP 5,77 e 1,46 g: F(129, 39) = 15,64, p < 0,001. Mas os CV são 18,9% e 16,3%: os
+    camarões da fazenda são maiores. E o Shapiro rejeita a normalidade nos dois (p < 0,001
+    e p = 0,042), o que o F não tolera. É o exemplo dos dois cuidados;
+  - `captura_pescada_amarela`: peso_balanca por periodo_sazonal (126 e 126), normal nos
+    dois (p = 0,16 e 0,29): F(125, 125) = 1,46, p = 0,035; Levene p = 0,010. Diferença
+    pequena com n grande. As viagens são das mesmas 7 embarcações;
+  - `artemia_racao`: taxa_crescimento_mg_dia por racao (10 e 10): F(9, 9) = 0,97,
+    p = 0,964, IC da razão de 0,24 a 3,90. Sem diferença, e com pouca precisão;
+  - `pinguins`, uma variância: massa_g das fêmeas de Adelie (n = 73, DP 269,4 g) contra
+    um DP de 300 g: qui-quadrado 58,05, 72 gl, p = 0,234, IC do DP de 231,7 a 321,9 g.
+    Os machos de Adelie (n = 73, DP 346,8 g): 96,22, p = 0,060. O 300 é só ilustração:
+    nenhum conjunto traz um DP de referência.
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (110
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o
   `test_relatorio_rds.R`, que pede a pasta de um projeto.

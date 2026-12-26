@@ -33,7 +33,7 @@ conceitos_coleta <- function() {
       titulo = "Organize os tratamentos antes de medir", chamada = "O desenho do experimento muda a análise.",
       texto = "O delineamento define como os tratamentos são distribuídos e quais diferenças devem ser controladas. O croqui torna essa decisão visível antes da coleta.",
       exemplo = "Num DIC, as unidades recebem tratamentos por sorteio. Num DBC, blocos ajudam a lidar com uma diferença conhecida entre locais ou lotes. Parcelas subdivididas exigem atenção a duas escalas de unidade experimental.",
-      cuidado = "A Trilha já desenha DIC, DBC, quadrado latino e parcelas subdivididas, mas a análise correspondente aos três últimos ainda não está completa no estúdio.",
+      cuidado = "Cada delineamento tem a sua análise: DIC, DBC, quadrado latino, fatorial e parcelas subdivididas estão em Testes Paramétricos. Analisar um desenho com o modelo de outro muda o erro do teste e pode mudar a conclusão.",
       esquema = c("Unidade + fatores", "Sorteio e croqui", "Análise compatível"),
       proximo = "Abra o delineamento do seu caso (DIC, DBC, DQL, Fatorial ou Parcelas Subdivididas), no grupo “Delineamentos experimentais”, para criar o croqui e, na aba “Variáveis do experimento”, estruturar a coleta."
     ),

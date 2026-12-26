@@ -69,6 +69,7 @@ source("modules/ficha_planejamento.R", encoding = "UTF-8")
 source("modules/mod_sampling.R", encoding = "UTF-8")
 source("modules/mod_anova.R", encoding = "UTF-8")
 source("modules/mod_anova_mista.R", encoding = "UTF-8")
+source("modules/mod_parcelas.R", encoding = "UTF-8")
 source("modules/mod_anova_dois_fatores.R", encoding = "UTF-8")
 source("modules/mod_pca.R", encoding = "UTF-8")
 source("modules/mod_hca.R", encoding = "UTF-8")
@@ -991,6 +992,17 @@ ui <- page_navbar(
           mod_anova_dois_fatores_ui("anova2")
         ),
         mod_registrar_execucao_ui("registrar_anova2")
+      )
+    ),
+    painel_sob_demanda("fluxo_parcelas",
+      title = "Parcelas subdivididas", icon = icon("object-group"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_parcelas",
+        tagList(
+          mod_seletor_base_analise_ui("base_parcelas"),
+          mod_parcelas_ui("parcelas")
+        ),
+        mod_registrar_execucao_ui("registrar_parcelas")
       )
     ),
     painel_sob_demanda("fluxo_ancova",
@@ -3409,6 +3421,20 @@ trilha::run_app(launch.browser = TRUE)</pre>
       "registrar_anova2", anova2_resultado$estado_execucao, seletor_anova2$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
       registro_bases_rv, cache_bases_rv, "anova_dois_fatores", "A ANOVA"
+    )
+  })
+  iniciar_sob_demanda("fluxo_parcelas", function() {
+    seletor_parcelas <- mod_seletor_base_analise_server(
+      "base_parcelas", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "anova",
+      nome_analise = "A análise em parcelas subdivididas"
+    )
+    parcelas_resultado <- mod_parcelas_server("parcelas", seletor_parcelas$dados, ficha_delineamento_rv)
+    registro_parcelas <- mod_registrar_execucao_server(
+      "registrar_parcelas", parcelas_resultado$estado_execucao,
+      seletor_parcelas$contexto, registro_execucoes_rv, contador_execucoes_rv,
+      revisao_dados_analise_rv, registro_bases_rv, cache_bases_rv,
+      "parcelas_subdivididas", "A análise em parcelas subdivididas"
     )
   })
   iniciar_sob_demanda("fluxo_pca", function() {

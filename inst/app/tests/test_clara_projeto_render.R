@@ -28,6 +28,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_correlacao.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_repetidas.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_anova_mista.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_parcelas.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_curva.R"), encoding = "UTF-8")
 })
@@ -455,7 +456,38 @@ caso_subamostras <- function(dados, resposta, fator, unidade, rotulos, arquivo, 
        import_info = list(source = "local", file_name = arquivo), no_word = no_word)
 }
 
+# Parcelas subdivididas: os três conjuntos da sessão 11 e um caso com blocos,
+# simulado (não há conjunto real). O esperado é o F da interação do aov() com
+# Error(), só com as parcelas completas.
+ostras <- as.data.frame(clara::carregar_dados("recifes_ostras_heatmap"))
+barragem <- stats::aggregate(riqueza_taxons ~ local_id + condicao + periodo,
+                             data = droplevels(subset(enobieta, baci_elegivel)), FUN = mean)
+set.seed(7)
+tanques <- expand.grid(densidade = c("baixa", "alta"), racao = c("A", "B", "C"), bloco = 1:4,
+                       stringsAsFactors = FALSE)
+tanques$tanque <- paste0("B", tanques$bloco, tanques$racao)
+tanques$ganho <- 20 + 2 * tanques$bloco + rep(rnorm(12, sd = 2), each = 2) + 4 * (tanques$racao == "C") -
+  3 * (tanques$densidade == "alta") + rnorm(24)
+caso_parcelas <- function(dados, colunas, rotulos, arquivo, no_word, bloco = "") {
+  item <- item_repetidas("parcelas_subdivididas", list(resposta = colunas[1], fator_a = colunas[2],
+    fator_b = colunas[3], parcela = colunas[4], bloco = bloco, rotulo_resposta = rotulos[1],
+    rotulo_fator_a = rotulos[2], rotulo_fator_b = rotulos[3], rotulo_parcela = rotulos[4],
+    titulo_grafico = ""))
+  item$titulo <- "Parcelas subdivididas"
+  list(dados = dados, item = item, tela = parcelas_clara_rodar,
+       esperado = function() {
+         d <- data.frame(y = dados[[colunas[1]]], a = factor(dados[[colunas[2]]]),
+                         b = factor(dados[[colunas[3]]]), p = factor(dados[[colunas[4]]]))
+         d <- droplevels(d[stats::ave(rep(1, nrow(d)), d$p, FUN = sum) == nlevels(droplevels(d$b)), ])
+         summary(aov(y ~ a * b + Error(p), d))[["Error: Within"]][[1]][["F value"]][2]
+       },
+       import_info = list(source = "local", file_name = arquivo), no_word = no_word)
+}
+
 rotas_info <- list(
+  parcelas_clara = list(chamada = exportacao_parcelas_clara_chamada,
+    figura = exportacao_parcelas_clara_figura,
+    estatistica = "resultado$caminhos$f[3]", tabela = "Erro entre subparcelas", resumo = "IC"),
   subamostras_clara = list(chamada = exportacao_subamostras_clara_chamada,
     figura = exportacao_subamostras_clara_figura,
     estatistica = "resultado$anova$f[1]", tabela = "Entre unidades (resíduo)", resumo = "Subamostras"),
@@ -879,6 +911,21 @@ casos <- list(
     osmolaridade = caso_subamostras(subset(whitefish, dia == 252), "osmolaridade_total_mosm",
       "salinidade_ppt", "id_tanque", c("Osmolaridade (mOsm)", "Salinidade", "Tanque"),
       "whitefish.xlsx", "de 2 a 3 por unidade")
+  ),
+  # Parcelas subdivididas: comparar_fatores() com a parcela. Com interação e
+  # recifes incompletos, sem interação, com o erro trocado, e em blocos.
+  parcelas_clara = list(
+    verao = c(caso_parcelas(subset(ostras, estacao == "verão" & ano == 2021),
+      c("riqueza_especies_zona", "sitio", "zona_recife", "id_recife"),
+      c("Riqueza de espécies", "Sítio", "Zona", "Recife"), "recifes.xlsx", "não tinham todas as subparcelas"),
+      resumo = "Zona centro", no_script = 'levels = c("centro", "borda", "fora")'),
+    inverno = caso_parcelas(droplevels(subset(ostras, estacao == "inverno" & ano == 2020 & sitio != "OP-CR")),
+      c("riqueza_especies_zona", "sitio", "zona_recife", "id_recife"),
+      c("Riqueza de espécies", "Sítio", "Zona", "Recife"), "recifes.xlsx", "não indicou interação"),
+    barragem = caso_parcelas(barragem, c("riqueza_taxons", "condicao", "periodo", "local_id"),
+      c("Riqueza de táxons", "Condição", "Período", "Local"), "enobieta.xlsx", "deu o mesmo resultado"),
+    blocos = caso_parcelas(tanques, c("ganho", "racao", "densidade", "tanque"),
+      c("Ganho de peso (g)", "Ração", "Densidade", "Tanque"), "tanques.xlsx", "Blocos", bloco = "bloco")
   ),
   # DBC e DQL: comparar_medias() com blocos, ou com linhas e colunas. O
   # esperado é o F dos tratamentos do aov(); no Word, as linhas do controle

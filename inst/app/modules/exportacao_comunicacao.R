@@ -401,6 +401,7 @@ exportacao_tipo_legivel <- function(tipo) {
     anova_um_fator = "anova_um_fator",
     anova_mista_subamostras = "anova_mista_com_subamostras",
     anova_medidas_repetidas = "anova_medidas_repetidas",
+    parcelas_subdivididas = "parcelas_subdivididas",
     friedman = "friedman_grupos_pareados",
     anova_dois_fatores = "anova_dois_fatores",
     ancova = "ancova",
@@ -447,6 +448,9 @@ exportacao_pergunta <- function(execucao) {
                              p$resposta, p$fator_a, p$fator_b, p$bloco),
       sprintf("'%s' varia conforme '%s' e '%s'?",
               p$resposta, p$fator_a, p$fator_b)),
+    parcelas_subdivididas = sprintf(
+      "o efeito de '%s', aplicado à parcela, sobre '%s' depende de '%s', aplicado à subparcela?",
+      p$fator_a, p$resposta, p$fator_b),
     anova_um_fator = sprintf("a média de '%s' difere entre os grupos de '%s'?",
                              p$resposta, p$fator),
     ancova = sprintf("com '%s' no mesmo valor, a média de '%s' difere entre os grupos de '%s'?",
@@ -1003,6 +1007,41 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       "eta_quadrado",
       "omega_quadrado"
     ),
+    parcelas_subdivididas = c(
+      "# 1. O papel de cada coluna: o fator A é o da parcela inteira; o B, o da subparcela.",
+      sprintf("variavel_resposta <- %s", texto_r(p$resposta)),
+      sprintf("variavel_fator_a <- %s", texto_r(p$fator_a)),
+      sprintf("variavel_fator_b <- %s", texto_r(p$fator_b)),
+      sprintf("variavel_parcela <- %s", texto_r(p$parcela)),
+      if (nzchar(p$bloco %||% "")) sprintf("variavel_bloco <- %s", texto_r(p$bloco)),
+      "",
+      "# 2. Só as linhas completas; a parcela sem alguma das subparcelas sai inteira.",
+      if (nzchar(p$bloco %||% ""))
+        "variaveis_modelo <- c(variavel_resposta, variavel_fator_a, variavel_fator_b, variavel_parcela, variavel_bloco)" else
+        "variaveis_modelo <- c(variavel_resposta, variavel_fator_a, variavel_fator_b, variavel_parcela)",
+      "dados_modelo <- as.data.frame(dados)[variaveis_modelo]",
+      "dados_modelo <- dados_modelo[stats::complete.cases(dados_modelo), , drop = FALSE]",
+      if (nzchar(p$bloco %||% ""))
+        "names(dados_modelo) <- c('resposta', 'fator_a', 'fator_b', 'parcela', 'bloco')" else
+        "names(dados_modelo) <- c('resposta', 'fator_a', 'fator_b', 'parcela')",
+      "dados_modelo[-1] <- lapply(dados_modelo[-1], function(x) droplevels(factor(x)))",
+      "medidas_por_parcela <- table(dados_modelo$parcela)",
+      "completas <- names(medidas_por_parcela)[medidas_por_parcela == nlevels(dados_modelo$fator_b)]",
+      "dados_modelo <- droplevels(dados_modelo[is.element(dados_modelo$parcela, completas), , drop = FALSE])",
+      "",
+      "# 3. A ANOVA com dois erros: Error(parcela) separa o erro entre parcelas, que",
+      "# testa o fator A, do erro entre subparcelas, que testa o B e a interação.",
+      if (nzchar(p$bloco %||% ""))
+        "modelo_parcelas <- stats::aov(resposta ~ bloco + fator_a * fator_b + Error(parcela), data = dados_modelo)" else
+        "modelo_parcelas <- stats::aov(resposta ~ fator_a * fator_b + Error(parcela), data = dados_modelo)",
+      "summary(modelo_parcelas)",
+      "",
+      "# 4. A conferência: o modelo misto, com a parcela como efeito aleatório.",
+      if (nzchar(p$bloco %||% ""))
+        "modelo_misto <- nlme::lme(resposta ~ bloco + fator_a * fator_b, random = ~1 | parcela, data = dados_modelo)" else
+        "modelo_misto <- nlme::lme(resposta ~ fator_a * fator_b, random = ~1 | parcela, data = dados_modelo)",
+      "nlme::anova.lme(modelo_misto)"
+    ),
     anova_mista_subamostras = c(
       "# 1. Declarar o que cada coluna representa no estudo.",
       sprintf("variavel_resposta <- %s", texto_r(p$resposta)),
@@ -1308,6 +1347,7 @@ exportacao_raiz_chunk <- function(execucao) {
     anova_um_fator = c("anova", p$resposta),
     anova_mista_subamostras = c("anova-mista", p$resposta),
     anova_medidas_repetidas = c("anova-repetidas", p$resposta),
+    parcelas_subdivididas = c("parcelas", p$resposta),
     friedman = c("friedman", p$resposta),
     anova_dois_fatores = c("anova2", p$resposta),
     ancova = c("ancova", p$resposta),
@@ -1465,7 +1505,7 @@ exportacao_trecho_resultado <- function(item, raiz, variavel) {
 # leitura (eval: false), até ganharem o mesmo tratamento.
 exportacao_tipos_com_codigo_vivo <- c(
   "anova_um_fator", "anova_mista_subamostras", "anova_medidas_repetidas", "anova_dois_fatores",
-  "friedman", "mcnemar", "correlacao", "curva",
+  "parcelas_subdivididas", "friedman", "mcnemar", "correlacao", "curva",
   "qui_quadrado_variancia", "teste_f_variancias", "grafico_linhas", "descricao_exploratoria",
   "proporcao_uma", "proporcao_duas", "qui_quadrado_aderencia",
   "regressao_poisson", "regressao_binomial_negativa"
@@ -6546,6 +6586,178 @@ exportacao_fatorial_clara_marcadores_readme <- function(item, nome_projeto, impo
 }
 
 
+# ---- Parcelas subdivididas em ClaRa ------------------------------------------
+# A rota ClaRa das parcelas subdivididas (tipo parcelas_subdivididas):
+# comparar_fatores() com parcela =, com ou sem blocos. A tela é
+# modules/mod_parcelas.R. O fator A é o da parcela; o B, o da subparcela. A
+# figura principal é a do fatorial, grafico_interacao().
+exportacao_parcelas_clara_parametros <- function(item) {
+  p <- item$parametros
+  coluna <- function(x, padrao) as.character(x %||% padrao)
+  resposta <- coluna(p$resposta, "resposta")
+  fator_a <- coluna(p$fator_a, "fator_a")
+  fator_b <- coluna(p$fator_b, "fator_b")
+  parcela <- coluna(p$parcela, "parcela")
+  bloco <- coluna(p$bloco, "")
+  com_blocos <- nzchar(bloco)
+  list(
+    resposta = resposta, fator_a = fator_a, fator_b = fator_b, parcela = parcela,
+    bloco = if (com_blocos) bloco,
+    com_blocos = com_blocos,
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_fator_a = exportacao_clara_rotulo(p$rotulo_fator_a, fator_a),
+    rotulo_fator_b = exportacao_clara_rotulo(p$rotulo_fator_b, fator_b),
+    rotulo_parcela = exportacao_clara_rotulo(p$rotulo_parcela, parcela),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_fator_a_escrito = exportacao_clara_escrito(p$rotulo_fator_a),
+    rotulo_fator_b_escrito = exportacao_clara_escrito(p$rotulo_fator_b),
+    rotulo_parcela_escrito = exportacao_clara_escrito(p$rotulo_parcela),
+    titulo = trimws(as.character(p$titulo_grafico %||% "")),
+    confianca = p$nivel_confianca %||% .95
+  )
+}
+
+# A rota vale para um projeto com uma execução só, com colunas diferentes.
+exportacao_parcelas_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item) || !identical(item$tipo, "parcelas_subdivididas")) return(FALSE)
+  q <- exportacao_parcelas_clara_parametros(item)
+  !anyDuplicated(c(q$resposta, q$fator_a, q$fator_b, q$parcela, q$bloco))
+}
+
+# A chamada, nas três formas (exportacao_clara_chamada()).
+exportacao_parcelas_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_parcelas_clara_parametros(item)
+  texto <- function(x) encodeString(x, quote = '"')
+  nota <- function(escrito, exemplo) paste0("no texto e na figura", if (!escrito) sprintf(', ex.: "%s"', exemplo))
+  exportacao_clara_chamada(
+    "comparar_fatores",
+    argumentos = c(
+      list(resposta = exportacao_nome_clara(q$resposta),
+           fator_a  = exportacao_nome_clara(q$fator_a),
+           fator_b  = exportacao_nome_clara(q$fator_b),
+           parcela  = exportacao_nome_clara(q$parcela)),
+      if (q$com_blocos) list(blocos = exportacao_nome_clara(q$bloco)),
+      list(rotulo_resposta = texto(q$rotulo_resposta),
+           rotulo_fator_a  = texto(q$rotulo_fator_a),
+           rotulo_fator_b  = texto(q$rotulo_fator_b),
+           rotulo_parcela  = texto(q$rotulo_parcela),
+           confianca       = format(q$confianca, digits = 15, decimal.mark = "."))),
+    notas = c(
+      fator_a         = "o fator da parcela inteira: o eixo x da figura",
+      fator_b         = "o fator das subparcelas: uma linha por nível",
+      parcela         = "de que parcela é cada linha",
+      blocos          = "o controle local",
+      rotulo_resposta = nota(q$rotulo_resposta_escrito, "Ganho de peso (g)"),
+      rotulo_fator_a  = nota(q$rotulo_fator_a_escrito, "Temperatura"),
+      rotulo_fator_b  = nota(q$rotulo_fator_b_escrito, "Ração"),
+      rotulo_parcela  = paste0("nas frases", if (!q$rotulo_parcela_escrito) ', ex.: "Tanque"')
+    ),
+    forma = forma)
+}
+
+# A figura principal é a do fatorial: grafico_interacao().
+exportacao_parcelas_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  exportacao_fatorial_clara_figura(item, forma)
+}
+
+# Os textos padrão das seções do relatório.
+exportacao_parcelas_clara_textos <- function(item) {
+  q <- exportacao_parcelas_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  blocos <- if (q$com_blocos) sprintf(paste(
+    " As parcelas foram agrupadas em blocos (%s), e o bloco entrou no modelo antes dos fatores,",
+    "fora do erro entre parcelas."), q$bloco) else ""
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Nem sempre os dois fatores de um estudo cabem na mesma unidade. A temperatura da água se",
+            "aplica ao tanque inteiro; a ração pode mudar de uma gaiola para outra dentro dele. O tanque",
+            "é a parcela, e a gaiola, a subparcela. O fator da parcela se compara entre parcelas, e o",
+            "da subparcela, dentro delas, e por isso cada um tem o seu erro [@quinn2002]."), "",
+      sprintf("Neste estudo, avaliou-se o efeito de %s, na parcela, e de %s, na subparcela, sobre %s.",
+              q$rotulo_fator_a, q$rotulo_fator_b, q$rotulo_resposta)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, o que é a parcela e o que é a subparcela, como cada fator foi sorteado e as unidades de medida. Se as subparcelas não foram sorteadas (períodos, profundidades, zonas), diga isso.*", "",
+      paste0(sprintf(paste(
+        "Cada parcela (%s) recebeu um nível de %s, e as suas subparcelas, os níveis de %s."),
+        q$rotulo_parcela, q$rotulo_fator_a, q$rotulo_fator_b), blocos), "",
+      paste(sprintf(paste(
+        "%s foi analisado no R [@rcore2025] por análise de variância em parcelas subdivididas, com dois",
+        "erros: o efeito de %s foi testado com o erro entre parcelas, e o de %s e a interação, com o",
+        "erro entre subparcelas [@quinn2002]. Os intervalos de confiança foram de %s%%, e adotou-se",
+        "nível de significância de %s."),
+        q$rotulo_resposta, q$rotulo_fator_a, q$rotulo_fator_b, ic, alfa),
+        "As parcelas sem alguma das subparcelas, quando houve, ficaram fora dessa análise. A conclusão foi conferida",
+        "por um modelo linear misto, com a parcela como efeito aleatório, que também aproveita essas parcelas, pelo pacote",
+        "`nlme` [@pinheiro2000]."), "",
+      paste(
+        "Com interação significativa, cada fator foi comparado dentro de cada nível do outro",
+        "(desdobramento); sem ela, pela média sobre os níveis do outro. As comparações foram feitas pelo",
+        "teste de Tukey, com o pacote `emmeans` [@lenth2026] e o erro de cada comparação; entre parcelas",
+        "diferentes, no mesmo nível do fator da subparcela, o erro combina os dois, com os graus de",
+        "liberdade de Satterthwaite [@satterthwaite1946]. As letras foram obtidas com o pacote",
+        "`multcompView` [@graves2026]."), "",
+      paste(
+        "A normalidade dos resíduos foi avaliada pelo teste de Shapiro-Wilk, e a homogeneidade das",
+        "variâncias, pelo teste de Levene [@fox2019], em cada um dos dois erros, junto com os gráficos de",
+        "resíduos, que acompanham o roteiro de análise [@kozak2018]. A esfericidade foi avaliada pelo",
+        "teste de Mauchly, com a correção de Greenhouse-Geisser [@greenhouse1959]. A precisão foi",
+        "descrita pelo coeficiente de variação (CV) de cada erro, e o tamanho de efeito, pelo η² parcial,",
+        "pelo pacote `effectsize` [@benshachar2020]. As figuras foram construídas com o `ggplot2`",
+        "[@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: comente a interação (ou a falta dela), quais combinações se separam, o tamanho das diferenças e a precisão de cada erro à luz do fenômeno investigado. Compare com estudos do mesmo organismo e inclua as referências consultadas.*", "",
+      paste("Neste delineamento, o fator da parcela costuma ser testado com menos precisão que o da",
+            "subparcela, porque a sua réplica é a parcela, e há poucas. A falta de efeito dele pode ser",
+            "falta de parcelas. Para testá-lo melhor, é preciso aumentar o número de parcelas; mais",
+            "subparcelas ajudam pouco.")),
+    conclusao = c(
+      "*Sugestão de redação: responda ao objetivo em poucas frases, considerando a interação, a magnitude das diferenças, a incerteza e os limites do delineamento. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_parcelas_clara_marcadores_script <- function(item) {
+  q <- exportacao_parcelas_clara_parametros(item)
+  list(
+    PERGUNTA_COMENTARIO = sprintf("o efeito de %s (parcela) sobre %s depende de %s (subparcela)?",
+                                  q$rotulo_fator_a, q$rotulo_resposta, q$rotulo_fator_b),
+    CHAMADA_COMPARAR = exportacao_parcelas_clara_chamada(item, "script"),
+    FIGURA_PRINCIPAL = exportacao_parcelas_clara_figura(item, "script")
+  )
+}
+
+exportacao_parcelas_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_parcelas_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_parcelas_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_parcelas_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_parcelas_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    ROTULO_A = q$rotulo_fator_a,
+    ROTULO_B = q$rotulo_fator_b,
+    TBL_MEDIAS_INTERACAO = encodeString(sprintf(
+      "Média ± desvio padrão de %s em cada combinação de %s e %s.",
+      q$rotulo_resposta, q$rotulo_fator_a, q$rotulo_fator_b), quote = '"'),
+    TBL_MEDIAS_PRINCIPAIS = encodeString(sprintf(
+      "Médias de %s em cada nível de %s e de %s, com o intervalo de confiança (IC).",
+      q$rotulo_resposta, q$rotulo_fator_a, q$rotulo_fator_b), quote = '"')
+  ))
+}
+
+exportacao_parcelas_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_parcelas_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    RESPOSTA = q$rotulo_resposta,
+    FATOR = q$rotulo_fator_a,
+    FATOR_B = q$rotulo_fator_b,
+    PARCELA = q$parcela,
+    CONTROLE_README = if (q$com_blocos) sprintf("controle local: blocos **%s**", q$bloco) else "sem blocos"
+  ))
+}
+
+
 # ---- ANCOVA em ClaRa -------------------------------------------------------
 # A rota ClaRa da tela da ANCOVA (tipo ancova): comparar_medias() com
 # covariavel = (ClaRa 0.19.0). A figura principal é
@@ -6992,6 +7204,17 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
                   "níveis do primeiro fator" else "tratamentos"),
       sprintf("  mutate(%s = factor(%s, levels = %s))", col_fator, col_fator, niveis_r)
     )
+    # Nas parcelas subdivididas, o segundo fator também leva a ordem da tela,
+    # quando ela não é a alfabética, que se perderia na planilha.
+    segundo <- if (identical(item$tipo, "parcelas_subdivididas")) base_tela[[as.character(item$parametros$fator_b)]]
+    if (is.factor(segundo) && !identical(levels(segundo), sort(levels(segundo)))) {
+      col_b <- exportacao_nome_clara(as.character(item$parametros$fator_b))
+      passo_fator <- c(
+        "  # Os dois fatores, com os níveis na ordem em que a Trilha os mostrou.",
+        sprintf("  mutate(%s = factor(%s, levels = %s),", col_fator, col_fator, niveis_r),
+        sprintf("         %s = factor(%s, levels = c(%s)))", col_b, col_b,
+                paste(encodeString(levels(droplevels(segundo)), quote = '"'), collapse = ", ")))
+    }
   }
   if (cadeia_unica) {
     if (ramo && length(especificos)) {
@@ -7297,6 +7520,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_subamostras_clara_marcadores_script,
     marcadores_qmd = exportacao_subamostras_clara_marcadores_qmd,
     marcadores_readme = exportacao_subamostras_clara_marcadores_readme),
+  # Parcelas subdivididas em ClaRa: comparar_fatores() com parcela.
+  parcelas_clara = molde_clara("parcelas_subdivididas", "parcelas_clara",
+    seleciona = exportacao_parcelas_clara_aceita,
+    marcadores_script = exportacao_parcelas_clara_marcadores_script,
+    marcadores_qmd = exportacao_parcelas_clara_marcadores_qmd,
+    marcadores_readme = exportacao_parcelas_clara_marcadores_readme),
   # Medianas em ClaRa: o Mann-Whitney e o Kruskal-Wallis (comparar_medianas()).
   medianas_clara = molde_clara("mann_whitney", "medianas_clara",
     seleciona = exportacao_medianas_clara_aceita,

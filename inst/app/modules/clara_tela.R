@@ -11,6 +11,7 @@
 # Telas que usam este arquivo: ANOVA de um fator, ANOVA fatorial/DBC/DQL,
 # ANCOVA, teste t (as três formas), regressão linear (uma reta ou uma por
 # grupo), correlação, ANOVA com subamostras,
+# parcelas subdivididas,
 # curvas (as seis de modelar_curva()) e "Descobrindo o Modelo", logística,
 # proporções, medianas (Mann-Whitney, Kruskal-Wallis e Wilcoxon pareado) e a
 # descritiva, que não faz teste.

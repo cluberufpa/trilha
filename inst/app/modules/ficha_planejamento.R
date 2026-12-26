@@ -99,6 +99,7 @@ ficha_rotulo_analise <- function(analise) {
   rotulos <- c(
     anova_um_fator = "ANOVA de um fator",
     anova_mista_subamostras = "ANOVA com subamostras",
+    parcelas_subdivididas = "parcelas subdivididas",
     regressao_linear_simples = "regressão linear simples",
     teste_t_independente = "teste t de duas amostras",
     mann_whitney = "Mann-Whitney",
