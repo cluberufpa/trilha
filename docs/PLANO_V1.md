@@ -29,22 +29,21 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples e retas por grupo, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
-| **Vai para o Projeto R pelo molde antigo** | Poisson, binomial negativa, PCA, agrupamentos |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples e retas por grupo, logística binária, Poisson e binomial negativa, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Vai para o Projeto R pelo molde antigo** | PCA, agrupamentos |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 12 prontas, são 3, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 13 prontas, são 2:
 
-- **Contagens (1):** Poisson e binomial negativa, na mesma tela.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 3 somam-se **4 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 2 somam-se **4 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026 (as parcelas subdivididas já estão prontas): k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 7 ao todo.
+resposta. São 6 ao todo.
 
 ## A fila
 
@@ -66,7 +65,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 10 | ~~ANOVA com subamostras~~ (feita) | `comparar_medias(unidade = )` |
 | 11 | ~~Parcelas subdivididas~~ (feita) | `comparar_fatores(parcela = )` |
 | 12 | ~~Variâncias, uma e duas~~ (feita) | verbo novo, `comparar_variancias()` |
-| 13 | Poisson e binomial negativa | a decidir na sessão |
+| 13 | ~~Poisson e binomial negativa~~ (feita) | `relacionar_variaveis(familia = )` |
 | 14 | PCA | a decidir na sessão |
 | 15 | Agrupamentos | a decidir na sessão |
 | 16 | k-means (análise nova) | junto com os agrupamentos, se couber |
@@ -168,7 +167,7 @@ fila diz onde continuar.
   `grafico_dispersao()`, na sessão 4, porque `grafico_reta()` desenha uma
   regressão, e a correlação não tem reta nem resposta; `descrever_variaveis()`,
   na sessão 5; `modelar_curva()`, na sessão 6, que serve também às curvas da 7; e
-  `comparar_variancias()`, na sessão 12. Resta uma para as sessões 13 a 17. Variação da mesma pergunta continua
+  `comparar_variancias()`, na sessão 12. Resta uma para as sessões 14 a 17. Variação da mesma pergunta continua
   virando argumento.
   Saldo em 26/12/2026: 33 funções exportadas (9 verbos, 12 gráficos e 12 de apoio),
   quatro das cinco usadas.
@@ -343,24 +342,36 @@ fila diz onde continuar.
   das sessões 11 em diante. Para a revisão geral: a ClaRa recusa grupos com hífen no nome, e
   `recifes_ostras_heatmap`, um conjunto de exemplo, tem sítios assim (OP-CR); e a prévia da
   importação mostrou um alerta de coluna ausente numa troca de conjunto.
-- **Próxima: sessão 13,** Poisson e binomial negativa. A tela atual é
-  `modules/mod_regressao_contagem.R` (tipos `regressao_poisson` e `regressao_binomial_negativa`).
-  Conjuntos conferidos no R comum (dispersão é a de Pearson no Poisson; RT, a razão de taxas):
-  - `recifes_ostras_heatmap`, riqueza_especies_zona por estacao (301): dispersão 1,08, e o Poisson
-    cabe. RT do inverno 0,717. Os levantamentos repetem os mesmos recifes;
-  - `salvelino_formalina_remocao`, ovos_eclodidos por formalina e remocao_semanal, com offset
-    log(ovos_iniciais) (30): dispersão 7,75; binomial negativa com θ = 0,69, AIC de 292,5 para
-    161,7. Remoção: RT 8,88 (3,23 a 24,41); formalina: p = 0,216. O máximo de ovos é conhecido:
-    seria também um caso de proporção;
-  - `molinesias_parasitos`, parasitos_total_n por especie e local (128): dispersão 85,3; θ = 0,38,
-    AIC de 7142 para 966,6. O efeito da espécie some: p < 0,001 no Poisson e 0,232 na binomial
-    negativa. É o melhor exemplo do erro de ignorar a superdispersão;
-  - `larvas_peixes_captura`, numero_larvas por estacao e local, com offset log(esforco_h) (58):
-    dispersão 985; θ = 0,32. Estação: p < 0,001 no Poisson e 0,627 na binomial negativa;
-  - `lebistes_parasitos`, contagem_parasitos por sexo, fêmeas e machos (3471): dispersão 30,4;
-    θ = 0,18; RT dos machos 0,613 (0,518 a 0,725). Zeros: 2251 observados, 622 esperados no
-    Poisson e 2278 na binomial negativa. Peixes do mesmo rio não são independentes.
-  `cpue_tubarao` não serve: a CPUE não é contagem.
+- 26/12/2026, **sessão 13 feita** (Trilha 0.3.42, ClaRa 0.35.0): Poisson e binomial negativa em
+  `relacionar_variaveis(familia = )`, da tela ao Projeto R, sem função nova na ClaRa. As decisões
+  e a conferência estão em `CONTAGENS.md`. Em resumo:
+  - a família vai escrita; na tela, o automático segue o teste da razão de verossimilhança entre
+    as duas, e o mesmo teste do efeito aparece sempre nas duas famílias;
+  - o esforço entra com o valor medido (`esforco = `), e o texto fala em taxas por hora;
+  - um preditor, de categorias ou numérico, e no máximo uma variável para descontar;
+  - o efeito é a razão de taxas; a dispersão e os zeros são comparados com simulações do modelo;
+  - CPUE, 0/1 e medidas são recusadas, com a indicação do que usar.
+  Uma tela só no menu, "Poisson e Binomial Negativa", no lugar das duas.
+- **Próxima: sessão 14,** PCA. A tela atual é `modules/mod_pca.R` (tipo e `analise_id` `pca`), com
+  oito abas, FactoMineR, missMDA e as funções de `templates/funcoes_pca.R`: é o maior trabalho da
+  fila até aqui, e pode pedir a quinta função. Conjuntos conferidos no R comum (`prcomp()`; a
+  análise paralela usa 500 simulações e o percentil 95):
+  - `crabs_morfometria`, as cinco medidas (200), na correlação: CP1 95,8% e CP2 3,0%. A CP1 é o
+    tamanho (todas as cargas iguais em sinal), e os grupos de forma e sexo explicam 15,1% dela,
+    74,7% da CP2 e 76,0% da CP3. Autovalor maior que 1 e análise paralela retêm só a CP1: o melhor
+    exemplo de que a componente pequena pode ser a que interessa;
+  - `peixes_morfometria_multivariada`, 35 medidas (299, 3 espécies): 58,6% e 37,3%, e as duas
+    regras retêm 2. A espécie explica 99,5% da CP1;
+  - `morfometria_barbo`, 10 medidas (100): 54,3%, 17,0% e 10,5%. Autovalor maior que 1 retém 3
+    componentes, e a análise paralela, 2. KMO de 0,76;
+  - `truta_acidos_graxos`, 27 ácidos graxos em % (21 aquários, 7 dietas): 46,5% e 21,7%. Mais
+    variáveis que linhas; autovalor maior que 1 retém 5, e a análise paralela, 2. As porcentagens
+    somam perto de 100: são dados de composição;
+  - `lago_vitoria`, da temperatura à condutividade, 13 variáveis (217): na correlação, 27,9% e
+    17,7%; na covariância, 51,8% e 18,7%, com a CP1 quase só do amônio, que tem a maior variância.
+    É o exemplo de por que padronizar unidades diferentes. As amostras repetem locais e
+    profundidades.
+  `qfasa_presas` (302 por 67) fica para os agrupamentos: KMO de 0,38 e 11 espécies.
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (111
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o

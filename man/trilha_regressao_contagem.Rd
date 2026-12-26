@@ -2,7 +2,7 @@
 % Please edit documentation in R/analises.R
 \name{trilha_regressao_contagem}
 \alias{trilha_regressao_contagem}
-\title{Regressão de Poisson ou Binomial Negativa para uma contagem}
+\title{Regressão de Poisson ou binomial negativa para uma contagem}
 \usage{
 trilha_regressao_contagem(
   dados,
@@ -13,18 +13,20 @@ trilha_regressao_contagem(
 \arguments{
 \item{dados}{Um data.frame.}
 
-\item{p}{Lista com \code{resposta}, \code{preditores}, \code{offset} opcional e
-\code{nivel_confianca}.}
+\item{p}{Lista com \code{resposta} e \code{preditor}. Opcionais: \code{ajuste} (a variável
+cujo efeito se desconta), \code{esforco} (horas, área ou volume, com o valor
+medido), \code{nivel_confianca} e os rótulos \code{rotulo_resposta},
+\code{rotulo_preditor}, \code{rotulo_esforco} e \code{rotulo_ajuste}. Os registros antigos,
+com \code{preditores} (até dois), \code{offset} e \code{usar_offset}, continuam valendo.}
 
 \item{familia}{\code{"poisson"} ou \code{"binomial_negativa"}.}
 }
 \value{
-Lista com narrativa, tabela de coeficientes, diagnóstico, gráfico,
-pressupostos, console e o objeto do modelo.
+Lista com narrativa, tabelas, gráfico, pressupostos, console e o
+resultado da ClaRa.
 }
 \description{
-Uma contagem não se comporta como uma medida contínua: zero é possível, os
-valores são inteiros e a variabilidade costuma crescer junto com a média.
-Esta função ajusta Poisson como ponto de partida e Binomial Negativa quando a
-dispersão observada pede uma margem de variação maior.
+Relaciona uma contagem com um preditor. Os números e as frases são os de
+\code{clara::relacionar_variaveis()} com \code{familia}: a razão de taxas, a dispersão,
+os zeros e o mesmo teste nas duas famílias.
 }

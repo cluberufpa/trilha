@@ -698,173 +698,72 @@ trilha_regressao <- function(dados, p, logistica = FALSE) {
   ), graficos_estudo)
 }
 
-#' Regressão de Poisson ou Binomial Negativa para uma contagem
+#' Regressão de Poisson ou binomial negativa para uma contagem
 #'
-#' Uma contagem não se comporta como uma medida contínua: zero é possível, os
-#' valores são inteiros e a variabilidade costuma crescer junto com a média.
-#' Esta função ajusta Poisson como ponto de partida e Binomial Negativa quando a
-#' dispersão observada pede uma margem de variação maior.
+#' Relaciona uma contagem com um preditor. Os números e as frases são os de
+#' `clara::relacionar_variaveis()` com `familia`: a razão de taxas, a dispersão,
+#' os zeros e o mesmo teste nas duas famílias.
 #'
 #' @param dados Um data.frame.
-#' @param p Lista com `resposta`, `preditores`, `offset` opcional e
-#'   `nivel_confianca`.
+#' @param p Lista com `resposta` e `preditor`. Opcionais: `ajuste` (a variável
+#'   cujo efeito se desconta), `esforco` (horas, área ou volume, com o valor
+#'   medido), `nivel_confianca` e os rótulos `rotulo_resposta`,
+#'   `rotulo_preditor`, `rotulo_esforco` e `rotulo_ajuste`. Os registros antigos,
+#'   com `preditores` (até dois), `offset` e `usar_offset`, continuam valendo.
 #' @param familia `"poisson"` ou `"binomial_negativa"`.
-#' @return Lista com narrativa, tabela de coeficientes, diagnóstico, gráfico,
-#'   pressupostos, console e o objeto do modelo.
+#' @return Lista com narrativa, tabelas, gráfico, pressupostos, console e o
+#'   resultado da ClaRa.
 #' @export
 trilha_regressao_contagem <- function(dados, p,
                                           familia = c("poisson", "binomial_negativa")) {
-  # Escolha explicitamente qual motor estatístico será usado.
   familia <- match.arg(familia)
-  # Leia os nomes escolhidos na interface e descarte repetições acidentais.
-  resposta <- as.character(trilha_ou(p$resposta, ""))
-  preditores <- unique(as.character(trilha_ou(p$preditores, character())))
-  offset <- as.character(trilha_ou(p$offset, ""))
-  usar_offset <- isTRUE(p$usar_offset) && nzchar(offset)
-  # A resposta e pelo menos um preditor são necessários para a pergunta proposta.
+  escrito <- function(x) if (length(x) && nzchar(trimws(x[[1]]))) trimws(as.character(x[[1]]))
+  resposta <- trilha_ou(escrito(p$resposta), "")
+  antigos <- unique(as.character(unlist(p$preditores)))
+  if (length(antigos) > 2L) {
+    stop("Este registro tem mais de dois preditores. Refaça a análise com um preditor e, se for o caso, uma variável descontada.", call. = FALSE)
+  }
+  # Com [[ ]]: p$preditor, num registro antigo, casaria com `preditores`.
+  preditor <- trilha_ou(escrito(p[["preditor"]]), utils::tail(antigos, 1))
+  ajuste <- trilha_ou(escrito(p$ajuste), if (length(antigos) == 2L) antigos[[1]])
+  esforco <- trilha_ou(escrito(p$esforco), if (isTRUE(p$usar_offset)) escrito(p$offset))
   if (!nzchar(resposta)) stop("Escolha a variável de contagem.", call. = FALSE)
-  if (!length(preditores)) stop("Escolha ao menos um preditor.", call. = FALSE)
-  if (resposta %in% preditores) {
-    stop("A resposta não pode ser usada também como preditor.", call. = FALSE)
-  }
-  if (usar_offset && offset %in% preditores) {
-    stop("O offset representa exposição e não deve ser usado também como preditor.", call. = FALSE)
-  }
-  # Confira todos os nomes antes de filtrar linhas da base.
-  colunas <- c(resposta, preditores, if (usar_offset) offset)
-  trilha_colunas(dados, colunas)
-  # Remova somente os casos incompletos nas variáveis que entram neste ajuste.
-  preparo <- trilha_completos(dados, colunas)
-  d <- preparo$dados
-  if (nrow(d) < 3L) {
-    stop("A regressão de contagem precisa de pelo menos três observações completas.", call. = FALSE)
-  }
-  # Garanta que a resposta realmente seja uma contagem inteira e não negativa.
-  y <- d[[resposta]]
-  if (!is.numeric(y) || any(!is.finite(y)) || any(y < 0) || any(abs(y - round(y)) > 1e-8)) {
-    stop("A resposta deve conter contagens inteiras não negativas, como número de indivíduos ou ocorrências.", call. = FALSE)
-  }
-  # O offset representa exposição e, por isso, precisa ser numérico e estritamente positivo.
-  offset_log <- NULL
-  if (usar_offset) {
-    exposicao <- d[[offset]]
-    if (!is.numeric(exposicao) || any(!is.finite(exposicao)) || any(exposicao <= 0)) {
-      stop("O offset precisa ser numérico e maior que zero em todas as linhas usadas no modelo.", call. = FALSE)
-    }
-    offset_log <- log(exposicao)
-    d$.trilha_offset_log <- offset_log
-  }
-  # Monte a fórmula com os nomes reais das colunas, sem concatenar texto inseguro.
-  termos_formula <- c(preditores, if (usar_offset) "offset(.trilha_offset_log)")
-  formula_modelo <- stats::reformulate(termos_formula, response = resposta)
-  # Ajuste o Poisson ou a Binomial Negativa com o offset explicitamente na fórmula.
-  modelo <- tryCatch(
-    if (identical(familia, "poisson")) {
-      stats::glm(formula_modelo, data = d, family = stats::poisson())
-    } else {
-      MASS::glm.nb(formula_modelo, data = d)
-    },
-    error = function(e) {
-      stop(sprintf("Não foi possível ajustar o modelo de contagem: %s", conditionMessage(e)), call. = FALSE)
-    }
-  )
-  # A dispersão de Pearson compara a variação residual com a esperada pelo modelo.
-  graus_liberdade <- stats::df.residual(modelo)
-  if (graus_liberdade <= 0L) {
-    stop("Faltam graus de liberdade residuais. Reduza o número de preditores ou use mais observações.", call. = FALSE)
-  }
-  residuos_pearson <- stats::residuals(modelo, type = "pearson")
-  dispersao <- sum(residuos_pearson^2, na.rm = TRUE) / graus_liberdade
-  # Construa intervalos de Wald na escala do log e depois volte à razão de taxas.
-  nivel <- as.numeric(trilha_ou(p$nivel_confianca, 0.95))
-  if (!is.finite(nivel) || nivel <= 0 || nivel >= 1) nivel <- 0.95
-  z_critico <- stats::qnorm((1 + nivel) / 2)
-  coeficientes_brutos <- as.data.frame(summary(modelo)$coefficients, check.names = FALSE)
-  nomes_colunas <- names(coeficientes_brutos)
-  estimativa <- coeficientes_brutos[[1]]
-  erro_padrao <- coeficientes_brutos[[2]]
-  estatistica_z <- coeficientes_brutos[[3]]
-  p_valor <- coeficientes_brutos[[length(nomes_colunas)]]
+  if (!length(preditor)) stop("Escolha o preditor.", call. = FALSE)
+  trilha_colunas(dados, c(resposta, preditor, esforco, ajuste))
+  resultado <- do.call(clara::relacionar_variaveis, c(
+    list(as.data.frame(dados), resposta = as.name(resposta), preditor = as.name(preditor), familia = familia,
+         rotulo_resposta = trilha_ou(escrito(p$rotulo_resposta), resposta),
+         rotulo_preditor = trilha_ou(escrito(p$rotulo_preditor), preditor),
+         confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95))),
+    if (length(esforco)) c(list(esforco = as.name(esforco)), list(rotulo_esforco = escrito(p$rotulo_esforco))),
+    if (length(ajuste)) c(list(ajustar_por = as.name(ajuste)), list(rotulo_ajuste = escrito(p$rotulo_ajuste)))))
+  textos <- clara::escrever_resultados(resultado)
+  coeficientes <- resultado$coeficientes
   tabela <- data.frame(
-    Termo = rownames(coeficientes_brutos),
-    Estimativa = estimativa,
-    `Erro-padrão` = erro_padrao,
-    `z` = estatistica_z,
-    `p-valor` = p_valor,
-    `Razão de taxas` = exp(estimativa),
-    `IC 95% inferior` = exp(estimativa - z_critico * erro_padrao),
-    `IC 95% superior` = exp(estimativa + z_critico * erro_padrao),
-    check.names = FALSE
-  )
-  rownames(tabela) <- NULL
-  # Resuma ajuste e dispersão em uma tabela que também segue para o Projeto R.
-  indicadores <- c("N", "Linhas excluídas", "AIC", "Desvio residual", "GL residuais", "Dispersão de Pearson")
-  valores <- c(nrow(d), preparo$descartadas, stats::AIC(modelo), stats::deviance(modelo), graus_liberdade, dispersao)
-  if (identical(familia, "binomial_negativa")) {
-    indicadores <- c(indicadores, "Theta")
-    valores <- c(valores, modelo$theta)
-  }
-  diagnosticos <- data.frame(Indicador = indicadores, Valor = valores, check.names = FALSE)
-  # Traduza a dispersão em uma próxima decisão, sem declarar que o modelo é verdade final.
-  if (identical(familia, "poisson")) {
-    orientacao <- dplyr::case_when(
-      dispersao <= 1.5 ~ sprintf("A dispersão de Pearson foi %s, próxima de 1. Não há sinal forte de superdispersão por este diagnóstico; ainda examine o desenho e os resíduos.", trilha_num(dispersao, 2L)),
-      dispersao <= 2 ~ sprintf("A dispersão de Pearson foi %s, acima de 1. Há variação residual extra; compare com a Regressão Binomial Negativa antes de concluir.", trilha_num(dispersao, 2L)),
-      TRUE ~ sprintf("A dispersão de Pearson foi %s, bem acima de 1. O Poisson pode subestimar a incerteza; ajuste também a Regressão Binomial Negativa.", trilha_num(dispersao, 2L))
-    )
-  } else {
-    orientacao <- sprintf("A Binomial Negativa permite variação maior que a média. A dispersão de Pearson foi %s; interprete-a junto aos resíduos, ao theta e ao delineamento.", trilha_num(dispersao, 2L))
-  }
-  # Descreva o que foi ajustado sem transformar associação estatística em causalidade.
-  nome_familia <- if (identical(familia, "poisson")) "Poisson" else "Binomial Negativa"
-  narrativa <- sprintf(
-    "A regressão de %s para '%s' foi ajustada com %d observações e %d preditor(es)%s. AIC = %s e dispersão de Pearson = %s. %s",
-    nome_familia, resposta, nrow(d), length(preditores),
-    if (usar_offset) sprintf(", com offset log(%s)", offset) else "",
-    trilha_num(stats::AIC(modelo), 2L), trilha_num(dispersao, 2L), orientacao
-  )
-  # Liste as verificações que dependem de ciência do estudo, não apenas de software.
-  pressupostos <- c(
-    "Cada linha deve representar uma unidade de contagem definida pelo delineamento.",
-    "A independência vem da amostragem, do experimento ou do tratamento de agrupamentos, não de um p-valor.",
-    "A forma log-linear e a ausência de padrões fortes nos resíduos devem ser avaliadas antes da interpretação final.",
-    if (usar_offset) sprintf("O offset '%s' precisa representar exposição mensurada sem erro relevante.", offset),
-    if (identical(familia, "poisson")) "A dispersão de Pearson orienta a comparação com Binomial Negativa." else "A Binomial Negativa acomoda superdispersão, mas não corrige dependência entre observações."
-  )
-  # Desenhe os resíduos de Pearson contra os valores ajustados com a paleta Ocean.
-  grafico <- NULL
-  if (requireNamespace("ggplot2", quietly = TRUE)) {
-    dados_grafico <- data.frame(
-      ajustados = stats::fitted(modelo),
-      residuos_pearson = residuos_pearson
-    )
-    grafico <- ggplot2::ggplot(dados_grafico, ggplot2::aes(x = .data$ajustados, y = .data$residuos_pearson)) +
-      ggplot2::geom_hline(yintercept = 0, color = "#0F3B5F", linewidth = 0.6) +
-      ggplot2::geom_point(color = "#2E7D8F", alpha = 0.78, size = 2.3) +
-      ggplot2::geom_smooth(method = "loess", formula = y ~ x, se = FALSE, color = "#E76F51", linewidth = 0.9) +
-      ggplot2::theme_minimal(base_size = 12) +
-      ggplot2::labs(
-        title = paste("Diagnóstico de resíduos:", nome_familia),
-        subtitle = "Resíduos de Pearson versus contagens ajustadas",
-        x = "Contagem ajustada",
-        y = "Resíduo de Pearson"
-      )
-  }
-  # Preserve a saída original para quem quiser conferir o ajuste no console.
-  console <- utils::capture.output(summary(modelo))
-  # Entregue componentes separados para a interface, o relatório e o Projeto R.
+    Termo = trimws(paste(coeficientes$variavel, coeficientes$categoria)), Estimativa = coeficientes$estimativa,
+    `Erro-padrão` = coeficientes$ep, z = coeficientes$z, `p-valor` = coeficientes$p,
+    `Razão de taxas` = coeficientes$razao_taxas, `IC inferior` = coeficientes$ic_inf,
+    `IC superior` = coeficientes$ic_sup, check.names = FALSE)
+  pressupostos <- resultado$pressupostos
+  ajuste_do_modelo <- resultado$ajuste
   list(
-    narrativa = narrativa,
+    # Sem o itálico do Markdown das frases da ClaRa (*p*).
+    narrativa = gsub("*", "", trimws(paste(textos$amostra, textos$teste, textos$razao, textos$familia,
+                                           textos$caminhos)), fixed = TRUE),
+    descritivos = as.data.frame(resultado$resumo),
     tabela = tabela,
-    grafico = grafico,
-    pressupostos = pressupostos,
-    diagnosticos = diagnosticos,
-    console = console,
-    objeto = modelo,
-    dispersao = dispersao,
-    orientacao_dispersao = orientacao,
-    resumo = list(n = nrow(d), aic = stats::AIC(modelo), dispersao = dispersao,
-                  theta = if (identical(familia, "binomial_negativa")) modelo$theta else NA_real_)
+    grafico = if (resultado$nomes$numerico) clara::grafico_dispersao(resultado, explicacao = FALSE) else
+      clara::grafico_medias(resultado, explicacao = FALSE),
+    pressupostos = data.frame(
+      Verificação = sprintf("%s (%s)", pressupostos$pressuposto, pressupostos$teste),
+      Resultado = paste0(vapply(pressupostos$p, trilha_p, character(1)), ": ", pressupostos$leitura),
+      check.names = FALSE),
+    diagnosticos = data.frame(
+      Indicador = c("N", "Linhas excluídas", "AIC", "GL residuais", "Dispersão de Pearson",
+                    if (identical(familia, "binomial_negativa")) "Theta"),
+      Valor = c(ajuste_do_modelo$n, resultado$amostra$excluidas, ajuste_do_modelo$aic, ajuste_do_modelo$gl,
+                ajuste_do_modelo$dispersao, if (identical(familia, "binomial_negativa")) resultado$familias$theta)),
+    console = utils::capture.output(print(resultado)), objeto = resultado
   )
 }
 

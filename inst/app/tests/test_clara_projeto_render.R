@@ -30,6 +30,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_anova_mista.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_parcelas.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_variancias.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_regressao_contagem.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_curva.R"), encoding = "UTF-8")
 })
@@ -500,7 +501,36 @@ caso_variancias <- function(dados, parametros, esperado, arquivo, no_word, tipo 
          esperado = esperado, import_info = list(source = "local", file_name = arquivo), no_word = no_word), list(...))
 }
 
+# Contagens: os conjuntos da sessão 13. O esperado é o qui-quadrado da razão de
+# verossimilhança do preditor, por drop1() no glm() ou no glm.nb().
+recifes_riqueza <- as.data.frame(clara::carregar_dados("recifes_ostras_heatmap"))
+salvelino_ovos <- as.data.frame(clara::carregar_dados("salvelino_formalina_remocao"))
+molinesias_parasitos <- as.data.frame(clara::carregar_dados("molinesias_parasitos"))
+larvas_captura <- as.data.frame(clara::carregar_dados("larvas_peixes_captura"))
+doses <- local({
+  set.seed(5)
+  data.frame(dose_mg_l = rep(1:20, 3), copepodes = stats::rpois(60, exp(3 - 0.08 * rep(1:20, 3))))
+})
+caso_contagem <- function(dados, parametros, formula, arquivo, no_word, ...) {
+  familia <- parametros$familia_usada
+  item <- item_repetidas(contagem_tipo_execucao(familia), utils::modifyList(
+    list(familia = "auto", titulo_grafico = "", preditor_numerico = FALSE), parametros))
+  item$titulo <- "Contagens"
+  esperado <- function() {
+    dados <- dados
+    modelo <- if (identical(familia, "poisson")) stats::glm(formula, stats::poisson(), dados) else
+      MASS::glm.nb(formula, data = dados)
+    environment(modelo$terms) <- environment()
+    utils::tail(stats::drop1(modelo, test = "LRT")$LRT, 1)
+  }
+  c(list(dados = dados, item = item, tela = contagem_clara_rodar, esperado = esperado, tolerancia = 1e-6,
+         import_info = list(source = "local", file_name = arquivo), no_word = no_word), list(...))
+}
+
 rotas_info <- list(
+  contagem_clara = list(chamada = exportacao_contagem_clara_chamada,
+    figura = exportacao_contagem_clara_figura,
+    estatistica = "tail(resultado$teste$qui2, 1)", tabela = "RT", resumo = "Zeros"),
   variancias_clara = list(chamada = exportacao_variancias_clara_chamada,
     figura = exportacao_variancias_clara_figura,
     estatistica = "resultado$teste$f", tabela = "Razão", resumo = "CV (%)"),
@@ -930,6 +960,30 @@ casos <- list(
     osmolaridade = caso_subamostras(subset(whitefish, dia == 252), "osmolaridade_total_mosm",
       "salinidade_ppt", "id_tanque", c("Osmolaridade (mOsm)", "Salinidade", "Tanque"),
       "whitefish.xlsx", "de 2 a 3 por unidade")
+  ),
+  # Contagens: relacionar_variaveis(familia = ), com o Poisson, a binomial
+  # negativa, o esforço, o ajuste, três categorias e um preditor numérico.
+  contagem_clara = list(
+    recifes = caso_contagem(recifes_riqueza, list(resposta = "riqueza_especies_zona", preditor = "estacao",
+        familia_usada = "poisson", rotulo_resposta = "Riqueza de espécies", rotulo_preditor = "Estação"),
+      riqueza_especies_zona ~ estacao, "recifes.xlsx", "28,3% menor", no_script = 'familia         = "poisson"'),
+    salvelino = caso_contagem(salvelino_ovos, list(resposta = "ovos_eclodidos", preditor = "remocao_semanal",
+        ajuste = "formalina", esforco = "ovos_iniciais", familia_usada = "binomial_negativa",
+        rotulo_resposta = "Ovos eclodidos", rotulo_preditor = "Remoção semanal",
+        rotulo_esforco = "ovo incubado", rotulo_ajuste = "Formalina"),
+      ovos_eclodidos ~ formalina + remocao_semanal + offset(log(ovos_iniciais)), "salvelino.xlsx", "8,88 vezes",
+      no_script = c("esforco         = ovos_iniciais", "# semanal, descontado o efeito de Formalina?",
+                    'formalina = factor(formalina, levels = c("sem", "com"))')),
+    molinesias = caso_contagem(molinesias_parasitos, list(resposta = "parasitos_total_n", preditor = "especie",
+        ajuste = "local", familia_usada = "binomial_negativa", rotulo_resposta = "Parasitos por peixe"),
+      parasitos_total_n ~ local + especie, "molinesias.xlsx", "não há excesso de zeros"),
+    larvas = caso_contagem(larvas_captura, list(resposta = "numero_larvas", preditor = "local", ajuste = "estacao",
+        esforco = "esforco_h", familia_usada = "binomial_negativa", rotulo_resposta = "Larvas",
+        rotulo_preditor = "Local", rotulo_esforco = "hora", rotulo_ajuste = "Estação"),
+      numero_larvas ~ estacao + local + offset(log(esforco_h)), "larvas.xlsx", "ajuste de Tukey"),
+    doses = caso_contagem(doses, list(resposta = "copepodes", preditor = "dose_mg_l", preditor_numerico = TRUE,
+        familia_usada = "poisson", rotulo_resposta = "Copépodes", rotulo_preditor = "Dose (mg/L)"),
+      copepodes ~ dose_mg_l, "doses.xlsx", "A cada unidade", resumo = "mediana")
   ),
   # Variâncias: comparar_variancias(), pelo F, pelo Levene, unilateral e contra
   # uma referência, pelos dois caminhos.

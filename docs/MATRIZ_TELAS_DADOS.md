@@ -26,7 +26,7 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Retas por grupo | 3 | crabs_morfometria, pinguins, abalone_adultos (testados na tela e no Word, sessão 8) |
 | Regressão linear múltipla | 1 | solha_baltico_2008_t4 |
 | Regressão logística | 2 | molinesias_parasitos, cabezon_maturidade |
-| Poisson / binomial negativa | 5 | recifes_ostras_heatmap (Poisson), salvelino_formalina_remocao, molinesias_parasitos, larvas_peixes_captura, lebistes_parasitos: conferidos no R comum para a sessão 13 |
+| Poisson / binomial negativa | 5 | recifes_ostras_heatmap (Poisson), salvelino_formalina_remocao, molinesias_parasitos, larvas_peixes_captura, lebistes_parasitos: testados na tela e no Word, sessão 13 (o de lebistes, só na tela) |
 | Potência / peso-comprimento | 4 | peixes_neotropicais_biometria, cangulo_crescimento, ruffe_biometria (os três testados na sessão 6), bighill_peixes |
 | Logística, exponencial, logarítmica, polinomial e Descobrindo o Modelo | 4 | molinesias_crescimento, secagem_bagre, platycephalus_crescimento, cangulo_crescimento (testados na tela e no Word, sessão 7) |
 | Von Bertalanffy / crescimento | 8 | cangulo_crescimento, snapper_hg, truta_riacho_crescimento, mesocosmos_secagem, molinesias_crescimento, haemulon_crescimento (testados na sessão 6: haemulon e snapper) |

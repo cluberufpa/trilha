@@ -387,6 +387,7 @@ testes <- c(
   "test_anova_mista.R",
   "test_parcelas.R",
   "test_variancias.R",
+  "test_regressao_contagem.R",
   "test_anova_dois_fatores.R",
   "test_anova_exportacao.R",
   "test_t_degraus_molde.R",

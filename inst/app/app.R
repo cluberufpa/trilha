@@ -1144,13 +1144,13 @@ ui <- page_navbar(
       )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta de contagem")),
-    painel_sob_demanda("regressao_poisson",
-      title = "Poisson", icon = icon("hashtag"),
-      conteudo = function() mod_regressao_contagem_ui("regressao_poisson", "poisson")
-    ),
-    painel_sob_demanda("regressao_binomial_negativa",
-      title = "Binomial Negativa", icon = icon("chart-column"),
-      conteudo = function() mod_regressao_contagem_ui("regressao_binomial_negativa", "binomial_negativa")
+    painel_sob_demanda("regressao_contagem",
+      title = "Poisson e Binomial Negativa", icon = icon("hashtag"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_regressao_contagem",
+        tagList(mod_seletor_base_analise_ui("base_regressao_contagem"), mod_regressao_contagem_ui("regressao_contagem")),
+        mod_registrar_execucao_ui("registrar_regressao_contagem")
+      )
     )
   ),
 
@@ -3044,18 +3044,16 @@ trilha::run_app(launch.browser = TRUE)</pre>
     curva_painel_server(id, curvas_dos_paineis[[id]], dados_analise, import_info, registro_bases_rv, cache_bases_rv,
                         revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv)
   }))
-  iniciar_sob_demanda("regressao_poisson", function() {
-    regressao_poisson <- mod_regressao_contagem_server(
-      "regressao_poisson", "poisson", dados_analise,
-      registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
-      registro_execucoes_rv, contador_execucoes_rv
+  iniciar_sob_demanda("regressao_contagem", function() {
+    seletor <- mod_seletor_base_analise_server(
+      "base_regressao_contagem", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A regressão de contagem"
     )
-  })
-  iniciar_sob_demanda("regressao_binomial_negativa", function() {
-    regressao_binomial_negativa <- mod_regressao_contagem_server(
-      "regressao_binomial_negativa", "binomial_negativa", dados_analise,
-      registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
-      registro_execucoes_rv, contador_execucoes_rv
+    analise <- mod_regressao_contagem_server("regressao_contagem", seletor$dados)
+    mod_registrar_execucao_server(
+      "registrar_regressao_contagem", analise$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "regressao_contagem", "A regressão de contagem"
     )
   })
   iniciar_sob_demanda("discovery", function() {

@@ -468,8 +468,10 @@ exportacao_pergunta <- function(execucao) {
     regressao_logistica = sprintf("o que prevê a ocorrência de '%s'?", p$resposta),
     correlacao = sprintf("'%s' e '%s' variam juntas?", p$variavel_1, p$variavel_2),
     curva = sprintf("que curva descreve '%s' em função de '%s'?", p$resposta, p$preditor),
-    regressao_poisson = sprintf("como a contagem de '%s' varia com os preditores escolhidos?", p$resposta),
-    regressao_binomial_negativa = sprintf("como a contagem de '%s' varia quando há superdispersão?", p$resposta),
+    regressao_poisson = sprintf("como a contagem de '%s' varia com %s?", p$resposta,
+                                paste0("'", exportacao_contagem_colunas(p)$preditores, "'", collapse = " e ")),
+    regressao_binomial_negativa = sprintf("como a contagem de '%s' varia com %s?", p$resposta,
+                                          paste0("'", exportacao_contagem_colunas(p)$preditores, "'", collapse = " e ")),
     teste_t_two_ind = sprintf("a média de '%s' difere entre os dois grupos de '%s'?",
                               p$resposta, p$grupo),
     teste_t_one_val = sprintf("a média de '%s' difere do valor de referência?", p$variavel),
@@ -673,12 +675,14 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
 
   # Poisson e Binomial Negativa compartilham a preparação; só muda o motor do ajuste.
   codigo_contagem <- function(familia) {
-    preditores <- vetor_r(p$preditores)
-    colunas <- vetor_r(c(p$resposta, p$preditores, if (isTRUE(p$usar_offset)) p$offset))
-    offset <- if (isTRUE(p$usar_offset)) c(
-      sprintf("dados_modelo$.trilha_offset_log <- log(dados_modelo[[%s]])", texto_r(p$offset))
+    k <- exportacao_contagem_colunas(p)
+    preditores <- vetor_r(k$preditores)
+    colunas <- vetor_r(c(k$resposta, k$preditores, k$offset))
+    offset <- if (!is.null(k$offset)) c(
+      "# O esforço entra pelo logaritmo, com o coeficiente fixo em 1 (offset).",
+      sprintf("dados_modelo$.trilha_offset_log <- log(dados_modelo[[%s]])", texto_r(k$offset))
     ) else character()
-    termos <- if (isTRUE(p$usar_offset)) {
+    termos <- if (!is.null(k$offset)) {
       sprintf("c(%s, %s)", preditores, texto_r("offset(.trilha_offset_log)"))
     } else {
       preditores
@@ -5041,6 +5045,259 @@ exportacao_logistica_clara_marcadores_readme <- function(item, nome_projeto, imp
   ))
 }
 
+# ---- Contagens em ClaRa: Poisson e binomial negativa --------------------------
+# A rota ClaRa da tela das contagens (tipos regressao_poisson e
+# regressao_binomial_negativa): relacionar_variaveis() com familia (ClaRa
+# 0.35.0). A família vai sempre escrita: no automático, a tela escolhe pelo
+# teste entre as duas e guarda a escolha em familia_usada. A figura principal é
+# grafico_medias(), com categorias, ou grafico_dispersao(), com preditor
+# numérico. Os registros da tela antiga traziam vários preditores; até dois,
+# o último é o preditor e o outro, o ajuste.
+exportacao_contagem_clara_parametros <- function(item) {
+  p <- item$parametros
+  escrita <- function(x) if (exportacao_clara_escrito(x)) as.character(x)[[1]]
+  antigos <- as.character(unlist(p$preditores))
+  resposta <- as.character(p$resposta %||% "resposta")
+  # Com [[ ]]: p$preditor, num registro antigo, casaria com `preditores`.
+  preditor <- as.character(p[["preditor"]] %||% utils::tail(antigos, 1))
+  esforco <- escrita(p$esforco) %||% (if (isTRUE(p$usar_offset)) escrita(p$offset))
+  ajuste <- escrita(p$ajuste) %||% (if (length(antigos) == 2L) antigos[[1]])
+  familia <- p$familia_usada %||%
+    (if (identical(item$tipo, "regressao_binomial_negativa")) "binomial_negativa" else "poisson")
+  poisson <- identical(familia, "poisson")
+  list(
+    resposta = resposta,
+    preditor = preditor,
+    esforco = esforco,
+    ajuste = ajuste,
+    numerico = isTRUE(p$preditor_numerico),
+    familia = familia,
+    poisson = poisson,
+    automatica = identical(p$familia, "auto"),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_preditor = exportacao_clara_rotulo(p$rotulo_preditor, preditor),
+    rotulo_esforco = if (!is.null(esforco)) exportacao_clara_rotulo(p$rotulo_esforco, paste("unidade de", esforco)),
+    rotulo_ajuste = if (!is.null(ajuste)) exportacao_clara_rotulo(p$rotulo_ajuste, ajuste),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_preditor_escrito = exportacao_clara_escrito(p$rotulo_preditor),
+    rotulo_esforco_escrito = exportacao_clara_escrito(p$rotulo_esforco),
+    titulo = trimws(as.character(p$titulo_grafico %||% "")),
+    confianca = p$nivel_confianca %||% .95,
+    nome_familia = if (poisson) "regressão de Poisson" else "regressão binomial negativa"
+  )
+}
+
+# As colunas do modelo, para o código de estudo do projeto com várias análises.
+exportacao_contagem_colunas <- function(p) {
+  q <- exportacao_contagem_clara_parametros(list(parametros = p))
+  list(resposta = q$resposta, offset = q$esforco,
+       preditores = if (length(p$preditores)) as.character(unlist(p$preditores)) else c(q$ajuste, q$preditor))
+}
+
+# A rota vale para um projeto com uma execução só. O registro da tela antiga
+# não diz se o preditor é numérico, e segue no projeto com várias análises.
+exportacao_contagem_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item) || !is.element(item$tipo, c("regressao_poisson", "regressao_binomial_negativa"))) return(FALSE)
+  if (length(item$parametros$preditores)) return(FALSE)
+  q <- exportacao_contagem_clara_parametros(item)
+  is.element(q$familia, c("poisson", "binomial_negativa")) &&
+    !anyDuplicated(c(q$resposta, q$preditor, q$esforco, q$ajuste))
+}
+
+# A chamada, nas três formas (exportacao_clara_chamada()).
+exportacao_contagem_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_contagem_clara_parametros(item)
+  texto <- function(x) encodeString(x, quote = '"')
+  exportacao_clara_chamada(
+    "relacionar_variaveis",
+    argumentos = c(
+      list(resposta = exportacao_nome_clara(q$resposta),
+           preditor = exportacao_nome_clara(q$preditor),
+           familia  = texto(q$familia)),
+      if (!is.null(q$esforco)) list(esforco = exportacao_nome_clara(q$esforco)),
+      if (!is.null(q$ajuste)) list(ajustar_por = exportacao_nome_clara(q$ajuste)),
+      list(rotulo_resposta = texto(q$rotulo_resposta),
+           rotulo_preditor = texto(q$rotulo_preditor)),
+      if (!is.null(q$esforco)) list(rotulo_esforco = texto(q$rotulo_esforco)),
+      if (!is.null(q$ajuste)) list(rotulo_ajuste = texto(q$rotulo_ajuste)),
+      list(confianca = format(q$confianca, digits = 15, decimal.mark = "."))),
+    notas = c(
+      familia         = '"poisson" ou "binomial_negativa"',
+      esforco         = "o valor medido, e não o logaritmo dele",
+      ajustar_por     = "desconta o efeito desta variável",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Parasitos por peixe"'),
+      rotulo_preditor = paste0("no texto e na figura", if (!q$rotulo_preditor_escrito) ', ex.: "Espécie"'),
+      rotulo_esforco  = paste0("uma unidade do esforço", if (!q$rotulo_esforco_escrito) ', ex.: "hora"')
+    ),
+    forma = forma)
+}
+
+# A figura principal: as observações e o que o modelo estima, com o IC.
+exportacao_contagem_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_contagem_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  if (q$numerico) return(exportacao_clara_figura("grafico_dispersao",
+    list(titulo              = exportacao_clara_titulo_arg(q$titulo),
+         explicacao          = f$explicacao,
+         mostrar_tendencia   = "TRUE",
+         mostrar_faixa       = "TRUE",
+         mostrar_coeficiente = "TRUE",
+         tamanho_texto       = "12",
+         fonte               = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas,
+      mostrar_tendencia   = "a curva que o modelo estima",
+      mostrar_faixa       = "o intervalo de confiança da curva",
+      mostrar_coeficiente = "a razão de taxas, o IC, o p e o n no canto"),
+    forma = forma))
+  exportacao_clara_figura("grafico_medias",
+    list(titulo           = exportacao_clara_titulo_arg(q$titulo),
+         explicacao       = f$explicacao,
+         mostrar_pontos   = "TRUE",
+         mostrar_media_dp = "TRUE",
+         mostrar_letras   = "TRUE",
+         cores            = '"ocean"',
+         tamanho_texto    = "12",
+         fonte            = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas,
+      mostrar_pontos   = "as observações",
+      mostrar_media_dp = "o valor estimado, ao lado do losango",
+      mostrar_letras   = "letras iguais: sem diferença significativa"),
+    forma = forma)
+}
+
+exportacao_contagem_clara_pergunta <- function(q) {
+  sprintf("%s de %s muda com %s%s?", if (is.null(q$esforco)) "a contagem média" else "a taxa",
+          if (is.null(q$esforco)) q$rotulo_resposta else paste(q$rotulo_resposta, "por", q$rotulo_esforco),
+          q$rotulo_preditor,
+          if (is.null(q$ajuste)) "" else paste0(", descontado o efeito de ", q$rotulo_ajuste))
+}
+
+# Os textos padrão das seções do relatório.
+exportacao_contagem_clara_textos <- function(item) {
+  q <- exportacao_contagem_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  modelo <- if (q$poisson) paste(
+    "regressão de Poisson (modelo linear generalizado com ligação logarítmica) [@mccullagh1989]") else paste(
+    "regressão binomial negativa, com ligação logarítmica [@hilbe2011], ajustada com o pacote `MASS`",
+    "[@venables2002]")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Parasitos num peixe, larvas num arrasto e espécies num recife são contagens: números inteiros, com",
+            "zeros frequentes e uma variação que cresce com a média. Esses dados pedem modelos próprios, que",
+            "comparam as contagens por uma razão, e não por uma diferença."), "",
+      sprintf("Neste estudo, examinou-se se %s", sub("[?]$", ".", exportacao_contagem_clara_pergunta(q)))),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, como a contagem foi feita e os critérios de seleção.*", "",
+      paste0("As análises foram feitas no R [@rcore2025]. A contagem de ", q$rotulo_resposta,
+             " foi relacionada com ", q$rotulo_preditor, " por ", modelo,
+             if (!is.null(q$ajuste)) paste0(", com ", q$rotulo_ajuste, " no modelo, sem interação"), ".",
+             if (!is.null(q$esforco)) paste0(
+               " Como o esforço variou entre as observações, o logaritmo de `", q$esforco,
+               "` entrou como *offset*, e os resultados são taxas por ", q$rotulo_esforco, ".")), "",
+      paste0("O efeito foi testado pela razão de verossimilhança e descrito pela razão de taxas, com intervalo de ",
+             "confiança de ", ic, "%",
+             if (!q$numerico) paste(". As categorias foram comparadas pelas médias estimadas do modelo, com o pacote",
+                                    "`emmeans` [@lenth2026] e, quando eram três ou mais, com o ajuste de Tukey"),
+             ". Adotou-se nível de significância de ", alfa, "."), "",
+      paste("O Poisson supõe que a variância é igual à média. A dispersão de Pearson e o teste da razão de",
+            "verossimilhança entre o Poisson e a binomial negativa mediram a variação além disso [@verhoef2007].",
+            "A dispersão e o número de zeros foram comparados com 1000 simulações do próprio modelo, e o ajuste",
+            "foi examinado pelos resíduos quantílicos [@dunn1996]. As figuras foram construídas com o",
+            "`ggplot2` [@wickham2016]."), "",
+      "A independência das observações depende do delineamento e deve ser justificada pela unidade amostral."),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: diga o que a razão de taxas significa no seu problema, compare com outros estudos e inclua as referências consultadas.*", "",
+      paste("Uma razão de taxas não mostra a causa da mudança.",
+            if (is.null(q$esforco)) "Se o esforço, a área ou o volume mudou entre as observações e não foi medido, parte da diferença pode vir dele." else
+              "O modelo supõe que o dobro do esforço dá, em média, o dobro da contagem; convém dizer por que isso é razoável neste estudo.")),
+    conclusao = c(
+      "*Sugestão de redação: responda à pergunta em poucas frases, com a magnitude, a incerteza e os limites do delineamento.*")
+  )
+}
+
+exportacao_contagem_clara_marcadores_script <- function(item) {
+  q <- exportacao_contagem_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Regressão de contagem"),
+    PERGUNTA_COMENTARIO = strwrap(paste("Pergunta:", exportacao_contagem_clara_pergunta(q)),
+                                  width = 78, prefix = "# "),
+    COMENTARIO_GLIMPSE = if (q$numerico) "# A base pronta: a contagem deve ser um número inteiro, e o preditor, número." else
+      "# A base pronta: a contagem deve ser um número inteiro, e o preditor, fator (fct).",
+    COMENTARIO_FAMILIA = c(
+      if (q$automatica) c(
+        sprintf("# A Trilha escreveu \"%s\" pelo teste entre as duas famílias,", q$familia),
+        "# nesta base."),
+      if (!is.null(q$esforco)) c(
+        "# esforco = recebe o valor medido (horas, m², litros). A contagem fica inteira:",
+        "# o modelo compara taxas por unidade de esforço, sem dividir nada antes."),
+      if (!is.null(q$ajuste)) c(
+        "# ajustar_por = desconta o efeito de mais uma variável, sem interação: supõe que",
+        "# a razão de taxas é a mesma em todos os valores dela.")),
+    CHAMADA_RELACIONAR = exportacao_contagem_clara_chamada(item, "script"),
+    COMENTARIO_RESUMO = if (q$numerico) "# a estimativa no mínimo, na mediana e no máximo do preditor" else
+      "# a estimativa em cada categoria, com IC, zeros e letra",
+    TRECHO_PARES = if (!q$numerico) "resultado$pares               # a razão entre as categorias (Tukey, se forem três ou mais)",
+    COMENTARIO_FIGURA = if (q$numerico) c(
+      "# 6.1 Figura principal, a que vai para o artigo: as observações e a curva que o",
+      "# modelo estima, com o intervalo de confiança.") else c(
+      "# 6.1 Figura principal, a que vai para o artigo: as observações e, no losango, o",
+      "# que o modelo estima em cada categoria, com o intervalo de confiança."),
+    FIGURA_PRINCIPAL = exportacao_contagem_clara_figura(item, "script"),
+    TRECHO_ESFORCO = if (!is.null(q$esforco)) "textos$esforco",
+    SALVAR_PARES = if (!q$numerico) "               pares               = resultado$pares,"
+  )
+}
+
+exportacao_contagem_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_contagem_clara_parametros(item)
+  citar <- function(x) encodeString(x, quote = '"')
+  o_que <- if (is.null(q$esforco)) paste("Contagem média de", q$rotulo_resposta) else
+    paste("Taxa de", q$rotulo_resposta, "por", q$rotulo_esforco)
+  c(exportacao_clara_secoes(manifesto, exportacao_contagem_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_RELACIONAR = exportacao_contagem_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_contagem_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    SUBTITULO = q$nome_familia,
+    FRASE_ESFORCO = if (!is.null(q$esforco)) "`r textos$esforco`",
+    TBL_COEFICIENTES_CAP = citar(sprintf("Coeficientes da %s de %s em função de %s, com a razão de taxas.",
+                                         q$nome_familia, q$rotulo_resposta, q$rotulo_preditor)),
+    TBL_RESUMO_CAP = citar(if (q$numerico) sprintf("%s estimada ao longo de %s.", o_que, q$rotulo_preditor) else
+      sprintf("%s estimada em cada categoria de %s.", o_que, q$rotulo_preditor)),
+    FRASE_TABELA = if (q$numerico) "A @tbl-resumo traz o que o modelo estima no menor, no mediano e no maior valor do preditor." else
+      "A @tbl-resumo traz o que se contou e o que o modelo estima em cada categoria.",
+    FRASE_FIGURA = if (q$numerico) "A @fig-contagem mostra as observações e a curva que o modelo estima." else paste(
+      "A @fig-contagem mostra as observações e o que o modelo estima em cada categoria. Cada observação",
+      "aparece como ponto, o que preserva a distribuição dos dados [@weissgerber2015].")
+  ))
+}
+
+exportacao_contagem_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_contagem_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    DESCRICAO = paste("uma", q$nome_familia),
+    VARIAVEIS_README = c(
+      sprintf("- contagem: **%s**;", q$rotulo_resposta),
+      sprintf("- preditor: **%s** (%s);", q$rotulo_preditor, if (q$numerico) "numérico" else "categorias"),
+      if (!is.null(q$esforco)) sprintf("- esforço: **%s**, com taxas por %s;", q$esforco, q$rotulo_esforco),
+      if (!is.null(q$ajuste)) sprintf("- efeito descontado: **%s**;", q$rotulo_ajuste)),
+    PERGUNTA_README = exportacao_contagem_clara_pergunta(q),
+    FAMILIA_README = q$familia,
+    NOME_FAMILIA = q$nome_familia,
+    FUNCAO_FIGURA = if (q$numerico) "grafico_dispersao" else "grafico_medias",
+    LEITURA_FIGURA = if (q$numerico) paste(
+      "Os pontos são as observações. A linha é a contagem média (ou a taxa) que o modelo estima em cada valor",
+      "do preditor, e a faixa, o seu intervalo de confiança. A curva vale só dentro da faixa observada:",
+      "prolongá-la além dela é extrapolação.") else paste(
+      "Os pontos são as observações. O losango é a contagem média (ou a taxa) que o modelo estima em cada",
+      "categoria, e a haste, o seu intervalo de confiança. Categorias com a mesma letra não diferem entre si.")
+  ))
+}
+
 # ---- Proporções em ClaRa: o qui-quadrado de independência --------------------
 # A rota ClaRa da tela do qui-quadrado (tipo qui_quadrado):
 # comparar_proporcoes() (ClaRa 0.23.0), com uma linha por observação ou com a
@@ -7372,7 +7629,11 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # ordem da tela e, no carimbo, a contagem e a média da resposta em cada um.
   retas <- identical(item$tipo, "regressao_linear") &&
     exportacao_regressao_clara_parametros(item)$por_grupo
-  regressao <- is.element(item$tipo, c("regressao_linear", "curva")) && !retas
+  # As contagens com preditor numérico seguem o caminho da regressão; com
+  # categorias, o dos grupos, e o preditor vira fator.
+  de_contagem <- is.element(item$tipo, c("regressao_poisson", "regressao_binomial_negativa"))
+  regressao <- (is.element(item$tipo, c("regressao_linear", "curva")) && !retas) ||
+    (de_contagem && isTRUE(item$parametros$preditor_numerico))
   # Na correlação, as duas variáveis também entram como medidas.
   pareado <- is.element(item$tipo, c("teste_t_paired", "wilcoxon_pareado", "correlacao"))
   sem_grupos <- regressao || pareado || is.element(item$tipo, c("teste_t_one_val", "qui_quadrado_variancia"))
@@ -7384,6 +7645,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   fator <- as.character(item$parametros$fator %||% item$parametros$grupo %||%
                           item$parametros$fator_a %||% (if (identical(item$tipo, "friedman"))
                             item$parametros$condicao else item$parametros$momento) %||% "grupo")
+  if (de_contagem && !regressao) fator <- as.character(item$parametros$preditor %||% "preditor")
   # Na regressão logística, o carimbo conta as duas categorias da resposta e
   # dá a média do preditor em cada uma; a resposta não vira fator (o evento
   # vai escrito na chamada).
@@ -7501,6 +7763,14 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
         sprintf("         %s = factor(%s, levels = c(%s)))", col_b, col_b,
                 paste(encodeString(levels(droplevels(segundo)), quote = '"'), collapse = ", ")))
     }
+  }
+  # Nas contagens, a variável descontada também leva a ordem da tela: a
+  # primeira categoria é a de referência na tabela dos coeficientes.
+  if (de_contagem) {
+    papeis <- c(if (!regressao) fator, item$parametros$ajuste)
+    papeis <- papeis[nzchar(papeis)]
+    papeis <- papeis[!vapply(base_tela[papeis], is.numeric, logical(1))]
+    passo_fator <- if (length(papeis)) exportacao_clara_passo_fatores(base_tela, papeis) else character()
   }
   if (cadeia_unica) {
     if (ramo && length(especificos)) {
@@ -7763,6 +8033,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_logistica_clara_marcadores_script,
     marcadores_qmd = exportacao_logistica_clara_marcadores_qmd,
     marcadores_readme = exportacao_logistica_clara_marcadores_readme),
+  # Contagens em ClaRa: relacionar_variaveis(familia = ).
+  contagem_clara = molde_clara("regressao_poisson", "contagem_clara",
+    seleciona = exportacao_contagem_clara_aceita,
+    marcadores_script = exportacao_contagem_clara_marcadores_script,
+    marcadores_qmd = exportacao_contagem_clara_marcadores_qmd,
+    marcadores_readme = exportacao_contagem_clara_marcadores_readme),
   # Qui-quadrado de independência em ClaRa: comparar_proporcoes().
   proporcoes_clara = molde_clara("qui_quadrado", "proporcoes_clara",
     seleciona = exportacao_proporcoes_clara_aceita,
