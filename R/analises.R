@@ -1473,129 +1473,98 @@ trilha_curva <- function(dados, p) {
   )
 }
 
-#' Teste qui-quadrado para uma variância
+# As peças comuns das duas comparações de variâncias: a chamada da ClaRa com as
+# escolhas da tela e o que o projeto com várias análises mostra.
+trilha_variancias <- function(dados, p, resposta, comparacao) {
+  if (!is.numeric(dados[[resposta]])) stop("A resposta precisa ser numérica.", call. = FALSE)
+  rotulo <- function(x, padrao) if (length(x) && nzchar(trimws(x[[1]]))) trimws(x[[1]]) else padrao
+  alternativas <- c(two.sided = "bilateral", greater = "maior", less = "menor")
+  alternativa <- as.character(trilha_ou(p$alternativa, "two.sided"))
+  if (!is.element(alternativa, names(alternativas))) stop("Escolha uma hipótese alternativa válida.", call. = FALSE)
+  com_grupos <- !is.null(comparacao$grupos)
+  resultado <- do.call(clara::comparar_variancias, c(
+    list(as.data.frame(dados), resposta = as.name(resposta)), comparacao,
+    list(normalidade = !isFALSE(p$normalidade_usada),
+         rotulo_resposta = rotulo(p$rotulo_resposta, resposta)),
+    if (com_grupos) list(rotulo_grupos = rotulo(p$rotulo_grupos, as.character(comparacao$grupos))),
+    list(confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95)),
+         alternativa = alternativas[[alternativa]])))
+  textos <- clara::escrever_resultados(resultado)
+  resumo <- resultado$resumo
+  efeito <- clara::medir_efeito(resultado)
+  pressupostos <- resultado$pressupostos
+  descritivos <- data.frame(
+    n = resumo$n, `Média` = resumo$media, DP = resumo$dp, `DP: IC inferior` = resumo$dp_inf,
+    `DP: IC superior` = resumo$dp_sup, `Variância` = resumo$variancia, `CV (%)` = resumo$cv, check.names = FALSE)
+  if (com_grupos) descritivos <- stats::setNames(
+    cbind(as.character(resumo[[1]]), descritivos), c(resultado$nomes$rotulo_grupos, names(descritivos)))
+  list(
+    # Sem o itálico do Markdown das frases da ClaRa (*F*, *p*).
+    narrativa = gsub("*", "", trimws(paste(textos$amostra, textos$teste, textos$efeito, trilha_ou(textos$cv, ""),
+                                           textos$conferencia)), fixed = TRUE),
+    descritivos = descritivos,
+    grafico = clara::grafico_boxplot(resultado, explicacao = FALSE),
+    pressupostos = data.frame(
+      Verificação = sprintf("%s (%s)", pressupostos$pressuposto, pressupostos$teste),
+      Resultado = ifelse(is.na(pressupostos$p), pressupostos$leitura,
+                         paste0(trilha_p(pressupostos$p), ": ", pressupostos$leitura)), check.names = FALSE),
+    diagnosticos = data.frame(
+      Indicador = c("Linhas excluídas", efeito$medida),
+      Valor = c(resultado$amostra$excluidas, efeito$valor)),
+    console = utils::capture.output(print(resultado)), objeto = resultado
+  )
+}
+
+#' Uma variância contra um valor de referência
+#'
+#' Compara o desvio padrão de uma medida com um valor de referência. Os números e
+#' as frases são os de `clara::comparar_variancias()` com `dp_referencia`.
+#'
 #' @param dados Um data.frame.
-#' @param p Lista com `variavel`, `desvio_hipotetico`, `alternativa` e `nivel_confianca`.
-#' @return Lista com narrativa, tabela, gráfico, pressupostos e estatísticas do teste.
+#' @param p Lista com `variavel`, `desvio_hipotetico`, `alternativa`
+#'   (`"two.sided"`, `"greater"` ou `"less"`) e `nivel_confianca`. Opcionais:
+#'   `normalidade_usada` (`TRUE`, o padrão, usa o qui-quadrado; `FALSE`, o método
+#'   de Bonett) e `rotulo_resposta`.
+#' @return Lista com narrativa, tabelas, gráfico, pressupostos e o resultado.
 #' @export
 trilha_variancia_uma <- function(dados, p) {
   variavel <- as.character(trilha_ou(p$variavel, ""))
   trilha_colunas(dados, variavel)
-  if (!is.numeric(dados[[variavel]])) stop("Escolha uma variável numérica.", call. = FALSE)
-  x <- dados[[variavel]]
-  x <- x[is.finite(x)]
-  if (length(x) < 2L || stats::sd(x) == 0) stop("São necessários pelo menos dois valores e variação observada.", call. = FALSE)
-  desvio0 <- as.numeric(trilha_ou(p$desvio_hipotetico, NA_real_))
-  if (!is.finite(desvio0) || desvio0 <= 0) stop("O desvio padrão de referência precisa ser maior que zero.", call. = FALSE)
-  alternativa <- as.character(trilha_ou(p$alternativa, "two.sided"))
-  if (!alternativa %in% c("two.sided", "less", "greater")) stop("Escolha uma hipótese alternativa válida.", call. = FALSE)
-  conf <- as.numeric(trilha_ou(p$nivel_confianca, 0.95))
-  n <- length(x); gl <- n - 1L; variancia <- stats::var(x)
-  estatistica <- gl * variancia / desvio0^2
-  p_inferior <- stats::pchisq(estatistica, gl)
-  p_superior <- stats::pchisq(estatistica, gl, lower.tail = FALSE)
-  p_valor <- switch(alternativa, less = p_inferior, greater = p_superior,
-                    two.sided = min(1, 2 * min(p_inferior, p_superior)))
-  alfa <- 1 - conf
-  ic_var <- c(gl * variancia / stats::qchisq(1 - alfa / 2, gl),
-              gl * variancia / stats::qchisq(alfa / 2, gl))
-  tabela <- data.frame(
-    n = n, `Desvio padrão amostral` = sqrt(variancia), `Desvio padrão de referência` = desvio0,
-    `Qui-quadrado` = estatistica, `Graus de liberdade` = gl, `p-valor` = p_valor,
-    `IC da variância inferior` = ic_var[1], `IC da variância superior` = ic_var[2],
-    check.names = FALSE
-  )
-  shapiro <- if (n >= 3L && n <= 5000L) stats::shapiro.test(x) else NULL
-  pressupostos <- data.frame(
-    Pressuposto = c("Observações independentes", "Normalidade da variável"),
-    Leitura = c("Depende do planejamento e da unidade amostral",
-                if (is.null(shapiro)) "Shapiro-Wilk não calculado" else sprintf("W = %s; %s", trilha_num(shapiro$statistic), trilha_p(shapiro$p.value))),
-    check.names = FALSE
-  )
-  grafico <- NULL
-  if (requireNamespace("ggplot2", quietly = TRUE)) {
-    limite <- max(stats::qchisq(0.995, gl), estatistica * 1.15)
-    curva <- data.frame(x = seq(0, limite, length.out = 500L))
-    curva$densidade <- stats::dchisq(curva$x, gl)
-    grafico <- ggplot2::ggplot(curva, ggplot2::aes(x = .data$x, y = .data$densidade)) +
-      ggplot2::geom_area(fill = "#62B6B7", alpha = 0.55) +
-      ggplot2::geom_line(color = "#0F3B5F", linewidth = 0.9) +
-      ggplot2::geom_vline(xintercept = estatistica, color = "#E76F51", linewidth = 1) +
-      ggplot2::theme_minimal(base_size = 12) +
-      ggplot2::labs(title = "Distribuição qui-quadrado sob a hipótese nula", x = "Qui-quadrado", y = "Densidade")
-  }
-  narrativa <- sprintf(
-    "O teste qui-quadrado para a variância de '%s' comparou o desvio padrão amostral %s com %s: χ²(%d) = %s e %s.",
-    variavel, trilha_num(sqrt(variancia)), trilha_num(desvio0), gl,
-    trilha_num(estatistica), trilha_p(p_valor)
-  )
-  objeto <- list(statistic = c(`X-squared` = estatistica), parameter = c(df = gl),
-                 p.value = p_valor, estimate = c(variance = variancia), null.value = c(variance = desvio0^2),
-                 alternative = alternativa, method = "Qui-quadrado para uma variância")
-  class(objeto) <- "htest"
-  list(narrativa = narrativa, tabela = tabela, grafico = grafico,
-       pressupostos = pressupostos,
-       diagnosticos = data.frame(Indicador = c("Valores válidos", "Ausentes ou não finitos"),
-                                 Valor = c(n, length(dados[[variavel]]) - n)),
-       console = utils::capture.output(print(objeto)), objeto = objeto)
+  saida <- trilha_variancias(dados, p, variavel,
+                             list(dp_referencia = as.numeric(trilha_ou(p$desvio_hipotetico, NA_real_))))
+  teste <- saida$objeto$teste
+  saida$tabela <- data.frame(
+    `Desvio padrão` = teste$dp, `Desvio padrão de referência` = teste$dp_referencia,
+    `DP: IC inferior` = teste$ic_inf, `DP: IC superior` = teste$ic_sup,
+    Estatística = teste$estatistica, `Graus de liberdade` = teste$gl, `p-valor` = teste$p, check.names = FALSE)
+  names(saida$tabela)[5] <- if (identical(teste$teste, "Bonett")) "z" else "Qui-quadrado"
+  saida
 }
 
-#' Teste F para a razão de duas variâncias
+#' Comparação das variâncias de dois grupos
+#'
+#' Compara a variação de uma medida em dois grupos. Os números e as frases são os
+#' de `clara::comparar_variancias()` com `grupos`.
+#'
 #' @param dados Um data.frame.
-#' @param p Lista com `resposta`, `grupo`, `alternativa` e `nivel_confianca`.
-#' @return Lista com narrativa, tabela, gráfico, pressupostos e objeto `htest`.
+#' @param p Lista com `resposta`, `grupo`, `alternativa` (`"two.sided"`,
+#'   `"greater"` ou `"less"`) e `nivel_confianca`. Opcionais: `normalidade_usada`
+#'   (`TRUE`, o padrão, usa o teste F; `FALSE`, o Levene centrado na mediana, com o
+#'   intervalo de Bonett), `rotulo_resposta` e `rotulo_grupos`.
+#' @return Lista com narrativa, tabelas, gráfico, pressupostos e o resultado.
 #' @export
 trilha_variancias_duas <- function(dados, p) {
   resposta <- as.character(trilha_ou(p$resposta, ""))
   grupo <- as.character(trilha_ou(p$grupo, ""))
   trilha_colunas(dados, c(resposta, grupo))
-  if (!is.numeric(dados[[resposta]])) stop("A resposta precisa ser numérica.", call. = FALSE)
-  preparo <- trilha_completos(dados, c(resposta, grupo))
-  d <- preparo$dados[c(resposta, grupo)]
-  names(d) <- c("resposta", "grupo")
-  d$grupo <- droplevels(as.factor(d$grupo))
-  if (nlevels(d$grupo) != 2L) stop("O teste F compara exatamente dois grupos.", call. = FALSE)
-  if (any(table(d$grupo) < 2L)) stop("Cada grupo precisa de pelo menos duas observações.", call. = FALSE)
-  alternativa <- as.character(trilha_ou(p$alternativa, "two.sided"))
-  conf <- as.numeric(trilha_ou(p$nivel_confianca, 0.95))
-  teste <- stats::var.test(resposta ~ grupo, data = d, ratio = 1,
-                           alternative = alternativa, conf.level = conf)
-  partes <- split(d$resposta, d$grupo)
-  variancias <- vapply(partes, stats::var, numeric(1))
-  tabela <- data.frame(
-    `Primeiro grupo` = names(partes)[1], `Segundo grupo` = names(partes)[2],
-    `Variância do primeiro` = variancias[1], `Variância do segundo` = variancias[2],
-    `Razão de variâncias` = unname(teste$estimate), F = unname(teste$statistic),
-    `GL numerador` = unname(teste$parameter[1]), `GL denominador` = unname(teste$parameter[2]),
-    `p-valor` = teste$p.value, `IC inferior` = teste$conf.int[1], `IC superior` = teste$conf.int[2],
-    check.names = FALSE
-  )
-  p_shapiro <- vapply(partes, function(x) {
-    if (length(x) >= 3L && length(x) <= 5000L && stats::sd(x) > 0) stats::shapiro.test(x)$p.value else NA_real_
-  }, numeric(1))
-  pressupostos <- data.frame(
-    Grupo = names(partes), n = lengths(partes), `p (Shapiro-Wilk)` = p_shapiro,
-    Leitura = ifelse(is.na(p_shapiro), "Normalidade não estimável", ifelse(p_shapiro < 0.05,
-      "Há sinal de desvio da normalidade; o teste F é sensível", "Sem sinal forte de desvio pelo Shapiro-Wilk")),
-    check.names = FALSE
-  )
-  grafico <- NULL
-  if (requireNamespace("ggplot2", quietly = TRUE)) {
-    grafico <- ggplot2::ggplot(d, ggplot2::aes(x = .data$grupo, y = .data$resposta, fill = .data$grupo)) +
-      ggplot2::geom_boxplot(alpha = 0.78, show.legend = FALSE, outlier.color = "#E76F51") +
-      ggplot2::scale_fill_manual(values = c("#2E7D8F", "#E89B3C")) +
-      ggplot2::theme_minimal(base_size = 12) +
-      ggplot2::labs(title = "Dispersão observada nos dois grupos", x = grupo, y = resposta)
-  }
-  narrativa <- sprintf(
-    "O teste F comparou as variâncias de '%s' entre %s e %s: F(%d, %d) = %s e %s. Razão estimada = %s.",
-    resposta, names(partes)[1], names(partes)[2], unname(teste$parameter[1]), unname(teste$parameter[2]),
-    trilha_num(teste$statistic), trilha_p(teste$p.value), trilha_num(teste$estimate)
-  )
-  list(narrativa = narrativa, tabela = tabela, grafico = grafico,
-       pressupostos = pressupostos,
-       diagnosticos = data.frame(Indicador = "Linhas excluídas", Valor = preparo$descartadas),
-       console = utils::capture.output(print(teste)), objeto = teste)
+  saida <- trilha_variancias(dados, p, resposta, list(grupos = as.name(grupo)))
+  teste <- saida$objeto$teste
+  saida$tabela <- data.frame(
+    `Comparação` = teste$comparacao, Teste = teste$teste, `Razão dos DP` = teste$razao_dp,
+    `IC inferior` = teste$razao_dp_inf, `IC superior` = teste$razao_dp_sup,
+    `Razão das variâncias` = teste$razao, F = teste$f, `GL numerador` = teste$gl1,
+    `GL denominador` = teste$gl2, `p-valor` = teste$p, check.names = FALSE)
+  saida
 }
 
 #' ANOVA de um fator

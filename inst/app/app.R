@@ -116,7 +116,7 @@ source("modules/mod_logistica.R", encoding = "UTF-8")
 source("modules/mod_descrevendo_dados.R", encoding = "UTF-8")
 source("modules/mod_proporcoes.R", encoding = "UTF-8")
 source("modules/mod_proporcoes_referencia.R", encoding = "UTF-8")
-source("modules/mod_parametricos_complementares.R", encoding = "UTF-8")
+source("modules/mod_variancias.R", encoding = "UTF-8")
 source("modules/mod_repetidas.R", encoding = "UTF-8")
 # Parqueados para a v2 (fora do escopo v1 do menu Mapas — ver mapas.md / BACKLOG):
 # source("modules/mod_mapa_densidade.R") # densidade/heatmap de ocorrências
@@ -1019,11 +1019,19 @@ ui <- page_navbar(
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Comparação de variâncias")),
     painel_sob_demanda("qui_variancia",
       title = "Qui-quadrado para variância", icon = icon("square-root-variable"),
-      conteudo = function() mod_parametrico_complementar_ui("qui_variancia", "qui_quadrado_variancia")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_qui_variancia",
+        tagList(mod_seletor_base_analise_ui("base_qui_variancia"), mod_variancias_ui("qui_variancia", "uma")),
+        mod_registrar_execucao_ui("registrar_qui_variancia")
+      )
     ),
     painel_sob_demanda("teste_f_variancias",
       title = "Teste F para duas variâncias", icon = icon("scale-balanced"),
-      conteudo = function() mod_parametrico_complementar_ui("teste_f_variancias", "teste_f_variancias")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_teste_f_variancias",
+        tagList(mod_seletor_base_analise_ui("base_teste_f_variancias"), mod_variancias_ui("teste_f_variancias", "duas")),
+        mod_registrar_execucao_ui("registrar_teste_f_variancias")
+      )
     )
   ),
 
@@ -3184,17 +3192,27 @@ trilha::run_app(launch.browser = TRUE)</pre>
     )
   })
   iniciar_sob_demanda("qui_variancia", function() {
-    mod_parametrico_complementar_server(
-      "qui_variancia", "qui_quadrado_variancia", dados_analise,
-      registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
-      registro_execucoes_rv, contador_execucoes_rv
+    seletor <- mod_seletor_base_analise_server(
+      "base_qui_variancia", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "O teste de uma variância"
+    )
+    analise <- mod_variancias_server("qui_variancia", seletor$dados, "uma")
+    mod_registrar_execucao_server(
+      "registrar_qui_variancia", analise$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "qui_quadrado_variancia", "O teste de uma variância"
     )
   })
   iniciar_sob_demanda("teste_f_variancias", function() {
-    mod_parametrico_complementar_server(
-      "teste_f_variancias", "teste_f_variancias", dados_analise,
-      registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
-      registro_execucoes_rv, contador_execucoes_rv
+    seletor <- mod_seletor_base_analise_server(
+      "base_teste_f_variancias", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A comparação de duas variâncias"
+    )
+    analise <- mod_variancias_server("teste_f_variancias", seletor$dados, "duas")
+    mod_registrar_execucao_server(
+      "registrar_teste_f_variancias", analise$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "teste_f_variancias", "A comparação de duas variâncias"
     )
   })
 

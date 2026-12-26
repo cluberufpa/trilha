@@ -2,18 +2,22 @@
 % Please edit documentation in R/analises.R
 \name{trilha_variancias_duas}
 \alias{trilha_variancias_duas}
-\title{Teste F para a razão de duas variâncias}
+\title{Comparação das variâncias de dois grupos}
 \usage{
 trilha_variancias_duas(dados, p)
 }
 \arguments{
 \item{dados}{Um data.frame.}
 
-\item{p}{Lista com \code{resposta}, \code{grupo}, \code{alternativa} e \code{nivel_confianca}.}
+\item{p}{Lista com \code{resposta}, \code{grupo}, \code{alternativa} (\code{"two.sided"},
+\code{"greater"} ou \code{"less"}) e \code{nivel_confianca}. Opcionais: \code{normalidade_usada}
+(\code{TRUE}, o padrão, usa o teste F; \code{FALSE}, o Levene centrado na mediana, com o
+intervalo de Bonett), \code{rotulo_resposta} e \code{rotulo_grupos}.}
 }
 \value{
-Lista com narrativa, tabela, gráfico, pressupostos e objeto \code{htest}.
+Lista com narrativa, tabelas, gráfico, pressupostos e o resultado.
 }
 \description{
-Teste F para a razão de duas variâncias
+Compara a variação de uma medida em dois grupos. Os números e as frases são os
+de \code{clara::comparar_variancias()} com \code{grupos}.
 }

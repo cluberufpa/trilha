@@ -2,18 +2,22 @@
 % Please edit documentation in R/analises.R
 \name{trilha_variancia_uma}
 \alias{trilha_variancia_uma}
-\title{Teste qui-quadrado para uma variância}
+\title{Uma variância contra um valor de referência}
 \usage{
 trilha_variancia_uma(dados, p)
 }
 \arguments{
 \item{dados}{Um data.frame.}
 
-\item{p}{Lista com \code{variavel}, \code{desvio_hipotetico}, \code{alternativa} e \code{nivel_confianca}.}
+\item{p}{Lista com \code{variavel}, \code{desvio_hipotetico}, \code{alternativa}
+(\code{"two.sided"}, \code{"greater"} ou \code{"less"}) e \code{nivel_confianca}. Opcionais:
+\code{normalidade_usada} (\code{TRUE}, o padrão, usa o qui-quadrado; \code{FALSE}, o método
+de Bonett) e \code{rotulo_resposta}.}
 }
 \value{
-Lista com narrativa, tabela, gráfico, pressupostos e estatísticas do teste.
+Lista com narrativa, tabelas, gráfico, pressupostos e o resultado.
 }
 \description{
-Teste qui-quadrado para uma variância
+Compara o desvio padrão de uma medida com um valor de referência. Os números e
+as frases são os de \code{clara::comparar_variancias()} com \code{dp_referencia}.
 }

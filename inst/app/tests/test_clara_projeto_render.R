@@ -29,6 +29,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_repetidas.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_anova_mista.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_parcelas.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_variancias.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_curva.R"), encoding = "UTF-8")
 })
@@ -484,7 +485,25 @@ caso_parcelas <- function(dados, colunas, rotulos, arquivo, no_word, bloco = "")
        import_info = list(source = "local", file_name = arquivo), no_word = no_word)
 }
 
+# Variâncias: os conjuntos da sessão 12. O esperado é o F do var.test(), o do
+# Levene (a ANOVA das distâncias até a mediana) ou o qui-quadrado à mão.
+pescada <- as.data.frame(clara::carregar_dados("captura_pescada_amarela"))
+camaroes <- as.data.frame(clara::carregar_dados("camarao_vannamei_biometria"))
+artemia_racao <- as.data.frame(clara::carregar_dados("artemia_racao"))
+adelie <- as.data.frame(clara::carregar_dados("pinguins"))
+adelie <- subset(adelie, especie == "Adelie")
+caso_variancias <- function(dados, parametros, esperado, arquivo, no_word, tipo = "duas", ...) {
+  item <- item_repetidas(variancias_tipo_execucao(tipo), utils::modifyList(
+    list(alternativa = "two.sided", normalidade = "auto", titulo_grafico = ""), parametros))
+  item$titulo <- "Variâncias"
+  c(list(dados = dados, item = item, tela = function(df, p) variancias_clara_rodar(df, p, tipo),
+         esperado = esperado, import_info = list(source = "local", file_name = arquivo), no_word = no_word), list(...))
+}
+
 rotas_info <- list(
+  variancias_clara = list(chamada = exportacao_variancias_clara_chamada,
+    figura = exportacao_variancias_clara_figura,
+    estatistica = "resultado$teste$f", tabela = "Razão", resumo = "CV (%)"),
   parcelas_clara = list(chamada = exportacao_parcelas_clara_chamada,
     figura = exportacao_parcelas_clara_figura,
     estatistica = "resultado$caminhos$f[3]", tabela = "Erro entre subparcelas", resumo = "IC"),
@@ -911,6 +930,33 @@ casos <- list(
     osmolaridade = caso_subamostras(subset(whitefish, dia == 252), "osmolaridade_total_mosm",
       "salinidade_ppt", "id_tanque", c("Osmolaridade (mOsm)", "Salinidade", "Tanque"),
       "whitefish.xlsx", "de 2 a 3 por unidade")
+  ),
+  # Variâncias: comparar_variancias(), pelo F, pelo Levene, unilateral e contra
+  # uma referência, pelos dois caminhos.
+  variancias_clara = list(
+    pescada = caso_variancias(pescada, list(resposta = "peso_balanca", grupo = "periodo_sazonal",
+        normalidade_usada = TRUE, rotulo_resposta = "Captura por viagem (kg)", rotulo_grupos = "Período"),
+      function() unname(var.test(peso_balanca ~ periodo_sazonal, pescada)$statistic),
+      "pescada.xlsx", "levou à mesma conclusão", no_script = "normalidade     = TRUE"),
+    camaroes = caso_variancias(camaroes, list(resposta = "peso_g", grupo = "origem",
+        normalidade_usada = FALSE, rotulo_resposta = "Peso (g)", rotulo_grupos = "Origem"),
+      function() {
+        distancias <- abs(camaroes$peso_g - ave(camaroes$peso_g, camaroes$origem, FUN = median))
+        anova(lm(distancias ~ camaroes$origem))[["F value"]][1]
+      }, "camaroes.xlsx", "coeficiente de variação foi de", no_script = "normalidade     = FALSE"),
+    artemia_maior = caso_variancias(artemia_racao, list(resposta = "taxa_crescimento_mg_dia", grupo = "racao",
+        normalidade_usada = TRUE, alternativa = "greater", casas = 2L),
+      function() unname(var.test(taxa_crescimento_mg_dia ~ racao, artemia_racao)$statistic),
+      "artemia.xlsx", "unilateral"),
+    femeas = caso_variancias(subset(adelie, sexo == "fêmea"), list(variavel = "massa_g", desvio_hipotetico = 300,
+        normalidade_usada = TRUE, rotulo_resposta = "Massa (g)"),
+      function() with(subset(adelie, sexo == "fêmea"), 72 * var(massa_g) / 300^2),
+      "pinguins.xlsx", "qui-quadrado", tipo = "uma", estatistica = "resultado$teste$estatistica",
+      tabela = "Referência", no_script = "dp_referencia   = 300"),
+    machos_bonett = caso_variancias(subset(adelie, sexo == "macho"), list(variavel = "massa_g",
+        desvio_hipotetico = 300, normalidade_usada = FALSE, rotulo_resposta = "Massa (g)"),
+      function() with(subset(adelie, sexo == "macho"), sd(massa_g)),
+      "pinguins.xlsx", "Bonett", tipo = "uma", estatistica = "resultado$teste$dp", tabela = "Referência", casas = 1)
   ),
   # Parcelas subdivididas: comparar_fatores() com a parcela. Com interação e
   # recifes incompletos, sem interação, com o erro trocado, e em blocos.

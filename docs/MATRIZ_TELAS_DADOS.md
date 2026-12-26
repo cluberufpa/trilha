@@ -15,7 +15,7 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Parcelas subdivididas | 2 | recifes_ostras_heatmap (uma estação por vez; recife é a parcela, zona é a subparcela), enobieta_baci (condição × período; local é a parcela): conferidos no R comum, na tela e no Word, sessão 11. Nenhum tem subparcelas sorteadas nem blocos |
 | ANOVA dois fatores | 4 | salvelino_formalina_remocao, caranguejos_biometria, gammarus_dieta_temperatura_resumo, mesocosmos_secagem |
 | ANCOVA | 4 | pinguins, peixes_neotropicais_biometria, crabs_morfometria, truta_riacho_crescimento |
-| Variância (qui-quadrado/F) | 4 | camarao_vannamei_biometria, captura_pescada_amarela, artemia_racao (F para duas), pinguins (uma): conferidos no R comum para a sessão 12 |
+| Variância (qui-quadrado/F) | 4 | camarao_vannamei_biometria, captura_pescada_amarela, artemia_racao (F para duas), pinguins (uma): testados, da tela ao Word |
 | Mann-Whitney | 1 | darter_ontario |
 | Wilcoxon pareado | 2 | tilapia_sensorial, idades_savel_repetibilidade |
 | Kruskal-Wallis | 4 | bagre_racao_isoproteica, cpue_tubarao, lebistes_parasitos, molinesias_parasitos |
@@ -26,7 +26,7 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Retas por grupo | 3 | crabs_morfometria, pinguins, abalone_adultos (testados na tela e no Word, sessão 8) |
 | Regressão linear múltipla | 1 | solha_baltico_2008_t4 |
 | Regressão logística | 2 | molinesias_parasitos, cabezon_maturidade |
-| Poisson / binomial negativa | 2 | molinesias_parasitos, larvas_peixes_captura |
+| Poisson / binomial negativa | 5 | recifes_ostras_heatmap (Poisson), salvelino_formalina_remocao, molinesias_parasitos, larvas_peixes_captura, lebistes_parasitos: conferidos no R comum para a sessão 13 |
 | Potência / peso-comprimento | 4 | peixes_neotropicais_biometria, cangulo_crescimento, ruffe_biometria (os três testados na sessão 6), bighill_peixes |
 | Logística, exponencial, logarítmica, polinomial e Descobrindo o Modelo | 4 | molinesias_crescimento, secagem_bagre, platycephalus_crescimento, cangulo_crescimento (testados na tela e no Word, sessão 7) |
 | Von Bertalanffy / crescimento | 8 | cangulo_crescimento, snapper_hg, truta_riacho_crescimento, mesocosmos_secagem, molinesias_crescimento, haemulon_crescimento (testados na sessão 6: haemulon e snapper) |

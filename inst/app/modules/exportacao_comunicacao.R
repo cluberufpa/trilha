@@ -474,7 +474,7 @@ exportacao_pergunta <- function(execucao) {
                               p$resposta, p$grupo),
     teste_t_one_val = sprintf("a média de '%s' difere do valor de referência?", p$variavel),
     teste_t_paired = sprintf("houve mudança entre '%s' e '%s'?", p$variavel_1, p$variavel_2),
-    qui_quadrado_variancia = sprintf("a variância de '%s' difere da referência definida?", p$variavel),
+    qui_quadrado_variancia = sprintf("o desvio padrão de '%s' difere da referência definida?", p$variavel),
     teste_f_variancias = sprintf("a variância de '%s' difere entre os grupos de '%s'?", p$resposta, p$grupo),
     estatistica_descritiva = "como se distribuem as variáveis escolhidas?",
     qui_quadrado = sprintf("'%s' e '%s' são independentes?", p$var_row, p$var_col),
@@ -928,7 +928,10 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       "p_inferior <- stats::pchisq(qui_quadrado, gl)",
       "p_superior <- stats::pchisq(qui_quadrado, gl, lower.tail = FALSE)",
       "p_valor <- if (alternativa == 'less') p_inferior else if (alternativa == 'greater') p_superior else min(1, 2 * min(p_inferior, p_superior))",
-      "c(qui_quadrado = qui_quadrado, gl = gl, p_valor = p_valor)"
+      "c(qui_quadrado = qui_quadrado, gl = gl, p_valor = p_valor)",
+      "",
+      "# O qui-quadrado supõe distribuição normal, mesmo em amostras grandes.",
+      "stats::shapiro.test(x)"
     ),
     teste_f_variancias = c(
       sprintf("resposta <- %s", texto_r(p$resposta)),
@@ -937,7 +940,17 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       sprintf("nivel_confianca <- %s", numero_r(p$nivel_confianca %||% 0.95)),
       "formula_teste <- stats::reformulate(grupo, response = resposta)",
       "resultado <- stats::var.test(formula_teste, data = dados, alternative = alternativa, conf.level = nivel_confianca)",
-      "resultado"
+      "resultado",
+      "",
+      "# O teste F supõe distribuição normal em cada grupo, mesmo em amostras grandes.",
+      "# O Levene centrado na mediana não a supõe: é a ANOVA das distâncias até ela.",
+      "completas <- stats::complete.cases(dados[c(resposta, grupo)])",
+      "valores <- dados[[resposta]][completas]",
+      "grupos <- droplevels(factor(dados[[grupo]][completas]))",
+      "tapply(valores, grupos, stats::shapiro.test)",
+      "distancias <- abs(valores - stats::ave(valores, grupos, FUN = stats::median))",
+      "levene <- stats::anova(stats::lm(distancias ~ grupos))",
+      "levene"
     ),
     anova_um_fator = c(
       "# 1. Declarar as variáveis e o nível de confiança.",
@@ -3489,6 +3502,279 @@ exportacao_t_sem_grupos_clara_marcadores_readme <- function(item, nome_projeto, 
       "pressuposto é a normalidade das diferenças, não a das medidas.") else paste(
       "A diferença é a média menos o valor de referência, que precisa ter sido",
       "escolhido antes da coleta. O pressuposto é a normalidade da resposta.")
+  ))
+}
+
+# ---- Variâncias em ClaRa -------------------------------------------------------
+# A rota ClaRa das duas telas de variâncias: comparar_variancias() com
+# dp_referencia (tipo qui_quadrado_variancia, uma variância) ou com grupos (tipo
+# teste_f_variancias, duas). O argumento normalidade vai sempre escrito: na
+# tela, o automático escolhe pelo Shapiro-Wilk e guarda a escolha em
+# normalidade_usada, como o Levene na ANOVA de um fator. Um registro antigo, sem
+# ela, supõe a distribuição normal, que era o que a tela fazia.
+exportacao_variancias_clara_parametros <- function(item) {
+  p <- item$parametros
+  uma <- identical(item$tipo, "qui_quadrado_variancia")
+  resposta <- as.character((if (uma) p$variavel else p$resposta) %||% "resposta")
+  grupo <- as.character(p$grupo %||% "grupo")
+  referencia <- suppressWarnings(as.numeric(p$desvio_hipotetico %||% NA_real_))
+  alternativa <- c(two.sided = "bilateral", greater = "maior", less = "menor")[
+    as.character(p$alternativa %||% "two.sided")]
+  normalidade <- !isFALSE(p$normalidade_usada)
+  list(
+    uma = uma,
+    resposta = resposta,
+    grupo = if (!uma) grupo,
+    referencia = referencia,
+    referencia_r = format(referencia, digits = 15, decimal.mark = "."),
+    referencia_texto = format(referencia, digits = 15, decimal.mark = ","),
+    normalidade = normalidade,
+    automatica = identical(p$normalidade, "auto"),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_grupos = exportacao_clara_rotulo(p$rotulo_grupos, grupo),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_grupos_escrito = exportacao_clara_escrito(p$rotulo_grupos),
+    titulo = trimws(as.character(p$titulo_grafico %||% "")),
+    confianca = p$nivel_confianca %||% .95,
+    alternativa = unname(alternativa),
+    # As casas decimais do DP, que a tela escolheu pelo tamanho dele.
+    casas = as.integer(p$casas %||% 1L),
+    nome_teste = if (uma) {
+      if (normalidade) "qui-quadrado para uma variância" else "teste de Bonett para uma variância"
+    } else if (normalidade) "teste F para duas variâncias" else "teste de Levene centrado na mediana"
+  )
+}
+
+# A rota vale para um projeto com uma execução só, com o que comparar.
+exportacao_variancias_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item) || !is.element(item$tipo, c("qui_quadrado_variancia", "teste_f_variancias"))) return(FALSE)
+  q <- exportacao_variancias_clara_parametros(item)
+  if (is.na(q$alternativa)) return(FALSE)
+  if (q$uma) length(q$referencia) == 1L && is.finite(q$referencia) && q$referencia > 0 else
+    !identical(q$resposta, q$grupo)
+}
+
+# A chamada, nas três formas (exportacao_clara_chamada()).
+exportacao_variancias_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_variancias_clara_parametros(item)
+  texto <- function(x) encodeString(x, quote = '"')
+  exportacao_clara_chamada(
+    "comparar_variancias",
+    argumentos = c(
+      list(resposta = exportacao_nome_clara(q$resposta)),
+      if (q$uma) list(dp_referencia = q$referencia_r) else list(grupos = exportacao_nome_clara(q$grupo)),
+      list(normalidade = if (q$normalidade) "TRUE" else "FALSE",
+           rotulo_resposta = texto(q$rotulo_resposta)),
+      if (!q$uma) list(rotulo_grupos = texto(q$rotulo_grupos)),
+      list(confianca = format(q$confianca, digits = 15, decimal.mark = "."),
+           alternativa = texto(q$alternativa))),
+    notas = c(
+      dp_referencia   = "um desvio padrão, na unidade da medida",
+      normalidade     = if (q$uma) "TRUE: qui-quadrado; FALSE: método de Bonett" else
+        "TRUE: teste F; FALSE: Levene e Bonett",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Peso (g)"'),
+      rotulo_grupos   = paste0("no texto e na figura", if (!q$rotulo_grupos_escrito) ', ex.: "Origem"'),
+      alternativa     = if (q$uma) '"bilateral", "maior" ou "menor" (o DP contra a referência)' else
+        '"bilateral", "maior" ou "menor" (o 1º grupo contra o 2º)'
+    ),
+    forma = forma)
+}
+
+# A figura principal: caixas com as observações e a barra da média ± DP.
+exportacao_variancias_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_variancias_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_boxplot",
+    list(titulo = exportacao_clara_titulo_arg(q$titulo), explicacao = f$explicacao,
+         tamanho_texto = "12", fonte = f$fonte),
+    notas_script = exportacao_clara_figura_notas[c("explicacao", "fonte")],
+    forma = forma)
+}
+
+# A pergunta em palavras, para o roteiro e o README.
+exportacao_variancias_clara_pergunta <- function(q) {
+  if (q$uma) switch(q$alternativa,
+    bilateral = sprintf("o desvio padrão de %s difere de %s?", q$rotulo_resposta, q$referencia_texto),
+    maior = sprintf("o desvio padrão de %s é maior que %s?", q$rotulo_resposta, q$referencia_texto),
+    menor = sprintf("o desvio padrão de %s é menor que %s?", q$rotulo_resposta, q$referencia_texto))
+  else sprintf("a variação de %s %s de %s?", q$rotulo_resposta,
+    switch(q$alternativa, bilateral = "difere entre os dois grupos",
+           maior = "é maior no primeiro que no segundo grupo",
+           menor = "é menor no primeiro que no segundo grupo"), q$rotulo_grupos)
+}
+
+# Os textos padrão das seções do relatório.
+exportacao_variancias_clara_textos <- function(item) {
+  q <- exportacao_variancias_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  hipotese <- if (q$alternativa == "bilateral") "A hipótese alternativa foi bilateral." else
+    paste0("A hipótese alternativa, definida no planejamento, foi unilateral: ",
+           if (q$uma) sprintf("o desvio padrão %s que a referência.", q$alternativa) else
+             sprintf("a variância do primeiro grupo %s que a do segundo.", q$alternativa))
+  metodo <- if (q$uma) sprintf(if (q$normalidade) paste(
+    "O desvio padrão de %s foi comparado com o valor de referência %s pelo teste qui-quadrado para",
+    "uma variância [@zar2010], com o intervalo de confiança de %s%% do desvio padrão e nível de",
+    "significância de %s.") else paste(
+    "O desvio padrão de %s foi comparado com o valor de referência %s pelo método de Bonett, que não",
+    "supõe distribuição normal [@bonett2006dp], com o intervalo de confiança de %s%% do desvio padrão",
+    "e nível de significância de %s."), q$rotulo_resposta, q$referencia_texto, ic, alfa) else
+    sprintf(if (q$normalidade) paste(
+      "As variâncias de %s nos dois grupos de %s foram comparadas pelo teste F [@zar2010], com o",
+      "intervalo de confiança de %s%% da razão dos desvios padrão e nível de significância de %s.") else paste(
+      "As variâncias de %s nos dois grupos de %s foram comparadas pelo teste de Levene centrado na",
+      "mediana [@brown1974], que não supõe distribuição normal. O intervalo de confiança de %s%% da razão",
+      "dos desvios padrão foi calculado pelo método de Bonett [@bonett2006razao], e adotou-se nível de",
+      "significância de %s."), q$rotulo_resposta, q$rotulo_grupos, ic, alfa)
+  conferencia <- if (q$uma) {
+    if (q$normalidade) "O resultado foi conferido pelo método de Bonett, que não supõe distribuição normal [@bonett2006dp]." else
+      "O resultado foi conferido pelo teste qui-quadrado, que a supõe [@zar2010]."
+  } else if (q$normalidade)
+    "O resultado foi conferido pelo teste de Levene centrado na mediana, que não supõe distribuição normal [@brown1974]." else
+    "O resultado foi conferido pelo teste F, que a supõe [@zar2010]."
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Dois lotes podem ter a mesma média e variações muito diferentes. A uniformidade do tamanho, a",
+            "regularidade das capturas e a precisão de um instrumento são perguntas sobre a variação, e não",
+            "sobre a média."), "",
+      if (q$uma) sprintf("Neste estudo, comparou-se a variação de %s com um desvio padrão de referência de %s.",
+                         q$rotulo_resposta, q$referencia_texto) else
+        sprintf("Neste estudo, comparou-se a variação de %s entre os dois grupos de %s.",
+                q$rotulo_resposta, q$rotulo_grupos)),
+    metodos = c(
+      if (q$uma) "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral e as unidades de medida. Diga de onde vem o desvio padrão de referência (uma norma, a literatura, a meta do processo).*" else
+        "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
+      paste("As análises foram feitas no R [@rcore2025].", metodo, hipotese, conferencia), "",
+      paste(if (q$uma) "A normalidade da resposta foi avaliada pelo teste de Shapiro-Wilk e pelo gráfico Q-Q." else
+              "A normalidade em cada grupo foi avaliada pelo teste de Shapiro-Wilk e pelo gráfico Q-Q.",
+            if (q$uma) "O tamanho de efeito foi descrito pela razão entre o desvio padrão e a referência." else
+              "O tamanho de efeito foi descrito pela razão dos desvios padrão, e a variação relativa, pelo coeficiente de variação (CV).",
+            "As figuras foram construídas com o `ggplot2` [@wickham2016]."), "",
+      "A independência das observações depende do delineamento e deve ser justificada pela unidade amostral."),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: diga o que uma variação maior ou menor significa no seu problema, compare com outros estudos e inclua as referências consultadas.*", "",
+      paste(if (q$uma) "A diferença entre o desvio padrão e a referência não diz a sua causa." else
+              "Uma variação diferente não diz a sua causa.",
+            "Misturas de tamanhos, idades ou origens, erros de medida e valores extremos também aumentam o",
+            "desvio padrão; convém examinar os pontos da figura antes de interpretar.")),
+    conclusao = c(
+      "*Sugestão de redação: responda à pergunta em poucas frases, com a magnitude, a incerteza e os limites do delineamento.*")
+  )
+}
+
+exportacao_variancias_clara_marcadores_script <- function(item) {
+  q <- exportacao_variancias_clara_parametros(item)
+  titulo <- if (nzchar(q$titulo)) q$titulo else if (q$uma) "Uma variância" else "Duas variâncias"
+  list(
+    TITULO_COMENTARIO = toupper(titulo),
+    PERGUNTA_COMENTARIO = exportacao_variancias_clara_pergunta(q),
+    COMENTARIO_GLIMPSE = if (q$uma) "# A base pronta: a resposta deve ser número (dbl)." else
+      "# A base pronta: a resposta deve ser número (dbl) e os grupos, fator (fct).",
+    COMENTARIO_COMPARAR = c(
+      "# Resumo, teste e pressuposto, numa função só. normalidade = diz qual dos dois",
+      if (q$uma) c("# caminhos conclui: o qui-quadrado, que supõe distribuição normal, ou o método",
+                   "# de Bonett, que não a supõe.") else
+        c("# caminhos conclui: o teste F, que supõe distribuição normal, ou o Levene com o",
+          "# intervalo de Bonett, que não a supõem."),
+      if (q$automatica) sprintf("# A Trilha escreveu %s pelo Shapiro-Wilk desta base.",
+                                if (q$normalidade) "TRUE" else "FALSE"),
+      if (q$uma) c("# A referência vem de uma norma, da literatura ou da meta do processo, e é",
+                   "# escolhida antes de olhar os dados."),
+      if (q$alternativa != "bilateral") c(
+        "# A hipótese é unilateral: o intervalo fica aberto de um lado. Ela precisa ter",
+        "# sido decidida antes de olhar os dados.")),
+    CHAMADA_COMPARAR = exportacao_variancias_clara_chamada(item, "script"),
+    COMENTARIO_EFEITO = if (q$uma)
+      "# Tamanho de efeito: quantas vezes o desvio padrão é a referência." else c(
+      "# Tamanho de efeito: a razão dos desvios padrão, a das variâncias e a dos",
+      "# coeficientes de variação (CV), que compara a variação em relação à média."),
+    COMENTARIO_RESUMO = if (q$uma) "# n, média, DP com IC, variância e CV" else
+      "# n, média, DP com IC, variância e CV por grupo",
+    COMENTARIO_PRESSUPOSTO = if (q$uma) "Shapiro-Wilk na resposta" else "Shapiro-Wilk em cada grupo",
+    COMENTARIO_FIGURA = c(
+      "# 6.1 Figura principal, a que vai para o artigo: caixas, observações e a barra",
+      if (q$uma) "# da média ± DP, com a referência tracejada." else "# da média ± DP, a variação que o teste compara."),
+    FIGURA_PRINCIPAL = exportacao_variancias_clara_figura(item, "script"),
+    TRECHO_FIGURAS = c(
+      "grafico_normal",
+      if (!q$uma) c(
+      "",
+      "# 6.3 Resíduos: a faixa mais alta é a do grupo que varia mais. Um ponto muito",
+      "# longe dos outros pode responder sozinho pela diferença.",
+      "grafico_ajustados <- resultado |>",
+      "  grafico_residuos()",
+      "",
+      "grafico_ajustados")),
+    CASAS = as.character(q$casas),
+    TRECHO_CV = if (q$uma) c(
+      "# O intervalo do desvio padrão diz com que valores os dados são compatíveis:",
+      "textos$precisao") else c(
+      "# Médias muito diferentes: o desvio padrão costuma crescer com a média, e o CV",
+      "# compara a variação relativa (vazio quando as médias são parecidas).",
+      "textos$cv",
+      "",
+      "# Para testar a variação relativa, compare as variâncias do logaritmo, numa base",
+      "# própria: base |> mutate(log_resposta = log(resposta)), só com valores positivos."),
+    SALVAR_FIGURAS = c("salvar_figuras(variacao = grafico_variacao,",
+                       "               qq       = grafico_normal,",
+                       if (!q$uma) "               residuos = grafico_ajustados,")
+  )
+}
+
+exportacao_variancias_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_variancias_clara_parametros(item)
+  citar <- function(x) encodeString(x, quote = '"')
+  c(exportacao_clara_secoes(manifesto, exportacao_variancias_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_variancias_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_variancias_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    SUBTITULO = if (q$uma) "variância contra um valor de referência" else "comparação de duas variâncias",
+    CASAS = as.character(q$casas),
+    # Só com grupos há CV a comparar.
+    FRASE_CV = if (q$uma) "`r textos$precisao`" else "`r textos$cv` `r textos$precisao`",
+    TBL_TESTE_CAP = citar(if (q$uma)
+      sprintf("Desvio padrão de %s e comparação com a referência.", q$rotulo_resposta) else
+      sprintf("Comparação das variâncias de %s entre os grupos de %s.", q$rotulo_resposta, q$rotulo_grupos)),
+    TBL_RESUMO_CAP = citar(if (q$uma)
+      sprintf("Média, desvio padrão e coeficiente de variação de %s.", q$rotulo_resposta) else
+      sprintf("Média, desvio padrão e coeficiente de variação de %s em cada grupo de %s.",
+              q$rotulo_resposta, q$rotulo_grupos)),
+    FRASE_TABELA = if (q$uma) "A @tbl-resumo resume a amostra." else "A @tbl-resumo resume a variação em cada grupo.",
+    FRASE_FIGURA = if (q$uma) paste(
+      "A @fig-variacao apresenta as observações, com a média mais e menos um desvio padrão e a",
+      "variação de referência.") else paste(
+      "A @fig-variacao apresenta as observações de cada grupo, com a média mais e menos um desvio",
+      "padrão. Cada observação aparece como ponto, o que preserva a distribuição dos dados",
+      "[@weissgerber2015].")
+  ))
+}
+
+exportacao_variancias_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_variancias_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    DESCRICAO = if (q$uma) "a comparação de uma variância com um valor de referência" else
+      "a comparação das variâncias de dois grupos",
+    VARIAVEIS_README = c(
+      sprintf("- resposta: **%s**;", q$rotulo_resposta),
+      if (q$uma) sprintf("- desvio padrão de referência: **%s**;", q$referencia_texto) else
+        sprintf("- grupos: **%s**;", q$rotulo_grupos)),
+    NOME_TESTE = q$nome_teste,
+    PERGUNTA_README = exportacao_variancias_clara_pergunta(q),
+    HIPOTESE_README = paste0(if (q$alternativa == "bilateral") "bilateral" else "unilateral",
+                             " (`alternativa = \"", q$alternativa, "\"`)"),
+    NORMALIDADE_README = if (q$normalidade) "TRUE" else "FALSE",
+    METODO_README = if (q$uma) paste(
+      "Com `normalidade = TRUE`, conclui o qui-quadrado para uma variância; com `FALSE`, o método de",
+      "Bonett, que não supõe distribuição normal. O qui-quadrado depende muito da normalidade, mesmo",
+      "em amostras grandes. A referência é um desvio padrão, na unidade da medida; se a sua for uma",
+      "variância, tire a raiz com `sqrt()`.") else paste(
+      "Com `normalidade = TRUE`, conclui o teste F; com `FALSE`, o Levene centrado na mediana, com o",
+      "intervalo de Bonett, que não supõem distribuição normal. O F depende muito da normalidade, mesmo",
+      "em amostras grandes.")
   ))
 }
 
@@ -7089,7 +7375,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   regressao <- is.element(item$tipo, c("regressao_linear", "curva")) && !retas
   # Na correlação, as duas variáveis também entram como medidas.
   pareado <- is.element(item$tipo, c("teste_t_paired", "wilcoxon_pareado", "correlacao"))
-  sem_grupos <- regressao || pareado || identical(item$tipo, "teste_t_one_val")
+  sem_grupos <- regressao || pareado || is.element(item$tipo, c("teste_t_one_val", "qui_quadrado_variancia"))
   medidas <- if (pareado) c(item$parametros$variavel_1, item$parametros$variavel_2) else
     if (regressao) c(resposta, as.character(item$parametros$preditor %||% "preditor")) else resposta
   medidas <- as.character(medidas)
@@ -7520,6 +7806,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_subamostras_clara_marcadores_script,
     marcadores_qmd = exportacao_subamostras_clara_marcadores_qmd,
     marcadores_readme = exportacao_subamostras_clara_marcadores_readme),
+  # Variâncias em ClaRa: uma, contra a referência, ou duas (comparar_variancias()).
+  variancias_clara = molde_clara("teste_f_variancias", "variancias_clara",
+    seleciona = exportacao_variancias_clara_aceita,
+    marcadores_script = exportacao_variancias_clara_marcadores_script,
+    marcadores_qmd = exportacao_variancias_clara_marcadores_qmd,
+    marcadores_readme = exportacao_variancias_clara_marcadores_readme),
   # Parcelas subdivididas em ClaRa: comparar_fatores() com parcela.
   parcelas_clara = molde_clara("parcelas_subdivididas", "parcelas_clara",
     seleciona = exportacao_parcelas_clara_aceita,

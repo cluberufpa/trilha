@@ -29,23 +29,22 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, regressão linear simples e retas por grupo, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
-| **Vai para o Projeto R pelo molde antigo** | variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples e retas por grupo, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Vai para o Projeto R pelo molde antigo** | Poisson, binomial negativa, PCA, agrupamentos |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 11 prontas, são 4, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 12 prontas, são 3, e muitos se resolvem juntos:
 
 - **Contagens (1):** Poisson e binomial negativa, na mesma tela.
-- **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 4 somam-se **4 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 3 somam-se **4 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026 (as parcelas subdivididas já estão prontas): k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 8 ao todo.
+resposta. São 7 ao todo.
 
 ## A fila
 
@@ -66,7 +65,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 9 | ~~Friedman e medidas repetidas~~ (feita) | `comparar_medianas(individuo = )` e `comparar_medias(individuo = )` |
 | 10 | ~~ANOVA com subamostras~~ (feita) | `comparar_medias(unidade = )` |
 | 11 | ~~Parcelas subdivididas~~ (feita) | `comparar_fatores(parcela = )` |
-| 12 | Variâncias | a decidir na sessão |
+| 12 | ~~Variâncias, uma e duas~~ (feita) | verbo novo, `comparar_variancias()` |
 | 13 | Poisson e binomial negativa | a decidir na sessão |
 | 14 | PCA | a decidir na sessão |
 | 15 | Agrupamentos | a decidir na sessão |
@@ -161,17 +160,17 @@ fila diz onde continuar.
 
 ## Regras que seguram o tamanho
 
-- **ClaRa com poucas funções.** São cinco verbos para médias, fatores, medianas,
-  proporções e regressões, mais um para a logística. Até a V1, ela pode ganhar
+- **ClaRa com poucas funções.** São seis verbos para médias, fatores, medianas,
+  proporções, variâncias e regressões, mais um para a logística. Até a V1, ela pode ganhar
   **até cinco funções novas**, quando a análise pedir e a função não for complexa
-  (decisão do professor, 24/12/2026; antes eram duas). Três já foram usadas:
+  (decisão do professor, 24/12/2026; antes eram duas). Quatro já foram usadas:
   `grafico_dispersao()`, na sessão 4, porque `grafico_reta()` desenha uma
   regressão, e a correlação não tem reta nem resposta; `descrever_variaveis()`,
-  na sessão 5; e `modelar_curva()`, na sessão 6, que serve também às curvas da 7. As outras duas ficam para as sessões 12 a 17, que fazem
-  perguntas que nenhum verbo atual responde. Variação da mesma pergunta continua
+  na sessão 5; `modelar_curva()`, na sessão 6, que serve também às curvas da 7; e
+  `comparar_variancias()`, na sessão 12. Resta uma para as sessões 13 a 17. Variação da mesma pergunta continua
   virando argumento.
-  Saldo em 24/12/2026: 32 funções exportadas (8 verbos, 12 gráficos e 12 de apoio),
-  três das cinco usadas.
+  Saldo em 26/12/2026: 33 funções exportadas (9 verbos, 12 gráficos e 12 de apoio),
+  quatro das cinco usadas.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 20, `EAPADados`.
@@ -327,23 +326,36 @@ fila diz onde continuar.
   - o fatorial de erro único aparece na tela e no roteiro, marcado como erro;
   - tela própria, `modules/mod_parcelas.R`.
   Falta um conjunto real com subparcelas sorteadas e blocos; os testes usam simulados.
-- **Próxima: sessão 12,** variâncias: qui-quadrado para uma variância e F para duas. A
-  tela atual é `modules/mod_parametricos_complementares.R`, com `trilha_variancia_uma()`
-  e `trilha_variancias_duas()`. Conjuntos conferidos no R comum:
-  - `camarao_vannamei_biometria`: peso_g por origem (130 da fazenda, 40 do viveiro).
-    DP 5,77 e 1,46 g: F(129, 39) = 15,64, p < 0,001. Mas os CV são 18,9% e 16,3%: os
-    camarões da fazenda são maiores. E o Shapiro rejeita a normalidade nos dois (p < 0,001
-    e p = 0,042), o que o F não tolera. É o exemplo dos dois cuidados;
-  - `captura_pescada_amarela`: peso_balanca por periodo_sazonal (126 e 126), normal nos
-    dois (p = 0,16 e 0,29): F(125, 125) = 1,46, p = 0,035; Levene p = 0,010. Diferença
-    pequena com n grande. As viagens são das mesmas 7 embarcações;
-  - `artemia_racao`: taxa_crescimento_mg_dia por racao (10 e 10): F(9, 9) = 0,97,
-    p = 0,964, IC da razão de 0,24 a 3,90. Sem diferença, e com pouca precisão;
-  - `pinguins`, uma variância: massa_g das fêmeas de Adelie (n = 73, DP 269,4 g) contra
-    um DP de 300 g: qui-quadrado 58,05, 72 gl, p = 0,234, IC do DP de 231,7 a 321,9 g.
-    Os machos de Adelie (n = 73, DP 346,8 g): 96,22, p = 0,060. O 300 é só ilustração:
-    nenhum conjunto traz um DP de referência.
-- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (110
+- 26/12/2026, **sessão 12 feita** (Trilha 0.3.41, ClaRa 0.34.0): qui-quadrado para uma variância
+  e F para duas em `comparar_variancias()`, da tela ao Projeto R. É a quarta das cinco funções
+  novas: nenhum verbo perguntava pela variação. As decisões e a conferência estão em
+  `VARIANCIAS.md`. Em resumo:
+  - a referência é um desvio padrão, na unidade da medida;
+  - `normalidade = TRUE` conclui pelo F ou pelo qui-quadrado; `FALSE`, pelo Levene e pelo método
+    de Bonett. Os dois caminhos aparecem sempre, e na tela o automático segue o Shapiro-Wilk;
+  - com médias muito diferentes, o texto compara os CV; o efeito é a razão dos DP;
+  - quem quer comparar médias é avisado de que não começa por aqui.
+  Tela nova, `modules/mod_variancias.R`; o `mod_parametricos_complementares.R` saiu. De passagem:
+  `trilha_variancia_uma()` e `trilha_variancias_duas()` agora usam a ClaRa.
+- **Próxima: sessão 13,** Poisson e binomial negativa. A tela atual é
+  `modules/mod_regressao_contagem.R` (tipos `regressao_poisson` e `regressao_binomial_negativa`).
+  Conjuntos conferidos no R comum (dispersão é a de Pearson no Poisson; RT, a razão de taxas):
+  - `recifes_ostras_heatmap`, riqueza_especies_zona por estacao (301): dispersão 1,08, e o Poisson
+    cabe. RT do inverno 0,717. Os levantamentos repetem os mesmos recifes;
+  - `salvelino_formalina_remocao`, ovos_eclodidos por formalina e remocao_semanal, com offset
+    log(ovos_iniciais) (30): dispersão 7,75; binomial negativa com θ = 0,69, AIC de 292,5 para
+    161,7. Remoção: RT 8,88 (3,23 a 24,41); formalina: p = 0,216. O máximo de ovos é conhecido:
+    seria também um caso de proporção;
+  - `molinesias_parasitos`, parasitos_total_n por especie e local (128): dispersão 85,3; θ = 0,38,
+    AIC de 7142 para 966,6. O efeito da espécie some: p < 0,001 no Poisson e 0,232 na binomial
+    negativa. É o melhor exemplo do erro de ignorar a superdispersão;
+  - `larvas_peixes_captura`, numero_larvas por estacao e local, com offset log(esforco_h) (58):
+    dispersão 985; θ = 0,32. Estação: p < 0,001 no Poisson e 0,627 na binomial negativa;
+  - `lebistes_parasitos`, contagem_parasitos por sexo, fêmeas e machos (3471): dispersão 30,4;
+    θ = 0,18; RT dos machos 0,613 (0,518 a 0,725). Zeros: 2251 observados, 622 esperados no
+    Poisson e 2278 na binomial negativa. Peixes do mesmo rio não são independentes.
+  `cpue_tubarao` não serve: a CPUE não é contagem.
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (111
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o
   `test_relatorio_rds.R`, que pede a pasta de um projeto.
