@@ -759,17 +759,31 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       sprintf("condicao <- %s", texto_r(p$condicao)),
       sprintf("bloco <- %s", texto_r(p$bloco)),
       "",
-      "# 2. Conferir se todos os blocos têm todas as condições.",
+      "# 2. Ficar só com os blocos que têm todas as condições.",
       "dados_friedman <- dados[stats::complete.cases(dados[c(resposta, condicao, bloco)]), c(resposta, condicao, bloco)]",
       "names(dados_friedman) <- c('valor', 'condicao', 'bloco')",
       "presencas <- stats::xtabs(~ bloco + condicao, data = dados_friedman) > 0",
-      "stopifnot(all(rowSums(presencas) == ncol(presencas)))",
+      "blocos_completos <- rownames(presencas)[rowSums(presencas) == ncol(presencas)]",
+      "dados_friedman <- dados_friedman[as.character(dados_friedman$bloco) %in% blocos_completos, ]",
+      "dados_friedman$condicao <- factor(dados_friedman$condicao)",
+      "dados_friedman$bloco <- factor(dados_friedman$bloco)",
       "",
       "# 3. Aplicar o teste de Friedman para condições pareadas.",
       "resultado <- stats::friedman.test(valor ~ condicao | bloco, data = dados_friedman)",
       "",
-      "# 4. Comparar pares com Holm quando a diferença global justificar.",
-      "posteste <- stats::pairwise.wilcox.test(dados_friedman$valor, dados_friedman$condicao, paired = TRUE, p.adjust.method = 'holm')",
+      "# 4. Comparar os pares pelos postos médios (Dunn para medidas repetidas).",
+      "n <- nlevels(dados_friedman$bloco)",
+      "k <- nlevels(dados_friedman$condicao)",
+      "dados_friedman$posto <- stats::ave(dados_friedman$valor, dados_friedman$bloco, FUN = rank)",
+      "postos_medios <- tapply(dados_friedman$posto, dados_friedman$condicao, mean)",
+      "erro <- sqrt(2 * sum((dados_friedman$posto - (k + 1) / 2)^2) / (n^2 * (k - 1)))",
+      "pares <- utils::combn(names(postos_medios), 2)",
+      "z <- (postos_medios[pares[2, ]] - postos_medios[pares[1, ]]) / erro",
+      "posteste <- data.frame(",
+      "  par = paste(pares[2, ], pares[1, ], sep = '-'),",
+      sprintf("  p_ajustado = stats::p.adjust(2 * stats::pnorm(-abs(z)), method = %s)",
+              texto_r(if (identical(p$ajuste_p, "bh")) "BH" else p$ajuste_p %||% "holm")),
+      ")",
       "resultado",
       "posteste"
     ),
@@ -892,7 +906,12 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       "sujeitos_completos <- rownames(presencas)[rowSums(presencas) == ncol(presencas)]",
       "dados_repetidos <- droplevels(dados_repetidos[dados_repetidos$sujeito %in% sujeitos_completos, ])",
       "modelo <- stats::aov(valor ~ sujeito + momento, data = dados_repetidos)",
-      "summary(modelo)"
+      "summary(modelo)",
+      if (!isTRUE(p$esfericidade_usada)) c(
+        "",
+        "# A correção de Greenhouse-Geisser: o p está em G-G Pr.",
+        "medidas <- tapply(dados_repetidos$valor, dados_repetidos[c('sujeito', 'momento')], mean)",
+        "anova(stats::lm(medidas ~ 1), X = ~ 1, test = 'Spherical')")
     ),
     qui_quadrado_variancia = c(
       sprintf("variavel <- %s", texto_r(p$variavel)),
@@ -5787,6 +5806,232 @@ exportacao_wilcoxon_clara_marcadores_readme <- function(item, nome_projeto, impo
 }
 
 
+# ---- Medidas repetidas e Friedman em ClaRa ------------------------------------
+# A rota ClaRa das duas análises em que o mesmo indivíduo é medido em três ou
+# mais condições: a ANOVA de medidas repetidas (tipo anova_medidas_repetidas,
+# comparar_medias()) e o Friedman (tipo friedman, comparar_medianas()), as duas
+# com individuo =. A tela é a mesma (modules/mod_repetidas.R). Os nomes dos
+# parâmetros são os que os registros antigos já usavam: sujeito e momento na
+# ANOVA, bloco e condicao no Friedman.
+exportacao_repetidas_clara_parametros <- function(item) {
+  p <- item$parametros
+  friedman <- identical(item$tipo, "friedman")
+  resposta <- as.character(p$resposta %||% "resposta")
+  grupo <- as.character((if (friedman) p$condicao else p$momento) %||% "condicao")
+  individuo <- as.character((if (friedman) p$bloco else p$sujeito) %||% "individuo")
+  ajuste_p <- as.character(p$ajuste_p %||% "holm")
+  # Sem a escolha registrada, a correção entra: ela vale com ou sem
+  # esfericidade.
+  esfericidade <- isTRUE(p$esfericidade_usada)
+  list(
+    friedman = friedman,
+    resposta = resposta,
+    grupo = grupo,
+    individuo = individuo,
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_grupos = exportacao_clara_rotulo(p$rotulo_grupos, grupo),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_grupos_escrito = exportacao_clara_escrito(p$rotulo_grupos),
+    confianca = p$nivel_confianca %||% .95,
+    esfericidade = esfericidade,
+    automatica = identical(as.character(p$correcao %||% "auto"), "auto") && !is.null(p$esfericidade_usada),
+    ajuste_p = ajuste_p,
+    nome_ajuste = c(holm = "Holm", bonferroni = "Bonferroni", bh = "Benjamini-Hochberg")[ajuste_p],
+    nome_teste = if (friedman) "teste de Friedman" else "ANOVA de medidas repetidas"
+  )
+}
+
+# A rota vale para um projeto com uma execução só, com três colunas diferentes.
+exportacao_repetidas_clara_aceita <- function(manifesto, tipo) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item) || !identical(item$tipo, tipo)) return(FALSE)
+  q <- exportacao_repetidas_clara_parametros(item)
+  !anyDuplicated(c(q$resposta, q$grupo, q$individuo)) && !is.na(q$nome_ajuste)
+}
+
+# A chamada, nas três formas (exportacao_clara_chamada()). Nas medidas
+# repetidas, esfericidade vai sempre escrita; no Friedman, o ajuste do p.
+exportacao_repetidas_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_repetidas_clara_parametros(item)
+  texto <- function(x) encodeString(x, quote = '"')
+  argumentos <- c(
+    list(resposta        = exportacao_nome_clara(q$resposta),
+         grupos          = exportacao_nome_clara(q$grupo),
+         individuo       = exportacao_nome_clara(q$individuo),
+         rotulo_resposta = texto(q$rotulo_resposta),
+         rotulo_grupos   = texto(q$rotulo_grupos),
+         confianca       = format(q$confianca, digits = 15, decimal.mark = ".")),
+    if (q$friedman) list(ajuste_p = texto(q$ajuste_p)) else
+      list(esfericidade = if (q$esfericidade) "TRUE" else "FALSE"))
+  exportacao_clara_chamada(
+    if (q$friedman) "comparar_medianas" else "comparar_medias",
+    argumentos = argumentos,
+    notas = c(
+      individuo       = if (q$friedman) "quem (ou qual bloco) foi medido em todas as condições" else
+        "quem foi medido em todas as condições",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Peso (g)"'),
+      rotulo_grupos   = paste0("no texto e na figura", if (!q$rotulo_grupos_escrito) ', ex.: "Dia"'),
+      esfericidade    = "FALSE corrige por Greenhouse-Geisser; TRUE não corrige",
+      ajuste_p        = 'p dos pares: "holm", "bonferroni" ou "bh"'
+    ),
+    forma = forma)
+}
+
+# A figura principal: grafico_medias() ou grafico_medianas(), com as medidas de
+# cada indivíduo ligadas por uma linha.
+exportacao_repetidas_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  # Com as linhas dos indivíduos, o rótulo em pé fica ao lado da barra.
+  if (!identical(item$tipo, "friedman"))
+    return(sub("em pé, dentro da barra", "em pé, ao lado da barra",
+               exportacao_grafico_medias_chamada(item$parametros$titulo_grafico, forma), fixed = TRUE))
+  exportacao_medianas_clara_figura(item, forma)
+}
+
+# A pergunta em palavras.
+exportacao_repetidas_clara_pergunta <- function(q) {
+  sprintf("%s muda entre as condições de %s, no mesmo indivíduo?", q$rotulo_resposta, q$rotulo_grupos)
+}
+
+# Os textos padrão das seções do relatório.
+exportacao_repetidas_clara_textos <- function(item) {
+  q <- exportacao_repetidas_clara_parametros(item)
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  completos <- paste("Cada indivíduo foi comparado com ele mesmo; por isso, entraram na análise só",
+                     "os que tinham todas as medidas.")
+  introducao <- function(texto) c(
+    "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+    texto, "",
+    sprintf("Neste estudo, comparou-se %s entre as condições de %s, medidas nos mesmos indivíduos.",
+            q$rotulo_resposta, q$rotulo_grupos))
+  metodos <- function(...) c(
+    "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida, a ordem em que as medidas foram feitas e os critérios de seleção.*", "",
+    ..., "",
+    "A independência entre os indivíduos e a ordem das medidas dependem do delineamento e devem ser justificadas. Se todos passaram pelas condições na mesma ordem, o efeito da condição se confunde com o do tempo.")
+  conclusao <- c(
+    "*Sugestão de redação: retome a pergunta da introdução e revise esta síntese depois de examinar os pressupostos.*", "")
+  if (q$friedman) return(list(
+    introducao = introducao(paste(
+      "O teste de Friedman compara três ou mais condições medidas nos mesmos indivíduos (ou",
+      "blocos). Ele ordena as condições dentro de cada indivíduo e pergunta se alguma tende a",
+      "ficar sempre na frente, sem supor distribuição normal. Serve a notas, escalas e medidas",
+      "com valores extremos.")),
+    metodos = metodos(
+      paste(sprintf(paste(
+        "As análises foram feitas no R [@rcore2025]. As condições de %s foram comparadas quanto",
+        "a %s pelo teste de Friedman [@friedman1937], com nível de significância de %s."),
+        q$rotulo_grupos, q$rotulo_resposta, alfa), completos), "",
+      paste(sprintf(paste(
+        "Os pares de condições foram comparados pela diferença entre os postos médios (teste de",
+        "Dunn para medidas repetidas), com o p ajustado pelo método de %s."), q$nome_ajuste),
+        "O tamanho de efeito foi descrito pelo W de Kendall, que mede o quanto os indivíduos",
+        "concordam na ordem das condições, com intervalo de confiança, pelo pacote `effectsize`",
+        "[@benshachar2020]. As figuras foram construídas com o `ggplot2` [@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete as diferenças entre as condições e o tamanho do efeito no contexto do estudo, com as referências consultadas.*", "",
+      "Uma diferença estatisticamente significativa indica que ao menos uma condição tende a ficar à frente ou atrás das outras no mesmo indivíduo. O W de Kendall diz se essa ordem é partilhada por muitos ou por poucos indivíduos; as medianas e os quartis, o tamanho da diferença na escala da resposta."),
+    conclusao = conclusao))
+  list(
+    introducao = introducao(paste(
+      "Medir o mesmo indivíduo em várias condições ou ocasiões tira da comparação a diferença",
+      "que já existe de um indivíduo para outro. A ANOVA de medidas repetidas usa esse",
+      "delineamento e leva em conta que as medidas do mesmo indivíduo se parecem entre si.")),
+    metodos = metodos(
+      paste(sprintf(paste(
+        "As análises foram feitas no R [@rcore2025]. As condições de %s foram comparadas quanto",
+        "a %s pela ANOVA de medidas repetidas, com nível de significância de %s."),
+        q$rotulo_grupos, q$rotulo_resposta, alfa), completos,
+        "A esfericidade foi avaliada pelo teste de Mauchly [@mauchly1940].",
+        if (q$esfericidade) "Os graus de liberdade foram usados sem correção." else
+          "Os graus de liberdade foram corrigidos pelo épsilon de Greenhouse-Geisser [@greenhouse1959]."), "",
+      paste("Os pares de condições foram comparados pelo teste t pareado, com o p e os intervalos",
+            "ajustados por Bonferroni: cada par usa as suas próprias diferenças e não depende da",
+            "esfericidade. As letras, obtidas com o pacote `multcompView` [@graves2026], resumem os",
+            "pares. A normalidade dos resíduos foi avaliada pelo teste de Shapiro-Wilk, lido junto com",
+            "os gráficos de resíduos, que acompanham o roteiro de análise [@kozak2018]. O tamanho de",
+            "efeito foi descrito pelo η² parcial e pelo η² generalizado, com intervalos de confiança,",
+            "pelo pacote `effectsize` [@benshachar2020]. As figuras foram construídas com o `ggplot2`",
+            "[@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete as diferenças entre as condições e o tamanho do efeito no contexto do estudo, com as referências consultadas.*", "",
+      "Uma diferença estatisticamente significativa indica que a média muda entre as condições além do esperado pelo acaso, mas não identifica, sozinha, a causa: o tempo, o aprendizado e o cansaço também mudam entre uma medida e outra. O η² generalizado se compara com o de estudos que mediram indivíduos diferentes em cada condição; o parcial, não."),
+    conclusao = conclusao)
+}
+
+exportacao_repetidas_clara_marcadores_script <- function(item) {
+  q <- exportacao_repetidas_clara_parametros(item)
+  comum <- c(
+    "# Quem não tem todas as medidas sai inteiro: veja resultado$incompletos.",
+    "# Os rótulos ficam no resultado: gráficos e textos os usam.")
+  list(
+    TITULO_COMENTARIO = toupper(q$nome_teste),
+    PERGUNTA_COMENTARIO = exportacao_repetidas_clara_pergunta(q),
+    CHAMADA_COMPARAR = exportacao_repetidas_clara_chamada(item, "script"),
+    COMENTARIO_COMPARAR = if (q$friedman) c(
+      "# Resumo, teste de Friedman, pares e letras, numa função só. O teste",
+      "# ordena as condições dentro de cada indivíduo e compara os postos",
+      "# médios; os pares comparam esses mesmos postos.", comum) else c(
+      "# Resumo, ANOVA de medidas repetidas, pressupostos (Shapiro-Wilk e",
+      "# Mauchly), pares e letras, numa função só.", comum,
+      if (q$automatica) c(
+        "# A escolha automática da Trilha seguiu o teste de Mauchly:",
+        if (q$esfericidade) "# ele não rejeitou a esfericidade, e os graus de liberdade ficam sem correção." else
+          "# a esfericidade não se sustentou, e os graus de liberdade são corrigidos.",
+        "# A escolha fica escrita em esfericidade; para mudá-la, troque ali.")),
+    NOME_AJUSTE = unname(q$nome_ajuste),
+    FIGURA_PRINCIPAL = exportacao_repetidas_clara_figura(item, "script")
+  )
+}
+
+exportacao_repetidas_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_repetidas_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_repetidas_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_repetidas_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_repetidas_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (exportacao_clara_escrito(item$parametros$titulo_grafico))
+      trimws(item$parametros$titulo_grafico) else "Título do trabalho (preencher)"
+  ))
+}
+
+exportacao_repetidas_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_repetidas_clara_parametros(item)
+  metodo <- if (q$friedman) c(
+    "Este roteiro usa o teste de Friedman. Em cada indivíduo (ou bloco), a menor",
+    "medida leva o posto 1, a seguinte o 2, e assim por diante; o teste compara os",
+    "postos médios das condições, sem supor distribuição normal. Os pares comparam",
+    "esses mesmos postos médios (teste de Dunn para medidas repetidas), com o p",
+    sprintf("ajustado por %s (`ajuste_p = \"%s\"`; as opções são `\"holm\"`, `\"bonferroni\"`", q$nome_ajuste, q$ajuste_p),
+    "e `\"bh\"`). A letra vai no posto médio, porque duas medianas podem ser iguais",
+    "mesmo quando os postos diferem. O tamanho de efeito é o W de Kendall, de 0 a 1:",
+    "o quanto os indivíduos concordam na ordem das condições.") else c(
+    "Este roteiro usa a ANOVA de medidas repetidas. A conta do F é a de um",
+    "delineamento em blocos, com o indivíduo no lugar do bloco; a diferença está nas",
+    "medidas, que saem da mesma unidade. Por isso ela pede a esfericidade: as",
+    "diferenças entre duas condições devem variar o mesmo tanto, seja qual for o par.",
+    if (q$esfericidade) c(
+      "Aqui, `esfericidade = TRUE`: os graus de liberdade ficam sem correção. Se o",
+      "teste de Mauchly rejeitar a esfericidade, o roteiro e o relatório avisam;",
+      "nesse caso, troque para `esfericidade = FALSE` no script e no relatório.") else c(
+      "Aqui, `esfericidade = FALSE`: os graus de liberdade são corrigidos pelo épsilon",
+      "de Greenhouse-Geisser, e o p vale com ou sem esfericidade."),
+    "Os pares são comparados pelo teste t pareado com ajuste de Bonferroni, em que",
+    "cada par usa as suas próprias diferenças. O tamanho de efeito é o η² parcial e o",
+    "η² generalizado; só o generalizado se compara com estudos que mediram",
+    "indivíduos diferentes em cada condição.")
+  c(exportacao_clara_readme_comum(item$parametros$titulo_grafico, nome_projeto, import_info, q$confianca), list(
+    RESPOSTA = q$rotulo_resposta,
+    GRUPO = q$rotulo_grupos,
+    INDIVIDUO = q$individuo,
+    METODO_README = c(metodo, "",
+      "Quem não tem todas as medidas sai inteiro da análise, porque cada indivíduo é",
+      "comparado com ele mesmo; `resultado$incompletos` diz quem saiu. Se todos",
+      "passaram pelas condições na mesma ordem, o efeito da condição se confunde com",
+      "o do tempo.")
+  ))
+}
+
+
 # ---- Experimentos em ClaRa: DBC e DQL --------------------------------------
 # A rota ClaRa da tela "ANOVA fatorial, DBC e DQL" (tipo anova_dois_fatores)
 # quando o delineamento tem um fator só de tratamentos e controle local:
@@ -6507,7 +6752,8 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # Na ANOVA, o fator; no teste t de duas amostras, o grupo.
   # Nos experimentos (DBC e DQL), os tratamentos.
   fator <- as.character(item$parametros$fator %||% item$parametros$grupo %||%
-                          item$parametros$fator_a %||% "grupo")
+                          item$parametros$fator_a %||% (if (identical(item$tipo, "friedman"))
+                            item$parametros$condicao else item$parametros$momento) %||% "grupo")
   # Na regressão logística, o carimbo conta as duas categorias da resposta e
   # dá a média do preditor em cada uma; a resposta não vira fator (o evento
   # vai escrito na chamada).
@@ -6901,6 +7147,18 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_wilcoxon_clara_marcadores_script,
     marcadores_qmd = exportacao_wilcoxon_clara_marcadores_qmd,
     marcadores_readme = exportacao_wilcoxon_clara_marcadores_readme),
+  # Medidas repetidas e Friedman em ClaRa: comparar_medias() e
+  # comparar_medianas() com individuo.
+  repetidas_clara = molde_clara("anova_medidas_repetidas", "repetidas_clara",
+    seleciona = function(manifesto) exportacao_repetidas_clara_aceita(manifesto, "anova_medidas_repetidas"),
+    marcadores_script = exportacao_repetidas_clara_marcadores_script,
+    marcadores_qmd = exportacao_repetidas_clara_marcadores_qmd,
+    marcadores_readme = exportacao_repetidas_clara_marcadores_readme),
+  friedman_clara = molde_clara("friedman", "friedman_clara",
+    seleciona = function(manifesto) exportacao_repetidas_clara_aceita(manifesto, "friedman"),
+    marcadores_script = exportacao_repetidas_clara_marcadores_script,
+    marcadores_qmd = exportacao_repetidas_clara_marcadores_qmd,
+    marcadores_readme = exportacao_repetidas_clara_marcadores_readme),
   # Medianas em ClaRa: o Mann-Whitney e o Kruskal-Wallis (comparar_medianas()).
   medianas_clara = molde_clara("mann_whitney", "medianas_clara",
     seleciona = exportacao_medianas_clara_aceita,

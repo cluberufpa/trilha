@@ -9,15 +9,16 @@ trilha_friedman(dados, p)
 \arguments{
 \item{dados}{Um data.frame no formato longo.}
 
-\item{p}{Lista com \code{resposta}, \code{condicao}, \code{bloco}, \code{posteste} e
-\code{nivel_confianca}.}
+\item{p}{Lista com \code{resposta}, \code{condicao}, \code{bloco}, \code{ajuste_p} (\code{"holm"},
+\code{"bonferroni"} ou \code{"bh"}) e \code{nivel_confianca}. Opcionais: \code{rotulo_resposta}
+e \code{rotulo_grupos}.}
 }
 \value{
 Lista com narrativa, tabela, comparações, gráfico e diagnóstico.
 }
 \description{
-Compara três ou mais condições observadas nos mesmos indivíduos ou blocos.
-É o correspondente não paramétrico da ANOVA de medidas repetidas. A base deve
-estar no formato longo e completa: cada bloco precisa aparecer uma vez em cada
-condição.
+Compara três ou mais condições observadas nos mesmos indivíduos ou blocos,
+pelos postos. É o motor do projeto com várias análises; os números e as frases
+são os de \code{clara::comparar_medianas()} com \code{individuo}. A base deve estar no
+formato longo; o bloco sem todas as condições sai da análise.
 }

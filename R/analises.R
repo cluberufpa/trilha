@@ -1036,245 +1036,105 @@ trilha_teste_t <- function(dados, p) {
 
 #' ANOVA de medidas repetidas
 #'
-#' Compara a média da mesma unidade em duas ou mais ocasiões ou condições. Os
-#' dados devem estar em formato longo, com uma linha por unidade e ocasião.
+#' Compara as médias de três ou mais ocasiões ou condições medidas na mesma
+#' unidade. É o motor do projeto com várias análises; os números e as frases são
+#' os de `clara::comparar_medias()` com `individuo`. Os dados devem estar em
+#' formato longo, com uma linha por unidade e ocasião; a unidade sem todas as
+#' medidas sai da análise.
 #' @param dados Um data.frame.
-#' @param p Lista com `resposta`, `sujeito`, `momento` e `nivel_confianca`.
-#' @return Lista com narrativa, tabela, gráfico, pressupostos e modelo.
+#' @param p Lista com `resposta`, `sujeito`, `momento`, `nivel_confianca` e
+#'   `esfericidade_usada` (`TRUE` não corrige os graus de liberdade; sem ela,
+#'   entra a correção de Greenhouse-Geisser). Opcionais: `rotulo_resposta` e
+#'   `rotulo_grupos`.
+#' @return Lista com narrativa, tabela, gráfico, pressupostos e o resultado.
 #' @export
 trilha_anova_medidas_repetidas <- function(dados, p) {
-  resposta <- as.character(trilha_ou(p$resposta, ""))
-  sujeito <- as.character(trilha_ou(p$sujeito, ""))
-  momento <- as.character(trilha_ou(p$momento, ""))
-  trilha_colunas(dados, c(resposta, sujeito, momento))
-  if (length(unique(c(resposta, sujeito, momento))) != 3L) {
-    stop("Resposta, unidade e ocasião precisam ser três variáveis diferentes.", call. = FALSE)
-  }
-  if (!is.numeric(dados[[resposta]])) {
-    stop("A resposta da ANOVA de medidas repetidas precisa ser numérica.", call. = FALSE)
-  }
-  preparo <- trilha_completos(dados, c(resposta, sujeito, momento))
-  d <- preparo$dados[c(resposta, sujeito, momento)]
-  names(d) <- c("valor", "sujeito", "momento")
-  d$sujeito <- droplevels(as.factor(d$sujeito))
-  d$momento <- droplevels(as.factor(d$momento))
-  if (nlevels(d$momento) < 2L) stop("Escolha uma ocasião com pelo menos dois níveis.", call. = FALSE)
-  if (any(duplicated(d[c("sujeito", "momento")]))) {
-    stop("Cada unidade deve ter uma única observação em cada ocasião. Agregue réplicas internas antes da ANOVA.", call. = FALSE)
-  }
-  presencas <- stats::xtabs(~ sujeito + momento, data = d) > 0
-  sujeitos_completos <- rownames(presencas)[rowSums(presencas) == ncol(presencas)]
-  linhas_antes_completude <- nrow(d)
-  d <- droplevels(d[d$sujeito %in% sujeitos_completos, , drop = FALSE])
-  if (nlevels(d$sujeito) < 2L) stop("São necessárias pelo menos duas unidades medidas em todas as ocasiões.", call. = FALSE)
-
-  modelo <- stats::aov(valor ~ sujeito + momento, data = d)
-  resumo <- summary(modelo)[[1]]
-  linha_momento <- match("momento", trimws(rownames(resumo)))
-  linha_residuo <- nrow(resumo)
-  f_valor <- resumo[["F value"]][linha_momento]
-  p_valor <- resumo[["Pr(>F)"]][linha_momento]
-  gl_momento <- resumo[["Df"]][linha_momento]
-  gl_residuo <- resumo[["Df"]][linha_residuo]
-  ss_momento <- resumo[["Sum Sq"]][linha_momento]
-  ss_residuo <- resumo[["Sum Sq"]][linha_residuo]
-  eta_parcial <- ss_momento / (ss_momento + ss_residuo)
+  resultado <- trilha_repetidas_clara(clara::comparar_medias, dados, p, p$momento, p$sujeito,
+                                      esfericidade = isTRUE(p$esfericidade_usada))
+  textos <- clara::escrever_resultados(resultado)
+  anova <- resultado$anova
   tabela <- data.frame(
-    `Fonte de variação` = c("Ocasião ou condição", "Erro dentro das unidades"),
-    `Graus de liberdade` = c(gl_momento, gl_residuo),
-    `Soma de quadrados` = c(ss_momento, ss_residuo),
-    `Quadrado médio` = c(resumo[["Mean Sq"]][linha_momento], resumo[["Mean Sq"]][linha_residuo]),
-    F = c(f_valor, NA_real_), `p-valor` = c(p_valor, NA_real_),
-    check.names = FALSE
+    `Fonte de variação` = c("Indivíduos", "Ocasião ou condição", "Resíduo"),
+    `Graus de liberdade` = anova$gl, `Soma de quadrados` = anova$sq,
+    `Quadrado médio` = anova$qm, F = anova$f, `p-valor` = anova$p, check.names = FALSE
   )
-  residuos <- stats::residuals(modelo)
-  shapiro <- if (length(residuos) >= 3L && length(residuos) <= 5000L && stats::sd(residuos) > 0) {
-    stats::shapiro.test(residuos)
-  } else NULL
-  pressupostos <- data.frame(
-    Verificação = c("Unidades completas", "Normalidade dos resíduos", "Esfericidade"),
-    Resultado = c(
-      sprintf("%d unidades em %d ocasiões", nlevels(d$sujeito), nlevels(d$momento)),
-      if (is.null(shapiro)) "Não estimável" else sprintf("W = %s; %s", trilha_num(shapiro$statistic), trilha_p(shapiro$p.value)),
-      if (nlevels(d$momento) == 2L) "Automática com duas ocasiões" else "Precisa ser avaliada antes da conclusão; correções de Greenhouse-Geisser ficam para a versão avançada"
-    ), check.names = FALSE
+  if (!isTRUE(p$esfericidade_usada))
+    tabela[["p (Greenhouse-Geisser)"]] <- c(NA_real_, resultado$teste$p, NA_real_)
+  pressupostos <- resultado$pressupostos
+  efeito <- clara::medir_efeito(resultado)
+  list(
+    # Sem o itálico do Markdown das frases da ClaRa (*F*, *p*).
+    narrativa = gsub("*", "", paste(textos$amostra, textos$teste, textos$efeito, textos$comparacoes), fixed = TRUE),
+    tabela = tabela,
+    grafico = clara::grafico_medias(resultado, explicacao = FALSE),
+    pressupostos = data.frame(
+      Verificação = sprintf("%s (%s)", pressupostos$pressuposto, pressupostos$teste),
+      Resultado = ifelse(is.na(pressupostos$p), pressupostos$leitura,
+                         paste0(trilha_p(pressupostos$p), ": ", pressupostos$leitura)), check.names = FALSE),
+    diagnosticos = data.frame(
+      Indicador = c("Linhas excluídas", "Unidades completas", "Épsilon de Greenhouse-Geisser", efeito$medida),
+      Valor = c(resultado$amostra$excluidas, resultado$amostra$individuos, resultado$teste$epsilon, efeito$valor)),
+    console = utils::capture.output(print(resultado)), objeto = resultado
   )
-  grafico <- NULL
-  if (requireNamespace("ggplot2", quietly = TRUE)) {
-    medias <- stats::aggregate(valor ~ momento, d, mean)
-    grafico <- ggplot2::ggplot(d, ggplot2::aes(x = .data$momento, y = .data$valor, group = .data$sujeito)) +
-      ggplot2::geom_line(color = "#62B6B7", alpha = 0.35) +
-      ggplot2::geom_point(color = "#2E7D8F", alpha = 0.55) +
-      ggplot2::geom_line(data = medias, ggplot2::aes(x = .data$momento, y = .data$valor, group = 1),
-                         color = "#E76F51", linewidth = 1.2, inherit.aes = FALSE) +
-      ggplot2::geom_point(data = medias, ggplot2::aes(x = .data$momento, y = .data$valor),
-                          color = "#E76F51", size = 3, inherit.aes = FALSE) +
-      ggplot2::theme_minimal(base_size = 12) +
-      ggplot2::labs(title = "Trajetórias das unidades e média em cada ocasião", x = momento, y = resposta)
-  }
-  narrativa <- sprintf(
-    "A ANOVA de medidas repetidas comparou %d ocasiões em %d unidades completas: F(%d, %d) = %s, %s. Eta quadrado parcial = %s.",
-    nlevels(d$momento), nlevels(d$sujeito), gl_momento, gl_residuo,
-    trilha_num(f_valor), trilha_p(p_valor), trilha_num(eta_parcial)
-  )
-  list(narrativa = narrativa, tabela = tabela, grafico = grafico,
-       pressupostos = pressupostos,
-       diagnosticos = data.frame(Indicador = c("Linhas excluídas", "Unidades completas", "Eta quadrado parcial"),
-                                 Valor = c(preparo$descartadas + linhas_antes_completude - nrow(d),
-                                           nlevels(d$sujeito), eta_parcial)),
-       console = utils::capture.output(summary(modelo)), objeto = modelo)
+}
+
+# As duas análises com o mesmo indivíduo em várias condições: chama a função da
+# ClaRa com as colunas escolhidas na tela.
+trilha_repetidas_clara <- function(funcao, dados, p, grupo, individuo, ...) {
+  colunas <- as.character(c(trilha_ou(p$resposta, ""), trilha_ou(grupo, ""), trilha_ou(individuo, "")))
+  trilha_colunas(dados, colunas)
+  rotulo <- function(x, padrao) if (length(x) && nzchar(trimws(x[[1]]))) trimws(x[[1]]) else padrao
+  do.call(funcao, list(
+    as.data.frame(dados), resposta = as.name(colunas[1]), grupos = as.name(colunas[2]),
+    individuo = as.name(colunas[3]),
+    rotulo_resposta = rotulo(p$rotulo_resposta, colunas[1]),
+    rotulo_grupos = rotulo(p$rotulo_grupos, colunas[2]),
+    confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95)), ...))
 }
 
 #' Teste de Friedman para k condições pareadas
 #'
-#' Compara três ou mais condições observadas nos mesmos indivíduos ou blocos.
-#' É o correspondente não paramétrico da ANOVA de medidas repetidas. A base deve
-#' estar no formato longo e completa: cada bloco precisa aparecer uma vez em cada
-#' condição.
+#' Compara três ou mais condições observadas nos mesmos indivíduos ou blocos,
+#' pelos postos. É o motor do projeto com várias análises; os números e as frases
+#' são os de `clara::comparar_medianas()` com `individuo`. A base deve estar no
+#' formato longo; o bloco sem todas as condições sai da análise.
 #'
 #' @param dados Um data.frame no formato longo.
-#' @param p Lista com `resposta`, `condicao`, `bloco`, `posteste` e
-#'   `nivel_confianca`.
+#' @param p Lista com `resposta`, `condicao`, `bloco`, `ajuste_p` (`"holm"`,
+#'   `"bonferroni"` ou `"bh"`) e `nivel_confianca`. Opcionais: `rotulo_resposta`
+#'   e `rotulo_grupos`.
 #' @return Lista com narrativa, tabela, comparações, gráfico e diagnóstico.
 #' @export
 trilha_friedman <- function(dados, p) {
-  resposta <- as.character(trilha_ou(p$resposta, ""))
-  condicao <- as.character(trilha_ou(p$condicao, ""))
-  bloco <- as.character(trilha_ou(p$bloco, ""))
-  trilha_colunas(dados, c(resposta, condicao, bloco))
-  if (length(unique(c(resposta, condicao, bloco))) != 3L) {
-    stop("Resposta, condição e bloco precisam ser três variáveis diferentes.", call. = FALSE)
-  }
-  if (!is.numeric(dados[[resposta]])) {
-    stop("A resposta do teste de Friedman precisa ser numérica.", call. = FALSE)
-  }
-
-  d <- dados[c(resposta, condicao, bloco)]
-  names(d) <- c("valor", "condicao", "bloco")
-  incompletas <- !stats::complete.cases(d) | !is.finite(d$valor)
-  if (any(incompletas)) {
-    stop(sprintf(
-      "Há %d linha(s) incompleta(s). O Friedman exige cada bloco completo em todas as condições; complete ou retire o bloco antes de analisar.",
-      sum(incompletas)
-    ), call. = FALSE)
-  }
-  d$condicao <- droplevels(as.factor(d$condicao))
-  d$bloco <- droplevels(as.factor(d$bloco))
-  if (nlevels(d$condicao) < 3L) {
-    stop("O Friedman compara pelo menos três condições pareadas.", call. = FALSE)
-  }
-  if (nlevels(d$bloco) < 2L) {
-    stop("São necessários ao menos dois blocos ou indivíduos repetidos.", call. = FALSE)
-  }
-  if (any(duplicated(d[c("bloco", "condicao")]))) {
-    stop("Cada bloco deve ter apenas uma observação por condição. Agregue subamostras antes do Friedman.", call. = FALSE)
-  }
-  presencas <- stats::xtabs(~ bloco + condicao, data = d) > 0
-  blocos_incompletos <- rownames(presencas)[rowSums(presencas) != ncol(presencas)]
-  if (length(blocos_incompletos)) {
-    exemplos <- paste(utils::head(blocos_incompletos, 5L), collapse = ", ")
-    complemento <- if (length(blocos_incompletos) > 5L) ", ..." else ""
-    stop(sprintf(
-      "Os blocos precisam ser balanceados: %d bloco(s) não têm todas as condições (%s%s).",
-      length(blocos_incompletos), exemplos, complemento
-    ), call. = FALSE)
-  }
-
-  d <- d[order(d$bloco, d$condicao), , drop = FALSE]
-  teste <- stats::friedman.test(y = d$valor, groups = d$condicao, blocks = d$bloco)
-  alfa <- 1 - as.numeric(trilha_ou(p$nivel_confianca, 0.95))
-  if (!is.finite(alfa) || alfa <= 0 || alfa >= 1) alfa <- 0.05
-  posteste <- NULL
-  pares <- NULL
-  metodo_posteste <- "Não aplicado: o teste global não indicou diferença."
-  if (is.finite(teste$p.value) && teste$p.value < alfa) {
-    metodo_escolhido <- as.character(trilha_ou(p$posteste, "holm"))
-    usar_nemenyi <- identical(metodo_escolhido, "nemenyi") &&
-      requireNamespace("PMCMRplus", quietly = TRUE)
-    if (usar_nemenyi) {
-      pares <- PMCMRplus::frdAllPairsNemenyiTest(
-        y = d$valor, groups = d$condicao, blocks = d$bloco
-      )
-      matriz_p <- pares$p.value
-      metodo_posteste <- "Nemenyi para todas as comparações pareadas."
-    } else {
-      pares <- stats::pairwise.wilcox.test(
-        d$valor, d$condicao, paired = TRUE, p.adjust.method = "holm"
-      )
-      matriz_p <- pares$p.value
-      metodo_posteste <- if (identical(metodo_escolhido, "nemenyi")) {
-        "Holm com Wilcoxon pareado: PMCMRplus não está instalado para executar Nemenyi."
-      } else {
-        "Wilcoxon pareado, com correção de Holm."
-      }
-    }
-    posicoes <- which(!is.na(matriz_p), arr.ind = TRUE)
-    if (nrow(posicoes)) {
-      posteste <- data.frame(
-        `Condição 1` = rownames(matriz_p)[posicoes[, 1]],
-        `Condição 2` = colnames(matriz_p)[posicoes[, 2]],
-        `p ajustado` = matriz_p[posicoes],
-        `Leitura` = ifelse(matriz_p[posicoes] < alfa, "Há evidência de diferença", "Sem evidência de diferença"),
-        check.names = FALSE, row.names = NULL
-      )
-    }
-  }
-  tabela <- data.frame(
-    `Qui-quadrado de Friedman` = unname(teste$statistic),
-    `Graus de liberdade` = unname(teste$parameter),
-    `p-valor` = teste$p.value,
-    `Condições` = nlevels(d$condicao),
-    `Blocos completos` = nlevels(d$bloco),
-    check.names = FALSE
-  )
-  pressupostos <- data.frame(
-    Verificação = c("Formato da base", "Blocos balanceados", "Independência entre blocos", "Escala da resposta"),
-    Resultado = c(
-      "Formato longo: uma linha por bloco e condição",
-      sprintf("%d blocos, todos com %d condições", nlevels(d$bloco), nlevels(d$condicao)),
-      "Depende do delineamento e da coleta",
-      "Ao menos ordinal; o teste trabalha com postos e não exige normalidade"
-    ), check.names = FALSE
-  )
-  grafico <- NULL
-  if (requireNamespace("ggplot2", quietly = TRUE)) {
-    medias <- stats::aggregate(valor ~ condicao, d, mean)
-    grafico <- ggplot2::ggplot(d, ggplot2::aes(x = .data$condicao, y = .data$valor, group = .data$bloco)) +
-      ggplot2::geom_line(color = "#62B6B7", alpha = 0.38) +
-      ggplot2::geom_point(color = "#2E7D8F", alpha = 0.62) +
-      ggplot2::geom_line(data = medias, ggplot2::aes(x = .data$condicao, y = .data$valor, group = 1),
-                          inherit.aes = FALSE, color = "#E76F51", linewidth = 1.2) +
-      ggplot2::geom_point(data = medias, ggplot2::aes(x = .data$condicao, y = .data$valor),
-                           inherit.aes = FALSE, color = "#E76F51", size = 3) +
-      ggplot2::theme_minimal(base_size = 12) +
-      ggplot2::labs(
-        title = "Condições pareadas: trajetórias dos blocos e médias",
-        subtitle = "Linhas claras: blocos individuais. Linha coral: média por condição.",
-        x = condicao, y = resposta
-      )
-  }
-  houve_diferenca <- is.finite(teste$p.value) && teste$p.value < alfa
-  leitura <- if (houve_diferenca) {
-    "Há evidência de que ao menos uma condição difere; consulte o pós-teste para identificar os pares."
-  } else {
-    "Não há evidência de diferença entre as condições."
-  }
-  narrativa <- sprintf(
-    "O teste de Friedman, correspondente não paramétrico da ANOVA de medidas repetidas, comparou %d condições em %d blocos completos: qui-quadrado(%d) = %s e %s. %s",
-    nlevels(d$condicao), nlevels(d$bloco), as.integer(teste$parameter),
-    trilha_num(teste$statistic), trilha_p(teste$p.value), leitura
-  )
+  resultado <- trilha_repetidas_clara(clara::comparar_medianas, dados, p, p$condicao, p$bloco,
+                                      ajuste_p = as.character(trilha_ou(p$ajuste_p, "holm")))
+  textos <- clara::escrever_resultados(resultado)
+  alfa <- 1 - resultado$nomes$confianca
+  pares <- resultado$pares
+  pressupostos <- resultado$pressupostos
+  efeito <- unname(resultado$teste$x2) / (resultado$amostra$individuos * resultado$teste$gl)
   list(
-    narrativa = narrativa, tabela = tabela, comparacoes = posteste, grafico = grafico,
-    pressupostos = pressupostos,
+    narrativa = gsub("*", "", paste(textos$amostra, textos$teste, textos$efeito, textos$comparacoes), fixed = TRUE),
+    tabela = data.frame(
+      `Qui-quadrado de Friedman` = unname(resultado$teste$x2),
+      `Graus de liberdade` = unname(resultado$teste$gl),
+      `p-valor` = resultado$teste$p,
+      `Condições` = nrow(resultado$resumo),
+      `Blocos completos` = resultado$amostra$individuos,
+      check.names = FALSE),
+    comparacoes = data.frame(
+      Par = pares$comparacao, `Diferença dos postos médios` = pares$diferenca_postos,
+      `p ajustado` = pares$p_ajustado,
+      Leitura = ifelse(pares$p_ajustado < alfa, "Há evidência de diferença", "Sem evidência de diferença"),
+      check.names = FALSE),
+    grafico = clara::grafico_medianas(resultado, explicacao = FALSE),
+    pressupostos = data.frame(
+      Verificação = pressupostos$pressuposto,
+      Resultado = sprintf("%s: %s", trilha_num(pressupostos$valor), pressupostos$leitura), check.names = FALSE),
     diagnosticos = data.frame(
-      Indicador = c("Linhas analisadas", "Blocos completos", "Condições", "Pós-teste"),
-      Valor = c(nrow(d), nlevels(d$bloco), nlevels(d$condicao), metodo_posteste),
-      check.names = FALSE
-    ),
-    console = c(utils::capture.output(print(teste)), "", "Pós-teste:",
-                if (is.null(posteste)) metodo_posteste else utils::capture.output(print(posteste))),
-    objeto = list(friedman = teste, comparacoes = pares)
+      Indicador = c("Linhas excluídas", "Blocos completos", "W de Kendall"),
+      Valor = c(resultado$amostra$excluidas, resultado$amostra$individuos, efeito)),
+    console = utils::capture.output(print(resultado)), objeto = resultado
   )
 }
 

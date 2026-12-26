@@ -116,7 +116,7 @@ source("modules/mod_descrevendo_dados.R", encoding = "UTF-8")
 source("modules/mod_proporcoes.R", encoding = "UTF-8")
 source("modules/mod_proporcoes_referencia.R", encoding = "UTF-8")
 source("modules/mod_parametricos_complementares.R", encoding = "UTF-8")
-source("modules/mod_friedman.R", encoding = "UTF-8")
+source("modules/mod_repetidas.R", encoding = "UTF-8")
 # Parqueados para a v2 (fora do escopo v1 do menu Mapas — ver mapas.md / BACKLOG):
 # source("modules/mod_mapa_densidade.R") # densidade/heatmap de ocorrências
 # source("modules/mod_mapa_raster.R")    # raster ambiental isolado
@@ -970,9 +970,16 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_anova_mista")
       )
     ),
-    painel_sob_demanda("anova_repetidas",
+    painel_sob_demanda("fluxo_repetidas",
       title = "ANOVA de medidas repetidas", icon = icon("arrows-rotate"),
-      conteudo = function() mod_parametrico_complementar_ui("anova_repetidas", "anova_medidas_repetidas")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_repetidas",
+        tagList(
+          mod_seletor_base_analise_ui("base_repetidas"),
+          mod_repetidas_ui("repetidas", "anova_medidas_repetidas")
+        ),
+        mod_registrar_execucao_ui("registrar_repetidas")
+      )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Modelos com mais de um fator")),
     painel_sob_demanda("fluxo_anova2",
@@ -1047,9 +1054,16 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_np_kw")
       )
     ),
-    painel_sob_demanda("friedman",
+    painel_sob_demanda("fluxo_friedman",
       title = "Friedman (k grupos pareados)", icon = icon("arrows-rotate"),
-      conteudo = function() mod_friedman_ui("friedman")
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_friedman",
+        tagList(
+          mod_seletor_base_analise_ui("base_friedman"),
+          mod_repetidas_ui("friedman", "friedman")
+        ),
+        mod_registrar_execucao_ui("registrar_friedman")
+      )
     )
   ),
 
@@ -3145,11 +3159,16 @@ trilha::run_app(launch.browser = TRUE)</pre>
   mod_lab_ml_saltos_server("lab_ml_saltos")
 
   # --- CHAMADA DO MÓDULO PARAMÉTRICO ---
-  iniciar_sob_demanda("anova_repetidas", function() {
-    mod_parametrico_complementar_server(
-      "anova_repetidas", "anova_medidas_repetidas", dados_analise,
-      registro_bases_rv, cache_bases_rv, revisao_dados_analise_rv,
-      registro_execucoes_rv, contador_execucoes_rv
+  iniciar_sob_demanda("fluxo_repetidas", function() {
+    seletor <- mod_seletor_base_analise_server(
+      "base_repetidas", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, nome_analise = "A ANOVA de medidas repetidas"
+    )
+    analise <- mod_repetidas_server("repetidas", seletor$dados, import_info, "anova_medidas_repetidas")
+    mod_registrar_execucao_server(
+      "registrar_repetidas", analise$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "anova_medidas_repetidas", "A ANOVA de medidas repetidas"
     )
   })
   iniciar_sob_demanda("qui_variancia", function() {
@@ -3238,10 +3257,16 @@ trilha::run_app(launch.browser = TRUE)</pre>
   })
 
   # --- MÓDULOS DE TESTES NÃO PARAMÉTRICOS (um por item de menu; qui-quadrado usa a tabela preparada) ---
-  iniciar_sob_demanda("friedman", function() {
-    mod_friedman_server(
-      "friedman", dados_analise, registro_bases_rv, cache_bases_rv,
-      revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv
+  iniciar_sob_demanda("fluxo_friedman", function() {
+    seletor <- mod_seletor_base_analise_server(
+      "base_friedman", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, nome_analise = "O teste de Friedman"
+    )
+    analise <- mod_repetidas_server("friedman", seletor$dados, import_info, "friedman")
+    mod_registrar_execucao_server(
+      "registrar_friedman", analise$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "friedman", "O teste de Friedman"
     )
   })
 

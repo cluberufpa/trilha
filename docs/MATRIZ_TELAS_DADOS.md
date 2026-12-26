@@ -10,15 +10,15 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | McNemar | 1 | garoupa_pcr_histologia (testado; analisar cada réplica à parte) |
 | Teste t | 3 | pinguins, artemia_fitoesterois, caranguejos_biometria |
 | ANOVA de um fator | 4 | bagre_racao_isoproteica, pinguins, artemia_fitoesterois, tilapia_microalgas |
-| ANOVA com subamostras | 1 | whitefish_salinidade |
-| ANOVA medidas repetidas | 3 | percas_hipoxia, esgana_gata_ruido (conferidos no R comum para a sessão 9), molinesias_crescimento (crescimento é curva: não usar de cara) |
+| ANOVA com subamostras | 2 | enobieta_baci (uma campanha por vez; rio é a unidade), whitefish_salinidade (dia 252; tanque é a unidade): conferidos no R comum para a sessão 10 |
+| ANOVA medidas repetidas | 3 | percas_hipoxia, esgana_gata_ruido (testados na tela e no Word, sessão 9), molinesias_crescimento (crescimento é curva: não usar de cara) |
 | ANOVA dois fatores | 4 | salvelino_formalina_remocao, caranguejos_biometria, gammarus_dieta_temperatura_resumo, mesocosmos_secagem |
 | ANCOVA | 4 | pinguins, peixes_neotropicais_biometria, crabs_morfometria, truta_riacho_crescimento |
 | Variância (qui-quadrado/F) | 1 | pinguins |
 | Mann-Whitney | 1 | darter_ontario |
 | Wilcoxon pareado | 2 | tilapia_sensorial, idades_savel_repetibilidade |
 | Kruskal-Wallis | 4 | bagre_racao_isoproteica, cpue_tubarao, lebistes_parasitos, molinesias_parasitos |
-| Friedman | 1 | tilapia_sensorial |
+| Friedman | 1 | tilapia_sensorial (testado: aroma com diferença, sabor sem; empilhar antes) |
 | Correlação | 2 | solha_baltico_2008_t4 (testado: profundidade × temperatura no Pearson, oxigênio × CPUE no Spearman), recifes_ostras_heatmap (testado no Spearman, uma linha por recife). anchova_norte_california fica fora: os meses não são independentes |
 | Descritiva e frequências | 3 | pinguins (testado: médias por espécie e sexo, com faltantes), lebistes_parasitos (testado: mediana da contagem por trecho; frequências de sexo e trecho), lagostas_kelp_sexo (testado: médias por sítio e sexo, meses e classes de 5 mm) |
 | Regressão linear simples | 3 | morfometria_barbo, abalone_adultos, camarao_vannamei_biometria |

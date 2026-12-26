@@ -1,11 +1,10 @@
 # Testes paramétricos complementares organizados pela pergunta estatística.
 # -----------------------------------------------------------------------------
-# O mesmo módulo atende a ANOVA de medidas repetidas, o qui-quadrado para uma
-# variância e o teste F para duas variâncias. Os cálculos vivem em R/analises.R.
+# O mesmo módulo atende o qui-quadrado para uma variância e o teste F para duas
+# variâncias. Os cálculos vivem em R/analises.R.
 
 parametrico_complementar_titulo <- function(tipo) {
   switch(tipo,
-    anova_medidas_repetidas = "ANOVA de medidas repetidas",
     qui_quadrado_variancia = "Qui-quadrado para variância",
     teste_f_variancias = "Teste F para duas variâncias"
   )
@@ -13,7 +12,6 @@ parametrico_complementar_titulo <- function(tipo) {
 
 parametrico_complementar_pergunta <- function(tipo) {
   switch(tipo,
-    anova_medidas_repetidas = "A média muda quando a mesma unidade é medida em ocasiões ou condições diferentes?",
     qui_quadrado_variancia = "A variância ou o desvio padrão difere de um valor de referência?",
     teste_f_variancias = "A dispersão difere entre dois grupos independentes?"
   )
@@ -22,12 +20,6 @@ parametrico_complementar_pergunta <- function(tipo) {
 parametrico_complementar_ui <- function(ns, tipo) {
   alternativas <- c("Diferente" = "two.sided", "Menor" = "less", "Maior" = "greater")
   switch(tipo,
-    anova_medidas_repetidas = tagList(
-      selectInput(ns("resposta"), "Resposta numérica:", choices = NULL),
-      selectInput(ns("sujeito"), "Identificação da unidade:", choices = NULL),
-      selectInput(ns("momento"), "Ocasião ou condição repetida:", choices = NULL),
-      helpText("Use o formato longo: uma linha por unidade e ocasião. Cada unidade deve aparecer uma vez em cada ocasião.")
-    ),
     qui_quadrado_variancia = tagList(
       selectInput(ns("variavel"), "Variável numérica:", choices = NULL),
       numericInput(ns("desvio_hipotetico"), "Desvio padrão de referência:", value = 1, min = 0.000001),
@@ -88,19 +80,6 @@ parametrico_complementar_codigo <- function(tipo, p) {
   texto <- function(x) encodeString(as.character(x), quote = '"')
   comum <- c(sprintf("nivel_confianca <- %s", format(p$nivel_confianca, scientific = FALSE)))
   switch(tipo,
-    anova_medidas_repetidas = c(
-      sprintf("resposta <- %s", texto(p$resposta)), sprintf("sujeito <- %s", texto(p$sujeito)),
-      sprintf("momento <- %s", texto(p$momento)), comum,
-      "dados_repetidos <- dados[stats::complete.cases(dados[c(resposta, sujeito, momento)]), c(resposta, sujeito, momento)]",
-      "names(dados_repetidos) <- c('valor', 'sujeito', 'momento')",
-      "dados_repetidos$sujeito <- factor(dados_repetidos$sujeito)",
-      "dados_repetidos$momento <- factor(dados_repetidos$momento)",
-      "presencas <- stats::xtabs(~ sujeito + momento, data = dados_repetidos) > 0",
-      "sujeitos_completos <- rownames(presencas)[rowSums(presencas) == ncol(presencas)]",
-      "dados_repetidos <- droplevels(dados_repetidos[dados_repetidos$sujeito %in% sujeitos_completos, ])",
-      "modelo <- stats::aov(valor ~ sujeito + momento, data = dados_repetidos)",
-      "summary(modelo)"
-    ),
     qui_quadrado_variancia = c(
       sprintf("variavel <- %s", texto(p$variavel)), sprintf("desvio_referencia <- %s", p$desvio_hipotetico),
       sprintf("alternativa <- %s", texto(p$alternativa)), comum,
@@ -143,17 +122,12 @@ mod_parametrico_complementar_server <- function(id, tipo, dados_rv, registro_bas
       } else {
         updateSelectInput(session, "resposta", choices = numericas)
       }
-      if (tipo == "anova_medidas_repetidas") {
-        updateSelectInput(session, "sujeito", choices = names(d))
-        updateSelectInput(session, "momento", choices = candidatas_grupo)
-      }
       if (tipo == "teste_f_variancias") updateSelectInput(session, "grupo", choices = candidatas_grupo)
     })
 
     parametros <- reactive({
       base <- list(nivel_confianca = input$nivel_confianca / 100)
       switch(tipo,
-        anova_medidas_repetidas = c(base, list(resposta = input$resposta, sujeito = input$sujeito, momento = input$momento)),
         qui_quadrado_variancia = c(base, list(variavel = input$variavel,
           desvio_hipotetico = input$desvio_hipotetico, alternativa = input$alternativa)),
         teste_f_variancias = c(base, list(resposta = input$resposta, grupo = input$grupo,
@@ -168,7 +142,6 @@ mod_parametrico_complementar_server <- function(id, tipo, dados_rv, registro_bas
     observeEvent(input$executar, {
       p <- parametros()
       resultado <- tryCatch(switch(tipo,
-        anova_medidas_repetidas = trilha_anova_medidas_repetidas(dados(), p),
         qui_quadrado_variancia = trilha_variancia_uma(dados(), p),
         teste_f_variancias = trilha_variancias_duas(dados(), p)
       ), error = function(e) e)

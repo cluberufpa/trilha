@@ -26,6 +26,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_proporcoes_referencia.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_proporcoes.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_correlacao.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_repetidas.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_curva.R"), encoding = "UTF-8")
 })
@@ -419,6 +420,22 @@ linf_de <- function(dados, y) {
 }
 b_potencia <- function(dados, y, x) unname(coef(lm(log(dados[[y]]) ~ log(dados[[x]])))[2])
 
+# O mesmo indivíduo em várias condições: o aroma da tilápia (Friedman), as
+# percas em quatro saturações, com três peixes incompletos, e os esgana-gatas em
+# quatro níveis de ruído, em que a esfericidade falha.
+sensorial <- as.data.frame(clara::carregar_dados("tilapia_sensorial"))
+aroma <- data.frame(id_avaliador = rep(sensorial$id_avaliador, 3),
+  tratamento = rep(c("controle", "lippia", "ocimum"), each = nrow(sensorial)),
+  nota = c(sensorial$aroma_controle, sensorial$aroma_lippia, sensorial$aroma_ocimum))
+percas <- as.data.frame(clara::carregar_dados("percas_hipoxia"))
+percas <- droplevels(subset(percas, grupo == "Aquecimento agudo a 23 °C" &
+                              is.element(saturacao_ar_pct, c(30, 50, 70, 90))))
+esgana <- as.data.frame(clara::carregar_dados("esgana_gata_ruido"))
+item_repetidas <- function(tipo, parametros) list(id = "execucao_0001", tipo = tipo,
+  titulo = "Medidas no mesmo indivíduo", incluir_word = TRUE, estado_dependencia = "Atualizada",
+  base_tipo = "compartilhada", base_id = "dados_analise", base_objeto = "dados_analise",
+  parametros = c(parametros, list(nivel_confianca = .95)))
+
 rotas_info <- list(
   curva_clara = list(chamada = exportacao_curva_clara_chamada,
     figura = exportacao_curva_clara_figura,
@@ -464,6 +481,12 @@ rotas_info <- list(
     figura = exportacao_medianas_clara_figura,
     estatistica = "resultado$teste$deslocamento", tabela = "Deslocamento",
     resumo = "Q1 a Q3"),
+  friedman_clara = list(chamada = exportacao_repetidas_clara_chamada,
+    figura = exportacao_repetidas_clara_figura,
+    estatistica = "resultado$teste$x2", tabela = "GL", resumo = "Posto médio"),
+  repetidas_clara = list(chamada = exportacao_repetidas_clara_chamada,
+    figura = exportacao_repetidas_clara_figura,
+    estatistica = "resultado$teste$f", tabela = "Resíduo"),
   medianas_pareadas_clara = list(chamada = exportacao_wilcoxon_clara_chamada,
     figura = exportacao_wilcoxon_clara_figura,
     estatistica = "resultado$teste$deslocamento", tabela = "Deslocamento",
@@ -788,6 +811,41 @@ casos <- list(
       esperado = function() deslocamento_wilcoxon("greater"),
       import_info = list(source = "local", file_name = "tilapias.xlsx"),
       no_word = "Wilcoxon pareado unilateral")
+  ),
+  # Friedman: comparar_medianas() com o indivíduo.
+  friedman_clara = list(
+    aroma = list(dados = aroma, item = item_repetidas("friedman", list(resposta = "nota",
+        condicao = "tratamento", bloco = "id_avaliador", ajuste_p = "holm",
+        rotulo_resposta = "Nota do aroma", rotulo_grupos = "Tratamento do filé")),
+      tela = function(df, p) repetidas_clara_rodar(df, p, "friedman"),
+      esperado = function() unname(friedman.test(nota ~ tratamento | id_avaliador, aroma)$statistic),
+      import_info = list(source = "local", file_name = "sensorial.xlsx"), no_word = "Kendall")
+  ),
+  # Medidas repetidas: comparar_medias() com o indivíduo. As percas sem
+  # correção, com três peixes fora; os esgana-gatas, corrigidos.
+  repetidas_clara = list(
+    percas_sem_correcao = list(dados = percas, item = item_repetidas("anova_medidas_repetidas",
+        list(resposta = "consumo_o2_mg_kg_h", momento = "saturacao_ar_pct", sujeito = "id_peixe",
+             correcao = "auto", esfericidade_usada = TRUE, titulo_grafico = "",
+             rotulo_resposta = "Consumo de O2 (mg/kg/h)", rotulo_grupos = "Saturação do ar (%)")),
+      tela = repetidas_clara_rodar,
+      esperado = function() {
+        medidas <- table(percas$id_peixe[!is.na(percas$consumo_o2_mg_kg_h)])
+        completos <- names(which(medidas == 4))
+        d <- percas[is.element(percas$id_peixe, completos), ]
+        summary(aov(consumo_o2_mg_kg_h ~ factor(saturacao_ar_pct) + Error(factor(id_peixe)), d))[[
+          "Error: Within"]][[1]][["F value"]][1]
+      },
+      import_info = list(source = "local", file_name = "percas.xlsx"),
+      no_script = "esfericidade    = TRUE", no_word = "Mauchly"),
+    esgana_corrigida = list(dados = esgana, item = item_repetidas("anova_medidas_repetidas",
+        list(resposta = "velocidade_mm_s", momento = "ruido_visual", sujeito = "id_peixe",
+             correcao = "auto", esfericidade_usada = FALSE, titulo_grafico = "",
+             rotulo_resposta = "Velocidade (mm/s)", rotulo_grupos = "Ruído visual")),
+      tela = repetidas_clara_rodar,
+      esperado = function() summary(aov(velocidade_mm_s ~ ruido_visual + Error(factor(id_peixe)),
+        esgana))[["Error: Within"]][[1]][["F value"]][1],
+      import_info = list(source = "local", file_name = "esgana.xlsx"), no_word = "Greenhouse")
   ),
   # DBC e DQL: comparar_medias() com blocos, ou com linhas e colunas. O
   # esperado é o F dos tratamentos do aov(); no Word, as linhas do controle

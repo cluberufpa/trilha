@@ -29,24 +29,24 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, regressão linear simples e retas por grupo, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
-| **Vai para o Projeto R pelo molde antigo** | Friedman, medidas repetidas, ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, regressão linear simples e retas por grupo, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Vai para o Projeto R pelo molde antigo** | ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 8 prontas, são 7, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 9 prontas, são 5, e muitos se resolvem juntos:
 
-- **Médias e postos (3):** Friedman, medidas repetidas, ANOVA com subamostras.
+- **Médias (1):** ANOVA com subamostras.
 - **Contagens (1):** Poisson e binomial negativa, na mesma tela.
 - **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 7 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 5 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026: parcelas subdivididas, k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 12 ao todo.
+resposta. São 10 ao todo.
 
 ## A fila
 
@@ -64,7 +64,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 6 | ~~Curvas da pesca: potência e Von Bertalanffy~~ (feita) | verbo novo, `modelar_curva(curva = )` |
 | 7 | ~~As outras quatro curvas e a tela "Descobrindo o Modelo"~~ (feita) | `modelar_curva()`, uma entrada por curva |
 | 8 | ~~Retas por grupo~~ (feita) | `relacionar_variaveis(grupos = )` |
-| 9 | Friedman e medidas repetidas | argumento em `comparar_medianas()` e `comparar_medias()` |
+| 9 | ~~Friedman e medidas repetidas~~ (feita) | `comparar_medianas(individuo = )` e `comparar_medias(individuo = )` |
 | 10 | ANOVA com subamostras | argumento em `comparar_medias()` |
 | 11 | Parcelas subdivididas (análise nova; o planejamento já existe) | argumento em `comparar_fatores()`, se couber |
 | 12 | Variâncias | a decidir na sessão |
@@ -273,24 +273,49 @@ fila diz onde continuar.
   - o grupo com a caixa desmarcada só colore os pontos, como antes.
   De passagem: grupos com nome de número (5, 10, 20) saíam em ordem alfabética no
   projeto, em todas as análises com grupos; agora seguem a ordem da tela.
-- **Próxima: sessão 9,** Friedman e medidas repetidas, em argumentos de
-  `comparar_medianas()` e `comparar_medias()`. Conjuntos conferidos no R comum:
-  - Friedman com diferença: `tilapia_sensorial`, as três notas de aroma por avaliador
-    (122 avaliadores; X²(2) = 18,00; p < 0,001; W de Kendall = 0,07, efeito pequeno
-    apesar do p). Está no formato largo: é preciso empilhar antes;
-  - Friedman sem diferença: `tilapia_sensorial`, as três notas de sabor (X²(2) = 3,28;
-    p = 0,194; W = 0,01);
-  - medidas repetidas com esfericidade: `percas_hipoxia` filtrado para o grupo
-    Aquecimento agudo a 23 °C e as saturações 30, 50, 70 e 90, consumo_o2_mg_kg_h por
-    saturacao_ar_pct e id_peixe (13 peixes completos; F(3, 36) = 33,63; Mauchly
-    p = 0,506). Tem peixes com medida faltando, que saem inteiros da análise. A saturação
-    foi sempre reduzida na mesma ordem, e isso se confunde com o tempo;
-  - medidas repetidas sem esfericidade: `esgana_gata_ruido`, velocidade_mm_s por
-    ruido_visual e id_peixe (144 peixes; F(3, 429) = 373,70; Mauchly p < 0,001;
-    épsilon de Greenhouse-Geisser = 0,898);
-  - para não usar de cara: `molinesias_crescimento` tem 40 idades e peixes de poucas
-    mães; o crescimento é curva, não comparação de médias.
-- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (108
+- 26/12/2026, **sessão 9 feita** (Trilha 0.3.38, ClaRa 0.31.0): Friedman em
+  `comparar_medianas(individuo = )` e medidas repetidas em
+  `comparar_medias(individuo = , esfericidade = )`, da tela ao Projeto R, sem função
+  nova na ClaRa. As duas telas são uma só, `modules/mod_repetidas.R`; o
+  `mod_friedman.R` saiu, e o `mod_parametricos_complementares.R` ficou só com as
+  variâncias (sessão 12). Decisões:
+  - quem não tem todas as medidas sai inteiro, contado e com o nome no texto e na
+    tela, porque a comparação é dele com ele mesmo. O modelo misto, que aproveitaria
+    as medidas que sobram, fica fora da V1;
+  - no Friedman, os pares se comparam pelos postos médios do próprio teste (Dunn para
+    medidas repetidas, com Holm, Bonferroni ou Benjamini-Hochberg), e não por
+    Wilcoxon par a par, que refaz os postos e pode contradizer o teste global. A letra
+    vai no posto médio, porque as medianas podem empatar. O efeito é o W de Kendall;
+  - nas medidas repetidas, `esfericidade = FALSE` corrige os graus de liberdade por
+    Greenhouse-Geisser, e `TRUE` não corrige. A ClaRa não escolhe: na tela, o
+    automático segue o teste de Mauchly, como o Levene na ANOVA, e a escolha vai
+    escrita no projeto (`esfericidade_usada`);
+  - os pares das medidas repetidas são testes t pareados com Bonferroni, no p e no
+    intervalo: cada par usa as suas diferenças e não depende da esfericidade, de que o
+    Tukey dependeria. O efeito é o η² parcial e o generalizado;
+  - a diferença para o DBC: a conta do F é a mesma. No DBC, o bloco reúne parcelas
+    diferentes, e um sorteio diz qual recebe cada tratamento; aqui, as medidas são do
+    mesmo indivíduo, e por isso entram a esfericidade e a ordem das medidas.
+  De passagem: `trilha_friedman()` e `trilha_anova_medidas_repetidas()`, do projeto
+  com várias análises, agora usam a ClaRa e dão os números da tela.
+- **Próxima: sessão 10,** ANOVA com subamostras, num argumento de `comparar_medias()`.
+  A tela atual é `modules/mod_anova_mista.R`, e o que ela faz está em
+  `ANOVA_MISTA_SUBAMOSTRAS.md`. Conjuntos conferidos no R comum (`nlme::lme()`, com a
+  unidade como efeito aleatório):
+  - `enobieta_baci`, campanha 2017-11: riqueza_taxons por condicao, com 4 rios por
+    condição e 5 amostras por rio (local_id). Misto e médias por rio dão
+    F(1, 6) = 4,39 e p = 0,081; a ANOVA que trata cada amostra como réplica daria
+    F(1, 38) = 16,87 e p < 0,001. É o exemplo da pseudorreplicação (correlação
+    intraclasse 0,59);
+  - `enobieta_baci`, campanha 2020-11: shannon por condicao (controle, impacto e
+    reservatório; 4, 4 e 3 rios, 5 amostras cada): misto F(2, 8) = 7,24, p = 0,016;
+    médias por rio F(2, 8) = 8,20, p = 0,012. Três grupos com diferença, e a variância
+    entre rios estimada em zero: os dois caminhos deixam de coincidir;
+  - `whitefish_salinidade`, dia 252: osmolaridade_total_mosm por salinidade_ppt (0, 15
+    e 30), com o tanque (id_tanque; 4, 4 e 3) e 2 ou 3 peixes por tanque: misto
+    F(2, 8) = 2,08, p = 0,187; médias por tanque F(2, 8) = 1,77, p = 0,232. É o caso
+    desbalanceado, sem diferença; no dia 174 essa resposta está vazia.
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (109
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o
   `test_relatorio_rds.R`, que pede a pasta de um projeto.

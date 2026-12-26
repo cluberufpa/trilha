@@ -9,12 +9,18 @@ trilha_anova_medidas_repetidas(dados, p)
 \arguments{
 \item{dados}{Um data.frame.}
 
-\item{p}{Lista com \code{resposta}, \code{sujeito}, \code{momento} e \code{nivel_confianca}.}
+\item{p}{Lista com \code{resposta}, \code{sujeito}, \code{momento}, \code{nivel_confianca} e
+\code{esfericidade_usada} (\code{TRUE} não corrige os graus de liberdade; sem ela,
+entra a correção de Greenhouse-Geisser). Opcionais: \code{rotulo_resposta} e
+\code{rotulo_grupos}.}
 }
 \value{
-Lista com narrativa, tabela, gráfico, pressupostos e modelo.
+Lista com narrativa, tabela, gráfico, pressupostos e o resultado.
 }
 \description{
-Compara a média da mesma unidade em duas ou mais ocasiões ou condições. Os
-dados devem estar em formato longo, com uma linha por unidade e ocasião.
+Compara as médias de três ou mais ocasiões ou condições medidas na mesma
+unidade. É o motor do projeto com várias análises; os números e as frases são
+os de \code{clara::comparar_medias()} com \code{individuo}. Os dados devem estar em
+formato longo, com uma linha por unidade e ocasião; a unidade sem todas as
+medidas sai da análise.
 }

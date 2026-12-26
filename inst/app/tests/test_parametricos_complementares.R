@@ -31,8 +31,8 @@ resultado_f <- trilha_variancias_duas(
 )
 
 stopifnot(
-  nrow(resultado_repetidas$tabela) == 2L,
-  is.finite(resultado_repetidas$tabela$F[1]),
+  nrow(resultado_repetidas$tabela) == 3L,
+  is.finite(resultado_repetidas$tabela$F[2]),
   is.finite(resultado_qui$tabela[["Qui-quadrado"]]),
   is.finite(resultado_f$tabela$F),
   inherits(trilha_executar(list(

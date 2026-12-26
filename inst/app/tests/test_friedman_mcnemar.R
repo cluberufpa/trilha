@@ -12,22 +12,21 @@ friedman_dados <- data.frame(
 friedman <- trilha_friedman(
   friedman_dados,
   list(resposta = "crescimento", condicao = "condicao", bloco = "bloco",
-       posteste = "holm", nivel_confianca = 0.95)
+       ajuste_p = "holm", nivel_confianca = 0.95)
 )
 stopifnot(
   is.finite(friedman$tabela[["Qui-quadrado de Friedman"]]),
-  nrow(friedman$pressupostos) == 4L,
-  !is.null(friedman$comparacoes)
+  nrow(friedman$comparacoes) == 3L,
+  isTRUE(all.equal(friedman$tabela[["p-valor"]],
+    friedman.test(crescimento ~ condicao | bloco, data = friedman_dados)$p.value))
 )
 
-incompleto <- try(
-  trilha_friedman(
-    friedman_dados[-1, ],
-    list(resposta = "crescimento", condicao = "condicao", bloco = "bloco")
-  ),
-  silent = TRUE
+# O bloco sem todas as condições sai da análise, como na tela.
+incompleto <- trilha_friedman(
+  friedman_dados[-1, ],
+  list(resposta = "crescimento", condicao = "condicao", bloco = "bloco")
 )
-stopifnot(inherits(incompleto, "try-error"))
+stopifnot(incompleto$tabela[["Blocos completos"]] == 5L)
 
 mcnemar_dados <- data.frame(
   antes = c("não", "não", "sim", "sim", "não", "sim", "não", "sim"),
@@ -46,9 +45,9 @@ stopifnot(
   inherits(trilha_executar(
     list(tipo = "friedman", parametros = list(
       resposta = "crescimento", condicao = "condicao", bloco = "bloco",
-      posteste = "holm", nivel_confianca = 0.95
+      ajuste_p = "holm", nivel_confianca = 0.95
     )), friedman_dados
   ), "resultado_catalyser")
 )
 
-cat("OK: Friedman, pós-teste, trava de balanceamento e McNemar validados.\n")
+cat("OK: Friedman, pós-teste, bloco incompleto e McNemar validados.\n")

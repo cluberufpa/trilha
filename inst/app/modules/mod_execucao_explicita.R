@@ -152,7 +152,8 @@ execucao_explicita_server <- function(input, output, session, assinatura_rv,
     problema_rv(NULL)
     assinatura_executada_rv(assinatura)
     showNotification(
-      sprintf("%s foi executada com a configuração atual.", nome_analise),
+      sprintf("%s foi %s com a configuração atual.", nome_analise,
+              if (startsWith(nome_analise, "O ")) "executado" else "executada"),
       type = "message", duration = 5
     )
     invisible(TRUE)
