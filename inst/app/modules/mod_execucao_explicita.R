@@ -89,6 +89,10 @@ execucao_explicita_server <- function(input, output, session, assinatura_rv,
                                       gatilho_rv = NULL, registravel = TRUE) {
   assinatura_executada_rv <- reactiveVal(NULL)
   tentativa_execucao_rv <- reactiveVal(0L)
+  # O motivo da última execução que não saiu, com a configuração que o causou.
+  # Ele fica no painel até a configuração mudar: só a notificação, que some em
+  # segundos no canto da tela, passava despercebida.
+  problema_rv <- reactiveVal(NULL)
 
   estado <- reactive({
     executada <- assinatura_executada_rv()
@@ -96,6 +100,21 @@ execucao_explicita_server <- function(input, output, session, assinatura_rv,
     atual <- tryCatch(assinatura_rv(), error = function(e) NULL)
     if (!is.null(atual) && identical(executada, atual)) "atualizada" else "pendente"
   })
+
+  problema_atual <- reactive({
+    problema <- problema_rv()
+    if (is.null(problema)) return(NULL)
+    atual <- tryCatch(assinatura_rv(), error = function(e) NULL)
+    if (identical(problema$assinatura, atual)) problema$mensagem else NULL
+  })
+
+  avisar_problema <- function(mensagem, duracao) {
+    problema_rv(list(
+      mensagem = mensagem,
+      assinatura = tryCatch(isolate(assinatura_rv()), error = function(e) NULL)
+    ))
+    showNotification(mensagem, type = "warning", duration = duracao)
+  }
 
   # Os painéis de resultado começam ocultos. Sem esta inscrição silenciosa, um
   # eventReactive() lazy podia ser inicializado somente depois do primeiro
@@ -114,7 +133,7 @@ execucao_explicita_server <- function(input, output, session, assinatura_rv,
       mensagem <- conditionMessage(resultado)
       if (!nzchar(mensagem)) mensagem <- "A configuração ainda não produz uma análise válida."
       if (isTRUE(mostrar_erro))
-        showNotification(mensagem, type = "warning", duration = 10)
+        avisar_problema(mensagem, 10)
       return(invisible(FALSE))
     }
 
@@ -126,10 +145,11 @@ execucao_explicita_server <- function(input, output, session, assinatura_rv,
       mensagem <- conditionMessage(assinatura)
       if (!nzchar(mensagem)) mensagem <- "Complete a configuração antes de executar."
       if (isTRUE(mostrar_erro))
-        showNotification(mensagem, type = "warning", duration = 8)
+        avisar_problema(mensagem, 8)
       return(invisible(FALSE))
     }
 
+    problema_rv(NULL)
     assinatura_executada_rv(assinatura)
     showNotification(
       sprintf("%s foi executada com a configuração atual.", nome_analise),
@@ -176,6 +196,12 @@ execucao_explicita_server <- function(input, output, session, assinatura_rv,
   outputOptions(output, "execucao_estado_cliente", suspendWhenHidden = FALSE)
 
   output$execucao_status <- renderUI({
+    if (!identical(estado(), "atualizada") && !is.null(problema_atual())) {
+      return(div(
+        class = "alert alert-warning mt-2 mb-0 py-2 small",
+        icon("triangle-exclamation"), " A análise não foi executada: veja o motivo ao lado."
+      ))
+    }
     switch(
       estado(),
       aguardando = div(
@@ -197,6 +223,15 @@ execucao_explicita_server <- function(input, output, session, assinatura_rv,
 
   output$execucao_painel_aviso <- renderUI({
     if (identical(estado(), "atualizada")) return(NULL)
+    if (!is.null(problema_atual())) {
+      return(div(
+        class = "alert alert-warning",
+        style = "min-height:150px; display:flex; align-items:center; justify-content:center; text-align:center;",
+        div(icon("triangle-exclamation", class = "fa-2x mb-2"), br(),
+            strong("A análise não foi executada."), br(),
+            problema_atual())
+      ))
+    }
     if (identical(estado(), "aguardando")) {
       return(div(
         class = "alert alert-info",

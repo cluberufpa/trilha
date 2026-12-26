@@ -255,6 +255,11 @@ fila diz onde continuar.
     logaritmo levado à unidade da resposta (soma de 2 × Σ ln y). O R² e o erro típico
     também estão nessa unidade. Quando a curva que passa mais perto dos pontos é
     outra, a tela diz por quê. Ela tem o seletor de base, e não vai para o Projeto R.
+- 25/12/2026, teste do professor na sessão 6 (Trilha 0.3.36): seis dos sete testes
+  passaram. Quando a análise não sai, o motivo agora fica no quadro central, e não
+  só na notificação do canto; vale para todas as telas com Executar análise. Os
+  campos da potência dizem que ela serve a outras medidas, além de peso e
+  comprimento.
 - **Próxima: sessão 8,** retas por grupo, num argumento de
   `relacionar_variaveis()`. Conjuntos conferidos (p da interação, isto é, de as
   inclinações serem diferentes):

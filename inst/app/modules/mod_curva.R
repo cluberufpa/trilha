@@ -18,13 +18,13 @@ curva_telas <- list(
   potencia = list(
     titulo = "Curva de potência",
     analise = "A curva de potência",
-    campo_x = "Comprimento (eixo horizontal):",
-    campo_y = "Peso (eixo vertical):",
+    campo_x = "Comprimento ou outra medida (eixo horizontal):",
+    campo_y = "Peso ou outra medida (eixo vertical):",
     exemplo_x = "ex.: Comprimento total (mm)",
     exemplo_y = "ex.: Peso (g)",
     procurar_x = c("comprimento", "compr", "length", "tamanho", "^ct", "^lt?$"),
     procurar_y = c("peso", "weight", "massa", "biomassa", "^wt?$", "^pt$"),
-    ajuda = "y = a × x^b. Serve a peso e comprimento e a outras medidas do corpo, sempre maiores que zero.",
+    ajuda = "y = a × x^b. O uso mais comum é peso por comprimento, mas serve a outros pares de medidas numéricas, sempre maiores que zero.",
     ler = c(
       "O b diz como a forma muda com o tamanho. Com peso e comprimento, perto de 3 o crescimento é isométrico; acima, o peixe fica mais robusto; abaixo, mais esguio.",
       "O p compara o b com o valor de referência, e não com zero. Leia o intervalo: ele diz quanto o b ainda é incerto.",
@@ -191,7 +191,7 @@ mod_curva_ui <- function(id, curva = names(curva_telas)) {
             selectInput(ns("var_x"), tela$campo_x, choices = NULL),
             if (curva == "potencia") tagList(
               numericInput(ns("referencia"), "Comparar o b com:", value = 3, step = 0.1),
-              helpText("3 é o crescimento isométrico, com peso e comprimento. Vazio: só estima o b.")
+              helpText("3 é o crescimento isométrico, com peso e comprimento. Com dois comprimentos, é 1. Vazio: só estima o b.")
             ),
             if (curva == "polinomial") radioButtons(
               ns("grau"), "Grau da curva:",

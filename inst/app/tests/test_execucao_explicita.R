@@ -112,4 +112,38 @@ testServer(
   }
 )
 
+# Uma execução que não sai deixa o motivo no painel central, e não só na
+# notificação; ele some quando a configuração muda.
+testServer(
+  function(input, output, session) {
+    gatilho <- reactiveVal(0L)
+    resultado <- eventReactive(gatilho(), {
+      validate(need(!identical(input$x, input$y), "Escolha duas variáveis diferentes."))
+      paste(input$x, input$y)
+    }, ignoreInit = FALSE)
+    ctrl <- execucao_explicita_server(input, output, session,
+      reactive(list(x = input$x, y = input$y)), resultado, gatilho_rv = gatilho)
+  },
+  {
+    executar <- function(n) {
+      session$setInputs(executar_analise = n)
+      for (i in 1:4) { Sys.sleep(0.2); later::run_now(); session$flushReact() }
+    }
+    painel <- function() paste(output$execucao_painel_aviso$html, collapse = "")
+    session$setInputs(x = "a", y = "b"); executar(1)
+    stopifnot(identical(ctrl$estado(), "atualizada"))
+    session$setInputs(y = "a"); executar(2)
+    stopifnot(
+      identical(ctrl$estado(), "pendente"),
+      grepl("Escolha duas variáveis diferentes.", painel(), fixed = TRUE),
+      !grepl("Execute novamente", painel(), fixed = TRUE),
+      grepl("não foi executada", output$execucao_status$html, fixed = TRUE)
+    )
+    session$setInputs(y = "c")
+    stopifnot(!grepl("variáveis diferentes", painel(), fixed = TRUE))
+    executar(3)
+    stopifnot(identical(ctrl$estado(), "atualizada"))
+  }
+)
+
 cat("OK: execução explícita, rascunho pendente e retomada após transformação\n")
