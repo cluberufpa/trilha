@@ -151,9 +151,10 @@ Antes de tudo, renomeie esta sessão para exatamente "Sessão N: Título".
    sessão, que começa com o nome dela.
 
 **Quem confere o quê** (pedido do professor, 24/12/2026): a sessão vai até onde
-puder sozinha e revisa o próprio trabalho antes de fechar. A cada duas sessões, o
-professor reinstala a Trilha, olha a tela, a análise e o Projeto R de cada uma e
-passa os ajustes finos.
+puder sozinha e revisa o próprio trabalho antes de fechar. **Desde 26/12/2026,** o
+professor não confere mais a cada duas sessões: as sessões seguem até o fim da fila, e
+ele revisa todas as análises depois. Nessa hora, a sessão também diz se falta alguma
+análise.
 
 Se o tempo acabar no meio, faz-se o commit da parte que já passa nos testes, e a
 fila diz onde continuar.
@@ -337,6 +338,11 @@ fila diz onde continuar.
   - quem quer comparar médias é avisado de que não começa por aqui.
   Tela nova, `modules/mod_variancias.R`; o `mod_parametricos_complementares.R` saiu. De passagem:
   `trilha_variancia_uma()` e `trilha_variancias_duas()` agora usam a ClaRa.
+- 26/12/2026, **exercícios para a revisão do professor:** prontos os das sessões 8, 9 e 10
+  (`caranguejos_biometria`, `esgana_gata_ruido`, `enobieta_baci` antes do impacto); faltam os
+  das sessões 11 em diante. Para a revisão geral: a ClaRa recusa grupos com hífen no nome, e
+  `recifes_ostras_heatmap`, um conjunto de exemplo, tem sítios assim (OP-CR); e a prévia da
+  importação mostrou um alerta de coluna ausente numa troca de conjunto.
 - **Próxima: sessão 13,** Poisson e binomial negativa. A tela atual é
   `modules/mod_regressao_contagem.R` (tipos `regressao_poisson` e `regressao_binomial_negativa`).
   Conjuntos conferidos no R comum (dispersão é a de Pearson no Poisson; RT, a razão de taxas):
