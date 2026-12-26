@@ -27,6 +27,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_proporcoes.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_correlacao.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_repetidas.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_anova_mista.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_curva.R"), encoding = "UTF-8")
 })
@@ -436,7 +437,28 @@ item_repetidas <- function(tipo, parametros) list(id = "execucao_0001", tipo = t
   base_tipo = "compartilhada", base_id = "dados_analise", base_objeto = "dados_analise",
   parametros = c(parametros, list(nivel_confianca = .95)))
 
+# Subamostras: os três conjuntos da sessão 10. O esperado é o F do aov() com
+# uma média por unidade.
+enobieta <- as.data.frame(clara::carregar_dados("enobieta_baci"))
+whitefish <- as.data.frame(clara::carregar_dados("whitefish_salinidade"))
+caso_subamostras <- function(dados, resposta, fator, unidade, rotulos, arquivo, no_word) {
+  item <- item_repetidas("anova_mista_subamostras", list(resposta = resposta, fator = fator,
+    unidade = unidade, rotulo_resposta = rotulos[1], rotulo_grupos = rotulos[2],
+    rotulo_unidade = rotulos[3], titulo_grafico = ""))
+  item$titulo <- "ANOVA com subamostras"
+  list(dados = dados, item = item, tela = subamostras_clara_rodar,
+       esperado = function() {
+         medias <- stats::aggregate(dados[[resposta]], list(g = factor(dados[[fator]]), u = dados[[unidade]]),
+                                    mean, na.rm = TRUE)
+         summary(aov(x ~ g, data = medias))[[1]][["F value"]][1]
+       },
+       import_info = list(source = "local", file_name = arquivo), no_word = no_word)
+}
+
 rotas_info <- list(
+  subamostras_clara = list(chamada = exportacao_subamostras_clara_chamada,
+    figura = exportacao_subamostras_clara_figura,
+    estatistica = "resultado$anova$f[1]", tabela = "Entre unidades (resíduo)", resumo = "Subamostras"),
   curva_clara = list(chamada = exportacao_curva_clara_chamada,
     figura = exportacao_curva_clara_figura,
     estatistica = "resultado$coeficientes$estimativa[2]", tabela = "IC 95%", resumo = "R²"),
@@ -846,6 +868,17 @@ casos <- list(
       esperado = function() summary(aov(velocidade_mm_s ~ ruido_visual + Error(factor(id_peixe)),
         esgana))[["Error: Within"]][[1]][["F value"]][1],
       import_info = list(source = "local", file_name = "esgana.xlsx"), no_word = "Greenhouse")
+  ),
+  # Subamostras: comparar_medias() com a unidade. Equilibrado, com a variância
+  # entre unidades em zero e com números diferentes de subamostras.
+  subamostras_clara = list(
+    riqueza = caso_subamostras(subset(enobieta, campanha == "2017-11"), "riqueza_taxons", "condicao",
+      "local_id", c("Riqueza de táxons", "Condição", "Local"), "enobieta.xlsx", "deu o mesmo resultado"),
+    shannon = caso_subamostras(subset(enobieta, campanha == "2020-11"), "shannon", "condicao",
+      "local_id", c("Diversidade de Shannon", "Condição", "Local"), "enobieta.xlsx", "estimada em zero"),
+    osmolaridade = caso_subamostras(subset(whitefish, dia == 252), "osmolaridade_total_mosm",
+      "salinidade_ppt", "id_tanque", c("Osmolaridade (mOsm)", "Salinidade", "Tanque"),
+      "whitefish.xlsx", "de 2 a 3 por unidade")
   ),
   # DBC e DQL: comparar_medias() com blocos, ou com linhas e colunas. O
   # esperado é o F dos tratamentos do aov(); no Word, as linhas do controle

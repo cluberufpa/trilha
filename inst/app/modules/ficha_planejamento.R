@@ -98,7 +98,7 @@ ficha_parte_sorteio <- function(s) {
 ficha_rotulo_analise <- function(analise) {
   rotulos <- c(
     anova_um_fator = "ANOVA de um fator",
-    anova_mista_subamostras = "ANOVA com subamostras (modelo misto)",
+    anova_mista_subamostras = "ANOVA com subamostras",
     regressao_linear_simples = "regressão linear simples",
     teste_t_independente = "teste t de duas amostras",
     mann_whitney = "Mann-Whitney",
@@ -276,7 +276,7 @@ ficha_dica_analise_ui <- function(ficha) {
   if (is.null(sugerida) || !nzchar(sugerida)) return(NULL)
   texto <- switch(sugerida,
     anova_um_fator = "com este desenho, os dados provavelmente pedirão uma ANOVA de um fator; se houver subamostras dentro de cada unidade (sub-pooling), uma ANOVA com subamostras.",
-    anova_mista_subamostras = "com este desenho, os dados provavelmente pedirão uma ANOVA com subamostras (modelo misto), com a unidade como efeito aleatório; a ANOVA sobre a média de cada unidade é o caminho simples equivalente.",
+    anova_mista_subamostras = "com este desenho, os dados provavelmente pedirão uma ANOVA com subamostras: a réplica é a unidade, o teste usa a média de cada uma, e o modelo misto, com a unidade como efeito aleatório, confere.",
     regressao_linear_simples = "com este desenho, os dados provavelmente pedirão uma regressão da resposta contra a variável do gradiente, começando pela reta; se a relação não for reta, considere transformação ou termo quadrático.",
     paste0("com este desenho, os dados provavelmente pedirão: ", ficha_rotulo_analise(sugerida), ".")
   )

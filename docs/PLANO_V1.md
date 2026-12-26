@@ -29,24 +29,23 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, regressão linear simples e retas por grupo, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
-| **Vai para o Projeto R pelo molde antigo** | ANOVA com subamostras, variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, regressão linear simples e retas por grupo, logística binária, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Vai para o Projeto R pelo molde antigo** | variâncias (qui-quadrado e F), Poisson, binomial negativa, PCA, agrupamentos |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 9 prontas, são 5, e muitos se resolvem juntos:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 10 prontas, são 4, e muitos se resolvem juntos:
 
-- **Médias (1):** ANOVA com subamostras.
 - **Contagens (1):** Poisson e binomial negativa, na mesma tela.
 - **Variâncias (1):** qui-quadrado para uma variância e F para duas.
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 5 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 4 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026: parcelas subdivididas, k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 10 ao todo.
+resposta. São 9 ao todo.
 
 ## A fila
 
@@ -65,7 +64,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 7 | ~~As outras quatro curvas e a tela "Descobrindo o Modelo"~~ (feita) | `modelar_curva()`, uma entrada por curva |
 | 8 | ~~Retas por grupo~~ (feita) | `relacionar_variaveis(grupos = )` |
 | 9 | ~~Friedman e medidas repetidas~~ (feita) | `comparar_medianas(individuo = )` e `comparar_medias(individuo = )` |
-| 10 | ANOVA com subamostras | argumento em `comparar_medias()` |
+| 10 | ~~ANOVA com subamostras~~ (feita) | `comparar_medias(unidade = )` |
 | 11 | Parcelas subdivididas (análise nova; o planejamento já existe) | argumento em `comparar_fatores()`, se couber |
 | 12 | Variâncias | a decidir na sessão |
 | 13 | Poisson e binomial negativa | a decidir na sessão |
@@ -298,23 +297,40 @@ fila diz onde continuar.
     mesmo indivíduo, e por isso entram a esfericidade e a ordem das medidas.
   De passagem: `trilha_friedman()` e `trilha_anova_medidas_repetidas()`, do projeto
   com várias análises, agora usam a ClaRa e dão os números da tela.
-- **Próxima: sessão 10,** ANOVA com subamostras, num argumento de `comparar_medias()`.
-  A tela atual é `modules/mod_anova_mista.R`, e o que ela faz está em
-  `ANOVA_MISTA_SUBAMOSTRAS.md`. Conjuntos conferidos no R comum (`nlme::lme()`, com a
-  unidade como efeito aleatório):
-  - `enobieta_baci`, campanha 2017-11: riqueza_taxons por condicao, com 4 rios por
-    condição e 5 amostras por rio (local_id). Misto e médias por rio dão
-    F(1, 6) = 4,39 e p = 0,081; a ANOVA que trata cada amostra como réplica daria
-    F(1, 38) = 16,87 e p < 0,001. É o exemplo da pseudorreplicação (correlação
-    intraclasse 0,59);
-  - `enobieta_baci`, campanha 2020-11: shannon por condicao (controle, impacto e
-    reservatório; 4, 4 e 3 rios, 5 amostras cada): misto F(2, 8) = 7,24, p = 0,016;
-    médias por rio F(2, 8) = 8,20, p = 0,012. Três grupos com diferença, e a variância
-    entre rios estimada em zero: os dois caminhos deixam de coincidir;
-  - `whitefish_salinidade`, dia 252: osmolaridade_total_mosm por salinidade_ppt (0, 15
-    e 30), com o tanque (id_tanque; 4, 4 e 3) e 2 ou 3 peixes por tanque: misto
-    F(2, 8) = 2,08, p = 0,187; médias por tanque F(2, 8) = 1,77, p = 0,232. É o caso
-    desbalanceado, sem diferença; no dia 174 essa resposta está vazia.
+- 26/12/2026, **sessão 10 feita** (Trilha 0.3.39, ClaRa 0.32.0): ANOVA com subamostras em
+  `comparar_medias(unidade = )`, da tela ao Projeto R, sem função nova na ClaRa. As
+  decisões e a conferência estão em `ANOVA_MISTA_SUBAMOSTRAS.md`. Em resumo:
+  - a conclusão vem da ANOVA das médias por unidade, e o modelo misto confere. Se os dois
+    levarem a conclusões opostas, relatam-se os dois, sem escolher o de menor p;
+  - os pares são de Tukey sobre as médias por unidade; o efeito é o η² e o ω² dessas
+    médias, com a correlação intraclasse ao lado;
+  - a conta que trata cada subamostra como réplica aparece na tela (aba "Quem é a
+    réplica?") e no roteiro, marcada como erro, e não vai para o Word;
+  - variância entre unidades estimada em zero não torna as subamostras independentes.
+  De passagem: `trilha_anova_mista()`, do projeto com várias análises, agora usa a ClaRa.
+- **Próxima: sessão 11,** parcelas subdivididas, num argumento de `comparar_fatores()`,
+  se couber. O fator A é da parcela, o B é da subparcela, e cada um tem o seu erro.
+  Conjuntos conferidos no R comum (`aov()` com `Error()`, igual ao `nlme::lme()` nos
+  dados completos):
+  - `recifes_ostras_heatmap`, verão de 2021: riqueza_especies_zona por sitio (parcela) e
+    zona_recife (subparcela), com o recife (id_recife) como parcela. Com os 21 recifes
+    que têm as três zonas (7, 6 e 8): sítio F(2, 18) = 45,62, p < 0,001; zona
+    F(2, 36) = 21,11, p < 0,001; interação F(4, 36) = 4,92, p = 0,003. É o caso com
+    interação;
+  - o mesmo conjunto, inverno de 2020 (só dois sítios), com os 11 recifes completos (6 e
+    5): sítio F(1, 9) = 14,87, p = 0,004; zona F(2, 18) = 11,48, p < 0,001; interação
+    F(2, 18) = 1,60, p = 0,230. É o caso sem interação;
+  - `enobieta_baci`, com baci_elegivel verdadeiro e a média das 5 subamostras em cada
+    local e período: riqueza_taxons por condicao (parcela) e periodo, com 4 locais por
+    condição. Condição F(1, 6) = 3,67, p = 0,104; com um erro só, daria F(1, 18) = 6,07,
+    p = 0,024. É o exemplo do erro trocado.
+  Dois cuidados. Nos recifes, 12 dos 33 (verão de 2021) e 21 dos 32 (inverno de 2020)
+  não têm as três zonas: decidir se saem ou se o modelo misto os aproveita. E nenhum
+  dos três é um experimento com subparcelas sorteadas, nem tem blocos: as zonas são
+  partes do recife, e os períodos são medidas repetidas no tempo. Os outros conjuntos
+  que a matriz sugeria não servem: `gammarus_dieta_temperatura_resumo` só tem médias, e
+  os demais não têm dois níveis de unidade. Para o caso com blocos, que o planejamento
+  da Trilha desenha, falta um conjunto real; até lá, só dados simulados nos testes.
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (109
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o

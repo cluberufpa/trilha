@@ -10,8 +10,9 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | McNemar | 1 | garoupa_pcr_histologia (testado; analisar cada réplica à parte) |
 | Teste t | 3 | pinguins, artemia_fitoesterois, caranguejos_biometria |
 | ANOVA de um fator | 4 | bagre_racao_isoproteica, pinguins, artemia_fitoesterois, tilapia_microalgas |
-| ANOVA com subamostras | 2 | enobieta_baci (uma campanha por vez; rio é a unidade), whitefish_salinidade (dia 252; tanque é a unidade): conferidos no R comum para a sessão 10 |
+| ANOVA com subamostras | 2 | enobieta_baci (uma campanha por vez; o local é a unidade), whitefish_salinidade (dia 252; tanque é a unidade): conferidos no R comum e no Word, sessão 10 |
 | ANOVA medidas repetidas | 3 | percas_hipoxia, esgana_gata_ruido (testados na tela e no Word, sessão 9), molinesias_crescimento (crescimento é curva: não usar de cara) |
+| Parcelas subdivididas (sessão 11) | 2 | recifes_ostras_heatmap (uma estação por vez; recife é a parcela, zona é a subparcela), enobieta_baci (condição × período; local é a parcela): conferidos no R comum |
 | ANOVA dois fatores | 4 | salvelino_formalina_remocao, caranguejos_biometria, gammarus_dieta_temperatura_resumo, mesocosmos_secagem |
 | ANCOVA | 4 | pinguins, peixes_neotropicais_biometria, crabs_morfometria, truta_riacho_crescimento |
 | Variância (qui-quadrado/F) | 1 | pinguins |

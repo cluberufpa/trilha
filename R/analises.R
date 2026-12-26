@@ -1092,6 +1092,60 @@ trilha_repetidas_clara <- function(funcao, dados, p, grupo, individuo, ...) {
     confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95)), ...))
 }
 
+#' ANOVA com subamostras
+#'
+#' Compara as médias dos grupos quando cada unidade independente (tanque, rio,
+#' praia) foi medida em várias subamostras. É o motor do projeto com várias
+#' análises; os números e as frases são os de `clara::comparar_medias()` com
+#' `unidade`: a ANOVA das médias por unidade, com o modelo misto ao lado, para
+#' conferir, e a conta que trata cada subamostra como réplica, marcada como erro.
+#'
+#' @param dados Um data.frame em formato longo, uma linha por subamostra.
+#' @param p Lista com `resposta`, `fator`, `unidade` e `nivel_confianca`.
+#'   Opcionais: `rotulo_resposta`, `rotulo_grupos` e `rotulo_unidade`. A coluna
+#'   `subamostra` dos registros antigos não é mais necessária.
+#' @return Lista com narrativa, tabelas, gráfico, pressupostos e o resultado.
+#' @export
+trilha_anova_mista <- function(dados, p) {
+  colunas <- c(trilha_ou(p$resposta, ""), trilha_ou(p$fator, ""), trilha_ou(p$unidade, ""))
+  trilha_colunas(dados, colunas)
+  rotulo <- function(x, padrao) if (length(x) && nzchar(trimws(x[[1]]))) trimws(x[[1]]) else padrao
+  resultado <- do.call(clara::comparar_medias, list(
+    as.data.frame(dados), resposta = as.name(colunas[1]), grupos = as.name(colunas[2]),
+    unidade = as.name(colunas[3]),
+    rotulo_resposta = rotulo(p$rotulo_resposta, colunas[1]),
+    rotulo_grupos = rotulo(p$rotulo_grupos, colunas[2]),
+    rotulo_unidade = rotulo(p$rotulo_unidade, colunas[3]),
+    confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95))))
+  textos <- clara::escrever_resultados(resultado)
+  caminhos <- resultado$caminhos
+  resumo <- resultado$resumo
+  pressupostos <- resultado$pressupostos
+  efeito <- clara::medir_efeito(resultado)
+  list(
+    # Sem o itálico do Markdown das frases da ClaRa (*F*, *p*).
+    narrativa = gsub("*", "", paste(textos$amostra, textos$teste, textos$misto, textos$efeito,
+                                    textos$comparacoes), fixed = TRUE),
+    descritivos = data.frame(
+      Grupo = as.character(resumo[[1]]), Unidades = resumo$n, Subamostras = resumo$subamostras,
+      `Média das unidades` = resumo$media, `DP entre unidades` = resumo$dp,
+      Letra = unname(resumo$letra), check.names = FALSE),
+    tabela = data.frame(
+      Conta = sprintf("%s (%s)", caminhos$caminho, caminhos$uso), `Réplicas` = caminhos$replicas,
+      `GL do fator` = caminhos$gl, `GL do erro` = caminhos$gl_residuos, F = caminhos$f,
+      `p-valor` = caminhos$p, check.names = FALSE),
+    grafico = clara::grafico_medias(resultado, explicacao = FALSE),
+    pressupostos = data.frame(
+      Verificação = sprintf("%s (%s)", pressupostos$pressuposto, pressupostos$teste),
+      Resultado = ifelse(is.na(pressupostos$p), pressupostos$leitura,
+                         paste0(trilha_p(pressupostos$p), ": ", pressupostos$leitura)), check.names = FALSE),
+    diagnosticos = data.frame(
+      Indicador = c("Linhas excluídas", "Unidades independentes", efeito$medida),
+      Valor = c(resultado$amostra$excluidas, resultado$amostra$unidades, efeito$valor)),
+    console = utils::capture.output(print(resultado)), objeto = resultado
+  )
+}
+
 #' Teste de Friedman para k condições pareadas
 #'
 #' Compara três ou mais condições observadas nos mesmos indivíduos ou blocos,

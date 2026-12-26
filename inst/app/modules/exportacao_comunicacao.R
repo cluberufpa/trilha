@@ -1008,16 +1008,15 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       sprintf("variavel_resposta <- %s", texto_r(p$resposta)),
       sprintf("variavel_fator <- %s", texto_r(p$fator)),
       sprintf("variavel_unidade <- %s", texto_r(p$unidade)),
-      sprintf("variavel_subamostra <- %s", texto_r(p$subamostra)),
       "",
       "# 2. Manter casos completos sem perder os identificadores.",
-      "variaveis_modelo <- c(variavel_resposta, variavel_fator, variavel_unidade, variavel_subamostra)",
+      "variaveis_modelo <- c(variavel_resposta, variavel_fator, variavel_unidade)",
       "dados_modelo <- dados[stats::complete.cases(dados[variaveis_modelo]), variaveis_modelo, drop = FALSE]",
-      "names(dados_modelo) <- c('resposta', 'fator', 'unidade', 'subamostra')",
+      "names(dados_modelo) <- c('resposta', 'fator', 'unidade')",
       "dados_modelo$fator <- factor(dados_modelo$fator)",
       "dados_modelo$unidade <- factor(dados_modelo$unidade)",
       "",
-      "# 3. Caminho simples: uma média por unidade independente.",
+      "# 3. A análise: uma média por unidade independente.",
       "medias_por_unidade <- stats::aggregate(",
       "  dados_modelo$resposta,",
       "  list(unidade = dados_modelo$unidade, fator = dados_modelo$fator),",
@@ -1026,17 +1025,18 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       "names(medias_por_unidade)[3] <- 'resposta_media'",
       "modelo_simples <- stats::aov(resposta_media ~ fator, data = medias_por_unidade)",
       "",
-      "# 4. Caminho misto: mantém as subamostras e declara a unidade.",
+      "# 4. A conferência: o modelo misto mantém as subamostras e declara a unidade.",
       "modelo_misto <- nlme::lme(",
       "  resposta ~ fator, random = ~1 | unidade,",
       "  data = dados_modelo, method = 'REML'",
       ")",
       "",
-      "# 5. O caminho ingênuo fica somente como aviso didático.",
+      "# 5. O erro da pseudorreplicação: cada subamostra como réplica. Não use.",
       "modelo_ingenuo <- stats::aov(resposta ~ fator, data = dados_modelo)",
       "",
-      "# 6. Examinar lado a lado; a conclusão vem dos dois caminhos corretos.",
+      "# 6. A conclusão vem das médias por unidade; o modelo misto confere.",
       "summary(modelo_simples)",
+      "stats::TukeyHSD(modelo_simples)",
       "nlme::anova.lme(modelo_misto)",
       "nlme::VarCorr(modelo_misto)",
       "summary(modelo_ingenuo)"
@@ -6032,6 +6032,138 @@ exportacao_repetidas_clara_marcadores_readme <- function(item, nome_projeto, imp
 }
 
 
+# ---- Subamostras em ClaRa -----------------------------------------------------
+# A rota ClaRa da ANOVA com subamostras (tipo anova_mista_subamostras):
+# comparar_medias() com unidade =. A tela é modules/mod_anova_mista.R. Os
+# parâmetros resposta, fator e unidade são os que os registros antigos já
+# usavam; a coluna subamostra deles não é mais precisa.
+exportacao_subamostras_clara_parametros <- function(item) {
+  p <- item$parametros
+  resposta <- as.character(p$resposta %||% "resposta")
+  grupo <- as.character(p$fator %||% "grupo")
+  unidade <- as.character(p$unidade %||% "unidade")
+  list(
+    resposta = resposta,
+    grupo = grupo,
+    unidade = unidade,
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_grupos = exportacao_clara_rotulo(p$rotulo_grupos, grupo),
+    rotulo_unidade = exportacao_clara_rotulo(p$rotulo_unidade, unidade),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_grupos_escrito = exportacao_clara_escrito(p$rotulo_grupos),
+    rotulo_unidade_escrito = exportacao_clara_escrito(p$rotulo_unidade),
+    confianca = p$nivel_confianca %||% .95
+  )
+}
+
+# A rota vale para um projeto com uma execução só, com três colunas diferentes.
+exportacao_subamostras_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  if (is.null(item) || !identical(item$tipo, "anova_mista_subamostras")) return(FALSE)
+  q <- exportacao_subamostras_clara_parametros(item)
+  !anyDuplicated(c(q$resposta, q$grupo, q$unidade))
+}
+
+# A chamada, nas três formas (exportacao_clara_chamada()).
+exportacao_subamostras_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_subamostras_clara_parametros(item)
+  texto <- function(x) encodeString(x, quote = '"')
+  exportacao_clara_chamada(
+    "comparar_medias",
+    argumentos = list(
+      resposta        = exportacao_nome_clara(q$resposta),
+      grupos          = exportacao_nome_clara(q$grupo),
+      unidade         = exportacao_nome_clara(q$unidade),
+      rotulo_resposta = texto(q$rotulo_resposta),
+      rotulo_grupos   = texto(q$rotulo_grupos),
+      rotulo_unidade  = texto(q$rotulo_unidade),
+      confianca       = format(q$confianca, digits = 15, decimal.mark = ".")),
+    notas = c(
+      unidade         = "a réplica: de que unidade é cada subamostra",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Peso (g)"'),
+      rotulo_grupos   = paste0("no texto e na figura", if (!q$rotulo_grupos_escrito) ', ex.: "Ração"'),
+      rotulo_unidade  = paste0("no texto e na figura", if (!q$rotulo_unidade_escrito) ', ex.: "Tanque"')
+    ),
+    forma = forma)
+}
+
+# A figura principal: grafico_medias(), com as subamostras de cada unidade numa
+# coluna de pontos e a média da unidade por cima. O rótulo em pé fica ao lado
+# da barra, fora dos pontos.
+exportacao_subamostras_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  sub("em pé, dentro da barra", "em pé, ao lado da barra",
+      exportacao_grafico_medias_chamada(item$parametros$titulo_grafico, forma), fixed = TRUE)
+}
+
+# Os textos padrão das seções do relatório.
+exportacao_subamostras_clara_textos <- function(item) {
+  q <- exportacao_subamostras_clara_parametros(item)
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Medir vários peixes no mesmo tanque, ou várias amostras no mesmo rio, descreve melhor",
+            "aquela unidade, mas não aumenta o número de unidades. Quando o tratamento é dado ao",
+            "tanque, a réplica é o tanque; contar cada peixe como réplica é a pseudorreplicação",
+            "[@hurlbert1984]."), "",
+      sprintf("Neste estudo, comparou-se %s entre os grupos de %s, com %s como unidade independente.",
+              q$rotulo_resposta, q$rotulo_grupos, q$rotulo_unidade)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, como as unidades foram escolhidas ou sorteadas, como as subamostras foram tomadas dentro de cada uma, as unidades de medida e os critérios de seleção.*", "",
+      paste(sprintf(paste(
+        "As análises foram feitas no R [@rcore2025]. Cada unidade (%s) entrou na análise com a média",
+        "das suas subamostras, e as médias por unidade foram comparadas entre os grupos de %s pela",
+        "ANOVA de um fator, com nível de significância de %s [@murtaugh2007]."),
+        q$rotulo_unidade, q$rotulo_grupos, alfa),
+        "A conclusão foi conferida por um modelo linear misto ajustado a todas as subamostras, com",
+        "a unidade como efeito aleatório, pelo pacote `nlme` [@pinheiro2000]. A correlação",
+        "intraclasse, estimada pelas variâncias desse modelo, descreve quanto da variação dentro dos",
+        "grupos está entre as unidades."), "",
+      paste("Os pares de grupos foram comparados pelo teste de Tukey, também com as médias por unidade.",
+            "As letras, obtidas com o pacote `multcompView` [@graves2026], resumem os pares. A",
+            "normalidade dos resíduos foi avaliada pelo teste de Shapiro-Wilk e a homogeneidade das",
+            "variâncias, pelo teste de Levene, lidos junto com os gráficos de resíduos, que",
+            "acompanham o roteiro de análise [@kozak2018]. O tamanho de efeito foi descrito pelo η² e",
+            "pelo ω², com intervalos de confiança, pelo pacote `effectsize` [@benshachar2020]. As",
+            "figuras foram construídas com o `ggplot2` [@wickham2016]."), "",
+      "A independência entre as unidades depende do delineamento e deve ser justificada."),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete as diferenças entre os grupos e o tamanho do efeito no contexto do estudo, com as referências consultadas.*", "",
+      "Uma diferença estatisticamente significativa indica que as médias das unidades mudam entre os grupos além do esperado pelo acaso, mas não identifica, sozinha, a causa. A correlação intraclasse ajuda a planejar o próximo estudo: quando ela é alta, mais subamostras por unidade acrescentam pouco, e o esforço rende mais em novas unidades."),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução e revise esta síntese depois de examinar os pressupostos.*", "")
+  )
+}
+
+exportacao_subamostras_clara_marcadores_script <- function(item) {
+  q <- exportacao_subamostras_clara_parametros(item)
+  list(
+    PERGUNTA_COMENTARIO = strwrap(sprintf("%s difere entre os grupos de %s, com %s como réplica?",
+                                          q$rotulo_resposta, q$rotulo_grupos, q$rotulo_unidade),
+                                  width = 200),
+    CHAMADA_COMPARAR = exportacao_subamostras_clara_chamada(item, "script"),
+    FIGURA_PRINCIPAL = exportacao_subamostras_clara_figura(item, "script")
+  )
+}
+
+exportacao_subamostras_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  c(exportacao_clara_secoes(manifesto, exportacao_subamostras_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_COMPARAR = exportacao_subamostras_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_subamostras_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (exportacao_clara_escrito(item$parametros$titulo_grafico))
+      trimws(item$parametros$titulo_grafico) else "Título do trabalho (preencher)"
+  ))
+}
+
+exportacao_subamostras_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_subamostras_clara_parametros(item)
+  c(exportacao_clara_readme_comum(item$parametros$titulo_grafico, nome_projeto, import_info, q$confianca),
+    list(RESPOSTA = q$rotulo_resposta, GRUPO = q$rotulo_grupos, UNIDADE = q$unidade))
+}
+
+
 # ---- Experimentos em ClaRa: DBC e DQL --------------------------------------
 # A rota ClaRa da tela "ANOVA fatorial, DBC e DQL" (tipo anova_dois_fatores)
 # quando o delineamento tem um fator só de tratamentos e controle local:
@@ -7159,6 +7291,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_repetidas_clara_marcadores_script,
     marcadores_qmd = exportacao_repetidas_clara_marcadores_qmd,
     marcadores_readme = exportacao_repetidas_clara_marcadores_readme),
+  # Subamostras em ClaRa: comparar_medias() com unidade.
+  subamostras_clara = molde_clara("anova_mista_subamostras", "subamostras_clara",
+    seleciona = exportacao_subamostras_clara_aceita,
+    marcadores_script = exportacao_subamostras_clara_marcadores_script,
+    marcadores_qmd = exportacao_subamostras_clara_marcadores_qmd,
+    marcadores_readme = exportacao_subamostras_clara_marcadores_readme),
   # Medianas em ClaRa: o Mann-Whitney e o Kruskal-Wallis (comparar_medianas()).
   medianas_clara = molde_clara("mann_whitney", "medianas_clara",
     seleciona = exportacao_medianas_clara_aceita,
