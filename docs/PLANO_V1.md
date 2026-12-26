@@ -127,6 +127,15 @@ sobrevivência.
 todas, sem exceção; assim a lista de sessões do Claude mostra em que ponto do
 plano estamos. Se a fila mudar de ordem, vale o número novo.
 
+Quem põe o nome é a própria sessão, antes de qualquer outra coisa, com a ferramenta
+de renomear (`set_session_title`, com `session_id` `"self"`). Por isso, todo prompt de
+sessão começa com estas duas linhas (pedido do professor, 26/12/2026):
+
+```text
+Sessão N: Título
+Antes de tudo, renomeie esta sessão para exatamente "Sessão N: Título".
+```
+
 1. **Abrir limpo.** `git status` nos dois repositórios; se sobrou algo, resolver
    antes de começar.
 2. **Uma análise só:** ClaRa, tela, Projeto R e teste, nesta ordem.
@@ -139,7 +148,8 @@ plano estamos. Se a fila mudar de ordem, vale o número novo.
 5. **Velocidade.** Análise nova entra sob demanda, como as outras. Se a mudança
    tocar a abertura do app, medir antes e depois.
 6. **Fechar limpo.** Testes passando, commit nos dois repositórios, uma linha
-   nesta fila dizendo o que ficou pronto e qual é a próxima.
+   nesta fila dizendo o que ficou pronto e qual é a próxima, e o prompt da próxima
+   sessão, que começa com o nome dela.
 
 **Quem confere o quê** (pedido do professor, 24/12/2026): a sessão vai até onde
 puder sozinha e revisa o próprio trabalho antes de fechar. A cada duas sessões, o
