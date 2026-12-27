@@ -602,19 +602,68 @@ antigo <- trilha_executar(list(tipo = "pca", parametros = list(
   variaveis = medidas, padronizar = TRUE, variavel_grupo = "sexo", semente = 2026L)), caranguejos)
 stopifnot(inherits(antigo$grafico, "ggplot"), nrow(antigo$tabela) == 5L)
 
-testServer(mod_hca_server, args = list(data_rv = dados_rv, import_info = info_rv), {
-  session$setInputs(
-    vars_selected = c("captura_t", "esforco_h", "cpue"),
-    distance_method = "euclidean", linkage_method = "ward.D2",
-    k_groups = 3, scale = TRUE, label_var = "", show_labels = FALSE
-  )
+# Agrupamento: o automático lê a silhueta, e o número vai escrito no registro.
+peixes <- as.data.frame(clara::carregar_dados("peixes_morfometria_multivariada"))
+corpo <- c("da", "dalc", "dauc", "dlc", "dod", "dopl")
+testServer(mod_hca_server, args = list(data_rv = reactiveVal(peixes), import_info = info_rv), {
+  session$setInputs(variaveis = corpo, padronizar = "sim", distancia = "euclidiana", ligacao = "ward",
+                    corte = "automatico", numero_grupos = 3, grupo = "especie", nomes = "",
+                    rotulos = "da = Distância anal\n", titulo_grafico = "")
   session$setInputs(executar_analise = 1)
   estado <- estado_execucao()
-  stopifnot(
-    identical(estado$analise_id, "hca"),
-    identical(estado$resultado_resumo$numero_grupos, 3),
-    estado$resultado_resumo$n == nrow(dados_teste)
-  )
+  p <- estado$parametros
+  arvore <- hclust(dist(scale(peixes[corpo])), "ward.D2")
+  silhuetas <- vapply(2:8, function(k)
+    mean(cluster::silhouette(cutree(arvore, k), dist(scale(peixes[corpo])))[, 3]), 1)
+  stopifnot(identical(estado$analise_id, "hca"), identical(p$numero_grupos_usado, 3L),
+            which.max(silhuetas) + 1L == 3L,
+            isTRUE(all.equal(estado$resultado_resumo$silhueta, max(silhuetas))),
+            identical(estado$resultado_resumo$n, 299L),
+            grepl("mostrar_codigo = TRUE", estado$codigo_r, fixed = TRUE),
+            grepl("Lepomis gibbosus", output$clara_ui$html, fixed = TRUE),
+            grepl("este", output$quantos_ui$html, fixed = TRUE))
+  refeito <- trilha_executar(list(tipo = "hca", parametros = p), peixes)
+  grupos <- cutree(arvore, 3)
+  # O mesmo agrupamento, com qualquer numeração.
+  stopifnot(sum(table(refeito$tabela$Grupo, grupos) > 0) == 3L,
+            inherits(refeito$grafico, "ggplot"), inherits(refeito$objeto, "hclust"))
+  ambiente <- new.env(); ambiente$dados <- peixes
+  grDevices::pdf(NULL)
+  eval(parse(text = exportacao_codigo_estudo(list(tipo = "hca", parametros = p),
+                                             incluir_carregamento = FALSE)), ambiente)
+  grDevices::dev.off()
+  stopifnot(isTRUE(all.equal(ambiente$arvore$height, arvore$height)))
+
+  # O número escolhido vale, mesmo contra a silhueta.
+  session$setInputs(corte = "numero", numero_grupos = 5, padronizar = "nao", ligacao = "media",
+                    executar_analise = 2)
+  p <- estado_execucao()$parametros
+  stopifnot(identical(p$numero_grupos_usado, 5L), !p$padronizar,
+            isTRUE(all.equal(resultado_rv()$resultado$modelo$height,
+                             hclust(dist(peixes[corpo]), "average")$height)))
+
+  # O que a tela recusa, com o que fazer.
+  recusa <- function(texto, ...) {
+    session$setInputs(..., executar_analise = input$executar_analise + 1)
+    erro <- try(resultado_rv(), silent = TRUE)
+    stopifnot(inherits(erro, "try-error"), grepl(texto, as.character(erro), fixed = TRUE))
+  }
+  recusa("vai de 1", numero_grupos = 0)
+  recusa("só vale com a distância euclidiana", numero_grupos = 3, distancia = "manhattan", ligacao = "ward")
+  recusa("até 80 observações", ligacao = "media", nomes = "especie")
+  recusa("não é uma coluna", nomes = "", rotulos = "largura = Largura")
+  recusa("duas variáveis ou mais", rotulos = "", variaveis = corpo[1])
 })
+# Uma nuvem só, esticada pelo tamanho: o automático não corta.
+r <- hca_clara_rodar(caranguejos, list(variaveis = medidas, padronizar = TRUE, distancia = "euclidiana",
+  ligacao = "ward", corte = "automatico", grupo = "sexo", nomes = "", rotulos = list(), titulo_grafico = ""))
+stopifnot(identical(r$parametros$numero_grupos_usado, 1L))
+# Um registro antigo, com os nomes do R, ainda roda; o que saiu diz o que fazer.
+antigo <- list(variaveis = medidas, padronizar = TRUE, distancia = "euclidean", ligacao = "average",
+               numero_grupos = 4L, mostrar_rotulos = FALSE, variavel_rotulo = "none")
+stopifnot(identical(trilha_executar(list(tipo = "hca", parametros = antigo), caranguejos)$objeto$method, "average"))
+antigo$ligacao <- "single"
+saiu <- try(trilha_executar(list(tipo = "hca", parametros = antigo), caranguejos), silent = TRUE)
+stopifnot(inherits(saiu, "try-error"), grepl("refaça a análise na tela", saiu, fixed = TRUE))
 
 cat("OK: estados de execução dos oito módulos da Fase 3C\n")

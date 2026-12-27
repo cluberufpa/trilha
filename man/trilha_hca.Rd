@@ -9,12 +9,15 @@ trilha_hca(dados, p)
 \arguments{
 \item{dados}{Um data.frame.}
 
-\item{p}{Lista com \code{variaveis}, \code{distancia}, \code{ligacao}, \code{numero_grupos},
-\code{padronizar} e, opcionalmente, \code{variavel_rotulo}.}
+\item{p}{Lista com \code{variaveis}, \code{padronizar}, \code{distancia} (\code{"euclidiana"} ou
+\code{"manhattan"}), \code{ligacao} (\code{"ward"}, \code{"media"} ou \code{"completa"}),
+\code{numero_grupos_usado} e, opcionalmente, \code{grupo} (o grupo conhecido),
+\code{nomes} e \code{rotulos}. Os nomes dos registros antigos (\code{"euclidean"},
+\code{"ward.D2"}, \code{numero_grupos}) continuam valendo.}
 }
 \value{
 Lista com \code{narrativa}, \code{tabela}, \code{grafico}, \code{diagnosticos}, \code{console}
-e \code{objeto}.
+e \code{objeto}, pela ClaRa.
 }
 \description{
 Agrupamento hierarquico

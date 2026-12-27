@@ -1199,7 +1199,7 @@ ui <- page_navbar(
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Agrupar")),
     painel_sob_demanda("fluxo_hca",
-      title = "Análise de Agrupamentos (Clustering)", icon = icon("bezier-curve"),
+      title = "Agrupamento hierárquico (dendrograma)", icon = icon("sitemap"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_hca",
         tagList(
@@ -3470,13 +3470,13 @@ trilha::run_app(launch.browser = TRUE)</pre>
     seletor_hca <- mod_seletor_base_analise_server(
       "base_hca", dados_analise, registro_bases_rv, cache_bases_rv,
       revisao_dados_analise_rv, finalidade_preferida = "multivariada",
-      nome_analise = "A Análise de Agrupamentos"
+      nome_analise = "A análise de agrupamento"
     )
     hca_resultado <- mod_hca_server("hca", seletor_hca$dados, import_info)
     registro_hca <- mod_registrar_execucao_server(
       "registrar_hca", hca_resultado$estado_execucao, seletor_hca$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-      registro_bases_rv, cache_bases_rv, "hca", "A Análise de Agrupamentos"
+      registro_bases_rv, cache_bases_rv, "hca", "A análise de agrupamento"
     )
   })
   # Cada delineamento experimental e cada estudo observacional mora num menu

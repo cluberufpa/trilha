@@ -480,6 +480,7 @@ exportacao_pergunta <- function(execucao) {
     teste_f_variancias = sprintf("a variância de '%s' difere entre os grupos de '%s'?", p$resposta, p$grupo),
     estatistica_descritiva = "como se distribuem as variáveis escolhidas?",
     pca = "que observações se parecem, e que variáveis as separam?",
+    hca = "que observações se parecem a ponto de formar grupos?",
     qui_quadrado = sprintf("'%s' e '%s' são independentes?", p$var_row, p$var_col),
     proporcao_uma = sprintf("a proporção de '%s' difere da referência definida?", p$sucesso),
     proporcao_duas = sprintf("a proporção de '%s' difere entre os grupos de '%s'?", p$sucesso, p$grupo),
@@ -1291,10 +1292,18 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
     ),
     hca = c(
       sprintf("variaveis <- %s", vetor_r(p$variaveis)),
-      "matriz <- scale(dados[variaveis])",
-      sprintf("distancias <- stats::dist(matriz, method = %s)", texto_r(p$distancia)),
-      sprintf("grupos <- stats::hclust(distancias, method = %s)", texto_r(p$ligacao)),
-      sprintf("stats::cutree(grupos, k = %s)", numero_r(p$numero_grupos))
+      "# Só as linhas com todas as variáveis.",
+      "completos <- stats::na.omit(dados[variaveis])",
+      if (isTRUE(p$padronizar)) "matriz <- scale(completos)  # o mesmo peso para todas" else
+        "matriz <- as.matrix(completos)  # cada variável na sua unidade",
+      sprintf("distancias <- stats::dist(matriz, method = %s)",
+              texto_r(if (identical(as.character(p$distancia), "manhattan")) "manhattan" else "euclidean")),
+      sprintf("arvore <- stats::hclust(distancias, method = %s)",
+              texto_r(switch(as.character(p$ligacao %||% "ward"),
+                             media = , average = "average", completa = , complete = "complete", "ward.D2"))),
+      "plot(arvore, labels = FALSE)",
+      if (!identical(as.integer(p$numero_grupos_usado %||% p$numero_grupos), 1L))
+        sprintf("table(stats::cutree(arvore, k = %s))", numero_r(p$numero_grupos_usado %||% p$numero_grupos))
     ),
     NULL
   )
@@ -4795,6 +4804,197 @@ exportacao_pca_clara_marcadores_readme <- function(item, nome_projeto, import_in
   ))
 }
 
+# ---- Agrupamento hierárquico em ClaRa --------------------------------------
+# A rota ClaRa da tela dos agrupamentos (tipo hca): explorar_semelhancas(metodo
+# = "hierarquico") (ClaRa 0.37.0), com a padronização, a distância, a ligação e
+# o número de grupos sempre escritos. No automático, o número é o que a
+# silhueta sugeriu na tela, guardado em numero_grupos_usado; 1 deixa a árvore
+# sem corte. A figura principal é o dendrograma, grafico_dendrograma(). Um
+# registro antigo, sem numero_grupos_usado, segue pelo caminho antigo.
+exportacao_hca_clara_parametros <- function(item) {
+  p <- item$parametros
+  # As variáveis e os nomes seguem as regras da PCA.
+  comum <- exportacao_pca_clara_parametros(item)
+  nomes <- as.character(p$nomes %||% "")
+  if (length(nomes) != 1L || is.na(nomes)) nomes <- ""
+  distancia <- as.character(p$distancia %||% "euclidiana")
+  ligacao <- as.character(p$ligacao %||% "ward")
+  # O nome do grupo conhecido entra no meio das frases, com o artigo.
+  if (identical(comum$rotulo_grupo, comum$grupo) && nzchar(comum$grupo)) comum$rotulo_grupo <- paste("a coluna", comum$grupo)
+  c(comum[c("variaveis", "padronizar", "grupo", "rotulo_grupo", "rotulos", "nomes", "titulo")], list(
+    coluna_nomes = nomes,
+    distancia = distancia,
+    ligacao = ligacao,
+    distancia_texto = c(euclidiana = "euclidiana", manhattan = "de Manhattan")[[distancia]],
+    ligacao_texto = c(ward = "de Ward", media = "média (UPGMA)", completa = "completa")[[ligacao]],
+    numero_grupos = as.integer(p$numero_grupos_usado %||% 1L),
+    automatico = identical(as.character(p$corte %||% ""), "automatico")
+  ))
+}
+
+exportacao_hca_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "hca") &&
+    !is.null(item$parametros$numero_grupos_usado)
+}
+
+exportacao_hca_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  forma <- match.arg(forma)
+  q <- exportacao_hca_clara_parametros(item)
+  maior_nome <- if (nzchar(q$grupo)) "rotulo_conhecido" else "numero_grupos"
+  antes <- nchar("  explorar_semelhancas(") + nchar(maior_nome) + 3L
+  argumentos <- list(
+    variaveis     = exportacao_clara_vetor(vapply(q$variaveis, exportacao_nome_clara, "", USE.NAMES = FALSE), antes),
+    metodo        = '"hierarquico"',
+    padronizar    = if (q$padronizar) "TRUE" else "FALSE",
+    distancia     = encodeString(q$distancia, quote = '"'),
+    ligacao       = encodeString(q$ligacao, quote = '"'),
+    numero_grupos = as.character(q$numero_grupos))
+  if (nzchar(q$grupo)) {
+    argumentos$grupo_conhecido <- exportacao_nome_clara(q$grupo)
+    argumentos$rotulo_conhecido <- encodeString(q$rotulo_grupo, quote = '"')
+  }
+  if (length(q$rotulos)) {
+    nomes <- vapply(names(q$rotulos), exportacao_nome_clara, "")
+    argumentos$rotulos <- exportacao_clara_vetor(
+      sprintf("%s = %s", formatC(nomes, width = -max(nchar(nomes))),
+              encodeString(unname(q$rotulos), quote = '"')), antes, por_linha = TRUE)
+  }
+  chamada <- exportacao_clara_chamada(
+    "explorar_semelhancas", argumentos,
+    notas = c(
+      padronizar    = "FALSE: pesa mais a que varia mais",
+      distancia     = '"euclidiana" ou "manhattan"',
+      ligacao       = '"ward", "media" ou "completa"',
+      numero_grupos = "1: sem corte; veja resultado$sugestao",
+      grupo_conhecido = "só para comparar; não entra na conta",
+      rotulo_conhecido = 'com o artigo, como "a espécie"'),
+    forma = forma)
+  unlist(strsplit(chamada, "\n", fixed = TRUE))
+}
+
+# O dendrograma: os grupos em cores, a linha do corte e a faixa do grupo
+# conhecido.
+exportacao_hca_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_hca_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_dendrograma",
+    c(if (nzchar(q$coluna_nomes)) list(nomes_por = exportacao_nome_clara(q$coluna_nomes)),
+      list(titulo        = exportacao_clara_titulo_arg(q$titulo),
+           explicacao    = f$explicacao,
+           cores         = '"ocean"',
+           tamanho_texto = "12",
+           fonte         = f$fonte)),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "cores", "fonte")],
+      nomes_por = "o nome de cada ponta, até 80"),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_hca_clara_textos <- function(item) {
+  q <- exportacao_hca_clara_parametros(item)
+  n <- length(q$variaveis)
+  corte <- if (q$numero_grupos == 1L) "A árvore não foi cortada em grupos" else
+    sprintf("A árvore foi cortada em %d grupos", q$numero_grupos)
+  regra <- if (q$automatico) {
+    if (q$numero_grupos == 1L)
+      "porque a maior silhueta média [@rousseeuw1987], de 2 a 8 grupos, não passou do que se espera de dados com as mesmas correlações e sem grupos, ou ficou abaixo de 0,25." else
+      "o número de maior silhueta média [@rousseeuw1987], que passou do que se espera de dados com as mesmas correlações e sem grupos."
+  } else "por escolha do estudo (*diga por quê*); a silhueta média [@rousseeuw1987] serviu de comparação."
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      sprintf("Este estudo pergunta que observações se parecem a ponto de formar grupos, considerando %d variáveis ao mesmo tempo.", n)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
+      paste(c(
+        sprintf("As observações foram reunidas por agrupamento hierárquico, com a distância %s e a ligação %s%s.",
+                q$distancia_texto, q$ligacao_texto,
+                if (identical(q$ligacao, "ward")) " [@murtagh2014]" else ""),
+        if (q$padronizar) sprintf("As %d variáveis foram padronizadas, para terem o mesmo peso.", n) else
+          sprintf("As %d variáveis ficaram na unidade original, em que pesa mais a que varia mais.", n),
+        paste0(corte, ", ", regra),
+        if (nzchar(q$grupo) && q$numero_grupos > 1L) sprintf(
+          "Os grupos formados foram comparados com %s pelo índice de Rand ajustado [@hubert1985].",
+          q$rotulo_grupo),
+        "As observações sem alguma das variáveis ficaram de fora.",
+        "As análises foram feitas no R [@rcore2025], e a figura, com o `ggplot2` [@wickham2016]."), collapse = " ")),
+    discussao = c(
+      if (q$numero_grupos > 1L)
+        "*Sugestão para desenvolver a discussão: dê um nome a cada grupo pelo que as variáveis significam e diga que informação de fora da conta (o local, a época, a espécie) ajuda a explicá-los.*" else
+        "*Sugestão para desenvolver a discussão: diga o que significa não haver grupos claros, como uma variação contínua entre as observações, e compare com estudos do mesmo tema.*", ""),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução com o que a árvore mostra. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_hca_clara_marcadores_script <- function(item) {
+  q <- exportacao_hca_clara_parametros(item)
+  cortada <- q$numero_grupos > 1L
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Agrupamento hierárquico"),
+    PERGUNTA_COMENTARIO = "que observações se parecem a ponto de formar grupos?",
+    EXPLICACAO_ESCOLHAS = c(
+      if (q$padronizar) c(
+        "# padronizar = TRUE dá o mesmo peso a todas as variáveis, o que serve a",
+        "# unidades diferentes.") else c(
+        "# padronizar = FALSE deixa cada variável na sua unidade: pesa mais a que",
+        "# varia mais. Só faz sentido se todas têm a mesma unidade."),
+      "# A distância mede a diferença entre duas observações; a ligação, entre dois",
+      "# grupos. Mudar uma delas pode mudar os grupos.",
+      if (q$automatico && cortada) c(
+        "# O número de grupos é o que a silhueta sugeriu na tela.") else if (q$automatico) c(
+        "# numero_grupos = 1: a silhueta não mostrou grupos claros, e a tela deixou a",
+        "# árvore sem corte.") else c(
+        "# O número de grupos foi escolhido na tela.")),
+    CHAMADA_HCA = exportacao_hca_clara_chamada(item, "script"),
+    TRECHO_CONHECIDO = if (nzchar(q$grupo) && cortada) c(
+      "",
+      "# Os grupos formados contra o grupo conhecido. O índice de Rand ajustado vai",
+      "# até 1 (divisões iguais); perto de 0 é o que o acaso daria. Não é um teste.",
+      "resultado$conhecido",
+      "resultado$concordancia") else "",
+    NOTA_FIGURA = if (nzchar(q$coluna_nomes)) c(
+      "# Estar lado a lado não quer dizer nada: os ramos giram.") else c(
+      "# Estar lado a lado não quer dizer nada: os ramos giram. Para dar nome às",
+      "# pontas (até 80), acrescente nomes_por = nome_da_coluna."),
+    FIGURA_PRINCIPAL = exportacao_hca_clara_figura(item, "script")
+  )
+}
+
+exportacao_hca_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_hca_clara_parametros(item)
+  cortada <- q$numero_grupos > 1L
+  c(exportacao_clara_secoes(manifesto, exportacao_hca_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_HCA = exportacao_hca_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_hca_clara_figura(item, "relatorio"),
+    TEXTO_TABELA = if (cortada)
+      "A @tbl-perfil traz a média de cada variável em cada grupo. `r textos$grupos` `r textos$perfil`" else
+      "A @tbl-perfil resume as variáveis que entraram na conta.",
+    LEGENDA_TABELA = if (cortada) paste0("Perfil dos grupos formados: média",
+      if (q$numero_grupos <= 5L) " (desvio padrão)", " das variáveis.") else
+      "Média (desvio padrão) das variáveis do agrupamento.",
+    TEXTO_CONHECIDO = if (nzchar(q$grupo) && cortada) c("", "`r textos$conhecido`") else "",
+    TEXTO_CAMINHOS = if (cortada) c("`r textos$caminhos`", "") else "",
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)"
+  ))
+}
+
+exportacao_hca_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_hca_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, .95), list(
+    VARIAVEIS = exportacao_clara_lista(q$nomes),
+    PESO = if (q$padronizar) "o mesmo para todas (padronizadas)" else "maior para a que varia mais (sem padronizar)",
+    DISTANCIA = q$distancia_texto,
+    LIGACAO = q$ligacao_texto,
+    GRUPOS = if (q$numero_grupos == 1L) "nenhum corte" else as.character(q$numero_grupos),
+    CORTE = if (q$automatico) "pela silhueta" else "por escolha",
+    CONHECIDO = if (nzchar(q$grupo)) q$rotulo_grupo else "nenhum"
+  ))
+}
+
 # ---- Descrição e frequências em ClaRa --------------------------------------
 # A rota ClaRa da tela "Descritiva e frequências" (tipo
 # estatistica_descritiva): descrever_variaveis() (ClaRa 0.27.0), com a medida,
@@ -7854,9 +8054,10 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # Na descrição, várias variáveis e até dois grupos: os grupos e as categorias
   # viram fator, e o carimbo leva a média de cada medida ou a contagem de cada
   # categoria.
-  # A PCA segue o mesmo caminho: as médias das variáveis e o grupo das cores.
-  pca <- identical(item$tipo, "pca")
-  descricao <- pca || identical(item$tipo, "estatistica_descritiva")
+  # A PCA e os agrupamentos seguem o mesmo caminho: as médias das variáveis e o
+  # grupo das cores ou da comparação.
+  multivariada <- is.element(item$tipo, c("pca", "hca"))
+  descricao <- multivariada || identical(item$tipo, "estatistica_descritiva")
   descritas <- as.character(unlist(item$parametros$variaveis))
   ramo <- identical(item$base_tipo, "derivada")
 
@@ -7904,7 +8105,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     frequencias <- identical(as.character(item$parametros$medida), "frequencias")
     de_categorias <- function(colunas) colunas[vapply(colunas, function(coluna)
       is.factor(base_tela[[coluna]]) || is.character(base_tela[[coluna]]), logical(1))]
-    grupos_da_tela <- as.character(unlist(if (pca) item$parametros$grupo else item$parametros$grupos))
+    grupos_da_tela <- as.character(unlist(if (multivariada) item$parametros$grupo else item$parametros$grupos))
     fatores <- de_categorias(c(grupos_da_tela[nzchar(grupos_da_tela)], if (frequencias) descritas))
     passo_fator <- exportacao_clara_passo_fatores(base_tela, fatores)
   } else if (uma_categorica) {
@@ -7995,7 +8196,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
         "base |>",
         sprintf("  count(%s)", exportacao_nome_clara(coluna)))
     }
-    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero, em_lista = pca),
+    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero, em_lista = multivariada),
       unlist(lapply(contadas, contar)))
   } else if (sem_grupos && !regressao) {
     exportacao_clara_carimbo_medias(base_tela, medidas, numero)
@@ -8215,6 +8416,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_pca_clara_marcadores_script,
     marcadores_qmd = exportacao_pca_clara_marcadores_qmd,
     marcadores_readme = exportacao_pca_clara_marcadores_readme),
+  # Agrupamento hierárquico em ClaRa: explorar_semelhancas(metodo = "hierarquico").
+  agrupamentos_clara = molde_clara("hca", "agrupamentos_clara",
+    seleciona = exportacao_hca_clara_aceita,
+    marcadores_script = exportacao_hca_clara_marcadores_script,
+    marcadores_qmd = exportacao_hca_clara_marcadores_qmd,
+    marcadores_readme = exportacao_hca_clara_marcadores_readme),
   # Descrição e frequências em ClaRa: descrever_variaveis().
   descricao_clara = molde_clara("estatistica_descritiva", "descricao_clara",
     seleciona = exportacao_descricao_clara_aceita,

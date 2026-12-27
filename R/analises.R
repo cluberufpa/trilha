@@ -2266,44 +2266,60 @@ trilha_pca <- function(dados, p) {
 #' Agrupamento hierarquico
 #'
 #' @param dados Um data.frame.
-#' @param p Lista com `variaveis`, `distancia`, `ligacao`, `numero_grupos`,
-#'   `padronizar` e, opcionalmente, `variavel_rotulo`.
+#' @param p Lista com `variaveis`, `padronizar`, `distancia` (`"euclidiana"` ou
+#'   `"manhattan"`), `ligacao` (`"ward"`, `"media"` ou `"completa"`),
+#'   `numero_grupos_usado` e, opcionalmente, `grupo` (o grupo conhecido),
+#'   `nomes` e `rotulos`. Os nomes dos registros antigos (`"euclidean"`,
+#'   `"ward.D2"`, `numero_grupos`) continuam valendo.
 #' @return Lista com `narrativa`, `tabela`, `grafico`, `diagnosticos`, `console`
-#'   e `objeto`.
+#'   e `objeto`, pela ClaRa.
 #' @export
 trilha_hca <- function(dados, p) {
-  variaveis <- unique(as.character(p$variaveis))
-  coluna_rotulo <- trilha_ou(p$variavel_rotulo, "none")
-  usar_rotulos <- isTRUE(p$mostrar_rotulos) && !identical(coluna_rotulo, "none")
-  trilha_colunas(dados, c(variaveis, if (usar_rotulos) coluna_rotulo))
-  x <- dados[variaveis]
-  completos <- stats::complete.cases(x)
-  x <- x[completos, , drop = FALSE]
-  x[] <- lapply(x, as.numeric)
-  rotulos <- if (usar_rotulos) {
-    make.unique(as.character(dados[[coluna_rotulo]][completos]))
-  } else {
-    make.unique(rownames(x))
+  variaveis <- unique(as.character(unlist(p$variaveis)))
+  de_papel <- function(...) {
+    x <- as.character(trilha_ou(..., ""))
+    if (length(x) == 1L && !is.na(x) && !is.element(x, c("", "none"))) x
   }
-  rownames(x) <- rotulos
-  if (isTRUE(p$padronizar)) x <- as.data.frame(scale(x))
-  distancia <- stats::dist(x, method = trilha_ou(p$distancia, "euclidean"))
-  ajuste <- stats::hclust(distancia, method = trilha_ou(p$ligacao, "complete"))
-  k <- min(max(2L, as.integer(trilha_ou(p$numero_grupos, 2L))), nrow(x))
-  grupos <- stats::cutree(ajuste, k = k)
-  tabela <- data.frame(Observação = rownames(x), Grupo = grupos, row.names = NULL)
-  diagnosticos <- as.data.frame(table(Grupo = grupos), stringsAsFactors = FALSE)
-  grafico <- function() {
-    plot(
-      ajuste, main = "Agrupamento hierárquico", xlab = "", sub = "",
-      labels = if (isTRUE(p$mostrar_rotulos)) ajuste$labels else FALSE
-    )
-    stats::rect.hclust(ajuste, k = k, border = c("#2E7D8F", "#E89B3C", "#E76F51", "#62B6B7"))
-  }
+  conhecido <- de_papel(p[["grupo"]])
+  # No registro antigo, a coluna dos nomes vinha em variavel_rotulo.
+  nomes <- de_papel(trilha_ou(p[["nomes"]], if (isTRUE(p$mostrar_rotulos)) p$variavel_rotulo))
+  trilha_colunas(dados, c(variaveis, conhecido, nomes))
+  # Os nomes do registro antigo eram os do dist() e do hclust().
+  distancia <- as.character(trilha_ou(p$distancia, "euclidiana"))
+  ligacao <- as.character(trilha_ou(p$ligacao, "ward"))
+  distancia <- switch(distancia, euclidean = , euclidiana = "euclidiana", manhattan = "manhattan",
+    stop("A distância ", distancia, " saiu da Trilha: refaça a análise na tela, com a euclidiana ou ",
+         "a de Manhattan.", call. = FALSE))
+  ligacao <- switch(ligacao, ward.D2 = , ward = "ward", average = , media = "media",
+    complete = , completa = "completa",
+    stop("A ligação ", ligacao, " saiu da Trilha: refaça a análise na tela, com a de Ward, a média ou ",
+         "a completa.", call. = FALSE))
+  rotulos <- unlist(p$rotulos)
+  rotulo_conhecido <- unname(rotulos[intersect(conhecido, names(rotulos))])
+  rotulos <- rotulos[intersect(variaveis, names(rotulos))]
+  resultado <- do.call(clara::explorar_semelhancas, c(
+    list(as.data.frame(dados), variaveis = as.call(c(as.name("c"), lapply(variaveis, as.name))),
+         metodo = "hierarquico", padronizar = isTRUE(p$padronizar), distancia = distancia,
+         ligacao = ligacao, numero_grupos = as.integer(trilha_ou(p$numero_grupos_usado, trilha_ou(p$numero_grupos, 2L))),
+         rotulos = if (length(rotulos)) rotulos),
+    if (length(conhecido)) list(grupo_conhecido = as.name(conhecido), rotulo_conhecido = if (length(rotulo_conhecido)) rotulo_conhecido)))
+  textos <- clara::escrever_resultados(resultado)
+  observacoes <- as.data.frame(resultado$observacoes)
+  tabela <- data.frame(Linha = observacoes$linha_da_base, Grupo = observacoes$grupo)
+  if (length(nomes)) tabela <- cbind(Nome = as.character(dados[[nomes]])[tabela$Linha], tabela)
+  avaliacao <- resultado$avaliacao
+  # Os nomes só cabem até 80 pontas.
+  if (nrow(observacoes) > 80L) nomes <- NULL
   list(
-    narrativa = sprintf("O agrupamento hierárquico classificou %d observações em %d grupos.", nrow(x), k),
-    tabela = tabela, grafico = grafico, diagnosticos = diagnosticos,
-    console = utils::capture.output(print(ajuste)), objeto = ajuste
+    # Sem o itálico do Markdown das frases da ClaRa.
+    narrativa = gsub("*", "", trimws(gsub(" +", " ", paste(
+      textos$amostra, textos$quantos, textos$grupos, textos$perfil, textos$conhecido, textos$limites))), fixed = TRUE),
+    tabela = tabela,
+    grafico = do.call(clara::grafico_dendrograma, c(
+      list(resultado, explicacao = FALSE), if (length(nomes)) list(nomes_por = as.name(nomes)))),
+    diagnosticos = data.frame(Grupos = avaliacao$numero_grupos, Silhueta = avaliacao$silhueta,
+                              `Menor grupo (n)` = avaliacao$menor_grupo, check.names = FALSE),
+    console = utils::capture.output(print(resultado)), objeto = resultado$modelo
   )
 }
 

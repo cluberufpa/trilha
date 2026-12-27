@@ -34,6 +34,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_curva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_pca.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_hca.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -545,6 +546,30 @@ caso_pca <- function(dados, variaveis, componentes, arquivo, no_word, ..., padro
     },
     casas = 1, import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
 }
+
+# Agrupamentos, com quatro conjuntos: presas e as médias por espécie, com nomes
+# nas pontas; caranguejos, que o automático não corta; e barbos com faltantes.
+# O esperado é a correlação cofenética, direto do dist(), hclust() e cophenetic().
+caso_hca <- function(dados, variaveis, quantos, arquivo, no_word, ..., padronizar = TRUE,
+                     ligacao = "ward", distancia = "euclidiana", no_script = NULL) {
+  p <- modifyList(list(variaveis = variaveis, padronizar = padronizar, distancia = distancia,
+    ligacao = ligacao, corte = "automatico", numero_grupos_usado = quantos, grupo = "", nomes = "",
+    rotulos = list(), titulo_grafico = ""), list(...))
+  list(dados = dados, tela = hca_clara_rodar,
+    item = list(id = "execucao_0001", tipo = "hca", titulo = "Agrupamento", incluir_word = TRUE,
+      estado_dependencia = "Atualizada", base_tipo = "compartilhada", base_id = "dados_analise",
+      base_objeto = "dados_analise", parametros = p),
+    esperado = function() {
+      x <- as.matrix(na.omit(dados[variaveis]))
+      d <- dist(if (padronizar) scale(x) else x, c(euclidiana = "euclidean", manhattan = "manhattan")[[distancia]])
+      cor(d, cophenetic(hclust(d, c(ward = "ward.D2", media = "average", completa = "complete")[[ligacao]])))
+    },
+    import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
+}
+presas <- as.data.frame(clara::carregar_dados("qfasa_presas"))
+acidos <- c("c14.0", "c16.0", "c16.1w7", "c18.0", "c18.1w9", "c18.1w7", "c20.1w9", "c20.5w3",
+            "c22.1w11", "c22.6w3")
+especies_presas <- aggregate(presas[acidos], list(especie = presas$Species), mean)
 caranguejos <- as.data.frame(clara::carregar_dados("crabs_morfometria"))
 barbos <- as.data.frame(clara::carregar_dados("morfometria_barbo"))
 barbos_com_falta <- barbos
@@ -560,6 +585,10 @@ rotas_info <- list(
     figura = exportacao_pca_clara_figura,
     estatistica = "100 * resultado$variancia$proporcao[1]", tabela = "Representação (%)",
     resumo = "Variação acumulada (%)"),
+  agrupamentos_clara = list(chamada = exportacao_hca_clara_chamada,
+    figura = exportacao_hca_clara_figura,
+    estatistica = "with(resultado$verificacoes, valor[verificacao == 'correlação cofenética'])",
+    tabela = "Separação (%)", resumo = "Rousseeuw"),
   contagem_clara = list(chamada = exportacao_contagem_clara_chamada,
     figura = exportacao_contagem_clara_figura,
     estatistica = "tail(resultado$teste$qui2, 1)", tabela = "RT", resumo = "Zeros"),
@@ -658,6 +687,21 @@ casos <- list(
       retencao = "numero", setas = 0L, no_script = "padronizar  = FALSE"),
     trutas = caso_pca(trutas, grep("_pct$", names(trutas), value = TRUE), 2L, "trutas.xlsx",
       "total fixo", grupo = "dieta", setas = 8L)
+  ),
+  # Agrupamento: explorar_semelhancas(metodo = "hierarquico").
+  agrupamentos_clara = list(
+    presas = caso_hca(presas, acidos, 8L, "presas.xlsx", "o número de cada grupo", grupo = "Species", corte = "numero",
+      rotulos = list(Species = "a espécie", c14.0 = "14:0"), titulo_grafico = "Presas marinhas",
+      no_script = c('ligacao          = "ward"', "grupo_conhecido  = Species", "resultado$concordancia",
+                    "colMeans(na.rm = TRUE)")),
+    especies_com_nomes = caso_hca(especies_presas, acidos, 3L, "especies.xlsx", "por escolha do estudo",
+      padronizar = FALSE, ligacao = "media", corte = "numero", nomes = "especie",
+      no_script = "nomes_por     = especie"),
+    caranguejos_sem_corte = c(tabela = "Todas (n = 200)", resumo = "Todas", caso_hca(caranguejos, names(caranguejos)[5:9], 1L, "caranguejos.xlsx",
+      "não foi cortada", grupo = "sexo", no_script = "numero_grupos    = 1")),
+    barbos = caso_hca(barbos_com_falta, names(barbos)[vapply(barbos, is.numeric, NA)], 3L, "barbos.xlsx",
+      "2 ficaram de fora", grupo = "populacao", corte = "numero", distancia = "manhattan",
+      ligacao = "completa")
   ),
   # Descrição: descrever_variaveis(). O esperado é a média, a mediana ou a
   # contagem, direto do R.

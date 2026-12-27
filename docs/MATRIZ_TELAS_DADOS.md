@@ -33,7 +33,7 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Polinomial/logarítmica/exponencial | 3 | cangulo_crescimento, platycephalus_crescimento, secagem_bagre (conferidos na sessão 6) |
 | Séries temporais | 2 | cpue_tubarao, anchova_norte_california |
 | PCA | 11 | crabs_morfometria, morfometria_barbo, lago_vitoria, truta_acidos_graxos (testados no Word, sessão 14; caranguejos e pinguins, também na tela), peixes_morfometria_multivariada (só os números) |
-| Agrupamentos (HCA/k-means) | 7 | morfometria_barbo, lago_vitoria, truta_acidos_graxos, peixes_morfometria_multivariada, peixes_nutricao_portugal, qfasa_predadores |
+| Agrupamentos (hierárquico; k-means na sessão 16) | 8 | qfasa_presas, crabs_morfometria, morfometria_barbo (testados no Word, sessão 15), peixes_morfometria_multivariada (na tela), truta_acidos_graxos, lago_vitoria (só os números), peixes_nutricao_portugal, qfasa_predadores |
 | PERMANOVA | 2 | pinguins, peixes_morfometria_multivariada |
 | Mapa coroplético | 1 | aquicultura_br |
 | Mapa de bolhas/pontos | 1 | pollock_alasca |
