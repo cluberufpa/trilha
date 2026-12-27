@@ -12,7 +12,7 @@
 # ANCOVA, teste t (as três formas), regressão linear (uma reta ou uma por
 # grupo), correlação, ANOVA com subamostras,
 # parcelas subdivididas, variâncias (uma e duas), contagens,
-# curvas (as seis de modelar_curva()), PCA, agrupamento hierárquico e "Descobrindo o Modelo", logística,
+# curvas (as seis de modelar_curva()), PCA, agrupamentos, PCoA e NMDS, PERMANOVA, "Descobrindo o Modelo", logística,
 # proporções, medianas (Mann-Whitney, Kruskal-Wallis e Wilcoxon pareado) e a
 # descritiva, que não faz teste.
 

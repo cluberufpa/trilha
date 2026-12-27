@@ -37,7 +37,7 @@ são `pca`, e o molde é `templates/pca_clara/`.
      olhar a forma nas componentes seguintes.
 8. **Quando a PCA não é o caso.** A ajuda da tela indica: comparar grupos pede comparação de
    médias ou medianas; prever, regressão; duas variáveis, correlação. Contagens de muitas
-   espécies esperam o NMDS (sessão 17).
+   espécies pedem a PCoA ou o NMDS, com a distância de Bray-Curtis (`ESCALONAMENTOS.md`).
 
 ## Conferência contra o R comum (`prcomp()`)
 

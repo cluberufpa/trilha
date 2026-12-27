@@ -72,7 +72,10 @@ source("modules/mod_anova_mista.R", encoding = "UTF-8")
 source("modules/mod_parcelas.R", encoding = "UTF-8")
 source("modules/mod_anova_dois_fatores.R", encoding = "UTF-8")
 source("modules/mod_pca.R", encoding = "UTF-8")
+source("modules/escolhas_distancia.R", encoding = "UTF-8")
 source("modules/mod_agrupamentos.R", encoding = "UTF-8")
+source("modules/mod_escalonamentos.R", encoding = "UTF-8")
+source("modules/mod_permanova.R", encoding = "UTF-8")
 source("modules/mod_experimental_design.R", encoding = "UTF-8")
 source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 # Este R local falha ao converter alguns arquivos UTF-8 quando o argumento
@@ -1197,6 +1200,17 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_pca")
       )
     ),
+    painel_sob_demanda("fluxo_escalonamentos",
+      title = "PCoA e NMDS (mapa das distâncias)", icon = icon("map-location"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_escalonamentos",
+        tagList(
+          mod_seletor_base_analise_ui("base_escalonamentos"),
+          mod_escalonamentos_ui("escalonamentos")
+        ),
+        mod_registrar_execucao_ui("registrar_escalonamentos")
+      )
+    ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Agrupar")),
     painel_sob_demanda("fluxo_hca",
       title = "Agrupamento hierárquico (dendrograma)", icon = icon("sitemap"),
@@ -1221,14 +1235,15 @@ ui <- page_navbar(
       )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Comparar grupos")),
-    nav_panel(
-      title = "PERMANOVA",
-      icon = icon("diagram-project"),
-      # PENDENCIA-V1: implementar PERMANOVA (abas: Distância e ordenação, Dispersões, Teste global, Comparações par a par, Espécies que explicam).
-      em_preparacao(
-        "PERMANOVA",
-        "As comunidades ou os perfis diferem entre os grupos?",
-        "Compara grupos usando uma matriz de distâncias (Bray-Curtis, por exemplo), com teste por permutação. Verifica antes se os grupos têm dispersões parecidas e aceita mais de um fator. Exige dados em matriz de espécies por amostra."
+    painel_sob_demanda("fluxo_permanova",
+      title = "PERMANOVA (várias respostas)", icon = icon("people-group"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_permanova",
+        tagList(
+          mod_seletor_base_analise_ui("base_permanova"),
+          mod_permanova_ui("permanova")
+        ),
+        mod_registrar_execucao_ui("registrar_permanova")
       )
     )
   ),
@@ -3488,6 +3503,32 @@ trilha::run_app(launch.browser = TRUE)</pre>
       "registrar_kmeans", kmeans_resultado$estado_execucao, seletor_kmeans$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
       registro_bases_rv, cache_bases_rv, "kmeans", "A análise por k-means"
+    )
+  })
+  iniciar_sob_demanda("fluxo_escalonamentos", function() {
+    seletor_escalonamentos <- mod_seletor_base_analise_server(
+      "base_escalonamentos", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "multivariada",
+      nome_analise = "O mapa das distâncias"
+    )
+    escalonamentos_resultado <- mod_escalonamentos_server("escalonamentos", seletor_escalonamentos$dados, import_info)
+    registro_escalonamentos <- mod_registrar_execucao_server(
+      "registrar_escalonamentos", escalonamentos_resultado$estado_execucao, seletor_escalonamentos$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "escalonamento", "O mapa das distâncias"
+    )
+  })
+  iniciar_sob_demanda("fluxo_permanova", function() {
+    seletor_permanova <- mod_seletor_base_analise_server(
+      "base_permanova", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "multivariada",
+      nome_analise = "A PERMANOVA"
+    )
+    permanova_resultado <- mod_permanova_server("permanova", seletor_permanova$dados, import_info)
+    registro_permanova <- mod_registrar_execucao_server(
+      "registrar_permanova", permanova_resultado$estado_execucao, seletor_permanova$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "permanova", "A PERMANOVA"
     )
   })
   # Cada delineamento experimental e cada estudo observacional mora num menu

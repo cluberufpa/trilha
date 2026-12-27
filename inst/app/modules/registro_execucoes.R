@@ -31,7 +31,8 @@ execucoes_tipos_reconstruiveis <- c(
   "anova_medidas_repetidas", "parcelas_subdivididas", "anova_dois_fatores", "friedman", "mcnemar", "correlacao",
   "curva",
   "qui_quadrado_variancia", "teste_f_variancias", "qui_quadrado",
-  "proporcao_uma", "proporcao_duas", "qui_quadrado_aderencia", "pca", "hca", "kmeans"
+  "proporcao_uma", "proporcao_duas", "qui_quadrado_aderencia", "pca", "hca", "kmeans",
+  "escalonamento", "permanova"
 )
 
 execucoes_tipo_reconstruivel <- function(tipo) {

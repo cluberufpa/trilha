@@ -425,7 +425,9 @@ exportacao_tipo_legivel <- function(tipo) {
     mcnemar = "mcnemar_pares_binarios",
     pca = "pca",
     hca = "agrupamentos",
-    kmeans = "agrupamentos_kmeans"
+    kmeans = "agrupamentos_kmeans",
+    escalonamento = "pcoa_nmds",
+    permanova = "permanova"
   )
   chave <- as.character(tipo %||% "")
   if (chave %in% names(legiveis)) return(unname(legiveis[[chave]]))
@@ -481,6 +483,8 @@ exportacao_pergunta <- function(execucao) {
     teste_f_variancias = sprintf("a variância de '%s' difere entre os grupos de '%s'?", p$resposta, p$grupo),
     estatistica_descritiva = "como se distribuem as variáveis escolhidas?",
     pca = "que observações se parecem, e que variáveis as separam?",
+    escalonamento = "que observações se parecem, pela distância escolhida?",
+    permanova = sprintf("os grupos de '%s' diferem quando se olham todas as variáveis juntas?", p$grupo),
     hca = , kmeans = "que observações se parecem a ponto de formar grupos?",
     qui_quadrado = sprintf("'%s' e '%s' são independentes?", p$var_row, p$var_col),
     proporcao_uma = sprintf("a proporção de '%s' difere da referência definida?", p$sucesso),
@@ -654,6 +658,19 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
     sprintf("tabela <- table(droplevels(dados[c(%s, %s)]))", texto_r(linhas), texto_r(colunas))
   }
   alternativa_r <- function(p) c(bilateral = "two.sided", maior = "greater", menor = "less")[[p$hipotese %||% "bilateral"]]
+  # A matriz de distâncias, das mesmas escolhas que a ClaRa escreve.
+  distancias_r <- function(p) switch(as.character(p$distancia %||% "euclidiana"),
+    jaccard = c(
+      "# Jaccard: só a presença ou a ausência de cada variável conta.",
+      "distancias <- vegan::vegdist(completos, method = \"jaccard\", binary = TRUE)"),
+    bray_curtis = c(
+      if (identical(as.character(p$transformar), "raiz"))
+        "matriz <- sqrt(completos)  # os valores muito altos pesam menos" else "matriz <- completos",
+      "distancias <- vegan::vegdist(matriz, method = \"bray\")"),
+    c(if (isTRUE(p$padronizar)) "matriz <- scale(completos)  # o mesmo peso para todas" else
+        "matriz <- as.matrix(completos)  # cada variável na sua unidade",
+      sprintf("distancias <- stats::dist(matriz, method = %s)",
+              texto_r(if (identical(as.character(p$distancia), "manhattan")) "manhattan" else "euclidean"))))
   # Este bloco só aparece quando o código de estudo é lido isolado (fora do
   # relatório). No relatório a base já está montada pelos chunks anteriores, e
   # `incluir_carregamento` é FALSE — nada de instrução duplicada.
@@ -1295,16 +1312,52 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       sprintf("variaveis <- %s", vetor_r(p$variaveis)),
       "# Só as linhas com todas as variáveis.",
       "completos <- stats::na.omit(dados[variaveis])",
-      if (isTRUE(p$padronizar)) "matriz <- scale(completos)  # o mesmo peso para todas" else
-        "matriz <- as.matrix(completos)  # cada variável na sua unidade",
-      sprintf("distancias <- stats::dist(matriz, method = %s)",
-              texto_r(if (identical(as.character(p$distancia), "manhattan")) "manhattan" else "euclidean")),
+      distancias_r(p),
       sprintf("arvore <- stats::hclust(distancias, method = %s)",
               texto_r(switch(as.character(p$ligacao %||% "ward"),
                              media = , average = "average", completa = , complete = "complete", "ward.D2"))),
       "plot(arvore, labels = FALSE)",
       if (!identical(as.integer(p$numero_grupos_usado %||% p$numero_grupos), 1L))
         sprintf("table(stats::cutree(arvore, k = %s))", numero_r(p$numero_grupos_usado %||% p$numero_grupos))
+    ),
+    escalonamento = c(
+      sprintf("variaveis <- %s", vetor_r(p$variaveis)),
+      "# Só as linhas com todas as variáveis.",
+      "completos <- stats::na.omit(dados[variaveis])",
+      distancias_r(p),
+      if (identical(as.character(p$metodo), "nmds")) c(
+        "# O começo é sorteado: até 50 tentativas, e fica a melhor.",
+        "set.seed(1)",
+        sprintf("mapa <- vegan::metaMDS(distancias, k = %s, trymax = 50, trace = 0)", numero_r(p$dimensoes)),
+        "mapa$stress",
+        "plot(mapa$points, asp = 1)") else c(
+        sprintf("mapa <- stats::cmdscale(distancias, k = %s, eig = TRUE)", numero_r(p$dimensoes)),
+        "# A variação de cada eixo, em %.",
+        "utils::head(100 * mapa$eig / sum(mapa$eig[mapa$eig > 0]), 6)",
+        "plot(mapa$points, asp = 1)")
+    ),
+    permanova = c(
+      sprintf("variaveis <- %s", vetor_r(p$variaveis)),
+      sprintf("grupo <- %s", texto_r(p$grupo)),
+      "# Só as linhas com o grupo e todas as variáveis.",
+      if (nzchar(p$unidade %||% "")) c(
+        sprintf("unidade <- %s", texto_r(p$unidade)),
+        "linhas <- stats::na.omit(dados[c(variaveis, grupo, unidade)])",
+        "# Uma linha por unidade, com a média: a unidade é a réplica.",
+        "completos <- stats::aggregate(linhas[variaveis], linhas[c(grupo, unidade)], mean)") else
+        "completos <- stats::na.omit(dados[c(variaveis, grupo)])",
+      "grupos <- droplevels(as.factor(completos[[grupo]]))",
+      "completos <- completos[variaveis]",
+      distancias_r(p),
+      "# O p vem de sortear os grupos de novo; set.seed() repete o sorteio.",
+      sprintf("set.seed(%s)", numero_r(p$semente %||% 1L)),
+      sprintf("modelo <- vegan::adonis2(distancias ~ grupos, permutations = %s)", numero_r(p$permutacoes)),
+      "modelo",
+      "",
+      "# O espalhamento de cada grupo em torno do seu centro.",
+      "dispersao <- vegan::betadisper(distancias, grupos)",
+      sprintf("set.seed(%s)", numero_r(p$semente %||% 1L)),
+      sprintf("vegan::permutest(dispersao, permutations = %s)", numero_r(p$permutacoes))
     ),
     kmeans = c(
       sprintf("variaveis <- %s", vetor_r(p$variaveis)),
@@ -4842,7 +4895,8 @@ exportacao_hca_clara_parametros <- function(item) {
     coluna_nomes = nomes,
     distancia = distancia,
     ligacao = ligacao,
-    distancia_texto = c(euclidiana = "euclidiana", manhattan = "de Manhattan")[[distancia]],
+    d = exportacao_distancia_escolhas(p),
+    distancia_texto = exportacao_distancia_escolhas(p)$texto,
     ligacao_texto = c(ward = "de Ward", media = "média (UPGMA)", completa = "completa")[[ligacao]],
     numero_grupos = as.integer(p$numero_grupos_usado %||% 1L),
     automatico = identical(as.character(p$corte %||% ""), "automatico")
@@ -4862,12 +4916,13 @@ exportacao_hca_clara_chamada <- function(item, forma = c("tela", "script", "rela
   maior_nome <- if (nzchar(q$grupo)) "rotulo_conhecido" else "numero_grupos"
   antes <- nchar("  explorar_semelhancas(") + nchar(maior_nome) + 3L
   argumentos <- c(
-    list(variaveis  = exportacao_clara_vetor(vapply(q$variaveis, exportacao_nome_clara, "", USE.NAMES = FALSE), antes),
-         metodo     = if (q$kmeans) '"kmeans"' else '"hierarquico"',
-         padronizar = if (q$padronizar) "TRUE" else "FALSE"),
-    # A distância do k-means é sempre a euclidiana, e nele não há ligação.
-    if (!q$kmeans) list(distancia = encodeString(q$distancia, quote = '"'),
-                        ligacao   = encodeString(q$ligacao, quote = '"')),
+    list(variaveis  = exportacao_clara_variaveis(item$parametros, q$variaveis, antes),
+         metodo     = if (q$kmeans) '"kmeans"' else '"hierarquico"'),
+    # A distância do k-means é sempre a euclidiana, e nele não há ligação. Com
+    # espécies, a transformação fica no lugar da padronização.
+    if (q$kmeans || !q$d$especies) list(padronizar = if (q$padronizar) "TRUE" else "FALSE"),
+    if (!q$kmeans) c(q$d$argumentos["distancia"], q$d$argumentos["transformar"][!is.null(q$d$argumentos$transformar)],
+                     list(ligacao = encodeString(q$ligacao, quote = '"'))),
     list(numero_grupos = as.character(q$numero_grupos)))
   if (nzchar(q$grupo)) {
     argumentos$grupo_conhecido <- exportacao_nome_clara(q$grupo)
@@ -4883,7 +4938,8 @@ exportacao_hca_clara_chamada <- function(item, forma = c("tela", "script", "rela
     "explorar_semelhancas", argumentos,
     notas = c(
       padronizar    = "FALSE: pesa mais a que varia mais",
-      distancia     = '"euclidiana" ou "manhattan"',
+      distancia     = '"euclidiana", "manhattan", "bray_curtis" ou "jaccard"',
+      transformar   = '"raiz" ou "nenhuma"',
       ligacao       = '"ward", "media" ou "completa"',
       numero_grupos = if (q$kmeans) "1: sem dividir; veja resultado$sugestao" else
         "1: sem corte; veja resultado$sugestao",
@@ -4945,9 +5001,10 @@ exportacao_hca_clara_textos <- function(item) {
           "As observações foram agrupadas por k-means [@hartigan1979], com a distância euclidiana: cada uma fica no",
           "grupo do centro mais próximo. Como os primeiros centros são sorteados, foram feitas 50 tentativas, e ficou",
           "a de menor variação dentro dos grupos.") else
-          sprintf("As observações foram reunidas por agrupamento hierárquico, com a distância %s e a ligação %s%s.",
-                  q$distancia_texto, q$ligacao_texto,
+          sprintf("As observações foram reunidas por agrupamento hierárquico, com a distância %s%s e a ligação %s%s.",
+                  q$distancia_texto, q$d$referencia, q$ligacao_texto,
                   if (identical(q$ligacao, "ward")) " [@murtagh2014]" else ""),
+        if (!q$kmeans && q$d$especies) q$d$metodo else
         if (q$padronizar) sprintf("As %d variáveis foram padronizadas, para terem o mesmo peso.", n) else
           sprintf("As %d variáveis ficaram na unidade original, em que pesa mais a que varia mais.", n),
         paste0(corte, ", ", regra),
@@ -4975,7 +5032,7 @@ exportacao_hca_clara_marcadores_script <- function(item) {
       if (q$kmeans) "Agrupamento por k-means" else "Agrupamento hierárquico"),
     PERGUNTA_COMENTARIO = "que observações se parecem a ponto de formar grupos?",
     EXPLICACAO_ESCOLHAS = c(
-      if (q$padronizar) c(
+      if (!q$kmeans && q$d$especies) q$d$comentario else if (q$padronizar) c(
         "# padronizar = TRUE dá o mesmo peso a todas as variáveis, o que serve a",
         "# unidades diferentes.") else c(
         "# padronizar = FALSE deixa cada variável na sua unidade: pesa mais a que",
@@ -5032,13 +5089,382 @@ exportacao_hca_clara_marcadores_qmd <- function(item, manifesto, import_info) {
 exportacao_hca_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
   q <- exportacao_hca_clara_parametros(item)
   c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, .95), list(
-    VARIAVEIS = exportacao_clara_lista(q$nomes),
-    PESO = if (q$padronizar) "o mesmo para todas (padronizadas)" else "maior para a que varia mais (sem padronizar)",
+    VARIAVEIS = exportacao_clara_lista_curta(q$nomes, 40L),
+    PESO = if (!q$kmeans && q$d$especies) paste("valores", q$d$readme) else if (q$padronizar) "o mesmo para todas (padronizadas)" else "maior para a que varia mais (sem padronizar)",
     DISTANCIA = q$distancia_texto,
     LIGACAO = q$ligacao_texto,
     GRUPOS = if (q$numero_grupos == 1L) (if (q$kmeans) "nenhuma divisão" else "nenhum corte") else as.character(q$numero_grupos),
     CORTE = if (q$automatico) "pela silhueta" else "por escolha",
     CONHECIDO = if (nzchar(q$grupo)) q$rotulo_grupo else "nenhum"
+  ))
+}
+
+# ---- As escolhas de distância, comuns a três telas -------------------------
+# Escalonamentos, PERMANOVA e agrupamento hierárquico escrevem as mesmas
+# escolhas: a distância e, conforme ela, a padronização (medidas) ou a
+# transformação (abundâncias). A Jaccard não pede nenhuma das duas.
+exportacao_distancia_escolhas <- function(p) {
+  distancia <- as.character(p$distancia %||% "euclidiana")
+  especies <- is.element(distancia, c("bray_curtis", "jaccard"))
+  raiz <- identical(as.character(p$transformar %||% "raiz"), "raiz")
+  list(
+    distancia = distancia,
+    especies = especies,
+    raiz = raiz,
+    texto = c(euclidiana = "euclidiana", manhattan = "de Manhattan", bray_curtis = "de Bray-Curtis",
+              jaccard = "de Jaccard, só pela presença")[[distancia]],
+    referencia = if (identical(distancia, "bray_curtis")) " [@bray1957]" else "",
+    argumentos = c(
+      list(distancia = encodeString(distancia, quote = '"')),
+      if (!especies) list(padronizar = if (isTRUE(p$padronizar)) "TRUE" else "FALSE"),
+      if (identical(distancia, "bray_curtis")) list(transformar = if (raiz) '"raiz"' else '"nenhuma"')),
+    # Como os valores entraram na conta, em Material e métodos.
+    metodo = if (identical(distancia, "jaccard")) "De cada variável, contou só a presença ou a ausência." else
+      if (especies) (if (raiz) "Os valores entraram em raiz quadrada, para que os muito altos pesassem menos." else
+        "Os valores entraram na escala original.") else
+      if (isTRUE(p$padronizar)) "As variáveis foram padronizadas, para terem o mesmo peso." else
+        "As variáveis ficaram na unidade original, em que pesa mais a que varia mais.",
+    # As mesmas escolhas, em comentário, no roteiro.
+    comentario = switch(distancia,
+      jaccard = c("# A distância de Jaccard só olha quem está presente: uma ocorrência vale tanto",
+                  "# quanto mil."),
+      bray_curtis = c("# A distância de Bray-Curtis compara as abundâncias e não conta o zero nas duas",
+                      "# observações como semelhança.",
+                      if (raiz) "# transformar = \"raiz\" faz os valores muito altos pesarem menos." else
+                        "# transformar = \"nenhuma\": os valores muito altos comandam a conta."),
+      c("# A distância mede a diferença entre duas observações, em todas as variáveis.",
+        if (isTRUE(p$padronizar)) "# padronizar = TRUE dá o mesmo peso a cada uma, o que serve a unidades diferentes." else
+          "# padronizar = FALSE: pesa mais a que varia mais; só com a mesma unidade em todas.")),
+    readme = if (especies) (if (identical(distancia, "jaccard")) "só a presença" else
+      if (raiz) "em raiz quadrada" else "na escala original") else
+      if (isTRUE(p$padronizar)) "padronizados, com o mesmo peso" else "na unidade original"
+  )
+}
+
+# As notas das escolhas de distância, ao lado dos argumentos.
+exportacao_distancia_notas <- c(
+  distancia   = '"euclidiana", "manhattan", "bray_curtis" ou "jaccard"',
+  padronizar  = "FALSE: pesa mais a que varia mais",
+  transformar = '"raiz" ou "nenhuma"')
+
+# As variáveis na chamada: c(...), ou starts_with() quando a tela viu que são
+# todas as colunas com o mesmo começo de nome.
+exportacao_clara_variaveis <- function(p, variaveis, antes) {
+  prefixo <- as.character(p$prefixo %||% "")
+  if (length(prefixo) == 1L && !is.na(prefixo) && nzchar(prefixo))
+    return(sprintf("starts_with(%s)", encodeString(prefixo, quote = '"')))
+  exportacao_clara_vetor(vapply(variaveis, exportacao_nome_clara, "", USE.NAMES = FALSE), antes)
+}
+
+exportacao_clara_vetor_rotulos <- function(rotulos, antes) {
+  nomes <- vapply(names(rotulos), exportacao_nome_clara, "")
+  exportacao_clara_vetor(sprintf("%s = %s", formatC(nomes, width = -max(nchar(nomes))),
+                                 encodeString(unname(rotulos), quote = '"')), antes, por_linha = TRUE)
+}
+
+# As variáveis no README: com muitas, o número e as primeiras.
+exportacao_clara_lista_curta <- function(nomes, ate = 15L) {
+  if (length(nomes) <= ate) return(exportacao_clara_lista(nomes))
+  sprintf("%d colunas (%s, ...)", length(nomes), paste(utils::head(unname(nomes), 5L), collapse = ", "))
+}
+
+# ---- Escalonamentos em ClaRa: PCoA e NMDS ----------------------------------
+# A rota ClaRa da tela "PCoA e NMDS" (tipo escalonamento):
+# explorar_semelhancas(metodo = "pcoa" ou "nmds") (ClaRa 0.39.0), com a
+# distância e as dimensões sempre escritas. A figura principal é o mapa,
+# grafico_dispersao(). As decisões estão em docs/ESCALONAMENTOS.md.
+exportacao_escalonamento_clara_parametros <- function(item) {
+  p <- item$parametros
+  comum <- exportacao_pca_clara_parametros(item)
+  dimensoes <- as.integer(p$dimensoes %||% 2L)
+  c(comum[c("variaveis", "grupo", "rotulo_grupo", "rotulos", "nomes", "titulo", "setas")], list(
+    nmds = identical(as.character(p$metodo %||% "pcoa"), "nmds"),
+    dimensoes = dimensoes,
+    eixos = if (dimensoes == 2L) c(1L, 2L) else as.integer(p$eixos %||% c(1L, 2L)),
+    contorno = isTRUE(p$contorno) && nzchar(comum$grupo),
+    d = exportacao_distancia_escolhas(p)
+  ))
+}
+
+exportacao_escalonamento_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "escalonamento")
+}
+
+exportacao_escalonamento_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  forma <- match.arg(forma)
+  q <- exportacao_escalonamento_clara_parametros(item)
+  argumentos <- c(
+    list(variaveis = "", metodo = if (q$nmds) '"nmds"' else '"pcoa"'),
+    q$d$argumentos,
+    list(dimensoes = as.character(q$dimensoes)))
+  antes <- nchar("  explorar_semelhancas(") + max(nchar(names(argumentos))) + 3L
+  argumentos$variaveis <- exportacao_clara_variaveis(item$parametros, q$variaveis, antes)
+  if (length(q$rotulos)) argumentos$rotulos <- exportacao_clara_vetor_rotulos(q$rotulos, antes)
+  chamada <- exportacao_clara_chamada("explorar_semelhancas", argumentos,
+    notas = c(exportacao_distancia_notas, metodo = '"pcoa" ou "nmds"', dimensoes = "2 ou 3"), forma = forma)
+  unlist(strsplit(chamada, "\n", fixed = TRUE))
+}
+
+exportacao_escalonamento_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_escalonamento_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_dispersao",
+    c(if (q$dimensoes > 2L) list(eixos = sprintf("c(%d, %d)", q$eixos[1], q$eixos[2])),
+      list(setas = as.character(q$setas)),
+      if (nzchar(q$grupo)) list(
+        colorir_por  = exportacao_nome_clara(q$grupo),
+        rotulo_cores = encodeString(q$rotulo_grupo, quote = '"'),
+        contorno     = if (q$contorno) "TRUE" else "FALSE"),
+      list(titulo        = exportacao_clara_titulo_arg(q$titulo),
+           explicacao    = f$explicacao,
+           tamanho_texto = "12",
+           fonte         = f$fonte)),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "fonte")],
+      eixos = "os eixos do mapa: horizontal, vertical",
+      setas = "quantas variáveis ganham seta; 0 tira todas",
+      contorno = "a volta dos pontos de cada grupo"),
+    forma = forma)
+}
+
+exportacao_escalonamento_clara_textos <- function(item) {
+  q <- exportacao_escalonamento_clara_parametros(item)
+  n <- length(q$variaveis)
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      sprintf("Este estudo pergunta que observações se parecem, considerando %d variáveis ao mesmo tempo.", n)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
+      paste(
+        sprintf("A diferença entre cada par de observações foi medida pela distância %s%s, com %d variáveis.",
+                q$d$texto, q$d$referencia, n),
+        q$d$metodo,
+        if (q$nmds) sprintf(paste(
+          "As distâncias foram desenhadas em %d dimensões por escalonamento multidimensional não métrico [NMDS, @kruskal1964],",
+          "que mantém a ordem delas; o stress diz quanto essa ordem se perdeu. Ficou a melhor de várias tentativas,",
+          "com começos sorteados."), q$dimensoes) else sprintf(paste(
+          "As distâncias foram desenhadas em %d dimensões por análise de coordenadas principais [PCoA, @gower1966],",
+          "o escalonamento métrico, que procura manter as próprias distâncias."), q$dimensoes),
+        "As observações sem alguma das variáveis ficaram de fora.",
+        "As análises foram feitas no R [@rcore2025], com o pacote `vegan` [@oksanen2025], e a figura, com o `ggplot2` [@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: diga o que muda ao longo do mapa, pelas variáveis das setas, e que informação de fora da conta (o local, a época, o ambiente) ajuda a explicar as distâncias.*", ""),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução com o que o mapa mostra. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_escalonamento_clara_marcadores_script <- function(item) {
+  q <- exportacao_escalonamento_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else
+      if (q$nmds) "Escalonamento não métrico (NMDS)" else "Coordenadas principais (PCoA)"),
+    EXPLICACAO_ESCOLHAS = c(
+      if (q$nmds) c(
+        "# O NMDS põe as observações num mapa que mantém a ordem das distâncias: as mais",
+        "# parecidas ficam mais perto. Os eixos não têm porcentagem.") else c(
+        "# A PCoA põe as observações num mapa que procura manter as próprias distâncias.",
+        "# Cada eixo diz quanto da variação mostra."),
+      q$d$comentario),
+    CHAMADA_MAPA = exportacao_escalonamento_clara_chamada(item, "script"),
+    EXPLICACAO_AJUSTE = if (q$nmds) c(
+      "# O QUE CONFERIR: o stress. Até 0,1, bom; até 0,2, serve para a visão geral;",
+      "# acima, o mapa engana. Perto de zero, desconfie: costuma ser falta de dados.",
+      "# A melhor solução precisa ter sido encontrada mais de uma vez.") else c(
+      "# O QUE CONFERIR: a variação dos eixos lidos. Se for pouca, o mapa mostra só",
+      "# parte das distâncias. Autovalores negativos grandes dizem que a distância não",
+      "# cabe bem num espaço em linha reta: veja se o NMDS concorda."),
+    TRECHO_VARIANCIA = if (q$nmds) character() else "resultado$variancia           # quanto cada eixo mostra",
+    NOTA_CORES = if (nzchar(q$grupo)) c(
+      "# As cores não entraram na conta: grupos separados são uma pista, e não um",
+      "# teste. Para comparar os grupos, a análise é a PERMANOVA.") else c(
+      "# Para dar uma cor a cada grupo, acrescente colorir_por = nome_da_coluna."),
+    FIGURA_PRINCIPAL = exportacao_escalonamento_clara_figura(item, "script")
+  )
+}
+
+exportacao_escalonamento_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_escalonamento_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_escalonamento_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    METODO = if (q$nmds) "escalonamento não métrico (NMDS)" else "coordenadas principais (PCoA)",
+    CHAMADA_MAPA = exportacao_escalonamento_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_escalonamento_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)"
+  ))
+}
+
+exportacao_escalonamento_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_escalonamento_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, .95), list(
+    METODO = if (q$nmds) "escalonamento não métrico (NMDS)" else "análise de coordenadas principais (PCoA)",
+    VARIAVEIS = exportacao_clara_lista_curta(q$nomes),
+    DISTANCIA = q$d$texto,
+    ESCALA = q$d$readme,
+    DIMENSOES = as.character(q$dimensoes),
+    GRUPO = if (nzchar(q$grupo)) q$rotulo_grupo else "sem grupo",
+    COMO_LER = if (q$nmds) c(
+      "- **O NMDS mantém a ordem das distâncias**, e não o tamanho delas. Os eixos não",
+      "  têm porcentagem nem unidade: só a posição dos pontos, uns em relação aos",
+      "  outros, quer dizer alguma coisa.",
+      "- **O stress** diz quanto a ordem se perdeu: até 0,1, bom; até 0,2, serve para a",
+      "  visão geral; acima, o mapa engana. Perto de zero, desconfie: costuma ser falta",
+      "  de dados, ou uma observação muito diferente que junta todas as outras.",
+      "- **O começo é sorteado.** São de 20 a 50 tentativas, sempre com a mesma semente,",
+      "  e fica a melhor.") else c(
+      "- **A PCoA procura manter as próprias distâncias.** Cada eixo diz quanto da",
+      "  variação mostra; se os eixos do mapa mostram pouco, ele conta só parte da",
+      "  história.",
+      "- **Com a distância euclidiana, ela é a PCA.** Com as outras, algumas distâncias",
+      "  podem não caber num espaço em linha reta: aparecem autovalores negativos, e",
+      "  `resultado$verificacoes` diz quanto pesam.")
+  ))
+}
+
+# ---- PERMANOVA em ClaRa ----------------------------------------------------
+# A rota ClaRa da tela da PERMANOVA (tipo permanova):
+# comparar_medias(variaveis = ) (ClaRa 0.39.0), com a distância, o número de
+# permutações e a semente sempre escritos. Com subamostras, unidade = . A
+# figura principal é o mapa, grafico_dispersao(). A pseudorreplicação aparece
+# na tela e no roteiro, nunca no Word. As decisões estão em docs/PERMANOVA.md.
+exportacao_permanova_clara_parametros <- function(item) {
+  p <- item$parametros
+  comum <- exportacao_pca_clara_parametros(item)
+  unidade <- as.character(p$unidade %||% "")
+  if (length(unidade) != 1L || is.na(unidade)) unidade <- ""
+  c(comum[c("variaveis", "grupo", "rotulo_grupo", "rotulos", "nomes", "titulo", "setas")], list(
+    unidade = unidade,
+    rotulo_unidade = exportacao_clara_rotulo(as.list(p$rotulos)[[unidade]], unidade),
+    permutacoes = as.integer(p$permutacoes %||% 999L),
+    semente = as.integer(p$semente %||% 1L),
+    ajuste_p = as.character(p$ajuste_p %||% "holm"),
+    d = exportacao_distancia_escolhas(p)
+  ))
+}
+
+exportacao_permanova_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "permanova")
+}
+
+exportacao_permanova_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  forma <- match.arg(forma)
+  q <- exportacao_permanova_clara_parametros(item)
+  argumentos <- c(
+    list(variaveis = "", grupos = exportacao_nome_clara(q$grupo)),
+    if (nzchar(q$unidade)) list(unidade = exportacao_nome_clara(q$unidade)),
+    q$d$argumentos,
+    list(permutacoes = as.character(q$permutacoes),
+         semente     = as.character(q$semente),
+         ajuste_p    = encodeString(q$ajuste_p, quote = '"')),
+    if (!identical(q$rotulo_grupo, q$grupo)) list(rotulo_grupos = encodeString(q$rotulo_grupo, quote = '"')),
+    if (!identical(q$rotulo_unidade, q$unidade)) list(rotulo_unidade = encodeString(q$rotulo_unidade, quote = '"')),
+    if (length(q$rotulos)) list(rotulos = ""))
+  antes <- nchar("  comparar_medias(") + max(nchar(names(argumentos))) + 3L
+  argumentos$variaveis <- exportacao_clara_variaveis(item$parametros, q$variaveis, antes)
+  if (length(q$rotulos)) argumentos$rotulos <- exportacao_clara_vetor_rotulos(q$rotulos, antes)
+  chamada <- exportacao_clara_chamada("comparar_medias", argumentos,
+    notas = c(exportacao_distancia_notas,
+      unidade = "quem é independente: a réplica",
+      permutacoes = "quantos sorteios dão o p",
+      semente = "repete o mesmo sorteio",
+      ajuste_p = '"holm", "bonferroni" ou "bh", nos pares'), forma = forma)
+  unlist(strsplit(chamada, "\n", fixed = TRUE))
+}
+
+exportacao_permanova_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_permanova_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_dispersao",
+    list(setas         = as.character(q$setas),
+         contorno      = "TRUE",
+         titulo        = exportacao_clara_titulo_arg(q$titulo),
+         explicacao    = f$explicacao,
+         tamanho_texto = "12",
+         fonte         = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "fonte")],
+      setas = "quantas variáveis ganham seta; 0 tira todas",
+      contorno = "a volta dos pontos de cada grupo"),
+    forma = forma)
+}
+
+exportacao_permanova_clara_textos <- function(item) {
+  q <- exportacao_permanova_clara_parametros(item)
+  n <- length(q$variaveis)
+  ajuste <- c(holm = "Holm", bonferroni = "Bonferroni", bh = "Benjamini e Hochberg")[[q$ajuste_p]]
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      sprintf("Este estudo pergunta se os grupos (%s) diferem quando %d variáveis são consideradas ao mesmo tempo.",
+              q$rotulo_grupo, n)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
+      paste(c(
+        if (nzchar(q$unidade)) sprintf(paste(
+          "A unidade independente foi %s: as subamostras de cada uma entraram pela média, e as permutações",
+          "sortearam as unidades."), q$rotulo_unidade),
+        sprintf("A diferença entre cada par foi medida pela distância %s%s, com %d variáveis.",
+                q$d$texto, q$d$referencia, n),
+        q$d$metodo,
+        sprintf("Os grupos foram comparados por PERMANOVA [@anderson2001], com %d permutações.", q$permutacoes),
+        "Como ela também reage a grupos que se espalham de modo diferente, a dispersão em torno do centro de cada",
+        "grupo foi testada à parte [@anderson2006], com o mesmo número de permutações.",
+        sprintf("Os pares de grupos foram comparados com o *p* corrigido por %s.", ajuste),
+        "O mapa é o da análise de coordenadas principais [PCoA, @gower1966] das mesmas distâncias.",
+        "Adotou-se o nível de significância de 5%.",
+        "As observações sem alguma das variáveis ficaram de fora.",
+        "As análises foram feitas no R [@rcore2025], com o pacote `vegan` [@oksanen2025], e a figura, com o `ggplot2` [@wickham2016]."),
+        collapse = " ")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: explique por que as variáveis que mais acompanham os grupos mudariam entre eles e compare com estudos do mesmo tema.*", ""),
+    conclusao = c(
+      "*Sugestão de redação: responda à pergunta da introdução sem acrescentar resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_permanova_clara_marcadores_script <- function(item) {
+  q <- exportacao_permanova_clara_parametros(item)
+  com_unidade <- nzchar(q$unidade)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "PERMANOVA"),
+    EXPLICACAO_ESCOLHAS = c(
+      q$d$comentario,
+      if (com_unidade) c(
+        "# unidade = diz quem é independente. As subamostras da mesma unidade entram pela",
+        "# média, e o sorteio troca as unidades de grupo, e não as linhas.") else c(
+        "# O sorteio troca as linhas de grupo: cada linha precisa ser independente. Se",
+        "# várias linhas vêm do mesmo tanque, local ou indivíduo, acrescente unidade = .")),
+    CHAMADA_PERMANOVA = exportacao_permanova_clara_chamada(item, "script"),
+    TRECHO_PSEUDO = if (com_unidade) c(
+      "# A linha \"cada linha como independente (errado)\" mostra a pseudorreplicação: o p",
+      "# diminui só porque as subamostras foram contadas como réplicas. Não a relate.") else character(),
+    FIGURA_PRINCIPAL = exportacao_permanova_clara_figura(item, "script")
+  )
+}
+
+exportacao_permanova_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_permanova_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_permanova_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_PERMANOVA = exportacao_permanova_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_permanova_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)"
+  ))
+}
+
+exportacao_permanova_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_permanova_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, .95), list(
+    VARIAVEIS = exportacao_clara_lista_curta(q$nomes),
+    GRUPO = q$rotulo_grupo,
+    UNIDADE = if (nzchar(q$unidade)) q$rotulo_unidade else "cada linha da base",
+    DISTANCIA = q$d$texto,
+    ESCALA = q$d$readme,
+    PERMUTACOES = as.character(q$permutacoes),
+    SEMENTE = as.character(q$semente)
   ))
 }
 
@@ -8021,8 +8447,12 @@ exportacao_clara_passo_fatores <- function(base, colunas) {
 # `em_lista` serve às análises de muitas variáveis: uma tabela de uma linha
 # não mostraria todas no console.
 exportacao_clara_carimbo_medias <- function(base, medidas, numero, em_lista = FALSE) {
+  # Com dezenas de colunas (as espécies), bastam as primeiras.
+  todas <- length(medidas)
+  if (em_lista && todas > 30L) medidas <- medidas[1:10]
   nomes <- make.names(medidas)
-  c(strwrap(paste0("M", substring(paste0(
+  c(if (length(medidas) < todas) sprintf("# As médias das 10 primeiras variáveis, de %d.", todas),
+    strwrap(paste0("M", substring(paste0(
       "média de ", medidas, ": ",
       vapply(medidas, function(m) numero(mean(base[[m]], na.rm = TRUE)), ""),
       collapse = "; "), 2), "."),
@@ -8101,9 +8531,9 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # Na descrição, várias variáveis e até dois grupos: os grupos e as categorias
   # viram fator, e o carimbo leva a média de cada medida ou a contagem de cada
   # categoria.
-  # A PCA e os agrupamentos seguem o mesmo caminho: as médias das variáveis e o
+  # A PCA, os agrupamentos, os escalonamentos e a PERMANOVA seguem o mesmo caminho: as médias das variáveis e o
   # grupo das cores ou da comparação.
-  multivariada <- is.element(item$tipo, c("pca", "hca", "kmeans"))
+  multivariada <- is.element(item$tipo, c("pca", "hca", "kmeans", "escalonamento", "permanova"))
   descricao <- multivariada || identical(item$tipo, "estatistica_descritiva")
   descritas <- as.character(unlist(item$parametros$variaveis))
   ramo <- identical(item$base_tipo, "derivada")
@@ -8475,6 +8905,18 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_hca_clara_marcadores_script,
     marcadores_qmd = exportacao_hca_clara_marcadores_qmd,
     marcadores_readme = exportacao_hca_clara_marcadores_readme),
+  # PCoA e NMDS em ClaRa: explorar_semelhancas(metodo = "pcoa" ou "nmds").
+  escalonamentos_clara = molde_clara("escalonamento", "escalonamentos_clara",
+    seleciona = exportacao_escalonamento_clara_aceita,
+    marcadores_script = exportacao_escalonamento_clara_marcadores_script,
+    marcadores_qmd = exportacao_escalonamento_clara_marcadores_qmd,
+    marcadores_readme = exportacao_escalonamento_clara_marcadores_readme),
+  # PERMANOVA em ClaRa: comparar_medias(variaveis = ).
+  permanova_clara = molde_clara("permanova", "permanova_clara",
+    seleciona = exportacao_permanova_clara_aceita,
+    marcadores_script = exportacao_permanova_clara_marcadores_script,
+    marcadores_qmd = exportacao_permanova_clara_marcadores_qmd,
+    marcadores_readme = exportacao_permanova_clara_marcadores_readme),
   # Descrição e frequências em ClaRa: descrever_variaveis().
   descricao_clara = molde_clara("estatistica_descritiva", "descricao_clara",
     seleciona = exportacao_descricao_clara_aceita,

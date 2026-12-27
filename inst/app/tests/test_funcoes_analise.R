@@ -66,11 +66,21 @@ resultados <- list(
   trilha_executar(execucao(
     "kmeans",
     list(variaveis = c("x", "y", "z"), numero_grupos_usado = 3L, padronizar = TRUE)
+  ), dados),
+  trilha_executar(execucao(
+    "escalonamento",
+    list(variaveis = c("x", "y", "z"), metodo = "nmds", distancia = "euclidiana", padronizar = TRUE,
+         dimensoes = 2L, grupo = "grupo", contorno = TRUE)
+  ), dados),
+  trilha_executar(execucao(
+    "permanova",
+    list(variaveis = c("x", "y", "z"), grupo = "grupo", distancia = "euclidiana", padronizar = TRUE,
+         permutacoes = 99L, semente = 1L)
   ), dados)
 )
 
 stopifnot(
-  length(resultados) == 12L,
+  length(resultados) == 14L,
   all(vapply(resultados, inherits, logical(1), "resultado_catalyser")),
   inherits(resultados[[2]]$objeto, "lm"),
   is.list(resultados[[3]]$objeto),
@@ -83,7 +93,10 @@ stopifnot(
   inherits(resultados[[9]]$objeto, "htest"),
   inherits(resultados[[10]]$objeto, "prcomp"),
   inherits(resultados[[11]]$objeto, "hclust"),
-  inherits(resultados[[12]]$objeto, "kmeans")
+  inherits(resultados[[12]]$objeto, "kmeans"),
+  inherits(resultados[[13]]$objeto, "metaMDS"),
+  inherits(resultados[[14]]$objeto, "anova.cca"),
+  identical(resultados[[14]]$tabela$Teste, rep(c("PERMANOVA", "Dispersão"), 3:2))
 )
 
 cat("OK: replay integrado cobre as oito análises prioritárias da Fase 3E\n")

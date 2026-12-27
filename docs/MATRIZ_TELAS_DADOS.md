@@ -24,7 +24,7 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Descritiva e frequências | 3 | pinguins (testado: médias por espécie e sexo, com faltantes), lebistes_parasitos (testado: mediana da contagem por trecho; frequências de sexo e trecho), lagostas_kelp_sexo (testado: médias por sítio e sexo, meses e classes de 5 mm) |
 | Regressão linear simples | 3 | morfometria_barbo, abalone_adultos, camarao_vannamei_biometria |
 | Retas por grupo | 3 | crabs_morfometria, pinguins, abalone_adultos (testados na tela e no Word, sessão 8) |
-| Regressão linear múltipla | 1 | solha_baltico_2008_t4 |
+| Regressão linear múltipla | 5 | solha_baltico_2008_t4, pinguins, abalone_adultos, camarao_vannamei_biometria, morfometria_barbo (os números conferidos na sessão 17) |
 | Regressão logística | 2 | molinesias_parasitos, cabezon_maturidade |
 | Poisson / binomial negativa | 5 | recifes_ostras_heatmap (Poisson), salvelino_formalina_remocao, molinesias_parasitos, larvas_peixes_captura, lebistes_parasitos: testados na tela e no Word, sessão 13 (o de lebistes, só na tela) |
 | Potência / peso-comprimento | 4 | peixes_neotropicais_biometria, cangulo_crescimento, ruffe_biometria (os três testados na sessão 6), bighill_peixes |
@@ -34,7 +34,7 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Séries temporais | 2 | cpue_tubarao, anchova_norte_california |
 | PCA | 11 | crabs_morfometria, morfometria_barbo, lago_vitoria, truta_acidos_graxos (testados no Word, sessão 14; caranguejos e pinguins, também na tela), peixes_morfometria_multivariada (só os números) |
 | Agrupamentos (hierárquico e k-means) | 8 | qfasa_presas, crabs_morfometria, morfometria_barbo (testados no Word, sessão 15), peixes_morfometria_multivariada, truta_acidos_graxos (no Word, sessão 16), lago_vitoria (só os números), peixes_nutricao_portugal, qfasa_predadores |
-| PERMANOVA, PCoA e NMDS | 6 | enobieta_baci (abundância de 78 táxons), truta_acidos_graxos, pinguins, crabs_morfometria, qfasa_presas, morfometria_barbo (os números conferidos na sessão 16) |
+| PERMANOVA, PCoA e NMDS | 6 | enobieta_baci (abundância de 78 táxons), truta_acidos_graxos, pinguins, crabs_morfometria, qfasa_presas, morfometria_barbo (testados no Word, sessão 17: enobieta, pinguins, barbo e truta; caranguejos, na PERMANOVA; qfasa_presas, só os números) |
 | Mapa coroplético | 1 | aquicultura_br |
 | Mapa de bolhas/pontos | 1 | pollock_alasca |
 | Delineamentos (DIC/DBC/DQL/split-plot) | 7 | enobieta_baci, gammarus_dieta_temperatura_resumo, qfasa_predadores, qfasa_presas, whitefish_salinidade, mesocosmos_secagem, esgana_gata_ruido |

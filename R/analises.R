@@ -2266,8 +2266,8 @@ trilha_pca <- function(dados, p) {
 #' Agrupamento hierarquico
 #'
 #' @param dados Um data.frame.
-#' @param p Lista com `variaveis`, `padronizar`, `distancia` (`"euclidiana"` ou
-#'   `"manhattan"`), `ligacao` (`"ward"`, `"media"` ou `"completa"`),
+#' @param p Lista com `variaveis`, `padronizar`, `distancia` (`"euclidiana"`,
+#'   `"manhattan"`, `"bray_curtis"`, com `transformar`, ou `"jaccard"`), `ligacao` (`"ward"`, `"media"` ou `"completa"`),
 #'   `numero_grupos_usado` e, opcionalmente, `grupo` (o grupo conhecido),
 #'   `nomes` e `rotulos`. Os nomes dos registros antigos (`"euclidean"`,
 #'   `"ward.D2"`, `numero_grupos`) continuam valendo.
@@ -2303,6 +2303,7 @@ trilha_agrupar <- function(dados, p, metodo) {
   distancia <- as.character(trilha_ou(p$distancia, "euclidiana"))
   ligacao <- as.character(trilha_ou(p$ligacao, "ward"))
   distancia <- switch(distancia, euclidean = , euclidiana = "euclidiana", manhattan = "manhattan",
+    bray_curtis = , jaccard = distancia,
     stop("A distância ", distancia, " saiu da Trilha: refaça a análise na tela, com a euclidiana ou ",
          "a de Manhattan.", call. = FALSE))
   ligacao <- switch(ligacao, ward.D2 = , ward = "ward", average = , media = "media",
@@ -2312,9 +2313,11 @@ trilha_agrupar <- function(dados, p, metodo) {
   rotulos <- unlist(p$rotulos)
   rotulo_conhecido <- unname(rotulos[intersect(conhecido, names(rotulos))])
   rotulos <- rotulos[intersect(variaveis, names(rotulos))]
+  de_especies <- arvore && is.element(distancia, c("bray_curtis", "jaccard"))
   resultado <- do.call(clara::explorar_semelhancas, c(
     list(as.data.frame(dados), variaveis = as.call(c(as.name("c"), lapply(variaveis, as.name))),
-         metodo = metodo, padronizar = isTRUE(p$padronizar), distancia = if (arvore) distancia,
+         metodo = metodo, padronizar = if (!de_especies) isTRUE(p$padronizar), distancia = if (arvore) distancia,
+         transformar = if (arvore && identical(distancia, "bray_curtis")) p$transformar,
          ligacao = if (arvore) ligacao, numero_grupos = as.integer(trilha_ou(p$numero_grupos_usado, trilha_ou(p$numero_grupos, 2L))),
          rotulos = if (length(rotulos)) rotulos),
     if (length(conhecido)) list(grupo_conhecido = as.name(conhecido), rotulo_conhecido = if (length(rotulo_conhecido)) rotulo_conhecido)))
@@ -2334,6 +2337,98 @@ trilha_agrupar <- function(dados, p, metodo) {
       list(resultado, explicacao = FALSE), if (length(nomes)) list(nomes_por = as.name(nomes)))),
     diagnosticos = data.frame(Grupos = avaliacao$numero_grupos, Silhueta = avaliacao$silhueta,
                               `Menor grupo (n)` = avaliacao$menor_grupo, check.names = FALSE),
+    console = utils::capture.output(print(resultado)), objeto = resultado$modelo
+  )
+}
+
+# As escolhas de distância na forma dos argumentos da ClaRa.
+trilha_distancia <- function(p) {
+  especies <- is.element(p$distancia, c("bray_curtis", "jaccard"))
+  c(list(distancia = p$distancia),
+    if (!especies) list(padronizar = isTRUE(p$padronizar)),
+    if (identical(p$distancia, "bray_curtis")) list(transformar = p$transformar))
+}
+
+#' PCoA e NMDS: o mapa das distancias
+#'
+#' @param dados Um data.frame.
+#' @param p Lista com `variaveis`, `metodo` (`"pcoa"` ou `"nmds"`), `distancia`,
+#'   `padronizar` ou `transformar`, conforme a distância, e `dimensoes`;
+#'   opcionais, `grupo` (só colore os pontos), `contorno`, `eixos`, `setas` e
+#'   `rotulos`.
+#' @return Lista com `narrativa`, `tabela`, `grafico`, `diagnosticos`, `console`
+#'   e `objeto`, pela ClaRa.
+#' @export
+trilha_escalonamento <- function(dados, p) {
+  variaveis <- unique(as.character(unlist(p$variaveis)))
+  grupo <- as.character(trilha_ou(p[["grupo"]], ""))
+  grupo <- grupo[nzchar(grupo)]
+  trilha_colunas(dados, c(variaveis, grupo))
+  rotulos <- unlist(p$rotulos)
+  rotulo_cores <- unname(rotulos[intersect(grupo, names(rotulos))])
+  rotulos <- rotulos[intersect(variaveis, names(rotulos))]
+  resultado <- do.call(clara::explorar_semelhancas, c(
+    list(as.data.frame(dados), variaveis = as.call(c(as.name("c"), lapply(variaveis, as.name))), metodo = p$metodo),
+    trilha_distancia(p),
+    list(dimensoes = as.integer(p$dimensoes), rotulos = if (length(rotulos)) rotulos)))
+  textos <- clara::escrever_resultados(resultado)
+  cargas <- resultado$cargas
+  eixos <- unique(as.character(cargas$componente))
+  tabela <- data.frame(Variável = unname(resultado$nomes$rotulos[as.character(resultado$variaveis$variavel)]), check.names = FALSE)
+  for (eixo in utils::head(eixos, p$dimensoes)) tabela[[eixo]] <- cargas$correlacao[as.character(cargas$componente) == eixo]
+  list(
+    narrativa = gsub("*", "", trimws(gsub(" +", " ", paste(textos$amostra, textos$ajuste, textos$cargas, textos$limites))), fixed = TRUE),
+    tabela = tabela,
+    grafico = do.call(clara::grafico_dispersao, c(
+      list(resultado, eixos = as.integer(trilha_ou(p$eixos, c(1L, 2L))), setas = as.integer(trilha_ou(p$setas, 8L)), explicacao = FALSE),
+      if (length(grupo)) list(colorir_por = as.name(grupo), contorno = isTRUE(p$contorno),
+                              rotulo_cores = if (length(rotulo_cores)) rotulo_cores else grupo))),
+    diagnosticos = data.frame(Verificação = resultado$verificacoes$verificacao, Valor = resultado$verificacoes$valor,
+                              Leitura = resultado$verificacoes$leitura, check.names = FALSE),
+    console = utils::capture.output(print(resultado)), objeto = resultado$modelo
+  )
+}
+
+#' PERMANOVA: comparar grupos por varias variaveis
+#'
+#' @param dados Um data.frame.
+#' @param p Lista com `variaveis`, `grupo`, `distancia`, `padronizar` ou
+#'   `transformar`, conforme a distância, `permutacoes` e `semente`; opcionais,
+#'   `unidade`, `ajuste_p`, `setas` e `rotulos`.
+#' @return Lista com `narrativa`, `tabela`, `comparacoes`, `grafico`,
+#'   `diagnosticos`, `console` e `objeto` (o de `vegan::adonis2()`), pela ClaRa.
+#' @export
+trilha_permanova <- function(dados, p) {
+  variaveis <- unique(as.character(unlist(p$variaveis)))
+  unidade <- as.character(trilha_ou(p[["unidade"]], ""))
+  unidade <- unidade[nzchar(unidade)]
+  trilha_colunas(dados, c(variaveis, p$grupo, unidade))
+  escritos <- unlist(p$rotulos)
+  rotulo <- function(coluna) unname(escritos[intersect(coluna, names(escritos))])
+  rotulos <- escritos[intersect(variaveis, names(escritos))]
+  resultado <- do.call(clara::comparar_medias, c(
+    list(as.data.frame(dados), variaveis = as.call(c(as.name("c"), lapply(variaveis, as.name))), grupos = as.name(p$grupo)),
+    if (length(unidade)) list(unidade = as.name(unidade)),
+    if (length(unidade) && length(rotulo(unidade))) list(rotulo_unidade = rotulo(unidade)),
+    if (length(rotulo(p$grupo))) list(rotulo_grupos = rotulo(p$grupo)),
+    trilha_distancia(p),
+    list(permutacoes = as.integer(trilha_ou(p$permutacoes, 999L)), semente = as.integer(trilha_ou(p$semente, 1L)),
+         ajuste_p = trilha_ou(p$ajuste_p, "holm")),
+    if (length(rotulos)) list(rotulos = rotulos)))
+  textos <- clara::escrever_resultados(resultado)
+  testes <- rbind(
+    data.frame(Teste = "PERMANOVA", resultado$permanova[c("fonte", "gl", "sq", "f", "p")]),
+    data.frame(Teste = "Dispersão", resultado$dispersao[c("fonte", "gl", "sq", "f", "p")]))
+  names(testes) <- c("Teste", "Fonte", "GL", "SQ", "F", "p")
+  list(
+    narrativa = gsub("*", "", trimws(gsub(" +", " ", paste(textos$amostra, textos$teste, textos$efeito, textos$dispersao,
+                                                           textos$conclusao, textos$comparacoes, textos$limites))), fixed = TRUE),
+    tabela = testes,
+    comparacoes = data.frame(Par = resultado$pares$comparacao, F = resultado$pares$f, `R²` = resultado$pares$r2,
+                             `p corrigido` = resultado$pares$p_ajustado, check.names = FALSE),
+    grafico = clara::grafico_dispersao(resultado, setas = as.integer(trilha_ou(p$setas, 8L)), explicacao = FALSE),
+    diagnosticos = data.frame(Verificação = resultado$verificacoes$verificacao, Valor = resultado$verificacoes$valor,
+                              Leitura = resultado$verificacoes$leitura, check.names = FALSE),
     console = utils::capture.output(print(resultado)), objeto = resultado$modelo
   )
 }
@@ -2401,6 +2496,8 @@ trilha_executar <- function(execucao, dados = NULL) {
     pca = trilha_pca(dados, p),
     hca = trilha_hca(dados, p),
     kmeans = trilha_kmeans(dados, p),
+    escalonamento = trilha_escalonamento(dados, p),
+    permanova = trilha_permanova(dados, p),
     stop(sprintf("O tipo de execução '%s' ainda não possui replay no exportador integrado.", tipo), call. = FALSE)
   )
   resultado$execucao <- execucao

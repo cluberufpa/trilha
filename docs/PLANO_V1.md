@@ -20,8 +20,8 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 2. Toda análise vai da tela ao Projeto R em ClaRa, com um só QMD, que gera o
    Word. Só os mapas ficam de fora, por enquanto; eles continuam no menu, pelo
    apoio à amostragem.
-3. O menu só mostra o que funciona. Regressão múltipla e PERMANOVA, hoje
-   só anunciadas, entram funcionando, e o NMDS e as parcelas subdivididas também.
+3. O menu só mostra o que funciona. A regressão múltipla, hoje
+   só anunciada, entra funcionando; a PERMANOVA, o NMDS e as parcelas subdivididas já entraram.
 4. A Trilha abre e responde pelo menos tão rápido quanto a versão atual.
 5. O instalador dos alunos funciona num computador limpo.
 
@@ -29,22 +29,19 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples e retas por grupo, logística binária, Poisson e binomial negativa, PCA, agrupamento hierárquico, k-means, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples e retas por grupo, logística binária, Poisson e binomial negativa, PCA, agrupamento hierárquico, k-means, PCoA, NMDS, PERMANOVA, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
 | **Vai para o Projeto R pelo molde antigo** | Nenhuma, desde a sessão 15 |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
-| **Só anunciado no menu** | Linear múltipla, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
+| **Só anunciado no menu** | Linear múltipla, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 16 prontas, não resta
+Eram 21 itens em 23/12/2026; com as sessões 1 a 17 prontas, não resta
 nenhum.
 
-Faltam as **5 análises a construir do zero** (cálculo, tela e Projeto R),
-que o professor pôs na V1 em 24/12/2026 (as parcelas subdivididas e o k-means já estão prontos): k-means,
-PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. Em 26/12/2026 entraram também os polinômios ortogonais e, na mesma sessão do
-NMDS, o escalonamento métrico (PCoA). São 7 ao todo, com os dois escalonamentos contados
-como uma análise.
+Das análises construídas do zero, que o professor pôs na V1 em 24 e 26/12/2026, já estão
+prontas as parcelas subdivididas, o k-means, a PCoA, o NMDS e a PERMANOVA. **Faltam três:** a
+regressão linear múltipla, o modelo de superfície de resposta e os polinômios ortogonais.
 
 ## A fila
 
@@ -70,7 +67,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 14 | ~~PCA~~ (feita) | verbo novo, `explorar_semelhancas(metodo = )` |
 | 15 | ~~Agrupamentos~~ (feita) | `explorar_semelhancas(metodo = "hierarquico")`, com a figura nova `grafico_dendrograma()` |
 | 16 | ~~k-means (análise nova)~~ (feita) | `explorar_semelhancas(metodo = "kmeans")` |
-| 17 | PERMANOVA com os dois escalonamentos multidimensionais: o métrico (PCoA) e o não métrico (NMDS) (análises novas, pacote `vegan`). Jaccard e Bray-Curtis entram também como `distancia = ` nos agrupamentos | a decidir na sessão |
+| 17 | ~~PERMANOVA, PCoA (métrico) e NMDS (não métrico) (análises novas)~~ (feita) | `comparar_medias(variaveis = )` e `explorar_semelhancas(metodo = "pcoa"` ou `"nmds")` |
 | 18 | Regressão linear múltipla (análise nova) | argumento em `relacionar_variaveis()`, se couber |
 | 19 | Superfície de resposta, só o modelo (termos quadráticos e interação) | dentro da regressão múltipla |
 | 20 | Fator com níveis numéricos (doses, densidades, temperaturas): polinômios ortogonais, com o efeito dividido em linear, quadrático e cúbico e o teste da falta de ajuste (análise nova). Junto, se couber, o F do desdobramento no fatorial | argumento em `comparar_medias()`, se couber |
@@ -97,7 +94,7 @@ que já não muda de nome nem de tela.
 
 ### Depois da V1
 
-**Na Trilha 1.1:** diversidade e análise de redundância, que o pessoal de Bragança
+**Na Trilha 1.1:** PERMANOVA com dois fatores, blocos ou medidas repetidas, diversidade e análise de redundância, que o pessoal de Bragança
 usa muito. Também esperam: Dunnett, Scott-Knott, curvas
 logísticas por grupo, os mapas só anunciados (densidade, dependência espacial,
 ambiente nos pontos) e o envio ao CRAN. Ideia nova entra aqui, não na fila.
@@ -400,71 +397,72 @@ fila diz onde continuar.
   - a regra do número de grupos é a da sessão 15; o cotovelo ajuda a ler, mas não decide. Sem grupos
     claros, ninguém é dividido, e o mapa sai sem cores;
   - a figura é o mapa da PCA com os centros; as duas telas usam o mesmo `mod_agrupamentos.R`.
-- **Próxima: sessão 17,** PERMANOVA, PCoA e NMDS. No menu há só um aviso, no `app.R` ("PERMANOVA",
-  com a marca `PENDENCIA-V1`). Prompt da sessão:
+- 27/12/2026, **sessão 17 feita** (Trilha 0.3.46, ClaRa 0.39.0): PCoA, NMDS e PERMANOVA, da tela ao
+  Projeto R, sem função nova. As decisões e a conferência estão em `ESCALONAMENTOS.md` e
+  `PERMANOVA.md`. Em resumo:
+  - PCoA e NMDS são `metodo` de `explorar_semelhancas()`; a PERMANOVA é `comparar_medias(variaveis = )`;
+  - Bray-Curtis (com raiz ou não) e Jaccard entram, também no hierárquico, sem a Ward;
+  - a dispersão é testada junto da PERMANOVA, e a conclusão lê as duas;
+  - a tela pergunta quem é independente: a unidade entra pela média, e só ela é sorteada;
+  - um fator só; dois fatores, blocos e medidas repetidas ficam para a 1.1;
+  - duas telas, com a lista de variáveis e a distância num bloco comum (`escolhas_distancia.R`), que
+    os agrupamentos também usam.
+- **Próxima: sessão 18,** regressão linear múltipla. No menu há só um aviso, no `app.R` ("Linear
+  Múltipla", com a marca `PENDENCIA-V1`). Prompt da sessão:
 
 ```text
-Sessão 17: PERMANOVA, PCoA e NMDS
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 17: PERMANOVA, PCoA e NMDS".
+Sessão 18: Regressão linear múltipla
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 18: Regressão linear múltipla".
 
-Leia TRILHA/docs/PLANO_V1.md, TRILHA/docs/AGRUPAMENTOS.md e TRILHA/docs/PCA.md e siga a rotina de uma
-sessão. Construa a PERMANOVA e os dois escalonamentos multidimensionais, o métrico (PCoA) e o não
-métrico (NMDS), da tela ao Projeto R em ClaRa, nesta ordem: ClaRa, tela, Projeto R e testes. São
-análises novas: não há tela nem motor antigo, só um aviso no menu do app.R ("PERMANOVA"). O pacote é
-o vegan (adonis2, betadisper, metaMDS), que entra nas dependências da ClaRa.
-
-Se as duas partes não couberem numa sessão, feche primeiro os escalonamentos, da tela ao Word, e deixe
-a PERMANOVA pronta para a seguinte.
+Leia TRILHA/docs/PLANO_V1.md e siga a rotina de uma sessão. Construa a regressão linear múltipla, da
+tela ao Projeto R em ClaRa, nesta ordem: ClaRa, tela, Projeto R e testes. É análise nova: não há tela
+nem motor antigo, só um aviso no menu do app.R ("Linear Múltipla"). A superfície de resposta (termos
+quadráticos e interação) é a sessão 19: deixe a porta aberta, mas não a construa agora.
 
 Decida e explique:
-1. onde cada um entra na ClaRa: PCoA e NMDS como metodo de explorar_semelhancas(), com a distância e o
-   tipo escritos na chamada. A PERMANOVA responde a outra pergunta (os grupos diferem?): um argumento
-   de uma função que já existe serve? Função nova, só perguntando antes;
-2. as distâncias: euclidiana, Bray-Curtis (abundância) e Jaccard (presença); quando transformar (raiz
-   quadrada) e padronizar; o que recusar (valores negativos na Bray-Curtis, linhas só com zeros).
-   Bray-Curtis e Jaccard entram também como distancia no agrupamento hierárquico, sem a ligação de Ward;
-3. PCoA ou NMDS, quando usar cada um; os autovalores negativos da PCoA; o stress do NMDS, quando ele
-   não converge e quando sai perto de zero por falta de dados;
-4. a figura principal, por grafico_dispersao(): cores e contorno por grupo, e as espécies no mapa;
-5. a PERMANOVA junto da dispersão (betadisper): o que concluir quando os dois dão significativo;
-   permutações e semente escritas; as comparações par a par e o ajuste do p;
-6. o que se pode permutar: subamostras do mesmo local e medidas repetidas não são réplicas. Como a tela
-   pergunta pela unidade, e o que faz com ela;
-7. um ou dois fatores e a interação: o que cabe na V1;
-8. uma tela ou duas, e o que se reaproveita de mod_pca.R e mod_agrupamentos.R sem copiar.
+1. onde entra na ClaRa: um argumento de relacionar_variaveis(), como preditores = c(...), serve?
+   Função nova, só perguntando antes;
+2. que preditores entram: numéricos e de categorias (sexo, espécie), com a categoria de referência
+   escrita; quantos cabem para o número de linhas; o que recusar (coluna constante, uma que é a soma
+   das outras, mais preditores que linhas);
+3. selecionar variáveis ou não: o que dizer do passo a passo (stepwise) e do AIC; se houver
+   comparação de modelos, como mostrar sem escolher pelo aluno;
+4. a colinearidade: VIF (e o GVIF das categorias), o que concluir quando ele é alto e o que fazer;
+5. os testes e o efeito: o F do modelo, o teste de cada preditor com os outros no modelo, R² ajustado,
+   e como comparar a importância (coeficientes padronizados ou R² parcial);
+6. a figura principal, já que não há uma reta só: coeficientes com IC, efeito de cada preditor com os
+   outros parados (regressão parcial) ou observado contra previsto. Use as que a ClaRa já tem;
+7. os pressupostos: resíduos, variância, pontos influentes (distância de Cook), independência no
+   espaço e no tempo; o que o texto diz quando falham;
+8. a leitura de cada coeficiente ("com os outros no mesmo valor"), o cuidado com causa e efeito, a
+   previsão fora da faixa medida, e a diferença para a ANCOVA e para as retas por grupo;
+9. o que se reaproveita da tela e do molde da regressão simples sem copiar.
 
-Conjuntos conferidos no R comum (vegan 2.7-6, 999 permutações, set.seed(1) antes de cada conta; F e R²
-da adonis2; "dispersão" é o permutest do betadisper; PCoA por cmdscale, com a porcentagem sobre os
-autovalores positivos; NMDS por metaMDS em 2 dimensões, com trymax = 50):
-- enobieta_baci, as 78 colunas n_ (abundância de invertebrados; 135 amostras de 11 locais, em 3
-  campanhas, com 5 subamostras Surber por local e campanha). É o caso da Bray-Curtis e também o da
-  pseudorreplicação. Com a raiz quadrada e as 135 amostras, por condicao: F 7,55, R² 0,103, p 0,001;
-  dispersão p 0,001; PCoA 16,6% e 10,2%, com 14,7% de autovalores negativos; stress 0,194. Com a média
-  por local e campanha (27 linhas; controle 12, impacto 12, reservatório 3): F 2,42, R² 0,168, p 0,009;
-  dispersão p 0,213; PCoA 28,8% e 15,8%; stress 0,104. Os locais ainda se repetem nas campanhas: as
-  unidades são os 11 locais (4 controle, 4 impacto, 3 reservatório, este só na última campanha).
-  Com a Jaccard nas 27 linhas: F 1,40, p 0,119; dispersão p 0,026; o stress sai 0,000, com o aviso de
-  dados insuficientes: é o caso do NMDS degenerado.
-- truta_acidos_graxos, 27 colunas _pct (21 aquários, 7 dietas com 3 cada): Bray-Curtis, F 17,45, R²
-  0,882, p 0,001, dispersão p 0,371, PCoA 67,5% e 13,4%, stress 0,044; euclidiana padronizada, F 11,90,
-  R² 0,836, p 0,001, stress 0,056. É o experimento limpo, mas com só 3 aquários por dieta: a
-  comparação par a par tem no máximo 10 divisões distintas, e o p nunca desce de 0,1.
-- pinguins, as quatro medidas (342; 151, 68 e 123 por espécie), euclidiana padronizada: F 412,71, R²
-  0,709, p 0,001; dispersão p 0,929; PCoA 68,8% e 19,3%, igual à PCA; stress 0,085.
-- crabs_morfometria sem o tamanho (logaritmo menos a média da linha, depois padronizado), 200: por sexo
-  e forma juntos, F 145,32, R² 0,690, dispersão p 0,033. Com dois fatores: forma F 235,8, sexo F 198,2,
-  interação F 1,96, p 0,116.
-- qfasa_presas, 67 ácidos graxos, sem lipid (302, 11 espécies), Bray-Curtis: F 224,33, R² 0,885;
-  dispersão p 0,001; stress 0,085. Os dois testes significativos, com grupos claramente separados.
-- morfometria_barbo, 10 medidas (100, 5 populações), euclidiana padronizada: F 14,81, R² 0,384, p 0,001;
-  dispersão p 0,044; stress 0,133.
+Conjuntos conferidos no R comum (lm, só linhas completas; Shapiro nos resíduos; ncvTest e vif do car):
+- solha_baltico_2008_t4 (179 arrastos): log_cpue_g por temperatura_fundo_c, salinidade,
+  oxigenio_dissolvido_mg_l e profundidade_m. F(4, 174) 68,77, R² 0,613, ajustado 0,604. Com os outros
+  no modelo, só o oxigênio (1,021; IC 0,718 a 1,323) e a profundidade (-0,045; p 0,008) contam; VIF de
+  2,5 a 3,8; variância desigual (p 0,0003); Durbin-Watson 1,59. Tem latitude e longitude: arrastos
+  vizinhos se parecem.
+- pinguins (342): massa_g pelas três medidas. F(3, 338) 359,67, R² 0,761; só a nadadeira conta (50,27 g
+  por mm). Com a especie no modelo, F(5, 336) 372,37, R² 0,847, e as três contam: nadadeira 20,24, bico
+  41,47 e profundidade 140,33, contra 20,05 (p 0,144) sem ela. É o caso para mostrar que o coeficiente
+  depende de quem mais está no modelo.
+- abalone_adultos (2.641): peso_carne_g por comprimento_mm, diametro_mm e altura_mm. R² 0,796; VIF 17,9
+  e 18,9 em comprimento e diâmetro: é o caso da colinearidade. A relação é curva, e a variância cresce.
+- camarao_vannamei_biometria (148 completos, de 170): peso_g por comprimento_cm e cefalotorax_cm. R²
+  0,934, mas o cefalotórax sai negativo (-5,67; VIF 3,76), e a linha 65 tem distância de Cook de 3,37:
+  é o caso do ponto influente. Conferir a linha antes de usar.
+- morfometria_barbo (100): altura_maxima_corpo por distancia_dorsal_pelvica, comprimento_cabeca,
+  diametro_horizontal_olho e comprimento_pre_anal. F(4, 95) 209,57, R² 0,898; só a primeira conta
+  (1,116), com VIF até 1,85 e resíduos bons: é o caso limpo.
 
 Faça o máximo sem me esperar. Antes de fechar, revise os números contra o R comum, a tela no
 navegador e o Word página por página. Tudo em português do Brasil.
 
 Para fechar: testes passando, commits na ClaRa e na Trilha, plano atualizado e o prompt da sessão
-18 (regressão linear múltipla), com conjuntos conferidos, começando por "Sessão 18: Regressão linear
-múltipla" e pela ordem de renomear. Pergunte antes de enviar ao GitHub.
+19 (superfície de resposta, só o modelo), com conjuntos conferidos, começando por "Sessão 19:
+Superfície de resposta" e pela ordem de renomear. Pergunte antes de enviar ao GitHub.
 ```
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (111
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,

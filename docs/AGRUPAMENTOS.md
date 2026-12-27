@@ -16,8 +16,8 @@
    ficaram de fora por motivo próprio:
    - a *ligação simples* encadeia as observações: isola uma ou duas e junta o resto;
    - a *Ward* mede variância, e só vale com a euclidiana. Com a de Manhattan, ela sai da lista;
-   - a *Jaccard*, que a tela antiga oferecia, e a *Bray-Curtis* são de presença e abundância de
-     espécies. Vão para a sessão 17, junto do NMDS.
+   - a *Jaccard* e a *Bray-Curtis*, de presença e abundância de espécies, entraram na sessão 17, sem
+     a Ward. As regras estão em `ESCALONAMENTOS.md`.
 3. **Quantos grupos.** O método sempre forma grupos, mesmo quando não há nenhum. O automático
    calcula a silhueta média de 2 a 8 grupos e compara a maior com a de 100 nuvens sorteadas, com
    as mesmas correlações e sem grupo. Só corta se ela passar do percentil 95 das nuvens **e** de

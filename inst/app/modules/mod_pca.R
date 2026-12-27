@@ -186,7 +186,7 @@ mod_pca_ui <- function(id) {
             tags$li("Saber se os grupos diferem: use a comparação de médias ou medianas."),
             tags$li("Prever uma resposta: use a regressão."),
             tags$li("Só duas variáveis: a correlação basta."),
-            tags$li("Contagens de muitas espécies, com muitos zeros: a PCA lê o zero duplo como semelhança."),
+            tags$li("Contagens de muitas espécies, com muitos zeros: a PCA lê o zero duplo como semelhança. Use a PCoA ou o NMDS, com a distância de Bray-Curtis."),
             tags$li("Variáveis sem correlação entre si: não há o que resumir."))
         )
       )

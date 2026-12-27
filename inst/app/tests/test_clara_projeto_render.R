@@ -34,7 +34,10 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_curva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_pca.R"), encoding = "UTF-8")
+  source(file.path("modules", "escolhas_distancia.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_agrupamentos.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_escalonamentos.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_permanova.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -561,7 +564,7 @@ caso_hca <- function(dados, variaveis, quantos, arquivo, no_word, ..., padroniza
       base_objeto = "dados_analise", parametros = p),
     esperado = function() {
       x <- as.matrix(na.omit(dados[variaveis]))
-      d <- dist(if (padronizar) scale(x) else x, c(euclidiana = "euclidean", manhattan = "manhattan")[[distancia]])
+      d <- distancias_de(x, p)
       cor(d, cophenetic(hclust(d, c(ward = "ward.D2", media = "average", completa = "complete")[[ligacao]])))
     },
     import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
@@ -604,7 +607,60 @@ agua <- c("temperatura_c", "nitrogenio_total_ugl", "fosforo_total_ugl", "nitrato
           "fosforo_reativo_ugl", "silica_ugl", "amonio_ugl", "clorofila_a", "alcalinidade_mgl", "dureza_mgl",
           "oxigenio_dissolvido_mgl", "condutividade_uscm")
 
+# PCoA, NMDS e PERMANOVA, com os macroinvertebrados dos rios (uma coluna por
+# espécie), os pinguins, as trutas, os barbos e os caranguejos. O esperado vem
+# direto do cmdscale(), do metaMDS() e do adonis2().
+rios <- as.data.frame(clara::carregar_dados("enobieta_baci"))
+taxons <- grep("^n_", names(rios), value = TRUE)
+rios_campanha <- aggregate(rios[taxons], rios[c("local_id", "campanha", "condicao")], mean)
+medidas_pinguim <- c("comprimento_bico_mm", "profundidade_bico_mm", "comprimento_nadadeira_mm", "massa_g")
+distancias_de <- function(x, p) switch(p$distancia,
+  bray_curtis = vegan::vegdist(if (identical(p$transformar, "raiz")) sqrt(x) else x, "bray"),
+  jaccard = vegan::vegdist(x, "jaccard", binary = TRUE),
+  dist(if (isTRUE(p$padronizar)) scale(x) else x, c(euclidiana = "euclidean", manhattan = "manhattan")[[p$distancia]]))
+item_distancias <- function(tipo, p) list(id = "execucao_0001", tipo = tipo, titulo = tipo, incluir_word = TRUE,
+  estado_dependencia = "Atualizada", base_tipo = "compartilhada", base_id = "dados_analise",
+  base_objeto = "dados_analise", parametros = p)
+caso_mapa <- function(dados, variaveis, metodo, arquivo, no_word, ..., no_script = NULL) {
+  p <- modifyList(list(variaveis = variaveis, prefixo = "", metodo = metodo, distancia = "euclidiana",
+    dimensoes = 2L, eixos = c(1L, 2L), grupo = "", contorno = TRUE, setas = 8L, rotulos = list(),
+    titulo_grafico = ""), list(...))
+  nmds <- metodo == "nmds"
+  list(dados = dados, tela = escalonamento_clara_rodar, item = item_distancias("escalonamento", p),
+    estatistica = if (nmds) "resultado$verificacoes$valor[1]" else "100 * resultado$variancia$proporcao[1]",
+    esperado = function() {
+      d <- distancias_de(na.omit(dados[variaveis]), p)
+      if (nmds) {
+        set.seed(1)
+        return(suppressWarnings(vegan::metaMDS(d, k = p$dimensoes, trymax = 50, trace = 0))$stress)
+      }
+      autovalores <- cmdscale(d, eig = TRUE)$eig
+      100 * autovalores[1] / sum(autovalores[autovalores > 0])
+    },
+    casas = if (nmds) 3 else 1, tolerancia = 1e-6,
+    import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
+}
+caso_permanova <- function(dados, variaveis, grupo, arquivo, no_word, ..., no_script = NULL) {
+  p <- modifyList(list(variaveis = variaveis, prefixo = "", grupo = grupo, unidade = "", distancia = "euclidiana",
+    permutacoes = 999L, semente = 1L, ajuste_p = "holm", setas = 8L, rotulos = list(), titulo_grafico = ""), list(...))
+  list(dados = dados, tela = permanova_clara_rodar, item = item_distancias("permanova", p),
+    esperado = function() {
+      usadas <- na.omit(dados[unique(c(variaveis, grupo, p$unidade[nzchar(p$unidade)]))])
+      if (nzchar(p$unidade)) usadas <- aggregate(usadas[variaveis], usadas[c(p$unidade, grupo)], mean)
+      d <- distancias_de(usadas[variaveis], p)
+      vegan::adonis2(d ~ usadas[[grupo]], permutations = 9)$F[1]
+    },
+    tolerancia = 1e-6,
+    import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
+}
+
 rotas_info <- list(
+  escalonamentos_clara = list(chamada = exportacao_escalonamento_clara_chamada,
+    figura = exportacao_escalonamento_clara_figura,
+    estatistica = "100 * resultado$variancia$proporcao[1]", tabela = "Representação (%)", resumo = "vegan"),
+  permanova_clara = list(chamada = exportacao_permanova_clara_chamada,
+    figura = exportacao_permanova_clara_figura,
+    estatistica = "resultado$permanova$f[1]", tabela = "Dispersão", resumo = "Mais perto do seu (%)"),
   pca_clara = list(chamada = exportacao_pca_clara_chamada,
     figura = exportacao_pca_clara_figura,
     estatistica = "100 * resultado$variancia$proporcao[1]", tabela = "Representação (%)",
@@ -727,9 +783,43 @@ casos <- list(
       no_script = "nomes_por     = especie"),
     caranguejos_sem_corte = c(tabela = "Todas (n = 200)", resumo = "Todas", caso_hca(caranguejos, names(caranguejos)[5:9], 1L, "caranguejos.xlsx",
       "não foi cortada", grupo = "sexo", no_script = "numero_grupos    = 1")),
+    rios_bray = caso_hca(rios_campanha, taxons, 2L, "rios.xlsx", "Bray-Curtis", prefixo = "n_", corte = "numero",
+      distancia = "bray_curtis", transformar = "raiz", ligacao = "media", grupo = "condicao",
+      no_script = c('starts_with("n_")', 'transformar      = "raiz"')),
     barbos = caso_hca(barbos_com_falta, names(barbos)[vapply(barbos, is.numeric, NA)], 3L, "barbos.xlsx",
       "2 ficaram de fora", grupo = "populacao", corte = "numero", distancia = "manhattan",
       ligacao = "completa")
+  ),
+  # PCoA e NMDS: explorar_semelhancas(metodo = "pcoa" ou "nmds").
+  escalonamentos_clara = list(
+    rios_pcoa = caso_mapa(rios_campanha, taxons, "pcoa", "rios.xlsx", "raiz quadrada", prefixo = "n_",
+      distancia = "bray_curtis", transformar = "raiz", grupo = "condicao", rotulos = list(condicao = "Condição"),
+      no_script = c('starts_with("n_")', 'transformar = "raiz"', "contorno      = TRUE", "das 10 primeiras variáveis, de 78")),
+    rios_nmds = caso_mapa(rios_campanha, taxons, "nmds", "rios.xlsx", "stress", prefixo = "n_",
+      distancia = "bray_curtis", transformar = "raiz", grupo = "condicao", titulo_grafico = "Rios",
+      no_script = 'metodo      = "nmds"'),
+    rios_jaccard = caso_mapa(rios_campanha, taxons, "pcoa", "rios.xlsx", "presença", prefixo = "n_",
+      distancia = "jaccard", grupo = "condicao", contorno = FALSE, setas = 0L, no_script = "contorno      = FALSE"),
+    pinguins_tres_eixos = caso_mapa(pinguins, medidas_pinguim, "pcoa", "pinguins.xlsx", "PCoA3", padronizar = TRUE,
+      dimensoes = 3L, eixos = c(1L, 3L), grupo = "especie",
+      rotulos = list(massa_g = "Massa (g)", especie = "Espécie"), no_script = "eixos         = c(1, 3)"),
+    barbos_nmds = caso_mapa(barbos_com_falta, names(barbos)[vapply(barbos, is.numeric, NA)], "nmds", "barbos.xlsx",
+      "2 ficaram de fora", distancia = "manhattan", padronizar = FALSE)
+  ),
+  # PERMANOVA: comparar_medias(variaveis = ).
+  permanova_clara = list(
+    rios_com_unidade = caso_permanova(rios, taxons, "condicao", "rios.xlsx", "11 unidades", prefixo = "n_",
+      unidade = "local_id", distancia = "bray_curtis", transformar = "raiz",
+      rotulos = list(condicao = "Condição", local_id = "Local"),
+      no_script = c("unidade        = local_id", 'rotulo_unidade = "Local"', "pseudorreplicação")),
+    pinguins = caso_permanova(pinguins, medidas_pinguim, "especie", "pinguins.xlsx", "2 ficaram de fora", padronizar = TRUE,
+      rotulos = list(massa_g = "Massa (g)", especie = "Espécie"), titulo_grafico = "Pinguins"),
+    trutas = caso_permanova(trutas, grep("_pct$", names(trutas), value = TRUE), "dieta", "trutas.xlsx", "tão poucas",
+      distancia = "bray_curtis", transformar = "nenhuma", ajuste_p = "bh"),
+    barbos = caso_permanova(barbos, names(barbos)[vapply(barbos, is.numeric, NA)], "populacao", "barbos.xlsx",
+      "Os dois testes foram significativos", padronizar = TRUE, ajuste_p = "bonferroni"),
+    dois_grupos = caso_permanova(caranguejos, names(caranguejos)[5:9], "sexo", "caranguejos.xlsx", "Manhattan",
+      distancia = "manhattan", padronizar = FALSE, setas = 0L)
   ),
   # K-means: explorar_semelhancas(metodo = "kmeans").
   kmeans_clara = list(
@@ -1211,8 +1301,10 @@ if (length(sem_caso)) {
 }
 
 rscript <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")
-destino <- tempfile("clara_render_")
-dir.create(destino)
+# Para olhar os Words depois, CLARA_RENDER_PASTA diz onde guardar os projetos.
+destino <- if (nzchar(Sys.getenv("CLARA_RENDER_PASTA")))
+  file.path(Sys.getenv("CLARA_RENDER_PASTA"), basename(tempfile("clara_render_"))) else tempfile("clara_render_")
+dir.create(destino, recursive = TRUE)
 literal <- function(x) encodeString(normalizePath(x, winslash = "/", mustWork = FALSE), quote = '"')
 expressao <- function(linhas) parse(text = linhas, encoding = "UTF-8", keep.source = FALSE)[[1]]
 contem <- function(texto, bloco) {
@@ -1223,10 +1315,13 @@ verificados <- character()
 
 # "1/4" na linha de comando roda só a primeira de quatro partes; sem
 # argumento, todos os casos. O run_tests.R usa as partes, em paralelo.
+# CLARA_ROTAS, uma expressão regular, deixa só as rotas de mesma pasta.
 parte <- as.integer(strsplit(c(commandArgs(trailingOnly = TRUE), "1/1")[[1]], "/", fixed = TRUE)[[1]])
 stopifnot(length(parte) == 2L, !anyNA(parte), parte[1] >= 1L, parte[1] <= parte[2])
 ordem_caso <- 0L
 
+if (nzchar(Sys.getenv("CLARA_ROTAS")))
+  rotas <- Filter(function(entrada) grepl(Sys.getenv("CLARA_ROTAS"), entrada$pasta), rotas)
 for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
   ordem_caso <- ordem_caso + 1L
   if (ordem_caso %% parte[2] != parte[1] %% parte[2]) next

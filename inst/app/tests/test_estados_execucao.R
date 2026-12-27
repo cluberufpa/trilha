@@ -707,4 +707,87 @@ r <- agrupamento_clara_rodar(caranguejos, list(variaveis = medidas, padronizar =
   grupo = "sexo", setas = 5L, rotulos = list(), titulo_grafico = ""), "kmeans")
 stopifnot(identical(r$parametros$numero_grupos_usado, 1L), inherits(agrupamento_clara_figura(r, "kmeans"), "ggplot"))
 
+# PCoA e NMDS: uma base com uma coluna por espécie sugere as espécies e a
+# Bray-Curtis; a troca de método troca a conta.
+rios <- as.data.frame(clara::carregar_dados("enobieta_baci"))
+taxons <- grep("^n_", names(rios), value = TRUE)
+rios_campanha <- aggregate(rios[taxons], rios[c("local_id", "campanha", "condicao")], mean)
+sugestao <- escolha_sugerir(rios)
+stopifnot(setequal(sugestao$variaveis, taxons), identical(sugestao$distancia, "bray_curtis"),
+          identical(escolha_sugerir(caranguejos)$distancia, "euclidiana"),
+          identical(escolha_prefixo(taxons, names(rios)), "n_"),
+          identical(escolha_prefixo(taxons[-1], names(rios)), ""),
+          identical(permanova_unidade_provavel(rios, "condicao", taxons), "local_id"),
+          identical(permanova_unidade_provavel(caranguejos, "sexo", medidas), ""))
+testServer(mod_escalonamentos_server, args = list(data_rv = reactiveVal(rios_campanha), import_info = info_rv), {
+  session$setInputs(variaveis = taxons, distancia = "bray_curtis", transformar = "raiz", padronizar = "sim",
+                    metodo = "pcoa", dimensoes = "2", eixos = "1,2", grupo = "condicao", contorno = TRUE,
+                    setas = 6, rotulos = "", titulo_grafico = "")
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  p <- estado$parametros
+  d <- vegan::vegdist(sqrt(rios_campanha[taxons]), "bray")
+  autovalores <- cmdscale(d, eig = TRUE)$eig
+  stopifnot(identical(estado$tipo, "escalonamento"), identical(p$prefixo, "n_"), is.null(p$padronizar),
+            isTRUE(all.equal(estado$resultado_resumo$variacao,
+                             sum(autovalores[1:2]) / sum(autovalores[autovalores > 0]))),
+            grepl('starts_with("n_")', estado$codigo_r, fixed = TRUE),
+            grepl("Concordância", output$conferir_ui$html, fixed = TRUE),
+            grepl("Representação", output$clara_ui$html, fixed = TRUE))
+  ambiente <- new.env(); ambiente$dados <- rios_campanha
+  grDevices::pdf(NULL)
+  eval(parse(text = exportacao_codigo_estudo(list(tipo = "escalonamento", parametros = p), incluir_carregamento = FALSE)), ambiente)
+  session$setInputs(metodo = "nmds", executar_analise = 2)
+  p <- estado_execucao()$parametros
+  eval(parse(text = exportacao_codigo_estudo(list(tipo = "escalonamento", parametros = p), incluir_carregamento = FALSE)), ambiente)
+  grDevices::dev.off()
+  stopifnot(isTRUE(all.equal(ambiente$mapa$stress, estado_execucao()$resultado_resumo$stress, tolerance = 1e-6)),
+            isTRUE(all.equal(trilha_executar(list(tipo = "escalonamento", parametros = p), rios_campanha)$objeto$stress,
+                             ambiente$mapa$stress, tolerance = 1e-6)))
+  recusa <- function(texto, ...) {
+    session$setInputs(..., executar_analise = input$executar_analise + 1)
+    erro <- try(resultado_rv(), silent = TRUE)
+    stopifnot(inherits(erro, "try-error"), grepl(texto, as.character(erro), fixed = TRUE))
+  }
+  recusa("duas variáveis ou mais", variaveis = taxons[1])
+  recusa("não é uma coluna", variaveis = taxons, rotulos = "zz = Nada")
+})
+
+# PERMANOVA: sem a unidade, a tela avisa; com ela, a conta é a das médias.
+testServer(mod_permanova_server, args = list(data_rv = reactiveVal(rios), import_info = info_rv), {
+  session$setInputs(variaveis = taxons, distancia = "bray_curtis", transformar = "raiz", padronizar = "sim",
+                    grupo = "condicao", unidade = "", permutacoes = "999", semente = 1, ajuste_p = "holm", setas = 5,
+                    rotulos = "condicao = Condição", titulo_grafico = "")
+  session$setInputs(executar_analise = 1)
+  stopifnot(grepl("Cada linha é mesmo independente", output$clara_ui$html, fixed = TRUE))
+  session$setInputs(unidade = "local_id", executar_analise = 2)
+  estado <- estado_execucao()
+  p <- estado$parametros
+  medias <- aggregate(rios[taxons], rios[c("local_id", "condicao")], mean)
+  certo <- vegan::adonis2(vegan::vegdist(sqrt(medias[taxons]), "bray") ~ medias$condicao, permutations = 9)
+  stopifnot(identical(estado$tipo, "permanova"), isTRUE(all.equal(estado$resultado_resumo$f, certo$F[1])),
+            identical(estado$resultado_resumo$n, 11L), identical(estado$resultado_resumo$conclusao, "posicao"),
+            !grepl("Cada linha é mesmo independente", output$clara_ui$html, fixed = TRUE),
+            grepl("Menor p corrigido", output$pares_ui$html, fixed = TRUE),
+            grepl("errado", output$conferir_ui$html, fixed = TRUE),
+            grepl("espalha", output$espalhamento_ui$html, fixed = TRUE))
+  refeito <- trilha_executar(list(tipo = "permanova", parametros = p), rios)
+  ambiente <- new.env(); ambiente$dados <- rios
+  eval(parse(text = exportacao_codigo_estudo(list(tipo = "permanova", parametros = p), incluir_carregamento = FALSE)), ambiente)
+  stopifnot(isTRUE(all.equal(refeito$objeto$F[1], certo$F[1])), isTRUE(all.equal(ambiente$modelo$F[1], certo$F[1])))
+  recusa <- function(texto, ...) {
+    session$setInputs(..., executar_analise = input$executar_analise + 1)
+    erro <- try(resultado_rv(), silent = TRUE)
+    stopifnot(inherits(erro, "try-error"), grepl(texto, as.character(erro), fixed = TRUE))
+  }
+  recusa("duas colunas diferentes", unidade = "condicao")
+  recusa("medidas repetidas ou blocos", unidade = "campanha")
+  recusa("Escreva a semente", unidade = "local_id", semente = NA)
+})
+# O hierárquico com as espécies: a mesma distância do vegan.
+r <- agrupamento_clara_rodar(rios_campanha, list(variaveis = taxons, prefixo = "n_", distancia = "bray_curtis",
+  transformar = "raiz", ligacao = "media", corte = "automatico", grupo = "", nomes = "", rotulos = list(), titulo_grafico = ""))
+stopifnot(isTRUE(all.equal(r$resultado$modelo$height,
+                           hclust(vegan::vegdist(sqrt(rios_campanha[taxons]), "bray"), "average")$height)))
+
 cat("OK: estados de execução dos oito módulos da Fase 3C\n")

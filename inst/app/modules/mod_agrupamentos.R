@@ -59,8 +59,15 @@ agrupamento_clara_rodar <- function(df, parametros, tipo = "hca") {
 agrupamento_palpite <- function(df, p, tipo) tryCatch({
   x <- stats::na.omit(as.matrix(df[p$variaveis]))
   if (isTRUE(p$padronizar)) x <- scale(x)
-  d <- stats::dist(x, method = if (identical(tipo, "kmeans")) "euclidean" else
-    c(euclidiana = "euclidean", manhattan = "manhattan")[[p$distancia]])
+  d <- if (identical(tipo, "kmeans")) stats::dist(x) else switch(p$distancia,
+    euclidiana = stats::dist(x), manhattan = stats::dist(x, method = "manhattan"),
+    # A Jaccard pela presença é a "binary" do dist(); a Bray-Curtis, a soma das
+    # diferenças sobre a soma dos valores.
+    jaccard = stats::dist(x, method = "binary"),
+    bray_curtis = {
+      if (identical(p$transformar, "raiz")) x <- sqrt(x)
+      stats::as.dist(as.matrix(stats::dist(x, method = "manhattan")) / outer(rowSums(x), rowSums(x), "+"))
+    })
   cortar <- if (identical(tipo, "kmeans")) {
     set.seed(1)
     function(k) stats::kmeans(x, k, nstart = 20, iter.max = 100)$cluster
@@ -97,7 +104,7 @@ agrupamento_validar <- function(df, p, metodo = "hierarquico") {
   if (is.element(p$grupo, p$variaveis)) return(paste0(
     "O grupo conhecido, ", p$grupo, ", não pode estar entre as variáveis: ele serve de comparação, fora da conta."))
   if (identical(p$ligacao, "ward") && !identical(p$distancia, "euclidiana")) return(
-    "A ligação de Ward só vale com a distância euclidiana. Com a de Manhattan, use a média ou a completa.")
+    "A ligação de Ward só vale com a distância euclidiana. Com as outras, use a média ou a completa.")
   estranhos <- setdiff(names(p$rotulos), names(df))
   if (length(estranhos)) return(paste0(
     "Nos nomes das variáveis, ", estranhos[1], " não é uma coluna da base. Escreva coluna = Nome, um por linha."))
@@ -134,18 +141,12 @@ mod_agrupamentos_ui <- function(id, metodo = c("hierarquico", "kmeans")) {
           card_header(paste("Configuração —", m$nome)),
           card_body(
             style = "padding: 12px 15px;",
-            div(style = "max-height: 260px; overflow-y: auto;",
-                checkboxGroupInput(ns("variaveis"), "Variáveis (duas ou mais):", choices = NULL)),
-            div(class = "d-flex gap-2 mb-2",
-                actionButton(ns("marcar_todas"), "Marcar todas", class = "btn-outline-secondary btn-sm"),
-                actionButton(ns("desmarcar"), "Desmarcar", class = "btn-outline-secondary btn-sm")),
-            radioButtons(ns("padronizar"), "Peso das variáveis:",
+            escolha_variaveis_ui(ns),
+            if (!arvore) tagList(radioButtons(ns("padronizar"), "Peso das variáveis:",
                          choices = c("O mesmo para todas (padronizar)" = "sim",
                                      "Mais para a que varia mais" = "nao")),
-            helpText("Com unidades diferentes, padronize."),
-            if (arvore) tagList(selectInput(ns("distancia"), "Distância entre observações:",
-                        choices = c("Euclidiana (em linha reta)" = "euclidiana",
-                                    "Manhattan (soma das diferenças)" = "manhattan")),
+            helpText("Com unidades diferentes, padronize.")),
+            if (arvore) tagList(escolha_distancia_ui(ns),
             selectInput(ns("ligacao"), "Ligação entre grupos:",
                         choices = c("Ward: grupos compactos" = "ward",
                                     "Média das distâncias" = "media",
@@ -236,7 +237,7 @@ mod_agrupamentos_ui <- function(id, metodo = c("hierarquico", "kmeans")) {
           tags$ul(style = "padding-left:16px; margin:4px 0 0 0;",
             tags$li("Os grupos já existem, e a pergunta é se diferem: use a comparação de médias ou medianas."),
             tags$li("Quer ver que variáveis separam as observações: comece pela PCA."),
-            tags$li("Contagens de muitas espécies, com muitos zeros: estas distâncias leem a ausência nas duas como semelhança."))
+            tags$li("Contagens de muitas espécies, com muitos zeros: a ausência nas duas não é semelhança. ", if (arvore) "Escolha a distância de Bray-Curtis ou a de Jaccard." else "Use o hierárquico, com a distância de Bray-Curtis."))
         )
       )
     )
@@ -251,35 +252,20 @@ mod_agrupamentos_server <- function(id, data_rv, import_info, metodo = c("hierar
     revisao_execucao <- execucao_revisao_dados(data_rv)
     gatilho_execucao <- reactiveVal(0L)
 
-    # A troca de base mantém as escolhas que ainda servem.
+    # A lista das variáveis é a comum às telas de distância; só a árvore
+    # sugere as espécies, porque o k-means não tem distância para elas.
+    escolha_variaveis_server(input, output, session, data_rv, especies = arvore)
     observeEvent(data_rv(), {
       df <- data_rv(); req(df)
-      variaveis <- pca_colunas(df, "variaveis")
-      atuais <- intersect(isolate(input$variaveis), variaveis)
-      if (length(atuais) < 2L) atuais <- pca_colunas_padrao(variaveis)
-      updateCheckboxGroupInput(session, "variaveis", choices = variaveis, selected = atuais)
-      trocar <- function(campo, colunas) {
-        atual <- isolate(input[[campo]]) %||% ""
-        updateSelectInput(session, campo, choices = c("(nenhum)" = "", stats::setNames(colunas, colunas)),
-                          selected = if (is.element(atual, colunas)) atual else "")
-      }
-      trocar("grupo", pca_colunas(df, "grupo"))
-      if (arvore) trocar("nomes", agrupamento_colunas_nome(df))
-      # Um nome escrito para uma coluna que saiu travaria a análise.
-      escritos <- pca_ler_rotulos(isolate(input$rotulos))
-      if (length(setdiff(names(escritos), names(df)))) updateTextAreaInput(session, "rotulos", value = "")
+      escolha_coluna_atualizar(session, input, "grupo", pca_colunas(df, "grupo"), c("(nenhum)" = ""))
+      if (arvore) escolha_coluna_atualizar(session, input, "nomes", agrupamento_colunas_nome(df), c("(nenhum)" = ""))
     })
-    observeEvent(input$marcar_todas, {
-      req(data_rv())
-      updateCheckboxGroupInput(session, "variaveis", selected = pca_colunas(data_rv(), "variaveis"))
-    })
-    observeEvent(input$desmarcar, updateCheckboxGroupInput(session, "variaveis", selected = character()))
-    # A ligação de Ward só existe com a distância euclidiana: com a de
-    # Manhattan, ela sai da lista.
+    # A ligação de Ward só existe com a distância euclidiana: com as outras,
+    # ela sai da lista.
     if (arvore) observeEvent(input$distancia, {
       ligacoes <- c("Ward: grupos compactos" = "ward", "Média das distâncias" = "media",
                     "Completa: o par mais distante" = "completa")
-      if (identical(input$distancia, "manhattan")) ligacoes <- ligacoes[-1]
+      if (!identical(input$distancia, "euclidiana")) ligacoes <- ligacoes[-1]
       atual <- isolate(input$ligacao)
       updateSelectInput(session, "ligacao", choices = ligacoes,
                         selected = if (is.element(atual, ligacoes)) atual else ligacoes[[1]])
@@ -289,11 +275,12 @@ mod_agrupamentos_server <- function(id, data_rv, import_info, metodo = c("hierar
     # execução e para a chamada da ClaRa.
     parametros <- reactive({
       corte <- input$corte %||% "automatico"
-      c(list(variaveis = as.character(input$variaveis %||% character()),
-             padronizar = !identical(input$padronizar, "nao")),
-        if (arvore) list(distancia = input$distancia %||% "euclidiana",
-                         ligacao = input$ligacao %||% "ward",
-                         nomes = as.character(input$nomes %||% "")) else {
+      variaveis <- as.character(input$variaveis %||% character())
+      c(list(variaveis = variaveis, prefixo = escolha_prefixo(variaveis, names(data_rv()))),
+        if (arvore) c(escolha_distancia_ler(input),
+                      list(ligacao = input$ligacao %||% "ward",
+                           nomes = as.character(input$nomes %||% ""))) else list(padronizar = !identical(input$padronizar, "nao")),
+        if (!arvore) {
           setas <- suppressWarnings(as.integer(input$setas %||% 5L))
           list(setas = if (is.na(setas)) 5L else max(0L, min(setas, 20L)))
         },
@@ -503,6 +490,6 @@ agrupamento_comecos_ui <- function(comecos) {
 
 agrupamento_sobre_o_mapa <- function() {
   div(class = "small text-muted",
-      "O mapa da PCA das mesmas variáveis, com os grupos em cores, quando há divisão. ",
-      "Para ler as componentes, use a tela da PCA.")
+      "O mapa da PCA das mesmas variáveis (com Bray-Curtis ou Jaccard, o da PCoA), com os grupos em cores, ",
+      "quando há divisão. Para ler os eixos, use a tela da PCA ou a da PCoA e NMDS.")
 }
