@@ -159,19 +159,15 @@ fila diz onde continuar.
 
 ## Regras que seguram o tamanho
 
-- **ClaRa com poucas funções.** São seis verbos para médias, fatores, medianas,
-  proporções, variâncias e regressões, mais um para a logística. Até a V1, ela pode ganhar
-  **até cinco funções novas**, quando a análise pedir e a função não for complexa
-  (decisão do professor, 24/12/2026; antes eram duas). As cinco já foram usadas:
-  `grafico_dispersao()`, na sessão 4, porque `grafico_reta()` desenha uma
-  regressão, e a correlação não tem reta nem resposta; `descrever_variaveis()`,
-  na sessão 5; `modelar_curva()`, na sessão 6, que serve também às curvas da 7;
-  `comparar_variancias()`, na sessão 12; e `explorar_semelhancas()`, na sessão 14, que deve
-  servir também às sessões 15 a 17. Variação da mesma pergunta continua
-  virando argumento.
-  Em 26/12/2026, na sessão 15, o professor aprovou uma sexta, `grafico_dendrograma()`: nenhum
-  gráfico desenhava uma árvore. Outra função nova só com a aprovação dele.
-  Saldo em 26/12/2026: 35 funções exportadas (10 verbos, 13 gráficos e 12 de apoio).
+- **Funções fáceis de entender, sem um número fixo** (decisão do professor, 27/12/2026; antes
+  havia um teto). O que manda é a chamada ser clara: poucos parâmetros, todos com sentido para
+  aquela análise, e a mesma estrutura das outras.
+  - *Vira função nova* a técnica com pergunta e parâmetros próprios, como a PERMANOVA.
+  - *Continua argumento* a variação da mesma pergunta, quando as duas funções sairiam quase iguais
+    (Welch, blocos, bilateral ou unilateral).
+  - *Sinal de alerta:* argumentos que só valem para uma das análises da função.
+  - Sem exagero: função muito parecida com outra não entra, e o nome segue a gramática da ClaRa.
+  Saldo em 27/12/2026: 35 funções exportadas (10 de análise, 13 gráficos e 12 de apoio).
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 21, `EAPADados`.
@@ -420,8 +416,9 @@ nem motor antigo, só um aviso no menu do app.R ("Linear Múltipla"). A superfí
 quadráticos e interação) é a sessão 19: deixe a porta aberta, mas não a construa agora.
 
 Decida e explique:
-1. onde entra na ClaRa: um argumento de relacionar_variaveis(), como preditores = c(...), serve?
-   Função nova, só perguntando antes;
+1. onde entra na ClaRa: um argumento de relacionar_variaveis(), como preditores = c(...), serve,
+   ou a chamada fica mais clara numa função própria? Vale a regra de "Regras que seguram o tamanho":
+   sem número fixo, com poucos parâmetros e fáceis de entender;
 2. que preditores entram: numéricos e de categorias (sexo, espécie), com a categoria de referência
    escrita; quantos cabem para o número de linhas; o que recusar (coluna constante, uma que é a soma
    das outras, mais preditores que linhas);
