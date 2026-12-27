@@ -20,6 +20,7 @@ A plataforma é dividida em módulos analíticos completos e independentes:
 * **Análise Multivariada (PCA e agrupamentos):**
   * **PCA:** Análise de componentes principais, com o mapa das observações e das variáveis, as cargas e a variação explicada.
   * **Agrupamento hierárquico:** dendrograma, número de grupos pela silhueta e comparação com um grupo conhecido.
+  * **Agrupamento por k-means:** divisão em grupos pelo centro mais próximo, com o mapa, o número de grupos pela silhueta e a comparação com o hierárquico.
 * **Tabelas de Contingência:** Testes de independência e medidas de associação (como o Teste Qui-Quadrado).
 
 ---

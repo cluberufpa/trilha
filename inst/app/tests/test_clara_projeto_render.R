@@ -34,7 +34,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_curva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_pca.R"), encoding = "UTF-8")
-  source(file.path("modules", "mod_hca.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_agrupamentos.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -555,7 +555,7 @@ caso_hca <- function(dados, variaveis, quantos, arquivo, no_word, ..., padroniza
   p <- modifyList(list(variaveis = variaveis, padronizar = padronizar, distancia = distancia,
     ligacao = ligacao, corte = "automatico", numero_grupos_usado = quantos, grupo = "", nomes = "",
     rotulos = list(), titulo_grafico = ""), list(...))
-  list(dados = dados, tela = hca_clara_rodar,
+  list(dados = dados, tela = agrupamento_clara_rodar,
     item = list(id = "execucao_0001", tipo = "hca", titulo = "Agrupamento", incluir_word = TRUE,
       estado_dependencia = "Atualizada", base_tipo = "compartilhada", base_id = "dados_analise",
       base_objeto = "dados_analise", parametros = p),
@@ -566,11 +566,35 @@ caso_hca <- function(dados, variaveis, quantos, arquivo, no_word, ..., padroniza
     },
     import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
 }
+# K-means, com quatro conjuntos: os três peixes, os caranguejos sem o tamanho,
+# as trutas e os barbos, que o automático não divide. O esperado é a parte da
+# variação entre os grupos, direto do kmeans().
+caso_kmeans <- function(dados, variaveis, quantos, arquivo, no_word, ..., padronizar = TRUE, no_script = NULL) {
+  p <- modifyList(list(variaveis = variaveis, padronizar = padronizar, setas = 5L, corte = "automatico",
+    numero_grupos_usado = quantos, grupo = "", rotulos = list(), titulo_grafico = ""), list(...))
+  list(dados = dados, tela = function(df, p) agrupamento_clara_rodar(df, p, "kmeans"),
+    item = list(id = "execucao_0001", tipo = "kmeans", titulo = "K-means", incluir_word = TRUE,
+      estado_dependencia = "Atualizada", base_tipo = "compartilhada", base_id = "dados_analise",
+      base_objeto = "dados_analise", parametros = p),
+    esperado = function() {
+      x <- as.matrix(na.omit(dados[variaveis]))
+      if (padronizar) x <- scale(x)
+      set.seed(1)
+      k <- kmeans(x, quantos, nstart = 50, iter.max = 100)
+      100 * k$betweenss / k$totss
+    },
+    casas = NA,
+    import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
+}
 presas <- as.data.frame(clara::carregar_dados("qfasa_presas"))
 acidos <- c("c14.0", "c16.0", "c16.1w7", "c18.0", "c18.1w9", "c18.1w7", "c20.1w9", "c20.5w3",
             "c22.1w11", "c22.6w3")
 especies_presas <- aggregate(presas[acidos], list(especie = presas$Species), mean)
 caranguejos <- as.data.frame(clara::carregar_dados("crabs_morfometria"))
+formas <- caranguejos
+formas[5:9] <- log(caranguejos[5:9]) - rowMeans(log(caranguejos[5:9]))
+formas$forma_sexo <- paste(caranguejos$forma_cor, caranguejos$sexo, sep = ", ")
+peixes <- as.data.frame(clara::carregar_dados("peixes_morfometria_multivariada"))
 barbos <- as.data.frame(clara::carregar_dados("morfometria_barbo"))
 barbos_com_falta <- barbos
 barbos_com_falta$comprimento_cabeca[c(4, 60)] <- NA
@@ -589,6 +613,10 @@ rotas_info <- list(
     figura = exportacao_hca_clara_figura,
     estatistica = "with(resultado$verificacoes, valor[verificacao == 'correlação cofenética'])",
     tabela = "Separação (%)", resumo = "Rousseeuw"),
+  kmeans_clara = list(chamada = exportacao_hca_clara_chamada,
+    figura = exportacao_hca_clara_figura,
+    estatistica = "100 * resultado$modelo$betweenss / resultado$modelo$totss",
+    tabela = "Separação (%)", resumo = "Hartigan"),
   contagem_clara = list(chamada = exportacao_contagem_clara_chamada,
     figura = exportacao_contagem_clara_figura,
     estatistica = "tail(resultado$teste$qui2, 1)", tabela = "RT", resumo = "Zeros"),
@@ -702,6 +730,24 @@ casos <- list(
     barbos = caso_hca(barbos_com_falta, names(barbos)[vapply(barbos, is.numeric, NA)], 3L, "barbos.xlsx",
       "2 ficaram de fora", grupo = "populacao", corte = "numero", distancia = "manhattan",
       ligacao = "completa")
+  ),
+  # K-means: explorar_semelhancas(metodo = "kmeans").
+  kmeans_clara = list(
+    peixes = caso_kmeans(peixes, names(peixes)[vapply(peixes, is.numeric, NA)], 3L, "peixes.xlsx",
+      "Com um começo só", grupo = "especie", titulo_grafico = "Três peixes", rotulos = list(especie = "a espécie"),
+      no_script = c('metodo           = "kmeans"', "grupo_conhecido  = especie", "resultado$comecos",
+                    "grafico_dispersao(", "setas         = 5")),
+    formas = caso_kmeans(formas, names(formas)[5:9], 4L, "formas.xlsx", "hierárquico de Ward",
+      grupo = "forma_sexo", corte = "numero",
+      rotulos = list(largura_lobo_frontal_mm = "Lobo frontal", largura_posterior_mm = "Largura posterior",
+                     comprimento_carapaca_mm = "Comprimento", largura_carapaca_mm = "Largura",
+                     profundidade_corpo_mm = "Profundidade", forma_sexo = "a forma e o sexo")),
+    trutas = caso_kmeans(trutas, grep("_pct$", names(trutas), value = TRUE), 2L, "trutas.xlsx",
+      "pesa mais a que varia mais", padronizar = FALSE, corte = "numero", setas = 0L,
+      no_script = "setas         = 0"),
+    barbos_sem_divisao = c(tabela = "Todas (n = 98)", resumo = "Todas", caso_kmeans(barbos_com_falta,
+      names(barbos)[vapply(barbos, is.numeric, NA)], 1L, "barbos.xlsx", "não foram divididas",
+      grupo = "populacao", no_script = "numero_grupos    = 1"))
   ),
   # Descrição: descrever_variaveis(). O esperado é a média, a mediana ou a
   # contagem, direto do R.

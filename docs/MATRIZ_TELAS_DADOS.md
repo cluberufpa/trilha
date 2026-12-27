@@ -33,8 +33,8 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Polinomial/logarítmica/exponencial | 3 | cangulo_crescimento, platycephalus_crescimento, secagem_bagre (conferidos na sessão 6) |
 | Séries temporais | 2 | cpue_tubarao, anchova_norte_california |
 | PCA | 11 | crabs_morfometria, morfometria_barbo, lago_vitoria, truta_acidos_graxos (testados no Word, sessão 14; caranguejos e pinguins, também na tela), peixes_morfometria_multivariada (só os números) |
-| Agrupamentos (hierárquico; k-means na sessão 16) | 8 | qfasa_presas, crabs_morfometria, morfometria_barbo (testados no Word, sessão 15), peixes_morfometria_multivariada (na tela), truta_acidos_graxos, lago_vitoria (só os números), peixes_nutricao_portugal, qfasa_predadores |
-| PERMANOVA | 2 | pinguins, peixes_morfometria_multivariada |
+| Agrupamentos (hierárquico e k-means) | 8 | qfasa_presas, crabs_morfometria, morfometria_barbo (testados no Word, sessão 15), peixes_morfometria_multivariada, truta_acidos_graxos (no Word, sessão 16), lago_vitoria (só os números), peixes_nutricao_portugal, qfasa_predadores |
+| PERMANOVA, PCoA e NMDS | 6 | enobieta_baci (abundância de 78 táxons), truta_acidos_graxos, pinguins, crabs_morfometria, qfasa_presas, morfometria_barbo (os números conferidos na sessão 16) |
 | Mapa coroplético | 1 | aquicultura_br |
 | Mapa de bolhas/pontos | 1 | pollock_alasca |
 | Delineamentos (DIC/DBC/DQL/split-plot) | 7 | enobieta_baci, gammarus_dieta_temperatura_resumo, qfasa_predadores, qfasa_presas, whitefish_salinidade, mesocosmos_secagem, esgana_gata_ruido |

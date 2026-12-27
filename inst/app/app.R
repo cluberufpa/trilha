@@ -72,7 +72,7 @@ source("modules/mod_anova_mista.R", encoding = "UTF-8")
 source("modules/mod_parcelas.R", encoding = "UTF-8")
 source("modules/mod_anova_dois_fatores.R", encoding = "UTF-8")
 source("modules/mod_pca.R", encoding = "UTF-8")
-source("modules/mod_hca.R", encoding = "UTF-8")
+source("modules/mod_agrupamentos.R", encoding = "UTF-8")
 source("modules/mod_experimental_design.R", encoding = "UTF-8")
 source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 # Este R local falha ao converter alguns arquivos UTF-8 quando o argumento
@@ -1204,22 +1204,20 @@ ui <- page_navbar(
         "fluxo_hca",
         tagList(
           mod_seletor_base_analise_ui("base_hca"),
-          mod_hca_ui("hca")
+          mod_agrupamentos_ui("hca", "hierarquico")
         ),
         mod_registrar_execucao_ui("registrar_hca")
       )
     ),
-    # Reserve k-means como percurso próprio, sem apresentar cálculo antes da implementação.
-    # PENDENCIA-V1: implementar k-means (hoje é só tela provisória).
-    nav_panel(
-      title = "Agrupamentos por k-means",
-      icon = icon("bullseye"),
-      tagList(
-        tags$h2("Agrupamentos por k-means", class = "h4 mb-2"),
-        div(
-          class = "alert alert-light border",
-          icon("compass"), " Esta opção está reservada para uma próxima etapa. Ela permitirá propor um número de grupos e examinar a separação entre observações numéricas, com padronização quando as unidades forem diferentes."
-        )
+    painel_sob_demanda("fluxo_kmeans",
+      title = "Agrupamento por k-means", icon = icon("bullseye"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_kmeans",
+        tagList(
+          mod_seletor_base_analise_ui("base_kmeans"),
+          mod_agrupamentos_ui("kmeans", "kmeans")
+        ),
+        mod_registrar_execucao_ui("registrar_kmeans")
       )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Comparar grupos")),
@@ -3472,11 +3470,24 @@ trilha::run_app(launch.browser = TRUE)</pre>
       revisao_dados_analise_rv, finalidade_preferida = "multivariada",
       nome_analise = "A análise de agrupamento"
     )
-    hca_resultado <- mod_hca_server("hca", seletor_hca$dados, import_info)
+    hca_resultado <- mod_agrupamentos_server("hca", seletor_hca$dados, import_info, "hierarquico")
     registro_hca <- mod_registrar_execucao_server(
       "registrar_hca", hca_resultado$estado_execucao, seletor_hca$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
       registro_bases_rv, cache_bases_rv, "hca", "A análise de agrupamento"
+    )
+  })
+  iniciar_sob_demanda("fluxo_kmeans", function() {
+    seletor_kmeans <- mod_seletor_base_analise_server(
+      "base_kmeans", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "multivariada",
+      nome_analise = "A análise por k-means"
+    )
+    kmeans_resultado <- mod_agrupamentos_server("kmeans", seletor_kmeans$dados, import_info, "kmeans")
+    registro_kmeans <- mod_registrar_execucao_server(
+      "registrar_kmeans", kmeans_resultado$estado_execucao, seletor_kmeans$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "kmeans", "A análise por k-means"
     )
   })
   # Cada delineamento experimental e cada estudo observacional mora num menu

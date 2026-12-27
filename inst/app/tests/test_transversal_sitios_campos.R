@@ -9,7 +9,10 @@ source("inst/app/modules/registro_variantes.R",encoding="UTF-8")
 source("inst/app/modules/mod_planejamento_observacional.R",encoding="UTF-8")
 doc <- xml2::read_html(htmltools::renderTags(mod_planejamento_observacional_ui("teste",tipo="transversal_comparativo"))$html)
 ids <- xml2::xml_attr(xml2::xml_find_all(doc,"//*[@id]"),"id")
-stopifnot(!anyDuplicated(ids))
+# O Shiny sorteia o número das abas (tab-1234-1), e dois podem coincidir por
+# acaso: aqui contam só os identificadores escritos pela Trilha.
+ids <- ids[!grepl("^tab-[0-9]+-", ids)]
+stopifnot(length(ids) > 0, !anyDuplicated(ids))
 testServer(mod_planejamento_observacional_server,args=list(tipo="transversal_comparativo"),{
   session$setInputs(tipo_transversal="sitios_categorias",fator_nome="habitat",
     fator_niveis="Categoria A, Categoria B, Categoria C",amostras_compostas=FALSE)

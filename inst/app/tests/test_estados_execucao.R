@@ -605,7 +605,7 @@ stopifnot(inherits(antigo$grafico, "ggplot"), nrow(antigo$tabela) == 5L)
 # Agrupamento: o automático lê a silhueta, e o número vai escrito no registro.
 peixes <- as.data.frame(clara::carregar_dados("peixes_morfometria_multivariada"))
 corpo <- c("da", "dalc", "dauc", "dlc", "dod", "dopl")
-testServer(mod_hca_server, args = list(data_rv = reactiveVal(peixes), import_info = info_rv), {
+testServer(mod_agrupamentos_server, args = list(data_rv = reactiveVal(peixes), import_info = info_rv), {
   session$setInputs(variaveis = corpo, padronizar = "sim", distancia = "euclidiana", ligacao = "ward",
                     corte = "automatico", numero_grupos = 3, grupo = "especie", nomes = "",
                     rotulos = "da = Distância anal\n", titulo_grafico = "")
@@ -655,7 +655,7 @@ testServer(mod_hca_server, args = list(data_rv = reactiveVal(peixes), import_inf
   recusa("duas variáveis ou mais", rotulos = "", variaveis = corpo[1])
 })
 # Uma nuvem só, esticada pelo tamanho: o automático não corta.
-r <- hca_clara_rodar(caranguejos, list(variaveis = medidas, padronizar = TRUE, distancia = "euclidiana",
+r <- agrupamento_clara_rodar(caranguejos, list(variaveis = medidas, padronizar = TRUE, distancia = "euclidiana",
   ligacao = "ward", corte = "automatico", grupo = "sexo", nomes = "", rotulos = list(), titulo_grafico = ""))
 stopifnot(identical(r$parametros$numero_grupos_usado, 1L))
 # Um registro antigo, com os nomes do R, ainda roda; o que saiu diz o que fazer.
@@ -665,5 +665,46 @@ stopifnot(identical(trilha_executar(list(tipo = "hca", parametros = antigo), car
 antigo$ligacao <- "single"
 saiu <- try(trilha_executar(list(tipo = "hca", parametros = antigo), caranguejos), silent = TRUE)
 stopifnot(inherits(saiu, "try-error"), grepl("refaça a análise na tela", saiu, fixed = TRUE))
+
+# K-means: o mesmo módulo, com o outro método. Não há distância nem ligação.
+testServer(mod_agrupamentos_server, args = list(data_rv = reactiveVal(peixes), import_info = info_rv, metodo = "kmeans"), {
+  session$setInputs(variaveis = corpo, padronizar = "sim", corte = "automatico", numero_grupos = 3,
+                    grupo = "especie", setas = 4, rotulos = "da = Distância anal\n", titulo_grafico = "")
+  session$setInputs(executar_analise = 1)
+  estado <- estado_execucao()
+  p <- estado$parametros
+  x <- scale(peixes[corpo])
+  dividir <- function(k) { set.seed(1); kmeans(x, k, nstart = 50, iter.max = 100) }
+  silhuetas <- vapply(2:8, function(k) mean(cluster::silhouette(dividir(k)$cluster, dist(x))[, 3]), 1)
+  k <- which.max(silhuetas) + 1L
+  stopifnot(identical(estado$analise_id, "kmeans"), identical(estado$tipo, "kmeans"),
+            identical(p$numero_grupos_usado, k), identical(p$setas, 4L),
+            is.null(p$distancia), is.null(p$ligacao),
+            isTRUE(all.equal(estado$resultado_resumo$silhueta, max(silhuetas))),
+            grepl('metodo           = "kmeans"', estado$codigo_r, fixed = TRUE),
+            grepl("setas         = 4", estado$codigo_r, fixed = TRUE),
+            grepl("Lepomis gibbosus", output$clara_ui$html, fixed = TRUE),
+            grepl("cotovelo", output$quantos_ui$html, fixed = TRUE),
+            grepl("Onde a tentativa parou", output$quantos_ui$html, fixed = TRUE),
+            grepl("arredondados", output$conferir_ui$html, fixed = TRUE))
+  refeito <- trilha_executar(list(tipo = "kmeans", parametros = p), peixes)
+  stopifnot(sum(table(refeito$tabela$Grupo, dividir(k)$cluster) > 0) == k,
+            inherits(refeito$grafico, "ggplot"), inherits(refeito$objeto, "kmeans"))
+  ambiente <- new.env(); ambiente$dados <- peixes
+  eval(parse(text = exportacao_codigo_estudo(list(tipo = "kmeans", parametros = p),
+                                             incluir_carregamento = FALSE)), ambiente)
+  stopifnot(identical(sort(ambiente$grupos$size), sort(refeito$objeto$size)))
+  # Uma escolha na faixa e outra fora dela.
+  session$setInputs(corte = "numero", numero_grupos = 0, executar_analise = 2)
+  erro <- try(resultado_rv(), silent = TRUE)
+  stopifnot(inherits(erro, "try-error"), grepl("sem dividir", erro, fixed = TRUE))
+  session$setInputs(numero_grupos = 2, padronizar = "nao", setas = NA, executar_analise = 3)
+  p <- estado_execucao()$parametros
+  stopifnot(identical(p$numero_grupos_usado, 2L), !p$padronizar, identical(p$setas, 5L))
+})
+# O tamanho dos caranguejos não passa da nuvem: o automático não divide.
+r <- agrupamento_clara_rodar(caranguejos, list(variaveis = medidas, padronizar = TRUE, corte = "automatico",
+  grupo = "sexo", setas = 5L, rotulos = list(), titulo_grafico = ""), "kmeans")
+stopifnot(identical(r$parametros$numero_grupos_usado, 1L), inherits(agrupamento_clara_figura(r, "kmeans"), "ggplot"))
 
 cat("OK: estados de execução dos oito módulos da Fase 3C\n")

@@ -2274,7 +2274,22 @@ trilha_pca <- function(dados, p) {
 #' @return Lista com `narrativa`, `tabela`, `grafico`, `diagnosticos`, `console`
 #'   e `objeto`, pela ClaRa.
 #' @export
-trilha_hca <- function(dados, p) {
+trilha_hca <- function(dados, p) trilha_agrupar(dados, p, "hierarquico")
+
+#' Agrupamento por k-means
+#'
+#' @param dados Um data.frame.
+#' @param p Lista com `variaveis`, `padronizar`, `numero_grupos_usado` e,
+#'   opcionalmente, `grupo` (o grupo conhecido), `setas` e `rotulos`.
+#' @return Lista com `narrativa`, `tabela`, `grafico`, `diagnosticos`, `console`
+#'   e `objeto`, pela ClaRa.
+#' @export
+trilha_kmeans <- function(dados, p) trilha_agrupar(dados, p, "kmeans")
+
+# O que os dois agrupamentos têm em comum: só a distância, a ligação e a figura
+# mudam de um para o outro.
+trilha_agrupar <- function(dados, p, metodo) {
+  arvore <- identical(metodo, "hierarquico")
   variaveis <- unique(as.character(unlist(p$variaveis)))
   de_papel <- function(...) {
     x <- as.character(trilha_ou(..., ""))
@@ -2299,8 +2314,8 @@ trilha_hca <- function(dados, p) {
   rotulos <- rotulos[intersect(variaveis, names(rotulos))]
   resultado <- do.call(clara::explorar_semelhancas, c(
     list(as.data.frame(dados), variaveis = as.call(c(as.name("c"), lapply(variaveis, as.name))),
-         metodo = "hierarquico", padronizar = isTRUE(p$padronizar), distancia = distancia,
-         ligacao = ligacao, numero_grupos = as.integer(trilha_ou(p$numero_grupos_usado, trilha_ou(p$numero_grupos, 2L))),
+         metodo = metodo, padronizar = isTRUE(p$padronizar), distancia = if (arvore) distancia,
+         ligacao = if (arvore) ligacao, numero_grupos = as.integer(trilha_ou(p$numero_grupos_usado, trilha_ou(p$numero_grupos, 2L))),
          rotulos = if (length(rotulos)) rotulos),
     if (length(conhecido)) list(grupo_conhecido = as.name(conhecido), rotulo_conhecido = if (length(rotulo_conhecido)) rotulo_conhecido)))
   textos <- clara::escrever_resultados(resultado)
@@ -2315,7 +2330,7 @@ trilha_hca <- function(dados, p) {
     narrativa = gsub("*", "", trimws(gsub(" +", " ", paste(
       textos$amostra, textos$quantos, textos$grupos, textos$perfil, textos$conhecido, textos$limites))), fixed = TRUE),
     tabela = tabela,
-    grafico = do.call(clara::grafico_dendrograma, c(
+    grafico = if (!arvore) clara::grafico_dispersao(resultado, setas = as.integer(trilha_ou(p$setas, 5L)), explicacao = FALSE) else do.call(clara::grafico_dendrograma, c(
       list(resultado, explicacao = FALSE), if (length(nomes)) list(nomes_por = as.name(nomes)))),
     diagnosticos = data.frame(Grupos = avaliacao$numero_grupos, Silhueta = avaliacao$silhueta,
                               `Menor grupo (n)` = avaliacao$menor_grupo, check.names = FALSE),
@@ -2385,6 +2400,7 @@ trilha_executar <- function(execucao, dados = NULL) {
     curva = trilha_curva(dados, p),
     pca = trilha_pca(dados, p),
     hca = trilha_hca(dados, p),
+    kmeans = trilha_kmeans(dados, p),
     stop(sprintf("O tipo de execução '%s' ainda não possui replay no exportador integrado.", tipo), call. = FALSE)
   )
   resultado$execucao <- execucao

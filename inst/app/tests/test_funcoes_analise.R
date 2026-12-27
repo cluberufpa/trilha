@@ -62,11 +62,15 @@ resultados <- list(
     "hca",
     list(variaveis = c("x", "y", "z"), distancia = "euclidean",
          ligacao = "complete", numero_grupos = 3L, padronizar = TRUE)
+  ), dados),
+  trilha_executar(execucao(
+    "kmeans",
+    list(variaveis = c("x", "y", "z"), numero_grupos_usado = 3L, padronizar = TRUE)
   ), dados)
 )
 
 stopifnot(
-  length(resultados) == 11L,
+  length(resultados) == 12L,
   all(vapply(resultados, inherits, logical(1), "resultado_catalyser")),
   inherits(resultados[[2]]$objeto, "lm"),
   is.list(resultados[[3]]$objeto),
@@ -78,7 +82,8 @@ stopifnot(
   length(unique(ggplot2::ggplot_build(resultados[[8]]$grafico)$data[[1]]$colour)) > 1L,
   inherits(resultados[[9]]$objeto, "htest"),
   inherits(resultados[[10]]$objeto, "prcomp"),
-  inherits(resultados[[11]]$objeto, "hclust")
+  inherits(resultados[[11]]$objeto, "hclust"),
+  inherits(resultados[[12]]$objeto, "kmeans")
 )
 
 cat("OK: replay integrado cobre as oito análises prioritárias da Fase 3E\n")

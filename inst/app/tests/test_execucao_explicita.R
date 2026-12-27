@@ -20,7 +20,7 @@ stopifnot(
 )
 
 modulos_explicitos <- c(
-  "mod_description.R", "mod_hca.R", "mod_nonparametric.R",
+  "mod_description.R", "mod_agrupamentos.R", "mod_nonparametric.R",
   "mod_parametric.R", "mod_pca.R", "mod_regression.R", "mod_viz_extra.R"
 )
 stopifnot(all(vapply(modulos_explicitos, function(arquivo) {
