@@ -24,7 +24,7 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Descritiva e frequências | 3 | pinguins (testado: médias por espécie e sexo, com faltantes), lebistes_parasitos (testado: mediana da contagem por trecho; frequências de sexo e trecho), lagostas_kelp_sexo (testado: médias por sítio e sexo, meses e classes de 5 mm) |
 | Regressão linear simples | 3 | morfometria_barbo, abalone_adultos, camarao_vannamei_biometria |
 | Retas por grupo | 3 | crabs_morfometria, pinguins, abalone_adultos (testados na tela e no Word, sessão 8) |
-| Regressão linear múltipla | 5 | solha_baltico_2008_t4, pinguins, abalone_adultos, camarao_vannamei_biometria, morfometria_barbo (os números conferidos na sessão 17) |
+| Regressão linear múltipla | 5 | solha_baltico_2008_t4, pinguins, abalone_adultos, camarao_vannamei_biometria, morfometria_barbo (testados na tela e no Word, sessão 18) |
 | Regressão logística | 2 | molinesias_parasitos, cabezon_maturidade |
 | Poisson / binomial negativa | 5 | recifes_ostras_heatmap (Poisson), salvelino_formalina_remocao, molinesias_parasitos, larvas_peixes_captura, lebistes_parasitos: testados na tela e no Word, sessão 13 (o de lebistes, só na tela) |
 | Potência / peso-comprimento | 4 | peixes_neotropicais_biometria, cangulo_crescimento, ruffe_biometria (os três testados na sessão 6), bighill_peixes |

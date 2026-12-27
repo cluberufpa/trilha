@@ -38,6 +38,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_agrupamentos.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_escalonamentos.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_permanova.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_regressao_multipla.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -654,7 +655,24 @@ caso_permanova <- function(dados, variaveis, grupo, arquivo, no_word, ..., no_sc
     import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
 }
 
+# Regressão múltipla, com os cinco conjuntos da sessão 18: com categoria, com a
+# ordem da coleta, com colinearidade e com uma linha que muda a conclusão. O
+# esperado é o F do modelo, direto do lm().
+abalone_adultos <- as.data.frame(clara::carregar_dados("abalone_adultos"))
+solha_2008 <- as.data.frame(clara::carregar_dados("solha_baltico_2008_t4"))
+camarao_biometria <- as.data.frame(clara::carregar_dados("camarao_vannamei_biometria"))
+caso_multipla <- function(dados, resposta, preditores, arquivo, no_word, ..., referencia = list(), no_script = NULL) {
+  p <- modifyList(list(resposta = resposta, preditores = preditores, referencia = referencia, cor = "",
+    rotulos = list(), titulo_grafico = "", autocorrelacao = FALSE, nivel_confianca = .95), list(...))
+  list(dados = dados, tela = multipla_clara_rodar, item = item_distancias("regressao_multipla", p),
+    esperado = function() unname(summary(lm(reformulate(preditores, resposta), dados))$fstatistic[1]),
+    import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
+}
+
 rotas_info <- list(
+  multipla_clara = list(chamada = exportacao_multipla_clara_chamada,
+    figura = exportacao_multipla_clara_figura,
+    estatistica = "resultado$ajuste$f", tabela = "IC 95%", resumo = "R² parcial"),
   escalonamentos_clara = list(chamada = exportacao_escalonamento_clara_chamada,
     figura = exportacao_escalonamento_clara_figura,
     estatistica = "100 * resultado$variancia$proporcao[1]", tabela = "Representação (%)", resumo = "vegan"),
@@ -807,6 +825,25 @@ casos <- list(
       "2 ficaram de fora", distancia = "manhattan", padronizar = FALSE)
   ),
   # PERMANOVA: comparar_perfis().
+  # Regressão múltipla: modelar_resposta().
+  multipla_clara = list(
+    pinguins = caso_multipla(pinguins, "massa_g", c("comprimento_nadadeira_mm", "comprimento_bico_mm",
+        "profundidade_bico_mm", "especie"), "pinguins.xlsx", "2 foram excluídas", referencia = list(especie = "Gentoo"),
+      cor = "especie", rotulos = list(massa_g = "Massa (g)", comprimento_nadadeira_mm = "Nadadeira (mm)",
+        comprimento_bico_mm = "Bico, comprimento (mm)", profundidade_bico_mm = "Bico, profundidade (mm)",
+        especie = "Espécie"),
+      no_script = c('referencia      = c(especie = "Gentoo")', "# Contagens de especie:", "colorir_por         = especie")),
+    solha = caso_multipla(solha_2008, "log_cpue_g", c("temperatura_fundo_c", "salinidade", "oxigenio_dissolvido_mg_l", "profundidade_m"), "solha.xlsx",
+      "Durbin-Watson", autocorrelacao = TRUE, titulo_grafico = "Solha no Báltico",
+      no_script = "avaliar_autocorrelacao = TRUE"),
+    abalone = c(tabela = "IC 99%", caso_multipla(abalone_adultos, "peso_carne_g", c("comprimento_mm", "diametro_mm", "altura_mm"),
+      "abalone.xlsx", "colinearidade alta", nivel_confianca = .99)),
+    camaroes = caso_multipla(camarao_biometria, "peso_g", c("comprimento_cm", "cefalotorax_cm"), "camaroes.xlsx",
+      "depende da linha 65"),
+    barbos = caso_multipla(barbos_com_falta, "altura_maxima_corpo", c("distancia_dorsal_pelvica", "comprimento_cabeca",
+        "diametro_horizontal_olho", "comprimento_pre_anal"), "barbos.xlsx", "altura_maxima_corpo",
+      rotulos = list(comprimento_cabeca = "Cabeça (mm)"))
+  ),
   permanova_clara = list(
     rios_com_unidade = caso_permanova(rios, taxons, "condicao", "rios.xlsx", "11 unidades", prefixo = "n_",
       unidade = "local_id", distancia = "bray_curtis", transformar = "raiz",

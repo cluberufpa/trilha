@@ -76,6 +76,7 @@ source("modules/escolhas_distancia.R", encoding = "UTF-8")
 source("modules/mod_agrupamentos.R", encoding = "UTF-8")
 source("modules/mod_escalonamentos.R", encoding = "UTF-8")
 source("modules/mod_permanova.R", encoding = "UTF-8")
+source("modules/mod_regressao_multipla.R", encoding = "UTF-8")
 source("modules/mod_experimental_design.R", encoding = "UTF-8")
 source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 # Este R local falha ao converter alguns arquivos UTF-8 quando o argumento
@@ -1115,23 +1116,12 @@ ui <- page_navbar(
         mod_registrar_execucao_ui("registrar_regression")
       )
     ),
-    nav_panel(
-      title = "Linear Múltipla",
-      # PENDENCIA-V1: implementar a Regressão Linear Múltipla (hoje é só tela provisória).
-      icon = icon("table-cells"),
-      card(
-        card_header("Regressão Linear Múltipla"),
-        card_body(
-          h5("Módulo em Desenvolvimento", class = "text-primary"),
-          p("Esta análise estará disponível em breve na Trilha!"),
-          helpText(
-            "Permitirá ajustar modelos com múltiplas variáveis preditoras. Exemplos de aplicação:",
-            tags$ul(
-              tags$li("Modelagem de crescimento em cultivos fechados (fases lag, log, desaceleração e estacionária)."),
-              tags$li("Curvas de seletividade de petrechos de pesca (redes de emalhe ou arrasto), estimando a probabilidade de retenção em função do comprimento do peixe.")
-            )
-          )
-        )
+    painel_sob_demanda("fluxo_regressao_multipla",
+      title = "Linear Múltipla", icon = icon("table-cells"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_regressao_multipla",
+        tagList(mod_seletor_base_analise_ui("base_regressao_multipla"), mod_regressao_multipla_ui("regressao_multipla")),
+        mod_registrar_execucao_ui("registrar_regressao_multipla")
       )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta binária")),
@@ -3057,6 +3047,18 @@ trilha::run_app(launch.browser = TRUE)</pre>
     curva_painel_server(id, curvas_dos_paineis[[id]], dados_analise, import_info, registro_bases_rv, cache_bases_rv,
                         revisao_dados_analise_rv, registro_execucoes_rv, contador_execucoes_rv)
   }))
+  iniciar_sob_demanda("fluxo_regressao_multipla", function() {
+    seletor <- mod_seletor_base_analise_server(
+      "base_regressao_multipla", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A regressão múltipla"
+    )
+    analise <- mod_regressao_multipla_server("regressao_multipla", seletor$dados)
+    mod_registrar_execucao_server(
+      "registrar_regressao_multipla", analise$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "regressao_multipla", "A regressão múltipla"
+    )
+  })
   iniciar_sob_demanda("regressao_contagem", function() {
     seletor <- mod_seletor_base_analise_server(
       "base_regressao_contagem", dados_analise, registro_bases_rv, cache_bases_rv,

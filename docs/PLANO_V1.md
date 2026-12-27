@@ -20,8 +20,7 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 2. Toda análise vai da tela ao Projeto R em ClaRa, com um só QMD, que gera o
    Word. Só os mapas ficam de fora, por enquanto; eles continuam no menu, pelo
    apoio à amostragem.
-3. O menu só mostra o que funciona. A regressão múltipla, hoje
-   só anunciada, entra funcionando; a PERMANOVA, o NMDS e as parcelas subdivididas já entraram.
+3. O menu só mostra o que funciona. A regressão múltipla, a PERMANOVA, o NMDS e as parcelas subdivididas já entraram.
 4. A Trilha abre e responde pelo menos tão rápido quanto a versão atual.
 5. O instalador dos alunos funciona num computador limpo.
 
@@ -29,19 +28,19 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples e retas por grupo, logística binária, Poisson e binomial negativa, PCA, agrupamento hierárquico, k-means, PCoA, NMDS, PERMANOVA, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples, retas por grupo e regressão linear múltipla, logística binária, Poisson e binomial negativa, PCA, agrupamento hierárquico, k-means, PCoA, NMDS, PERMANOVA, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
 | **Vai para o Projeto R pelo molde antigo** | Nenhuma, desde a sessão 15 |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
-| **Só anunciado no menu** | Linear múltipla, densidade, dependência espacial, ambiente nos pontos |
+| **Só anunciado no menu** | Densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 17 prontas, não resta
+Eram 21 itens em 23/12/2026; com as sessões 1 a 18 prontas, não resta
 nenhum.
 
 Das análises construídas do zero, que o professor pôs na V1 em 24 e 26/12/2026, já estão
-prontas as parcelas subdivididas, o k-means, a PCoA, o NMDS e a PERMANOVA. **Faltam três:** a
-regressão linear múltipla, o modelo de superfície de resposta e os polinômios ortogonais.
+prontas as parcelas subdivididas, o k-means, a PCoA, o NMDS, a PERMANOVA e a
+regressão linear múltipla. **Faltam duas:** o modelo de superfície de resposta e os polinômios ortogonais.
 
 ## A fila
 
@@ -68,8 +67,8 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 15 | ~~Agrupamentos~~ (feita) | `formar_grupos(metodo = "hierarquico")`, com a figura nova `grafico_dendrograma()` |
 | 16 | ~~k-means (análise nova)~~ (feita) | `formar_grupos(metodo = "kmeans")` |
 | 17 | ~~PERMANOVA, PCoA (métrico) e NMDS (não métrico) (análises novas)~~ (feita) | `comparar_perfis()` e `explorar_semelhancas(metodo = "pcoa"` ou `"nmds")` |
-| 18 | Regressão linear múltipla (análise nova) | argumento em `relacionar_variaveis()`, se couber |
-| 19 | Superfície de resposta, só o modelo (termos quadráticos e interação) | dentro da regressão múltipla |
+| 18 | ~~Regressão linear múltipla (análise nova)~~ (feita) | verbo novo, `modelar_resposta()` |
+| 19 | Superfície de resposta, só o modelo (termos quadráticos e interação) | dentro de `modelar_resposta()`, ou função própria se a chamada ficar mais clara |
 | 20 | Fator com níveis numéricos (doses, densidades, temperaturas): polinômios ortogonais, com o efeito dividido em linear, quadrático e cúbico e o teste da falta de ajuste (análise nova). Junto, se couber, o F do desdobramento no fatorial | argumento em `comparar_medias()`, se couber |
 
 ### Etapa 2: revisão geral
@@ -169,7 +168,7 @@ fila diz onde continuar.
   - Sem exagero: função muito parecida com outra não entra, e o nome segue a gramática da ClaRa.
   - *Referência de tamanho:* umas 50 funções ao fim, com folga para distribuir bem as análises. É
     uma referência, e não uma meta.
-  Saldo em 27/12/2026: 38 funções exportadas (13 de análise, 13 gráficos e 12 de apoio).
+  Saldo em 27/12/2026: 39 funções exportadas (14 de análise, 13 gráficos e 12 de apoio).
   Na revisão geral, a partir da sessão 21, ver se alguma função deve ser rearrumada. No fim do
   projeto, o professor revisa todas, uma por uma.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
@@ -411,65 +410,77 @@ fila diz onde continuar.
   depois da sessão 17: a PERMANOVA virou `comparar_perfis()`; os agrupamentos, `formar_grupos()`; a
   correlação, `correlacionar()`. Só mudaram as chamadas: as contas e os textos são os mesmos. Os
   projetos exportados antes com essas análises pedem a troca do nome da função.
-- **Próxima: sessão 18,** regressão linear múltipla. No menu há só um aviso, no `app.R` ("Linear
-  Múltipla", com a marca `PENDENCIA-V1`). Prompt da sessão:
+- 27/12/2026, **sessão 18 feita** (Trilha 0.3.48, ClaRa 0.41.0): regressão linear múltipla, da tela ao
+  Projeto R, com a função nova `modelar_resposta()`. As decisões e a conferência estão em
+  `REGRESSAO_MULTIPLA.md`. Em resumo:
+  - preditores numéricos e de categorias, com a categoria de referência sempre escrita;
+  - nada de *stepwise*: a comparação de modelos é só para ler, e a tela não marca nenhum preditor;
+  - a importância se lê pelo R² parcial, e a colinearidade, pelo VIF;
+  - a figura é `grafico_dispersao()`, com um painel por preditor e os outros na média;
+  - o resultado é refeito com erro robusto e sem a linha que mais pesa, e o texto avisa se a conclusão muda.
+  No Word de todas as análises, a figura e a sua legenda agora ficam na mesma página.
+- **Próxima: sessão 19,** superfície de resposta, só o modelo. Prompt da sessão:
 
 ```text
-Sessão 18: Regressão linear múltipla
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 18: Regressão linear múltipla".
+Sessão 19: Superfície de resposta
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 19: Superfície de resposta".
 
-Leia TRILHA/docs/PLANO_V1.md e siga a rotina de uma sessão. Construa a regressão linear múltipla, da
-tela ao Projeto R em ClaRa, nesta ordem: ClaRa, tela, Projeto R e testes. É análise nova: não há tela
-nem motor antigo, só um aviso no menu do app.R ("Linear Múltipla"). A superfície de resposta (termos
-quadráticos e interação) é a sessão 19: deixe a porta aberta, mas não a construa agora.
+Leia TRILHA/docs/PLANO_V1.md e TRILHA/docs/REGRESSAO_MULTIPLA.md e siga a rotina de uma sessão.
+Construa a superfície de resposta, só o modelo (dois preditores numéricos, com os termos quadráticos e
+a interação), da tela ao Projeto R em ClaRa, nesta ordem: ClaRa, tela, Projeto R e testes. É análise
+nova. O planejamento completo (composto central, Box-Behnken) fica para o projeto de quimiometria.
 
 Decida e explique:
-1. onde entra na ClaRa: um argumento de relacionar_variaveis(), como preditores = c(...), serve,
-   ou a chamada fica mais clara numa função própria? Vale a regra de "Regras que seguram o tamanho":
-   sem número fixo, com poucos parâmetros e fáceis de entender;
-2. que preditores entram: numéricos e de categorias (sexo, espécie), com a categoria de referência
-   escrita; quantos cabem para o número de linhas; o que recusar (coluna constante, uma que é a soma
-   das outras, mais preditores que linhas);
-3. selecionar variáveis ou não: o que dizer do passo a passo (stepwise) e do AIC; se houver
-   comparação de modelos, como mostrar sem escolher pelo aluno;
-4. a colinearidade: VIF (e o GVIF das categorias), o que concluir quando ele é alto e o que fazer;
-5. os testes e o efeito: o F do modelo, o teste de cada preditor com os outros no modelo, R² ajustado,
-   e como comparar a importância (coeficientes padronizados ou R² parcial);
-6. a figura principal, já que não há uma reta só: coeficientes com IC, efeito de cada preditor com os
-   outros parados (regressão parcial) ou observado contra previsto. Use as que a ClaRa já tem;
-7. os pressupostos: resíduos, variância, pontos influentes (distância de Cook), independência no
-   espaço e no tempo; o que o texto diz quando falham;
-8. a leitura de cada coeficiente ("com os outros no mesmo valor"), o cuidado com causa e efeito, a
-   previsão fora da faixa medida, e a diferença para a ANCOVA e para as retas por grupo;
-9. o que se reaproveita da tela e do molde da regressão simples sem copiar.
+1. onde entra na ClaRa: um argumento de modelar_resposta() ou uma função própria? Vale a chamada mais
+   fácil de entender;
+2. quantos preditores: só dois, ou três com o terceiro parado num valor; o que recusar (menos de três
+   valores diferentes num preditor, categorias, poucas linhas para seis coeficientes);
+3. a escala: centrar ou codificar de -1 a 1 para ajustar e devolver os coeficientes e o ótimo na
+   unidade do aluno;
+4. os testes, em ordem: o modelo; os termos de segunda ordem juntos (a curva é necessária?); a
+   interação; e a falta de ajuste, só quando há combinações repetidas;
+5. o ponto estacionário: máximo, mínimo ou sela, pelos autovalores; quando relatar e quando não
+   (fora da faixa medida, sela, curva sem evidência); se cabe um intervalo de confiança;
+6. a figura principal: contornos com os pontos medidos por cima, para se ver onde não há dado. Uma
+   função de figura nova só se nenhuma das que existem servir; nada de gráfico 3D como principal;
+7. os pressupostos e o ponto influente, reaproveitando a regressão múltipla;
+8. a leitura: não ler um coeficiente sozinho; previsão só onde há pontos; dados de campo descrevem, e
+   não otimizam;
+9. o que se reaproveita da tela, do motor e do molde da múltipla sem copiar, e onde a tela da múltipla
+   e a da polinomial devem apontar para esta.
 
-Conjuntos conferidos no R comum (lm, só linhas completas; Shapiro nos resíduos; ncvTest e vif do car):
-- solha_baltico_2008_t4 (179 arrastos): log_cpue_g por temperatura_fundo_c, salinidade,
-  oxigenio_dissolvido_mg_l e profundidade_m. F(4, 174) 68,77, R² 0,613, ajustado 0,604. Com os outros
-  no modelo, só o oxigênio (1,021; IC 0,718 a 1,323) e a profundidade (-0,045; p 0,008) contam; VIF de
-  2,5 a 3,8; variância desigual (p 0,0003); Durbin-Watson 1,59. Tem latitude e longitude: arrastos
-  vizinhos se parecem.
-- pinguins (342): massa_g pelas três medidas. F(3, 338) 359,67, R² 0,761; só a nadadeira conta (50,27 g
-  por mm). Com a especie no modelo, F(5, 336) 372,37, R² 0,847, e as três contam: nadadeira 20,24, bico
-  41,47 e profundidade 140,33, contra 20,05 (p 0,144) sem ela. É o caso para mostrar que o coeficiente
-  depende de quem mais está no modelo.
-- abalone_adultos (2.641): peso_carne_g por comprimento_mm, diametro_mm e altura_mm. R² 0,796; VIF 17,9
-  e 18,9 em comprimento e diâmetro: é o caso da colinearidade. A relação é curva, e a variância cresce.
-- camarao_vannamei_biometria (148 completos, de 170): peso_g por comprimento_cm e cefalotorax_cm. R²
-  0,934, mas o cefalotórax sai negativo (-5,67; VIF 3,76), e a linha 65 tem distância de Cook de 3,37:
-  é o caso do ponto influente. Conferir a linha antes de usar.
-- morfometria_barbo (100): altura_maxima_corpo por distancia_dorsal_pelvica, comprimento_cabeca,
-  diametro_horizontal_olho e comprimento_pre_anal. F(4, 95) 209,57, R² 0,898; só a primeira conta
-  (1,116), com VIF até 1,85 e resíduos bons: é o caso limpo.
+Falta um conjunto. Nenhum dos 48 da ClaRa tem dois fatores numéricos cruzados, com três ou mais níveis
+cada, que é o caso clássico. Procure primeiro um experimento real de pesca, aquicultura ou tecnologia do
+pescado com os dados abertos (licença que permita redistribuir) e traga a ficha para eu aprovar antes de
+pôr na ClaRa. Se não houver, use os quatro abaixo e diga o que ficou sem exemplo. Não invente dados sem
+dizer que são simulados.
+
+Conjuntos conferidos no R comum (lm com a, b, a:b, a² e b², só linhas completas; F dos três termos de
+segunda ordem contra o modelo de retas):
+- solha_baltico_2008_t4 (179): log_cpue_g por temperatura_fundo_c e salinidade. R² de 0,426 para 0,590;
+  F(3, 173) 22,96, p < 0,001; interação p < 0,001. O ponto estacionário (12,95 °C; 10,18) cai dentro da
+  faixa, mas é uma SELA (autovalores 0,255 e -0,159): é o caso para não relatar um ótimo.
+- solha_baltico_2008_t4 (179): log_cpue_g por oxigenio_dissolvido_mg_l e profundidade_m. R² de 0,602
+  para 0,637; F(3, 173) 5,41, p 0,001. É máximo, mas em 10,73 mg/l, e a faixa vai até 8,12: é o caso do
+  ótimo fora dos dados. Nenhum dos três termos conta sozinho (p de 0,16 a 0,76), só juntos.
+- camarao_vannamei_biometria (148): peso_g por comprimento_cm e cefalotorax_cm. R² de 0,934 para 0,954;
+  F(3, 142) 21,07, p < 0,001; falta de ajuste F(121, 21) 0,84, p 0,729 (há 21 linhas repetidas). É sela
+  fora da faixa. Confira se a linha 65 ainda pesa muito com a curva no modelo.
+- truta_riacho_crescimento (69): crescimento_especifico_pct_dia por racao_g e massa_inicial_g. R² de
+  0,507 para 0,535; F(3, 63) 1,30, p 0,28; falta de ajuste F(57, 6) 0,42, p 0,958; resíduos bons. É o caso em
+  que a curva não é necessária. A ração tem 7 valores, mas a temperatura muda junto com ela (15 e 22 °C),
+  e os peixes vivem em tanques: as linhas não são independentes.
+A falta de ajuste na solha dá F enorme com só 4 a 7 graus de liberdade de repetição: são arrastos quase
+iguais, e não repetições de verdade. Decida como não enganar o aluno nesse caso.
 
 Faça o máximo sem me esperar. Antes de fechar, revise os números contra o R comum, a tela no
 navegador e o Word página por página. Tudo em português do Brasil.
 
 Para fechar: testes passando, commits na ClaRa e na Trilha, plano atualizado e o prompt da sessão
-19 (superfície de resposta, só o modelo), com conjuntos conferidos, começando por "Sessão 19:
-Superfície de resposta" e pela ordem de renomear. Pergunte antes de enviar ao GitHub.
+20 (fator com níveis numéricos: polinômios ortogonais), com conjuntos conferidos, começando por
+"Sessão 20: Polinômios ortogonais" e pela ordem de renomear. Pergunte antes de enviar ao GitHub.
 ```
-- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (111
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (112
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o
   `test_relatorio_rds.R`, que pede a pasta de um projeto.

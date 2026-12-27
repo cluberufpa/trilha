@@ -409,6 +409,7 @@ exportacao_tipo_legivel <- function(tipo) {
     teste_f_variancias = "teste_f_duas_variancias",
     grafico_linhas = "grafico_de_linhas",
     regressao_linear = "regressao_linear",
+    regressao_multipla = "regressao_multipla",
     regressao_logistica = "regressao_logistica",
     correlacao = "correlacao",
     curva = "curva",
@@ -468,6 +469,8 @@ exportacao_pergunta <- function(execucao) {
                        p$resposta, p$condicao, p$bloco),
     grafico_linhas = sprintf("como '%s' se comporta ao longo de '%s'?", p$y, p$x),
     regressao_linear = sprintf("'%s' varia em função de '%s'?", p$resposta, p$preditor),
+    regressao_multipla = sprintf("como '%s' varia com %s, considerados juntos?", p$resposta,
+                                 paste0("'", unlist(p$preditores), "'", collapse = ", ")),
     regressao_logistica = sprintf("o que prevê a ocorrência de '%s'?", p$resposta),
     correlacao = sprintf("'%s' e '%s' variam juntas?", p$variavel_1, p$variavel_2),
     curva = sprintf("que curva descreve '%s' em função de '%s'?", p$resposta, p$preditor),
@@ -733,6 +736,21 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       ),
       "modelo <- stats::lm(formula_modelo, data = dados)",
       "summary(modelo)"
+    ),
+    regressao_multipla = c(
+      sprintf("variaveis_modelo <- %s", vetor_r(c(p$resposta, unlist(p$preditores)))),
+      "# Só as linhas com a resposta e todos os preditores.",
+      "dados_modelo <- stats::na.omit(as.data.frame(dados)[variaveis_modelo])",
+      if (length(p$referencia)) c(
+        "# A categoria de referência: as outras são comparadas com ela.",
+        sprintf("dados_modelo[[%s]] <- stats::relevel(factor(dados_modelo[[%s]], ordered = FALSE), ref = %s)",
+                vapply(names(p$referencia), texto_r, ""), vapply(names(p$referencia), texto_r, ""),
+                vapply(unlist(p$referencia), texto_r, ""))),
+      sprintf("modelo <- stats::lm(stats::reformulate(%s, response = %s), data = dados_modelo)",
+              vetor_r(unlist(p$preditores)), texto_r(p$resposta)),
+      "summary(modelo)",
+      "stats::drop1(modelo, test = \"F\")  # cada preditor, com os outros no modelo",
+      "car::vif(modelo)                   # os preditores repetem a mesma informação?"
     ),
     regressao_logistica = c(
       sprintf(
@@ -6150,6 +6168,196 @@ exportacao_contagem_clara_marcadores_readme <- function(item, nome_projeto, impo
   ))
 }
 
+# ---- Regressão linear múltipla em ClaRa ----------------------------------------
+# A rota ClaRa da tela "Linear Múltipla" (tipo regressao_multipla):
+# modelar_resposta() (ClaRa 0.41.0), com os preditores que o pesquisador marcou
+# e a categoria de referência sempre escrita. A figura principal é
+# grafico_dispersao(), com um painel por preditor numérico. As decisões estão
+# em docs/REGRESSAO_MULTIPLA.md.
+exportacao_multipla_clara_parametros <- function(item) {
+  p <- item$parametros
+  preditores <- as.character(unlist(p$preditores))
+  referencia <- unlist(p$referencia)
+  resposta <- as.character(p$resposta %||% "resposta")
+  rotulos <- unlist(p$rotulos)
+  nome_de <- function(coluna) unname(ifelse(is.element(coluna, names(rotulos)), rotulos[coluna], coluna))
+  cor <- as.character(p$cor %||% "")
+  if (length(cor) != 1L || is.na(cor)) cor <- ""
+  list(
+    resposta = resposta,
+    rotulo_resposta = nome_de(resposta),
+    preditores = preditores,
+    categorias = intersect(preditores, names(referencia)),
+    numericos = setdiff(preditores, names(referencia)),
+    referencia = referencia[intersect(preditores, names(referencia))],
+    # Só os nomes escritos; sem eles, a ClaRa usa o da coluna.
+    rotulos = rotulos[intersect(preditores, names(rotulos))],
+    nomes = nome_de(preditores),
+    nome_de = nome_de,
+    cor = cor,
+    autocorrelacao = isTRUE(p$autocorrelacao),
+    confianca = p$nivel_confianca %||% .95,
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+exportacao_multipla_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "regressao_multipla")
+}
+
+# Os painéis da figura: um por preditor numérico, na mesma grade da ClaRa.
+exportacao_multipla_paineis <- function(numericos) {
+  colunas <- if (numericos == 1L) 1L else if (is.element(numericos, c(2L, 4L))) 2L else 3L
+  list(colunas = colunas, linhas = as.integer(ceiling(numericos / colunas)))
+}
+
+exportacao_multipla_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  forma <- match.arg(forma)
+  q <- exportacao_multipla_clara_parametros(item)
+  argumentos <- c(
+    list(resposta = exportacao_nome_clara(q$resposta), preditores = ""),
+    if (length(q$referencia)) list(referencia = ""),
+    list(rotulo_resposta = encodeString(q$rotulo_resposta, quote = '"')),
+    if (length(q$rotulos)) list(rotulos = ""),
+    list(confianca = format(q$confianca, digits = 15, decimal.mark = ".")),
+    if (q$autocorrelacao) list(avaliar_autocorrelacao = "TRUE"))
+  antes <- nchar("  modelar_resposta(") + max(nchar(names(argumentos))) + 3L
+  argumentos$preditores <- exportacao_clara_vetor(
+    vapply(q$preditores, exportacao_nome_clara, "", USE.NAMES = FALSE), antes)
+  if (length(q$referencia)) argumentos$referencia <- exportacao_clara_vetor_rotulos(q$referencia, antes)
+  if (length(q$rotulos)) argumentos$rotulos <- exportacao_clara_vetor_rotulos(q$rotulos, antes)
+  # Com o c(...) em várias linhas, a nota iria parar depois da primeira: só os
+  # argumentos de uma linha levam nota.
+  notas <- c(
+    referencia = "as outras categorias são comparadas com esta",
+    rotulo_resposta = paste0("no texto e na figura", if (identical(q$rotulo_resposta, q$resposta)) ', ex.: "Massa (g)"'),
+    avaliar_autocorrelacao = "as linhas estão na ordem da coleta")
+  notas <- notas[!vapply(names(notas), function(n) grepl("\n", argumentos[[n]] %||% "", fixed = TRUE), logical(1))]
+  chamada <- exportacao_clara_chamada("modelar_resposta", argumentos, notas = notas, forma = forma)
+  unlist(strsplit(chamada, "\n", fixed = TRUE))
+}
+
+exportacao_multipla_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_multipla_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_dispersao",
+    c(if (nzchar(q$cor)) list(
+        colorir_por  = exportacao_nome_clara(q$cor),
+        rotulo_cores = encodeString(q$nome_de(q$cor), quote = '"')),
+      list(titulo              = exportacao_clara_titulo_arg(q$titulo),
+           explicacao          = f$explicacao,
+           mostrar_tendencia   = "TRUE",
+           mostrar_faixa       = "TRUE",
+           mostrar_coeficiente = "TRUE",
+           tamanho_texto       = "12",
+           fonte               = f$fonte)),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "fonte")],
+      colorir_por         = "só dá cor aos pontos",
+      mostrar_tendencia   = "o efeito do preditor, com os outros na média",
+      mostrar_faixa       = "o intervalo de confiança desse efeito",
+      mostrar_coeficiente = "o coeficiente e o p, no alto de cada painel"),
+    forma = forma)
+}
+
+exportacao_multipla_clara_pergunta <- function(q) {
+  sprintf("o que acompanha %s, quando %s são considerados juntos?", q$rotulo_resposta, exportacao_clara_lista(q$nomes))
+}
+
+# "Espécie (referência: Adelie)"
+exportacao_multipla_referencias <- function(q) exportacao_clara_lista(
+  sprintf("%s (%s)", q$nome_de(names(q$referencia)), unname(q$referencia)))
+
+exportacao_multipla_clara_textos <- function(item) {
+  q <- exportacao_multipla_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta, diga por que cada preditor foi escolhido e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Quando várias características mudam juntas, olhar uma de cada vez pode enganar: o que parece efeito de uma",
+            "pode ser de outra. A regressão linear múltipla considera todas ao mesmo tempo e descreve a relação de cada",
+            "uma com a resposta, entre observações com os mesmos valores das outras."), "",
+      sprintf("Neste estudo, examinou-se como %s varia com %s.", q$rotulo_resposta, exportacao_clara_lista(q$nomes))),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
+      paste(c(
+        "As análises foram feitas no R [@rcore2025].",
+        sprintf("A relação de %s com %s foi descrita por regressão linear múltipla, ajustada por mínimos quadrados, sem interações.",
+                q$rotulo_resposta, exportacao_clara_lista(q$nomes)),
+        if (length(q$referencia)) sprintf("As categorias foram comparadas com a de referência: %s.",
+                                          exportacao_multipla_referencias(q)),
+        "Os preditores foram definidos antes da análise, e nenhum foi retirado pelo valor de *p*.",
+        sprintf("Adotaram-se intervalos de confiança de %s%% e nível de significância de %s.", ic, alfa)), collapse = " "), "",
+      paste("Cada preditor foi testado com os outros no modelo, pelo teste F, e a sua contribuição foi descrita pelo R²",
+            "parcial [@cohen1988; @benshachar2020]. A colinearidade foi medida pelo fator de inflação da variância",
+            if (length(q$referencia)) "(VIF) e, nas categorias, pelo GVIF [@foxmonette1992]." else "(VIF) [@fox2019]."), "",
+      paste("A relação em linha reta foi conferida pelo teste de não aditividade de Tukey; a normalidade dos resíduos,",
+            "pelo de Shapiro-Wilk; e a constância da variância, pelo de Breusch-Pagan, com o pacote `car` [@fox2019].",
+            "Os testes foram lidos junto com os gráficos dos resíduos [@kozak2018]. Os coeficientes foram também",
+            "testados com erros padrão robustos (HC3) [@longervin2000], e o modelo foi refeito sem a observação de maior",
+            "distância de Cook [@cook1977]. As figuras foram construídas com o `ggplot2` [@wickham2016]."), "",
+      if (q$autocorrelacao) paste("A independência das observações foi conferida pelo teste de Durbin-Watson na ordem",
+        "das linhas, que corresponde à ordem da coleta.") else paste(
+        "A independência das observações depende do delineamento e deve ser justificada pela unidade amostral.")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: interprete cada coeficiente na unidade das variáveis, diga que preditores andam juntos e que variável não medida poderia explicar parte da relação. Compare com outros estudos.*", ""),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução e revise esta síntese depois de examinar os diagnósticos.*", "")
+  )
+}
+
+exportacao_multipla_clara_marcadores_script <- function(item) {
+  q <- exportacao_multipla_clara_parametros(item)
+  linhas <- exportacao_multipla_paineis(length(q$numericos))$linhas
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Regressão linear múltipla"),
+    PERGUNTA_COMENTARIO = strwrap(paste("Pergunta:", exportacao_multipla_clara_pergunta(q)),
+                                  width = 78, prefix = "# "),
+    COMENTARIO_REFERENCIA = if (length(q$referencia)) c(
+      "# referencia = é a categoria com que as outras se comparam. Trocá-la muda os",
+      "# coeficientes das categorias, e não o modelo: o R² e os outros ficam iguais."),
+    COMENTARIO_ORDEM = if (q$autocorrelacao) c(
+      "# avaliar_autocorrelacao = TRUE só vale quando as linhas da planilha estão na",
+      "# ordem da coleta.") else c(
+      "# Se as linhas estão na ordem da coleta, acrescente avaliar_autocorrelacao = TRUE."),
+    CHAMADA_MODELAR = exportacao_multipla_clara_chamada(item, "script"),
+    FIGURA_PRINCIPAL = exportacao_multipla_clara_figura(item, "script"),
+    ALTURA_FIGURA = as.character(if (linhas == 1L) 12L else 9L * linhas)
+  )
+}
+
+exportacao_multipla_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_multipla_clara_parametros(item)
+  citar <- function(x) encodeString(x, quote = '"')
+  linhas <- exportacao_multipla_paineis(length(q$numericos))$linhas
+  c(exportacao_clara_secoes(manifesto, exportacao_multipla_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_MODELAR = exportacao_multipla_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_multipla_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    TBL_COEFICIENTES_CAP = citar(sprintf("Coeficientes da regressão linear múltipla de %s.", q$rotulo_resposta)),
+    TBL_RESUMO_CAP = citar(sprintf("O que cada preditor acrescenta aos outros na explicação de %s.", q$rotulo_resposta)),
+    FRASE_FIGURA = paste0("A @fig-multipla mostra a relação de ", q$rotulo_resposta, " com ",
+      if (length(q$numericos) == 1L) q$nome_de(q$numericos) else "cada preditor numérico",
+      ", descontado o efeito dos outros."),
+    ALTURA_FIGURA = as.character(if (linhas == 1L) 3.6 else min(8, 2.7 * linhas))
+  ))
+}
+
+exportacao_multipla_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_multipla_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    VARIAVEIS_README = c(
+      sprintf("- resposta: **%s**;", q$rotulo_resposta),
+      sprintf("- preditores numéricos: **%s**;", exportacao_clara_lista(q$nome_de(q$numericos))),
+      if (length(q$referencia)) sprintf("- categorias, com a de referência entre parênteses: **%s**;",
+                                        exportacao_multipla_referencias(q))),
+    PERGUNTA_README = exportacao_multipla_clara_pergunta(q)
+  ))
+}
+
 # ---- Proporções em ClaRa: o qui-quadrado de independência --------------------
 # A rota ClaRa da tela do qui-quadrado (tipo qui_quadrado):
 # comparar_proporcoes() (ClaRa 0.23.0), com uma linha por observação ou com a
@@ -8534,8 +8742,13 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # A PCA, os agrupamentos, os escalonamentos e a PERMANOVA seguem o mesmo caminho: as médias das variáveis e o
   # grupo das cores ou da comparação.
   multivariada <- is.element(item$tipo, c("pca", "hca", "kmeans", "escalonamento", "permanova"))
-  descricao <- multivariada || identical(item$tipo, "estatistica_descritiva")
-  descritas <- as.character(unlist(item$parametros$variaveis))
+  # Na regressão múltipla também: as médias da resposta e dos preditores
+  # numéricos, e a contagem de cada categoria.
+  multipla <- identical(item$tipo, "regressao_multipla")
+  if (multipla) multipla_q <- exportacao_multipla_clara_parametros(item)
+  descricao <- multivariada || multipla || identical(item$tipo, "estatistica_descritiva")
+  descritas <- if (multipla) c(multipla_q$resposta, multipla_q$preditores) else
+    as.character(unlist(item$parametros$variaveis))
   ramo <- identical(item$base_tipo, "derivada")
 
   receita <- exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa)
@@ -8582,7 +8795,8 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     frequencias <- identical(as.character(item$parametros$medida), "frequencias")
     de_categorias <- function(colunas) colunas[vapply(colunas, function(coluna)
       is.factor(base_tela[[coluna]]) || is.character(base_tela[[coluna]]), logical(1))]
-    grupos_da_tela <- as.character(unlist(if (multivariada) item$parametros$grupo else item$parametros$grupos))
+    grupos_da_tela <- if (multipla) unique(c(multipla_q$categorias, multipla_q$cor)) else
+      as.character(unlist(if (multivariada) item$parametros$grupo else item$parametros$grupos))
     fatores <- de_categorias(c(grupos_da_tela[nzchar(grupos_da_tela)], if (frequencias) descritas))
     passo_fator <- exportacao_clara_passo_fatores(base_tela, fatores)
   } else if (uma_categorica) {
@@ -8661,7 +8875,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # Sem grupos, uma média por medida (na regressão, chamadas resposta e
   # preditor; nas outras, pelo nome da coluna).
   carimbo_numeros <- if (descricao) {
-    contadas <- if (frequencias) descritas[!vapply(base_tela[descritas], is.numeric, logical(1)) |
+    contadas <- if (multipla) multipla_q$categorias else if (frequencias) descritas[!vapply(base_tela[descritas], is.numeric, logical(1)) |
                                              is.na(as.numeric(item$parametros$amplitude_classe %||% NA))]
     medidas <- setdiff(descritas, contadas)
     contar <- function(coluna) {
@@ -8673,7 +8887,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
         "base |>",
         sprintf("  count(%s)", exportacao_nome_clara(coluna)))
     }
-    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero, em_lista = multivariada),
+    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero, em_lista = multivariada || multipla),
       unlist(lapply(contadas, contar)))
   } else if (sem_grupos && !regressao) {
     exportacao_clara_carimbo_medias(base_tela, medidas, numero)
@@ -8930,6 +9144,11 @@ molde_projeto_registro <- list(
     marcadores_qmd = exportacao_logistica_clara_marcadores_qmd,
     marcadores_readme = exportacao_logistica_clara_marcadores_readme),
   # Contagens em ClaRa: relacionar_variaveis(familia = ).
+  multipla_clara = molde_clara("regressao_multipla", "multipla_clara",
+    seleciona = exportacao_multipla_clara_aceita,
+    marcadores_script = exportacao_multipla_clara_marcadores_script,
+    marcadores_qmd = exportacao_multipla_clara_marcadores_qmd,
+    marcadores_readme = exportacao_multipla_clara_marcadores_readme),
   contagem_clara = molde_clara("regressao_poisson", "contagem_clara",
     seleciona = exportacao_contagem_clara_aceita,
     marcadores_script = exportacao_contagem_clara_marcadores_script,

@@ -76,11 +76,15 @@ resultados <- list(
     "permanova",
     list(variaveis = c("x", "y", "z"), grupo = "grupo", distancia = "euclidiana", padronizar = TRUE,
          permutacoes = 99L, semente = 1L)
+  ), dados),
+  trilha_executar(execucao(
+    "regressao_multipla",
+    list(resposta = "y", preditores = c("x", "grupo"), referencia = list(grupo = as.character(dados$grupo[1])))
   ), dados)
 )
 
 stopifnot(
-  length(resultados) == 14L,
+  length(resultados) == 15L,
   all(vapply(resultados, inherits, logical(1), "resultado_catalyser")),
   inherits(resultados[[2]]$objeto, "lm"),
   is.list(resultados[[3]]$objeto),
@@ -96,6 +100,7 @@ stopifnot(
   inherits(resultados[[12]]$objeto, "kmeans"),
   inherits(resultados[[13]]$objeto, "metaMDS"),
   inherits(resultados[[14]]$objeto, "anova.cca"),
+  inherits(resultados[[15]]$objeto, "lm"),
   identical(resultados[[14]]$tabela$Teste, rep(c("PERMANOVA", "Dispersão"), 3:2))
 )
 

@@ -767,6 +767,70 @@ trilha_regressao_contagem <- function(dados, p,
   )
 }
 
+#' Regressao linear multipla
+#'
+#' Relaciona uma resposta numérica com vários preditores juntos. Os números e as
+#' frases são os de `clara::modelar_resposta()`.
+#'
+#' @param dados Um data.frame.
+#' @param p Lista com `resposta`, `preditores` (dois ou mais) e, com preditores
+#'   de categorias, `referencia` (uma categoria para cada um, com o nome da
+#'   coluna). Opcionais: `rotulos` (uma lista com o nome de cada coluna), `cor`
+#'   (a coluna que só colore os pontos), `autocorrelacao` e `nivel_confianca`.
+#' @return Lista com `narrativa`, `descritivos` (o que cada preditor
+#'   acrescenta), `tabela`, `grafico`, `pressupostos`, `diagnosticos`, `console`
+#'   e `objeto` (o `lm`), pela ClaRa.
+#' @export
+trilha_regressao_multipla <- function(dados, p) {
+  preditores <- unique(as.character(unlist(p$preditores)))
+  cor <- as.character(trilha_ou(p$cor, ""))
+  cor <- cor[nzchar(cor)]
+  trilha_colunas(dados, c(p$resposta, preditores, cor))
+  escritos <- unlist(p$rotulos)
+  rotulo <- function(coluna) unname(ifelse(is.element(coluna, names(escritos)), escritos[coluna], coluna))
+  rotulos <- escritos[intersect(preditores, names(escritos))]
+  referencia <- unlist(p$referencia)
+  resultado <- do.call(clara::modelar_resposta, c(
+    list(as.data.frame(dados), resposta = as.name(p$resposta),
+         preditores = as.call(c(as.name("c"), lapply(preditores, as.name))),
+         rotulo_resposta = rotulo(p$resposta),
+         confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95)),
+         avaliar_autocorrelacao = isTRUE(p$autocorrelacao)),
+    if (length(referencia)) list(referencia = referencia),
+    if (length(rotulos)) list(rotulos = rotulos)))
+  textos <- clara::escrever_resultados(resultado)
+  coeficientes <- resultado$coeficientes
+  contribuicao <- resultado$preditores
+  pressupostos <- resultado$pressupostos
+  ajuste <- resultado$ajuste
+  nomes <- function(x) unname(resultado$nomes$rotulos[x])
+  termo <- ifelse(coeficientes$preditor == "intercepto", "Intercepto", nomes(coeficientes$preditor))
+  list(
+    # Sem o itálico do Markdown das frases da ClaRa (*p*).
+    narrativa = gsub("*", "", trimws(gsub(" +", " ", paste(textos$amostra, textos$teste, textos$coeficientes,
+      textos$sem_evidencia, textos$efeito, textos$colinearidade, textos$alerta))), fixed = TRUE),
+    descritivos = data.frame(Preditor = nomes(contribuicao$preditor), GL = contribuicao$gl, F = contribuicao$f,
+      `p-valor` = contribuicao$p, `R² parcial` = contribuicao$r2_parcial, VIF = contribuicao$vif, check.names = FALSE),
+    tabela = data.frame(
+      Termo = ifelse(nzchar(coeficientes$categoria), paste0(termo, ": ", coeficientes$categoria), termo),
+      Estimativa = coeficientes$estimativa, `Erro-padrão` = coeficientes$ep, t = coeficientes$t,
+      `p-valor` = coeficientes$p, `IC inferior` = coeficientes$ic_inf, `IC superior` = coeficientes$ic_sup,
+      check.names = FALSE),
+    grafico = do.call(clara::grafico_dispersao, c(list(resultado, explicacao = FALSE),
+      if (length(cor)) list(colorir_por = as.name(cor), rotulo_cores = rotulo(cor)))),
+    pressupostos = data.frame(
+      Verificação = sprintf("%s (%s)", pressupostos$pressuposto, pressupostos$teste),
+      Resultado = paste0(vapply(pressupostos$p, trilha_p, character(1)), ": ", pressupostos$leitura),
+      check.names = FALSE),
+    diagnosticos = data.frame(
+      Indicador = c("N", "Linhas excluídas", "R²", "R² ajustado", "Erro padrão dos resíduos", "GL residuais",
+                    "Maior VIF"),
+      Valor = c(ajuste$n, resultado$amostra$excluidas, ajuste$r2, ajuste$r2_ajustado, ajuste$erro_padrao,
+                ajuste$gl_residuos, max(contribuicao$vif))),
+    console = utils::capture.output(print(resultado)), objeto = resultado$modelo
+  )
+}
+
 #' Teste t de Student, nas tres variantes
 #'
 #' @param dados Um data.frame.
@@ -2471,6 +2535,7 @@ trilha_executar <- function(execucao, dados = NULL) {
     descricao_exploratoria = trilha_descricao(dados, p),
     estatistica_descritiva = trilha_resumo_descritivo(dados, p),
     regressao_linear = trilha_regressao(dados, p, logistica = FALSE),
+    regressao_multipla = trilha_regressao_multipla(dados, p),
     regressao_logistica = trilha_regressao(dados, p, logistica = TRUE),
     regressao_poisson = trilha_regressao_contagem(dados, p, familia = "poisson"),
     regressao_binomial_negativa = trilha_regressao_contagem(dados, p, familia = "binomial_negativa"),
