@@ -43,7 +43,9 @@ Eram 21 itens em 23/12/2026; com as sessões 1 a 13 prontas, são 2:
 A esses 2 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026 (as parcelas subdivididas já estão prontas): k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. Em 26/12/2026 entraram também os polinômios ortogonais. São 7 ao todo.
+resposta. Em 26/12/2026 entraram também os polinômios ortogonais e, na mesma sessão do
+NMDS, o escalonamento métrico (PCoA). São 7 ao todo, com os dois escalonamentos contados
+como uma análise.
 
 ## A fila
 
@@ -69,7 +71,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 14 | PCA | a decidir na sessão |
 | 15 | Agrupamentos | a decidir na sessão |
 | 16 | k-means (análise nova) | junto com os agrupamentos, se couber |
-| 17 | PERMANOVA com NMDS (análises novas, pacote `vegan`) | a decidir na sessão |
+| 17 | PERMANOVA com os dois escalonamentos multidimensionais: o métrico (PCoA) e o não métrico (NMDS) (análises novas, pacote `vegan`) | a decidir na sessão |
 | 18 | Regressão linear múltipla (análise nova) | argumento em `relacionar_variaveis()`, se couber |
 | 19 | Superfície de resposta, só o modelo (termos quadráticos e interação) | dentro da regressão múltipla |
 | 20 | Fator com níveis numéricos (doses, densidades, temperaturas): polinômios ortogonais, com o efeito dividido em linear, quadrático e cúbico e o teste da falta de ajuste (análise nova). Junto, se couber, o F do desdobramento no fatorial | argumento em `comparar_medias()`, se couber |
@@ -208,6 +210,10 @@ fila diz onde continuar.
    faixa testada. O exemplo da aula (conversão alimentar em 98 dias) parece ser de
    medidas repetidas: conferir, e usar como principal um com doses sorteadas. A revisão
    geral passou a começar na sessão 21, e a V1 fecha na 26.
+9. O escalonamento multidimensional entra na V1 nos dois tipos, na sessão 17
+   (26/12/2026): o métrico (PCoA), que procura manter as distâncias, e o não métrico
+   (NMDS), que mantém só a ordem delas. O pesquisador escolhe o tipo e a distância, e os
+   dois vão escritos na chamada. A PERMANOVA usa a mesma distância.
 
 ## Andamento
 
