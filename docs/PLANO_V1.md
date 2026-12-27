@@ -40,10 +40,10 @@ Eram 21 itens em 23/12/2026; com as sessões 1 a 13 prontas, são 2:
 
 - **Multivariada (2):** PCA e agrupamentos.
 
-A esses 2 somam-se **4 análises a construir do zero** (cálculo, tela e Projeto R),
+A esses 2 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026 (as parcelas subdivididas já estão prontas): k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
-resposta. São 6 ao todo.
+resposta. Em 26/12/2026 entraram também os polinômios ortogonais. São 7 ao todo.
 
 ## A fila
 
@@ -72,22 +72,23 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 17 | PERMANOVA com NMDS (análises novas, pacote `vegan`) | a decidir na sessão |
 | 18 | Regressão linear múltipla (análise nova) | argumento em `relacionar_variaveis()`, se couber |
 | 19 | Superfície de resposta, só o modelo (termos quadráticos e interação) | dentro da regressão múltipla |
+| 20 | Fator com níveis numéricos (doses, densidades, temperaturas): polinômios ortogonais, com o efeito dividido em linear, quadrático e cúbico e o teste da falta de ajuste (análise nova). Junto, se couber, o F do desdobramento no fatorial | argumento em `comparar_medias()`, se couber |
 
 ### Etapa 2: revisão geral
 
 | # | Sessão |
 |---|---|
-| 20 | Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`. Fecha com o teste do professor: um projeto com duas ou mais análises e duas ou mais bases, antes de começar a 21 |
-| 21 | Importar, preparar e bases derivadas, com uma planilha suja |
-| 22 | Planejamentos e Laboratório de Conceitos |
-| 23 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
+| 21 | Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`. Fecha com o teste do professor: um projeto com duas ou mais análises e duas ou mais bases, antes de começar a 22 |
+| 22 | Importar, preparar e bases derivadas, com uma planilha suja |
+| 23 | Planejamentos e Laboratório de Conceitos |
+| 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
 
 ### Etapa 3: entrega
 
 | # | Sessão |
 |---|---|
-| 24 | Instalação num R limpo, medida de velocidade e correções finais |
-| 25 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
+| 25 | Instalação num R limpo, medida de velocidade e correções finais |
+| 26 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
 
 Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
 16 ainda falam da CatalyseR. Com a V1 congelada, cada capítulo casa com uma análise
@@ -96,7 +97,7 @@ que já não muda de nome nem de tela.
 ### Depois da V1
 
 **Na Trilha 1.1:** diversidade e análise de redundância, que o pessoal de Bragança
-usa muito. Também esperam: doses por regressão, Dunnett, Scott-Knott, curvas
+usa muito. Também esperam: Dunnett, Scott-Knott, curvas
 logísticas por grupo, os mapas só anunciados (densidade, dependência espacial,
 ambiente nos pontos) e o envio ao CRAN. Ideia nova entra aqui, não na fila.
 
@@ -173,7 +174,7 @@ fila diz onde continuar.
   quatro das cinco usadas.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
-- **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 20, `EAPADados`.
+- **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 21, `EAPADados`.
 - **Dois arquivos grandes,** `exportacao_comunicacao.R` (8.131 linhas) e
   `mod_planejamento_observacional.R` (7.554), só se dividem na revisão geral, um
   de cada vez, sem mudar o comportamento.
@@ -192,12 +193,21 @@ fila diz onde continuar.
    Monitoramento (24/12/2026, Trilha 0.3.28).
 6. Parcelas subdivididas, NMDS e o modelo de superfície de resposta entram na V1;
    diversidade e redundância, na 1.1 (24/12/2026).
-7. O `EAPADados` sai das dependências da Trilha na sessão 20 (24/12/2026). Antes
+7. O `EAPADados` sai das dependências da Trilha na sessão 21 (24/12/2026). Antes
    disso, as curvas (sessões 6 e 7) e as retas por grupo (sessão 8) deixaram de
-   usar as funções dele. Na sessão 20 saem o que restar nos moldes antigos e no projeto
+   usar as funções dele. Na sessão 21 saem o que restar nos moldes antigos e no projeto
    com várias análises, os dados dele nos testes, a linha do `DESCRIPTION` e o
    passo do instalador. O repositório continua no ar, porque o livro e projetos já
    exportados o usam.
+8. Os polinômios ortogonais entram na V1, em sessão própria depois da 19
+   (26/12/2026). É a aula 17 da bioestatística: com níveis numéricos, a pergunta é a
+   forma da resposta, e não quais médias diferem, e o Tukey não a responde. Antes estavam
+   na 1.1, como "doses por regressão". Começar por um fator, em DIC e DBC; o
+   fatorial com doses se decide na sessão. Entrega a ANOVA com o efeito dividido, a falta
+   de ajuste, a curva com as médias e a dose de máxima resposta, só quando ela cai na
+   faixa testada. O exemplo da aula (conversão alimentar em 98 dias) parece ser de
+   medidas repetidas: conferir, e usar como principal um com doses sorteadas. A revisão
+   geral passou a começar na sessão 21, e a V1 fecha na 26.
 
 ## Andamento
 
@@ -229,7 +239,7 @@ fila diz onde continuar.
   frequências, uma ou mais variáveis e até dois grupos, da tela ao Projeto R. As
   figuras são as que a ClaRa já tinha. "Conhecer as Variáveis" continua como está.
   De passagem, as tabelas de todas as análises deixaram de escrever 1,457 no lugar
-  de 1457. O `mod_description.R`, fora do menu, ficou para a limpeza da sessão 23.
+  de 1457. O `mod_description.R`, fora do menu, ficou para a limpeza da sessão 24.
   **Próxima: sessão 6,** potência e Von Bertalanffy. Conjuntos conferidos:
   `cangulo_crescimento` (b = 2,86) e `ruffe_biometria` (736 peixes, b = 2,92) na
   potência; `haemulon_crescimento` (Linf = 313 mm, k = 0,49) e `snapper_hg`
@@ -248,7 +258,7 @@ fila diz onde continuar.
   nos conjuntos de exemplo saía com o arquivo errado; e o EAPADados no README.
   **Fica para depois:** o projeto com várias análises e várias bases não foi
   testado. Esse teste, com duas ou mais análises e duas ou mais bases, fecha a
-  sessão 20 e é do professor, antes de começar a 21.
+  sessão 21 e é do professor, antes de começar a 22.
 - 25/12/2026, **sessão 7 feita** (Trilha 0.3.35, ClaRa 0.29.0): exponencial,
   logarítmica, polinomial (grau 2 ou 3, escrito na chamada) e logística em
   `modelar_curva()`, da tela ao Projeto R, sem função nova na ClaRa. As telas
@@ -270,7 +280,7 @@ fila diz onde continuar.
 - 25/12/2026, **sessão 8 feita** (Trilha 0.3.37, ClaRa 0.30.0): retas por grupo com
   `relacionar_variaveis(grupos = )`, da tela ao Projeto R, sem função nova na ClaRa.
   O molde antigo `regressao_linear` saiu, menos o roteiro usado no projeto com várias
-  análises (sessão 20) e os arquivos de apoio que outros moldes copiam. Decisões:
+  análises (sessão 21) e os arquivos de apoio que outros moldes copiam. Decisões:
   - duas perguntas, nesta ordem: as inclinações diferem (teste F da interação)? Se
     não, as alturas diferem (retas paralelas contra uma reta só)? A resposta fica em
     `resultado$conclusao`: `"inclinacoes_diferentes"`, `"paralelas"` ou `"uma_reta"`;
