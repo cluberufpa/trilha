@@ -9,13 +9,13 @@ exportação); não precisa da Trilha instalada.
 ## Um convite a aprender programação
 
 Na ClaRa, cada função responde a uma pergunta da pesquisa, em português:
-`comparar_medias()` compara os grupos, aqui por várias
+`comparar_perfis()` compara os grupos, aqui por várias
 variáveis juntas; `grafico_dispersao()` desenha a figura principal; `escrever_resultados()`
 escreve as frases do relatório. Por trás
 de cada função roda R comum, no estilo do tidyverse. Para vê-lo, acrescente
 `mostrar_codigo = TRUE` a qualquer chamada: a função imprime o código que
 vai rodar, com os nomes das suas colunas, e o código mostrado é exatamente
-o que rodou. Para entender uma função, digite `ajuda(comparar_medias)`
+o que rodou. Para entender uma função, digite `ajuda(comparar_perfis)`
 no console.
 
 ## O que você encontra
@@ -53,7 +53,7 @@ Cada arquivo tem um papel só:
 
 | No script e no relatório | O que guarda | Cópia salva pelo script |
 |---|---|---|
-| `resultado <- ... comparar_medias(...)` | a PERMANOVA, a dispersão, os pares e o resumo dos grupos | `saida/tabelas/permanova.csv`, `dispersao.csv`, `pares.csv`, `grupos.csv`, `variaveis.csv` |
+| `resultado <- ... comparar_perfis(...)` | a PERMANOVA, a dispersão, os pares e o resumo dos grupos | `saida/tabelas/permanova.csv`, `dispersao.csv`, `pares.csv`, `grupos.csv`, `variaveis.csv` |
 | `resultado \|> grafico_dispersao(...)` | a figura principal, o mapa das distâncias com os grupos em cores | `saida/figuras/mapa.png` |
 | `textos <- resultado \|> escrever_resultados()` | as frases do relatório | no texto: `` `r textos$teste` `` |
 

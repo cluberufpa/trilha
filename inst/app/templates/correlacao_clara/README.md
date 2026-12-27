@@ -9,12 +9,12 @@ exportação); não precisa da Trilha instalada.
 ## Um convite a aprender programação
 
 Na ClaRa, cada função responde a uma pergunta da pesquisa, em português:
-`relacionar_variaveis()` mede quanto duas variáveis andam juntas;
+`correlacionar()` mede quanto duas variáveis andam juntas;
 `grafico_dispersao()` desenha a figura principal; `escrever_resultados()` escreve as frases do relatório. Por trás
 de cada função roda R comum, no estilo do tidyverse. Para vê-lo, acrescente
 `mostrar_codigo = TRUE` a qualquer chamada: a função imprime o código que
 vai rodar, com os nomes das suas colunas, e o código mostrado é exatamente
-o que rodou. Para entender uma função, digite `ajuda(relacionar_variaveis)`
+o que rodou. Para entender uma função, digite `ajuda(correlacionar)`
 no console.
 
 ## O que você encontra
@@ -52,7 +52,7 @@ Cada arquivo tem um papel só:
 
 | No script e no relatório | O que guarda | Cópia salva pelo script |
 |---|---|---|
-| `resultado <- ... relacionar_variaveis(...)` | o coeficiente, o intervalo, o p e os pressupostos | `saida/tabelas/teste.csv`, `coeficientes.csv` |
+| `resultado <- ... correlacionar(...)` | o coeficiente, o intervalo, o p e os pressupostos | `saida/tabelas/teste.csv`, `coeficientes.csv` |
 | `resultado \|> grafico_dispersao(...)` | a figura principal | {{ARQUIVO_FIGURAS}} |
 | `textos <- resultado \|> escrever_resultados()` | as frases do relatório | no texto: `` `r textos$teste` `` |
 
@@ -128,7 +128,7 @@ não é alterada.
 O intervalo de confiança vem da transformação z de Fisher e tem sempre os dois
 lados. O script mostra o r e o ρ lado a lado, em `resultado$coeficientes`:
 quando se afastam, a relação é curva ou há pontos extremos. O método fica
-escrito em `correlacao =`; qualquer troca vai no script e no relatório.
+escrito em `metodo =`; qualquer troca vai no script e no relatório.
 
 A correlação trata as duas variáveis do mesmo jeito. Para prever uma pela
 outra, ou para dizer quanto uma muda a cada unidade da outra, a análise é a

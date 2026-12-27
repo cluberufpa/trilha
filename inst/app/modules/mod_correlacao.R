@@ -3,7 +3,7 @@
 # Base Compartilhada/Base Derivada -> Executar -> Registrar -> Comunicação.
 #
 # A tela roda a análise como o projeto vai rodar: monta o texto da chamada
-# de relacionar_variaveis() com a mesma função do exportador
+# de correlacionar() com a mesma função do exportador
 # (exportacao_correlacao_clara_chamada()) e o avalia com a base da tela. As
 # duas variáveis têm o mesmo papel: não há resposta nem preditor. O método é
 # do pesquisador; a tela mostra os dois coeficientes lado a lado e avisa
@@ -202,7 +202,7 @@ mod_correlacao_server <- function(id, data_rv, import_info) {
                                           clara::formatar_numero(tabela$ic_sup, 2))
       tagList(
         div(class = "small text-muted mb-2",
-            sprintf("Análise feita pela ClaRa %s: correlação de %s (relacionar_variaveis()).",
+            sprintf("Análise feita pela ClaRa %s: correlação de %s (correlacionar()).",
                     r$versao_clara, if (identical(r$parametros$metodo, "spearman")) "Spearman" else "Pearson")),
         clara_tela_titulo("Narrativa automática"),
         div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
@@ -270,7 +270,7 @@ mod_correlacao_server <- function(id, data_rv, import_info) {
     })
 
     # O código é o da ClaRa, as mesmas chamadas do Projeto R, seguidas do R
-    # comum que roda por trás de relacionar_variaveis().
+    # comum que roda por trás de correlacionar().
     codigo <- reactive({
       r <- resultado_rv(); req(r)
       item <- list(tipo = "correlacao", parametros = r$parametros)
@@ -291,7 +291,7 @@ mod_correlacao_server <- function(id, data_rv, import_info) {
         "textos <- resultado |>",
         "  escrever_resultados()",
         "",
-        "# ---- O R comum por trás de relacionar_variaveis() ----",
+        "# ---- O R comum por trás de correlacionar() ----",
         "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
         clara_tela_codigo(r$chamada, data_rv())
       ), collapse = "\n")

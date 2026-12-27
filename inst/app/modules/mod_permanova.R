@@ -4,7 +4,7 @@
 # permutações. O módulo segue o contrato das telas que vão para o Projeto R:
 # Base Compartilhada/Base Derivada -> Executar -> Registrar -> Comunicação.
 #
-# A tela monta a chamada de comparar_medias(variaveis = ) com a mesma função do
+# A tela monta a chamada de comparar_perfis() com a mesma função do
 # exportador (exportacao_permanova_clara_chamada()) e a avalia com a base da
 # tela. Ela pergunta quem é independente: com subamostras, a unidade entra pela
 # média; se uma coluna parece ser a unidade e não foi escolhida, a tela avisa.
@@ -174,7 +174,7 @@ mod_permanova_server <- function(id, data_rv, import_info) {
       textos <- unclass(r$textos)
       tagList(
         div(class = "small text-muted mb-2",
-            sprintf("Análise feita pela ClaRa %s: comparar_medias(variaveis = ).", r$versao_clara)),
+            sprintf("Análise feita pela ClaRa %s: comparar_perfis().", r$versao_clara)),
         if (nzchar(r$unidade_provavel)) aviso(
           strong("Cada linha é mesmo independente? "),
           sprintf(paste("A coluna %s se repete nas linhas e fica sempre no mesmo grupo: parece ser a réplica.",
@@ -247,7 +247,7 @@ mod_permanova_server <- function(id, data_rv, import_info) {
         "resultado |>", exportacao_permanova_clara_figura(item, "script"), "",
         "resultado |>", "  grafico_boxplot()  # o espalhamento de cada grupo", "",
         "textos <- resultado |>", "  escrever_resultados()", "",
-        "# ---- O R comum por trás de comparar_medias() ----",
+        "# ---- O R comum por trás de comparar_perfis() ----",
         "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
         clara_tela_codigo(r$chamada, data_rv())), collapse = "\n")
     })

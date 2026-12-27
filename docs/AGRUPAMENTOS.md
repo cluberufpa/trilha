@@ -3,7 +3,7 @@
 ## Hierárquico (sessão 15)
 
 **Situação em 26/12/2026 (Trilha 0.3.44, ClaRa 0.37.0):** da tela ao Projeto R em ClaRa, com
-`explorar_semelhancas(metodo = "hierarquico")`. A tela é `modules/mod_agrupamentos.R`
+`formar_grupos(metodo = "hierarquico")` (até a ClaRa 0.39.0, `explorar_semelhancas()`). A tela é `modules/mod_agrupamentos.R`
 (até a 0.3.44, `mod_hca.R`), o tipo e o
 `analise_id` são `hca`, e o molde é `templates/agrupamentos_clara/`.
 
@@ -68,7 +68,7 @@ silhueta passa por pouco dos 0,25.
 ## K-means (sessão 16)
 
 **Situação em 27/12/2026 (Trilha 0.3.45, ClaRa 0.38.0):** da tela ao Projeto R em ClaRa, com
-`explorar_semelhancas(metodo = "kmeans")`, sem função nova. O tipo e o `analise_id` são `kmeans`, e
+`formar_grupos(metodo = "kmeans")`. O tipo e o `analise_id` são `kmeans`, e
 o molde é `templates/kmeans_clara/`.
 
 1. **Duas escolhas sempre escritas:** `padronizar` e `numero_grupos`. O centro de um grupo é uma

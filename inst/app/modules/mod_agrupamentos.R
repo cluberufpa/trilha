@@ -7,7 +7,7 @@
 # Base Compartilhada/Base Derivada -> Executar -> Registrar -> Comunicação.
 #
 # A tela roda o agrupamento como o projeto vai rodar: monta o texto da chamada
-# de explorar_semelhancas() com a mesma função do exportador
+# de formar_grupos() com a mesma função do exportador
 # (exportacao_hca_clara_chamada()) e o avalia com a base da tela.
 # No "Automático", a tela lê o número de grupos que a silhueta sugere, em
 # $sugestao, e o escreve na chamada; 1 quer dizer não dividir. A
@@ -319,7 +319,7 @@ mod_agrupamentos_server <- function(id, data_rv, import_info, metodo = c("hierar
       k <- r$parametros$numero_grupos_usado
       tagList(
         div(class = "small text-muted mb-2",
-            sprintf("Análise feita pela ClaRa %s: explorar_semelhancas().", r$versao_clara)),
+            sprintf("Análise feita pela ClaRa %s: formar_grupos().", r$versao_clara)),
         if (identical(r$parametros$corte, "automatico"))
           div(class = "alert alert-info py-2 small",
               if (k == 1L) paste(
@@ -405,7 +405,7 @@ mod_agrupamentos_server <- function(id, data_rv, import_info, metodo = c("hierar
     })
 
     # O código é o da ClaRa, as mesmas chamadas do Projeto R, seguidas do R
-    # comum que roda por trás de explorar_semelhancas().
+    # comum que roda por trás de formar_grupos().
     codigo <- reactive({
       r <- resultado_rv(); req(r)
       item <- list(tipo = m$tipo, parametros = r$parametros)
@@ -424,7 +424,7 @@ mod_agrupamentos_server <- function(id, data_rv, import_info, metodo = c("hierar
         "textos <- resultado |>",
         "  escrever_resultados()",
         "",
-        "# ---- O R comum por trás de explorar_semelhancas() ----",
+        "# ---- O R comum por trás de formar_grupos() ----",
         "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
         clara_tela_codigo(r$chamada, data_rv())
       ), collapse = "\n")

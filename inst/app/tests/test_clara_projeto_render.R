@@ -772,7 +772,7 @@ casos <- list(
     trutas = caso_pca(trutas, grep("_pct$", names(trutas), value = TRUE), 2L, "trutas.xlsx",
       "total fixo", grupo = "dieta", setas = 8L)
   ),
-  # Agrupamento: explorar_semelhancas(metodo = "hierarquico").
+  # Agrupamento: formar_grupos(metodo = "hierarquico").
   agrupamentos_clara = list(
     presas = caso_hca(presas, acidos, 8L, "presas.xlsx", "o número de cada grupo", grupo = "Species", corte = "numero",
       rotulos = list(Species = "a espécie", c14.0 = "14:0"), titulo_grafico = "Presas marinhas",
@@ -806,7 +806,7 @@ casos <- list(
     barbos_nmds = caso_mapa(barbos_com_falta, names(barbos)[vapply(barbos, is.numeric, NA)], "nmds", "barbos.xlsx",
       "2 ficaram de fora", distancia = "manhattan", padronizar = FALSE)
   ),
-  # PERMANOVA: comparar_medias(variaveis = ).
+  # PERMANOVA: comparar_perfis().
   permanova_clara = list(
     rios_com_unidade = caso_permanova(rios, taxons, "condicao", "rios.xlsx", "11 unidades", prefixo = "n_",
       unidade = "local_id", distancia = "bray_curtis", transformar = "raiz",
@@ -821,7 +821,7 @@ casos <- list(
     dois_grupos = caso_permanova(caranguejos, names(caranguejos)[5:9], "sexo", "caranguejos.xlsx", "Manhattan",
       distancia = "manhattan", padronizar = FALSE, setas = 0L)
   ),
-  # K-means: explorar_semelhancas(metodo = "kmeans").
+  # K-means: formar_grupos(metodo = "kmeans").
   kmeans_clara = list(
     peixes = caso_kmeans(peixes, names(peixes)[vapply(peixes, is.numeric, NA)], 3L, "peixes.xlsx",
       "Com um começo só", grupo = "especie", titulo_grafico = "Três peixes", rotulos = list(especie = "a espécie"),
@@ -949,7 +949,7 @@ casos <- list(
       no_script = c("filter(", "m1_19", "stopifnot(nrow(base) == 38L)"),
       import_info = list(source = "local", file_name = "molinesias.xlsx"), no_word = "Ponto médio")
   ),
-  # Correlação: relacionar_variaveis(correlacao = ). O esperado é o coeficiente
+  # Correlação: correlacionar(). O esperado é o coeficiente
   # do cor(), direto do R.
   correlacao_clara = list(
     pearson = list(dados = solhas,

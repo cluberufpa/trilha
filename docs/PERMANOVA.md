@@ -1,14 +1,15 @@
 # PERMANOVA: os grupos diferem no conjunto das variáveis?
 
-**Situação em 27/12/2026 (Trilha 0.3.46, ClaRa 0.39.0, sessão 17):** da tela ao Projeto R em ClaRa,
-com `comparar_medias(variaveis = , grupos = )`, sem função nova. A tela é `modules/mod_permanova.R`, o
+**Situação em 27/12/2026 (Trilha 0.3.47, ClaRa 0.40.0, sessão 17):** da tela ao Projeto R em ClaRa,
+com `comparar_perfis(variaveis = , grupos = )`. A tela é `modules/mod_permanova.R`, o
 tipo e o `analise_id` são `permanova`, e o molde é `templates/permanova_clara/`. As distâncias são as
 de `ESCALONAMENTOS.md`.
 
 ## As decisões
 
-1. **Onde entra.** É a ANOVA de um fator com muitas respostas. A pergunta é a de `comparar_medias()`,
-   e basta escrever `variaveis = ` no lugar de `resposta = `. `distancia`, `permutacoes` e `semente`
+1. **Onde entra.** É a ANOVA de um fator com muitas respostas. Nasceu dentro de
+   `comparar_medias()`, que chegou a 31 argumentos; por decisão do professor, ganhou função
+   própria, `comparar_perfis()`, na ClaRa 0.40.0. `distancia`, `permutacoes` e `semente`
    vão sempre escritos.
 2. **O que se pode permutar.** Só o que é independente. A tela pergunta "Quem é independente (a
    réplica)?":

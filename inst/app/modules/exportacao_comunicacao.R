@@ -4144,8 +4144,8 @@ exportacao_retas_clara_marcadores_readme <- function(item, nome_projeto, import_
 }
 
 # ---- Correlação em ClaRa ---------------------------------------------------
-# A rota ClaRa da tela da Correlação (tipo correlacao): relacionar_variaveis()
-# com variavel_x, variavel_y e correlacao (ClaRa 0.26.0). O método, Pearson ou
+# A rota ClaRa da tela da Correlação (tipo correlacao): correlacionar()
+# (ClaRa 0.40.0). O método, Pearson ou
 # Spearman, vai sempre escrito. A figura principal é grafico_dispersao().
 exportacao_correlacao_clara_parametros <- function(item) {
   p <- item$parametros
@@ -4173,22 +4173,22 @@ exportacao_correlacao_clara_aceita <- function(manifesto) {
   !is.null(item) && identical(as.character(item$tipo %||% ""), "correlacao")
 }
 
-# A chamada de relacionar_variaveis(), nas três formas.
+# A chamada de correlacionar(), nas três formas.
 exportacao_correlacao_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
   q <- exportacao_correlacao_clara_parametros(item)
   exportacao_clara_chamada(
-    "relacionar_variaveis",
+    "correlacionar",
     argumentos = list(
       variavel_x  = exportacao_nome_clara(q$x),
       variavel_y  = exportacao_nome_clara(q$y),
-      correlacao  = encodeString(q$metodo, quote = '"'),
+      metodo      = encodeString(q$metodo, quote = '"'),
       alternativa = encodeString(q$hipotese, quote = '"'),
       rotulo_x    = encodeString(q$rotulo_x, quote = '"'),
       rotulo_y    = encodeString(q$rotulo_y, quote = '"'),
       confianca   = format(q$confianca, digits = 15, decimal.mark = ".")
     ),
     notas = c(
-      correlacao  = '"pearson" (reta) ou "spearman" (postos)',
+      metodo      = '"pearson" (reta) ou "spearman" (postos)',
       alternativa = '"maior" (positiva) ou "menor" (negativa)',
       rotulo_x    = paste0("no texto e na figura", if (!q$rotulo_x_escrito) ', ex.: "Comprimento (cm)"'),
       rotulo_y    = paste0("no texto e na figura", if (!q$rotulo_y_escrito) ', ex.: "Peso (g)"')
@@ -4872,9 +4872,9 @@ exportacao_pca_clara_marcadores_readme <- function(item, nome_projeto, import_in
 }
 
 # ---- Agrupamentos em ClaRa: hierárquico e k-means --------------------------
-# A rota ClaRa das duas telas dos agrupamentos: explorar_semelhancas(metodo =
-# "hierarquico"), do tipo hca (ClaRa 0.37.0), e metodo = "kmeans", do tipo
-# kmeans (ClaRa 0.38.0). A padronização e o número de grupos vão sempre
+# A rota ClaRa das duas telas dos agrupamentos: formar_grupos(metodo =
+# "hierarquico"), do tipo hca, e metodo = "kmeans", do tipo
+# kmeans (ClaRa 0.40.0). A padronização e o número de grupos vão sempre
 # escritos; no hierárquico, também a distância e a ligação. No automático, o
 # número é o que a silhueta sugeriu na tela, guardado em numero_grupos_usado; 1
 # não divide. A figura principal é o dendrograma, grafico_dendrograma(), ou o
@@ -4914,7 +4914,7 @@ exportacao_hca_clara_chamada <- function(item, forma = c("tela", "script", "rela
   forma <- match.arg(forma)
   q <- exportacao_hca_clara_parametros(item)
   maior_nome <- if (nzchar(q$grupo)) "rotulo_conhecido" else "numero_grupos"
-  antes <- nchar("  explorar_semelhancas(") + nchar(maior_nome) + 3L
+  antes <- nchar("  formar_grupos(") + nchar(maior_nome) + 3L
   argumentos <- c(
     list(variaveis  = exportacao_clara_variaveis(item$parametros, q$variaveis, antes),
          metodo     = if (q$kmeans) '"kmeans"' else '"hierarquico"'),
@@ -4935,7 +4935,7 @@ exportacao_hca_clara_chamada <- function(item, forma = c("tela", "script", "rela
               encodeString(unname(q$rotulos), quote = '"')), antes, por_linha = TRUE)
   }
   chamada <- exportacao_clara_chamada(
-    "explorar_semelhancas", argumentos,
+    "formar_grupos", argumentos,
     notas = c(
       padronizar    = "FALSE: pesa mais a que varia mais",
       distancia     = '"euclidiana", "manhattan", "bray_curtis" ou "jaccard"',
@@ -5325,7 +5325,7 @@ exportacao_escalonamento_clara_marcadores_readme <- function(item, nome_projeto,
 
 # ---- PERMANOVA em ClaRa ----------------------------------------------------
 # A rota ClaRa da tela da PERMANOVA (tipo permanova):
-# comparar_medias(variaveis = ) (ClaRa 0.39.0), com a distância, o número de
+# comparar_perfis() (ClaRa 0.40.0), com a distância, o número de
 # permutações e a semente sempre escritos. Com subamostras, unidade = . A
 # figura principal é o mapa, grafico_dispersao(). A pseudorreplicação aparece
 # na tela e no roteiro, nunca no Word. As decisões estão em docs/PERMANOVA.md.
@@ -5362,10 +5362,10 @@ exportacao_permanova_clara_chamada <- function(item, forma = c("tela", "script",
     if (!identical(q$rotulo_grupo, q$grupo)) list(rotulo_grupos = encodeString(q$rotulo_grupo, quote = '"')),
     if (!identical(q$rotulo_unidade, q$unidade)) list(rotulo_unidade = encodeString(q$rotulo_unidade, quote = '"')),
     if (length(q$rotulos)) list(rotulos = ""))
-  antes <- nchar("  comparar_medias(") + max(nchar(names(argumentos))) + 3L
+  antes <- nchar("  comparar_perfis(") + max(nchar(names(argumentos))) + 3L
   argumentos$variaveis <- exportacao_clara_variaveis(item$parametros, q$variaveis, antes)
   if (length(q$rotulos)) argumentos$rotulos <- exportacao_clara_vetor_rotulos(q$rotulos, antes)
-  chamada <- exportacao_clara_chamada("comparar_medias", argumentos,
+  chamada <- exportacao_clara_chamada("comparar_perfis", argumentos,
     notas = c(exportacao_distancia_notas,
       unidade = "quem é independente: a réplica",
       permutacoes = "quantos sorteios dão o p",
@@ -8875,7 +8875,7 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_retas_clara_marcadores_script,
     marcadores_qmd = exportacao_retas_clara_marcadores_qmd,
     marcadores_readme = exportacao_retas_clara_marcadores_readme),
-  # Correlação em ClaRa: relacionar_variaveis(correlacao = ).
+  # Correlação em ClaRa: correlacionar().
   correlacao_clara = molde_clara("correlacao", "correlacao_clara",
     seleciona = exportacao_correlacao_clara_aceita,
     marcadores_script = exportacao_correlacao_clara_marcadores_script,
@@ -8893,13 +8893,13 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_pca_clara_marcadores_script,
     marcadores_qmd = exportacao_pca_clara_marcadores_qmd,
     marcadores_readme = exportacao_pca_clara_marcadores_readme),
-  # Agrupamento hierárquico em ClaRa: explorar_semelhancas(metodo = "hierarquico").
+  # Agrupamento hierárquico em ClaRa: formar_grupos(metodo = "hierarquico").
   agrupamentos_clara = molde_clara("hca", "agrupamentos_clara",
     seleciona = exportacao_hca_clara_aceita,
     marcadores_script = exportacao_hca_clara_marcadores_script,
     marcadores_qmd = exportacao_hca_clara_marcadores_qmd,
     marcadores_readme = exportacao_hca_clara_marcadores_readme),
-  # K-means em ClaRa: explorar_semelhancas(metodo = "kmeans").
+  # K-means em ClaRa: formar_grupos(metodo = "kmeans").
   kmeans_clara = molde_clara("kmeans", "kmeans_clara",
     seleciona = exportacao_kmeans_clara_aceita,
     marcadores_script = exportacao_hca_clara_marcadores_script,
@@ -8911,7 +8911,7 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_escalonamento_clara_marcadores_script,
     marcadores_qmd = exportacao_escalonamento_clara_marcadores_qmd,
     marcadores_readme = exportacao_escalonamento_clara_marcadores_readme),
-  # PERMANOVA em ClaRa: comparar_medias(variaveis = ).
+  # PERMANOVA em ClaRa: comparar_perfis().
   permanova_clara = molde_clara("permanova", "permanova_clara",
     seleciona = exportacao_permanova_clara_aceita,
     marcadores_script = exportacao_permanova_clara_marcadores_script,

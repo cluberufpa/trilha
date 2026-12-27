@@ -4,7 +4,7 @@
 #
 # Rode as seções em ordem (Ctrl+Enter; sumário: Ctrl+Shift+O).
 # Cada função da ClaRa responde a uma pergunta da pesquisa. Para entender
-# uma: ajuda(relacionar_variaveis). Para ver o R por trás dela, acrescente
+# uma: ajuda(correlacionar). Para ver o R por trás dela, acrescente
 # mostrar_codigo = TRUE à chamada.
 # Este roteiro é o caderno de estudo: aqui se explora e se confere.
 # O relatório (relatorios/relatorio.qmd) repete as chamadas principais e

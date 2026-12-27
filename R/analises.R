@@ -2314,7 +2314,7 @@ trilha_agrupar <- function(dados, p, metodo) {
   rotulo_conhecido <- unname(rotulos[intersect(conhecido, names(rotulos))])
   rotulos <- rotulos[intersect(variaveis, names(rotulos))]
   de_especies <- arvore && is.element(distancia, c("bray_curtis", "jaccard"))
-  resultado <- do.call(clara::explorar_semelhancas, c(
+  resultado <- do.call(clara::formar_grupos, c(
     list(as.data.frame(dados), variaveis = as.call(c(as.name("c"), lapply(variaveis, as.name))),
          metodo = metodo, padronizar = if (!de_especies) isTRUE(p$padronizar), distancia = if (arvore) distancia,
          transformar = if (arvore && identical(distancia, "bray_curtis")) p$transformar,
@@ -2406,7 +2406,7 @@ trilha_permanova <- function(dados, p) {
   escritos <- unlist(p$rotulos)
   rotulo <- function(coluna) unname(escritos[intersect(coluna, names(escritos))])
   rotulos <- escritos[intersect(variaveis, names(escritos))]
-  resultado <- do.call(clara::comparar_medias, c(
+  resultado <- do.call(clara::comparar_perfis, c(
     list(as.data.frame(dados), variaveis = as.call(c(as.name("c"), lapply(variaveis, as.name))), grupos = as.name(p$grupo)),
     if (length(unidade)) list(unidade = as.name(unidade)),
     if (length(unidade) && length(rotulo(unidade))) list(rotulo_unidade = rotulo(unidade)),

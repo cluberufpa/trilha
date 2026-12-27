@@ -54,7 +54,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 1 | ~~Qui-quadrado de independência: tela e Projeto R~~ (feita) | `comparar_proporcoes()` |
 | 2 | ~~Uma proporção e aderência (razão sexual 1:1)~~ (feita) | `comparar_proporcoes(referencia = )` |
 | 3 | ~~Duas proporções e McNemar~~ (feita) | a mesma `comparar_proporcoes()`, com o evento ou com `antes` e `depois` |
-| 4 | ~~Correlação (Pearson e Spearman)~~ (feita) | `relacionar_variaveis(correlacao = )`, com a figura nova `grafico_dispersao()` |
+| 4 | ~~Correlação (Pearson e Spearman)~~ (feita) | `correlacionar()`, com a figura nova `grafico_dispersao()` |
 | 5 | ~~Estatística descritiva e frequências~~ (feita) | verbo novo, `descrever_variaveis()` |
 | 6 | ~~Curvas da pesca: potência e Von Bertalanffy~~ (feita) | verbo novo, `modelar_curva(curva = )` |
 | 7 | ~~As outras quatro curvas e a tela "Descobrindo o Modelo"~~ (feita) | `modelar_curva()`, uma entrada por curva |
@@ -65,9 +65,9 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 12 | ~~Variâncias, uma e duas~~ (feita) | verbo novo, `comparar_variancias()` |
 | 13 | ~~Poisson e binomial negativa~~ (feita) | `relacionar_variaveis(familia = )` |
 | 14 | ~~PCA~~ (feita) | verbo novo, `explorar_semelhancas(metodo = )` |
-| 15 | ~~Agrupamentos~~ (feita) | `explorar_semelhancas(metodo = "hierarquico")`, com a figura nova `grafico_dendrograma()` |
-| 16 | ~~k-means (análise nova)~~ (feita) | `explorar_semelhancas(metodo = "kmeans")` |
-| 17 | ~~PERMANOVA, PCoA (métrico) e NMDS (não métrico) (análises novas)~~ (feita) | `comparar_medias(variaveis = )` e `explorar_semelhancas(metodo = "pcoa"` ou `"nmds")` |
+| 15 | ~~Agrupamentos~~ (feita) | `formar_grupos(metodo = "hierarquico")`, com a figura nova `grafico_dendrograma()` |
+| 16 | ~~k-means (análise nova)~~ (feita) | `formar_grupos(metodo = "kmeans")` |
+| 17 | ~~PERMANOVA, PCoA (métrico) e NMDS (não métrico) (análises novas)~~ (feita) | `comparar_perfis()` e `explorar_semelhancas(metodo = "pcoa"` ou `"nmds")` |
 | 18 | Regressão linear múltipla (análise nova) | argumento em `relacionar_variaveis()`, se couber |
 | 19 | Superfície de resposta, só o modelo (termos quadráticos e interação) | dentro da regressão múltipla |
 | 20 | Fator com níveis numéricos (doses, densidades, temperaturas): polinômios ortogonais, com o efeito dividido em linear, quadrático e cúbico e o teste da falta de ajuste (análise nova). Junto, se couber, o F do desdobramento no fatorial | argumento em `comparar_medias()`, se couber |
@@ -167,7 +167,11 @@ fila diz onde continuar.
     (Welch, blocos, bilateral ou unilateral).
   - *Sinal de alerta:* argumentos que só valem para uma das análises da função.
   - Sem exagero: função muito parecida com outra não entra, e o nome segue a gramática da ClaRa.
-  Saldo em 27/12/2026: 35 funções exportadas (10 de análise, 13 gráficos e 12 de apoio).
+  - *Referência de tamanho:* umas 50 funções ao fim, com folga para distribuir bem as análises. É
+    uma referência, e não uma meta.
+  Saldo em 27/12/2026: 38 funções exportadas (13 de análise, 13 gráficos e 12 de apoio).
+  Na revisão geral, a partir da sessão 21, ver se alguma função deve ser rearrumada. No fim do
+  projeto, o professor revisa todas, uma por uma.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 21, `EAPADados`.
@@ -403,6 +407,10 @@ fila diz onde continuar.
   - um fator só; dois fatores, blocos e medidas repetidas ficam para a 1.1;
   - duas telas, com a lista de variáveis e a distância num bloco comum (`escolhas_distancia.R`), que
     os agrupamentos também usam.
+- 27/12/2026, **três funções separadas** (Trilha 0.3.47, ClaRa 0.40.0), por decisão do professor
+  depois da sessão 17: a PERMANOVA virou `comparar_perfis()`; os agrupamentos, `formar_grupos()`; a
+  correlação, `correlacionar()`. Só mudaram as chamadas: as contas e os textos são os mesmos. Os
+  projetos exportados antes com essas análises pedem a troca do nome da função.
 - **Próxima: sessão 18,** regressão linear múltipla. No menu há só um aviso, no `app.R` ("Linear
   Múltipla", com a marca `PENDENCIA-V1`). Prompt da sessão:
 
