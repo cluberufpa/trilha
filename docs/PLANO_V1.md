@@ -79,13 +79,14 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 22 | Importar, preparar e bases derivadas, com uma planilha suja |
 | 23 | Planejamentos e Laboratório de Conceitos |
 | 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
+| 25 | Balanço geral: rever as funções da ClaRa e a integração com a Trilha, com o que se aprendeu em todas as sessões, e decidir com o professor como continuar (ver "O balanço geral") |
 
 ### Etapa 3: entrega
 
 | # | Sessão |
 |---|---|
-| 25 | Instalação num R limpo, medida de velocidade e correções finais |
-| 26 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
+| 26 | Instalação num R limpo, medida de velocidade e correções finais |
+| 27 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
 
 Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
 16 ainda falam da CatalyseR. Com a V1 congelada, cada capítulo casa com uma análise
@@ -143,7 +144,9 @@ Antes de tudo, renomeie esta sessão para exatamente "Sessão N: Título".
    molde que a análise deixou de usar. Nada de reescrever o que funciona.
 5. **Velocidade.** Análise nova entra sob demanda, como as outras. Se a mudança
    tocar a abertura do app, medir antes e depois.
-6. **Fechar limpo.** Testes passando, commit nos dois repositórios, uma linha
+6. **Anotar para o balanço.** O que a sessão viu e pode melhorar em outra parte vai para
+   "O balanço geral", em uma linha. Não se conserta na hora, a não ser que seja erro.
+7. **Fechar limpo.** Testes passando, commit nos dois repositórios, uma linha
    nesta fila dizendo o que ficou pronto e qual é a próxima, e o prompt da próxima
    sessão, que começa com o nome dela.
 
@@ -169,12 +172,12 @@ fila diz onde continuar.
   - *Referência de tamanho:* umas 50 funções ao fim, com folga para distribuir bem as análises. É
     uma referência, e não uma meta.
   Saldo em 27/12/2026: 39 funções exportadas (14 de análise, 13 gráficos e 12 de apoio).
-  Na revisão geral, a partir da sessão 21, ver se alguma função deve ser rearrumada. No fim do
+  O que deve ser rearrumado se anota em "O balanço geral" e se decide na sessão 25. No fim do
   projeto, o professor revisa todas, uma por uma.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 21, `EAPADados`.
-- **Dois arquivos grandes,** `exportacao_comunicacao.R` (8.131 linhas) e
+- **Dois arquivos grandes,** `exportacao_comunicacao.R` (10.439 linhas em 27/12/2026) e
   `mod_planejamento_observacional.R` (7.554), só se dividem na revisão geral, um
   de cada vez, sem mudar o comportamento.
 
@@ -206,11 +209,48 @@ fila diz onde continuar.
    de ajuste, a curva com as médias e a dose de máxima resposta, só quando ela cai na
    faixa testada. O exemplo da aula (conversão alimentar em 98 dias) parece ser de
    medidas repetidas: conferir, e usar como principal um com doses sorteadas. A revisão
-   geral passou a começar na sessão 21, e a V1 fecha na 26.
+   geral passou a começar na sessão 21, e a V1 fecha na 27 (era 26, antes do balanço).
 9. O escalonamento multidimensional entra na V1 nos dois tipos, na sessão 17
    (26/12/2026): o métrico (PCoA), que procura manter as distâncias, e o não métrico
    (NMDS), que mantém só a ordem delas. O pesquisador escolhe o tipo e a distância, e os
    dois vão escritos na chamada. A PERMANOVA usa a mesma distância.
+
+10. Depois de todas as análises e da revisão, uma sessão de balanço (a 25) revê as funções da
+    ClaRa e a integração com a Trilha (27/12/2026). É uma revisão leve, e não uma reconstrução.
+    Até lá, termina-se a fila.
+
+## O balanço geral
+
+Pedido do professor em 27/12/2026: terminar todas as sessões e só então olhar o conjunto, com o
+aprendizado de todas elas. Fica antes da V1 porque trocar o nome de uma função ou de um
+argumento depois dela quebraria os projetos que os alunos já exportaram.
+
+**Perguntas do balanço:**
+
+1. Há funções demais ou de menos? Alguma se divide, se junta ou muda de nome?
+2. As chamadas seguem a mesma ordem e usam os mesmos nomes para a mesma coisa?
+3. Todas as telas se comportam igual: base, Executar, abas, Adicionar ao Projeto R?
+4. O que se repete entre telas, exportador e moldes e pode ficar num lugar só?
+5. Falta alguma análise que o curso usa?
+6. O que entra antes da V1, o que vai para a 1.1 e o que se deixa como está?
+
+**Como fazer:** a sessão traz uma lista curta, com o ganho, o risco e o tamanho de cada mudança; o
+professor escolhe; só entra o que for pequeno e passar em todos os testes. Os números das análises
+não podem mudar.
+
+**O que já está anotado** (cada sessão acrescenta o seu):
+
+- `comparar_medias()` tem 23 argumentos e atende a sete situações: um fator, DBC, DQL, ANCOVA, teste t
+  (duas amostras, uma amostra e pareado), medidas repetidas e subamostras. Ver o que ficaria mais
+  claro em função própria. É a primeira candidata.
+- `comparar_proporcoes()` tem 17 argumentos e `relacionar_variaveis()`, 15: ver se as contagens e o
+  McNemar pedem função própria, como a correlação e a PERMANOVA já ganharam.
+- `grafico_dispersao()` e `grafico_medias()` têm 18 argumentos cada: ver quais só valem para uma análise.
+- A ClaRa recusa grupos com hífen no nome, e um conjunto de exemplo tem sítios assim (OP-CR).
+- A prévia da importação mostrou um alerta de coluna ausente numa troca de conjunto.
+- `exportacao_comunicacao.R` passou de 10 mil linhas: dividir por família de análise, sem mudar o
+  comportamento.
+- Faltam os exercícios de revisão do professor das sessões 11 em diante.
 
 ## Andamento
 
@@ -387,7 +427,7 @@ fila diz onde continuar.
   Com ela, toda análise que estava no menu com cálculo já vai ao Projeto R em ClaRa. Começam agora
   as análises construídas do zero. De passagem: recarregar a página no meio da abertura pode
   prender um arquivo do Shiny no Windows, e aí os menus montados sob demanda dão erro até reiniciar
-  a Trilha; ver na sessão 25.
+  a Trilha; ver na sessão 26.
 - 27/12/2026, **sessão 16 feita** (Trilha 0.3.45, ClaRa 0.38.0): k-means em
   `explorar_semelhancas(metodo = "kmeans")`, da tela ao Projeto R, sem função nova. As decisões e a
   conferência estão em `AGRUPAMENTOS.md`. Em resumo:
