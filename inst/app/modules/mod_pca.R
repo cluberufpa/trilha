@@ -1,84 +1,142 @@
-# Módulo de Análise de Componentes Principais (PCA / ACP) para IDE_R
-# -----------------------------------------------------------------------------
-# Adaptado do roteiro didático da curadoria (Multivariada_02_PCA): PCA
-# padronizada com variáveis suplementares (FactoMineR), retenção por três
-# critérios com a permutação em destaque (teste próprio em R base), círculo de
-# correlações por cos², contribuições, mapa de indivíduos, biplot com elipses,
-# cargas com limite de permutação e comparação com imputação (missMDA).
+# Módulo: análise de componentes principais (PCA), pela ClaRa.
+# O módulo segue o contrato das telas que vão para o Projeto R:
+# Base Compartilhada/Base Derivada -> Executar -> Registrar -> Comunicação.
+#
+# A tela roda a PCA como o projeto vai rodar: monta o texto da chamada de
+# explorar_semelhancas() com a mesma função do exportador
+# (exportacao_pca_clara_chamada()) e o avalia com a base da tela. No
+# "Automático", a tela lê o número de componentes da análise paralela (no
+# mínimo 1) e escreve esse número na chamada; a escolha fica em
+# componentes_usadas. Um grupo só colore os pontos do mapa. As decisões estão
+# em docs/PCA.md.
 library(shiny)
 library(bslib)
-library(ggplot2)
-library(DT)
 
-if (file.exists("templates/funcoes_pca.R")) {
-  source("templates/funcoes_pca.R")
+if (!exists("%||%")) `%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
+
+# A PCA da ClaRa com a base da tela: a chamada, o resultado e as frases. No
+# automático, uma primeira rodada diz quantas componentes a análise paralela
+# mantém. Não há teste: o tamanho de efeito fica de fora.
+pca_clara_rodar <- function(df, parametros) {
+  rodar <- function(p) clara_tela_rodar(
+    exportacao_pca_clara_chamada(list(tipo = "pca", parametros = p), "tela"), df, p, efeito = FALSE)
+  if (!is.null(parametros$componentes_usadas)) return(rodar(parametros))
+  if (!identical(parametros$retencao, "automatica")) {
+    parametros$componentes_usadas <- as.integer(parametros$componentes)
+    return(rodar(parametros))
+  }
+  parametros$componentes_usadas <- 1L
+  r <- rodar(parametros)
+  mantidas <- max(1L, as.integer(r$resultado$retencao$componentes[1]))
+  if (mantidas == 1L) return(r)
+  parametros$componentes_usadas <- mantidas
+  rodar(parametros)
 }
 
+# As figuras: o mapa, que é a principal, e a variação explicada.
+pca_clara_figura <- function(r) {
+  clara_tela_figura(exportacao_pca_clara_figura(list(tipo = "pca", parametros = r$parametros), "tela"),
+                    r$resultado)
+}
 
-# Opções de envoltória/elipse para indivíduos e biplot (guia da curadoria).
-opcoes_elipse_pca <- c(
-  "Elipse de concentração (normal, 95 %)" = "norm",
-  "Elipse robusta (t)" = "t",
-  "Elipse de confiança" = "confidence",
-  "Envoltória convexa" = "convex"
-)
+# As colunas que a tela oferece: nas variáveis, as numéricas; no grupo, as de
+# poucas categorias.
+pca_colunas <- function(df, papel = c("variaveis", "grupo")) {
+  papel <- match.arg(papel)
+  serve <- vapply(df, function(x) {
+    if (inherits(x, c("Date", "POSIXt")) || is.list(x)) return(FALSE)
+    if (papel == "variaveis") return(is.numeric(x))
+    distintos <- length(unique(x[!is.na(x)]))
+    distintos >= 2L && distintos <= 12L
+  }, logical(1))
+  names(df)[serve]
+}
+
+# As que já vêm marcadas: todas as numéricas, menos as que parecem código,
+# contagem de unidades ou data.
+pca_colunas_padrao <- function(colunas) {
+  codigos <- grepl("^(id|ano|mes|dia|data|n|indice|codigo)(_|$)", tolower(colunas))
+  if (sum(!codigos) >= 3L) colunas[!codigos] else colunas
+}
+
+# Os nomes escritos na caixa, um por linha: "massa_g = Massa (g)".
+pca_ler_rotulos <- function(texto) {
+  linhas <- trimws(strsplit(texto %||% "", "\n", fixed = TRUE)[[1]])
+  linhas <- linhas[grepl("=", linhas, fixed = TRUE)]
+  nomes <- trimws(sub("=.*$", "", linhas))
+  valores <- trimws(sub("^[^=]*=", "", linhas))
+  as.list(stats::setNames(valores, nomes))[nzchar(nomes) & nzchar(valores)]
+}
+
+# O que impede a PCA antes de chamar a ClaRa, numa frase; NULL se nada. As
+# outras conferências são da própria ClaRa, que explica cada uma.
+pca_validar <- function(df, p) {
+  if (length(p$variaveis) < 3L) return(paste(
+    "Escolha três variáveis ou mais. Com duas, a correlação responde à mesma pergunta."))
+  if (!all(is.element(c(p$variaveis, p$grupo[nzchar(p$grupo)]), names(df)))) return("Selecione variáveis da base.")
+  estranhos <- setdiff(names(p$rotulos), names(df))
+  if (length(estranhos)) return(paste0(
+    "Nos nomes das variáveis, ", estranhos[1], " não é uma coluna da base. Escreva coluna = Nome, um por linha."))
+  maximo <- length(p$variaveis)
+  if (identical(p$retencao, "numero") &&
+      (length(p$componentes) != 1L || is.na(p$componentes) || p$componentes < 1 || p$componentes > maximo)) return(
+    sprintf("O número de componentes vai de 1 a %d, o de variáveis.", maximo))
+  if (p$eixos[1] == p$eixos[2]) return("Escolha duas componentes diferentes para o mapa.")
+  if (max(p$eixos) > maximo) return(sprintf("Com %d variáveis, o mapa vai até a CP%d.", maximo, maximo))
+  NULL
+}
 
 mod_pca_ui <- function(id) {
   ns <- NS(id)
+  componentes <- stats::setNames(1:6, paste0("CP", 1:6))
   tagList(
-    # O cabeçalho em duas linhas (título na 1ª, abas inteiras na 2ª, vão de
-    # 4px) vem da regra global do app.R para .bslib-navs-card-title; aqui fica
-    # só a compactação das oito abas da PCA.
-    tags$style(HTML("
-      .pca-painel .bslib-navs-card-title > span {
-        font-family: 'Outfit', sans-serif;
-        font-weight: 700;
-        font-size: 1rem;
-        color: #0F3B5F;
-      }
-      .pca-painel .bslib-navs-card-title > .nav {
-        flex-wrap: wrap;
-        row-gap: 2px;
-        margin: 0;
-      }
-      .pca-painel .bslib-navs-card-title > .nav .nav-link {
-        padding: 3px 8px !important;
-        font-size: 0.8rem !important;
-      }
-      .pca-painel .bslib-navs-card-title > .nav .nav-link i {
-        margin-right: 4px;
-      }
-    ")),
     layout_columns(
       col_widths = c(1, 1, 1),
-      style = "grid-template-columns: 2.5fr 7fr 2.5fr !important;",
+      fill = FALSE,
+      fillable = FALSE,
+      style = paste(
+        "grid-template-columns: 3fr 6fr 2.5fr !important;",
+        "align-items:start !important;"
+      ),
 
-      # COLUNA 1: CONFIGURAÇÃO DO MODELO
+      # Coluna 1: as variáveis, as duas escolhas e o mapa.
       div(
         card(
-          card_header("Configuração da PCA"),
+          fill = FALSE,
+          card_header("Configuração — PCA"),
           card_body(
             style = "padding: 12px 15px;",
-            helpText(HTML("As <b>ativas</b> formam os eixos da PCA. As <b>suplementares</b> são projetadas depois, só para interpretação, sem influenciar os eixos. Uma variável marcada em um campo sai do outro.")),
+            div(style = "max-height: 260px; overflow-y: auto;",
+                checkboxGroupInput(ns("variaveis"), "Variáveis (três ou mais):", choices = NULL)),
+            div(class = "d-flex gap-2 mb-2",
+                actionButton(ns("marcar_todas"), "Marcar todas", class = "btn-outline-secondary btn-sm"),
+                actionButton(ns("desmarcar"), "Desmarcar", class = "btn-outline-secondary btn-sm")),
+            radioButtons(ns("padronizar"), "Peso das variáveis:",
+                         choices = c("O mesmo para todas (padronizar)" = "sim",
+                                     "Mais para a que varia mais" = "nao")),
+            helpText("Com unidades diferentes, padronize."),
+            radioButtons(ns("retencao"), "Componentes a ler:",
+                         choices = c("Automático, pela análise paralela" = "automatica",
+                                     "Eu escolho" = "numero")),
+            conditionalPanel(
+              condition = "input.retencao == 'numero'", ns = ns,
+              numericInput(ns("componentes"), "Quantas:", value = 2, min = 1, step = 1)),
+            hr(),
+            selectInput(ns("grupo"), "Colorir os pontos por (opcional):", choices = c("(nenhum)" = "")),
+            helpText("O grupo não entra na conta: só dá cor aos pontos."),
             layout_columns(
-              col_widths = c(6, 6),
-              style = "gap: 10px;",
-              checkboxGroupInput(ns("vars_selected"), "Variáveis ativas:", choices = NULL),
-              checkboxGroupInput(ns("quanti_sup"), "Suplementares quantitativas:", choices = NULL)
-            ),
-            actionButton(ns("sel_all_num"), "Selecionar todas as numéricas como ativas",
-                         icon = icon("list-check"), class = "btn-outline-secondary btn-sm w-100 mb-2"),
-            selectInput(ns("quali_sup"), "Variável de grupo (opcional):", choices = NULL),
-            checkboxInput(ns("scale"), "Padronizar variáveis (PCA de correlação)", value = TRUE),
-            numericInput(ns("seed"), "Semente da permutação:", value = 2026,
-                         min = 1, max = 999999, step = 1),
-            checkboxInput(ns("comparar_imputacao"), "Usar imputação (missMDA) como análise principal se houver NA", value = FALSE),
-            helpText(HTML("Com a opção marcada e havendo ausentes nas ativas, a PCA roda sobre os valores estimados pela PCA iterativa (missMDA), mantendo todas as observações, e os casos completos viram verificação de robustez. Sem a opção, a análise é por casos completos, com contagem de excluídas. Suplementares com ausentes não são imputadas.")),
-            helpText(HTML("Em conjuntos da ClaRa com papéis documentados (ex.: clorofila e estação do Lago Vitória), o painel abre com a configuração sugerida. A permutação (999 repetições) testa a significância dos eixos e das cargas.")),
+              col_widths = c(6, 6), style = "gap: 10px;",
+              selectInput(ns("eixo_x"), "Eixo horizontal:", choices = componentes, selected = 1),
+              selectInput(ns("eixo_y"), "Eixo vertical:", choices = componentes, selected = 2)),
+            numericInput(ns("setas"), "Setas no mapa (variáveis):", value = 10, min = 0, step = 1),
+            textAreaInput(ns("rotulos"), "Nomes das variáveis (opcional, um por linha):", rows = 3,
+                          placeholder = "comprimento_mm = Comprimento"),
+            textInput(ns("titulo_grafico"), "Título do gráfico (opcional):", placeholder = ""),
             execucao_explicita_controles_ui(ns)
           )
         ),
         card(
+          fill = FALSE,
           card_header("Relatório e Projeto R"),
           card_body(
             style = "padding: 12px 15px;",
@@ -88,101 +146,48 @@ mod_pca_ui <- function(id) {
               "Baixe o Projeto R em ",
               strong("Comunicação de Resultados"), ". Execute a análise, clique em ",
               strong("Adicionar ao Projeto R"), " e escolha lá os componentes do relatório. ",
-              "No RStudio, abra o projeto e use Render para gerar o caderno HTML e o Word."
+              "No RStudio, abra o projeto e use Render para gerar o relatório em Word."
             )
           )
         )
       ),
 
-      # COLUNA 2: ABAS DE RESULTADOS (PRINCIPAL)
-      execucao_explicita_resultados_ui(ns, div(
-        class = "pca-painel",
-        navset_card_tab(
-          id = ns("active_tab"),
-        nav_panel(
-          title = "Correlações",
-          icon = icon("table-cells"),
+      # Coluna 2: os resultados.
+      execucao_explicita_resultados_ui(ns, navset_card_tab(
+        nav_panel(title = "Resultado", icon = icon("table"),
+          card_body(uiOutput(ns("clara_ui")))),
+        nav_panel(title = "Mapa", icon = icon("diagram-project"),
+          card_body(plotOutput(ns("mapa"), height = "560px"))),
+        nav_panel(title = "Variação explicada", icon = icon("chart-column"),
+          card_body(plotOutput(ns("variancia"), height = "430px"), uiOutput(ns("variancia_ui")))),
+        nav_panel(title = "O que conferir", icon = icon("list-check"),
+          card_body(uiOutput(ns("conferir_ui")))),
+        nav_panel(title = "Script", icon = icon("code"),
           card_body(
-            uiOutput(ns("correlacoes_ui"))
-          )
-        ),
-        nav_panel(
-          title = "Autovalores",
-          icon = icon("chart-pie"),
-          card_body(
-            uiOutput(ns("autovalores_ui"))
-          )
-        ),
-        nav_panel(
-          title = "Círculo",
-          icon = icon("circle-dot"),
-          card_body(
-            plotOutput(ns("grafico_circulo"), height = "380px"),
-            helpText(HTML("A cor de cada seta é a qualidade de representação (cos²). Uma seta <b>curta não é irrelevante</b>: indica que a variável varia em outras direções — veja o cos² antes de descartar."))
-          )
-        ),
-        nav_panel(
-          title = "Contribuições",
-          icon = icon("chart-bar"),
-          card_body(
-            plotOutput(ns("grafico_contribuicoes"), height = "360px"),
-            helpText(HTML("A linha tracejada vermelha marca a contribuição esperada se todas as variáveis contribuíssem igualmente (100/p %). Variáveis acima dela são as que mais constroem cada eixo."))
-          )
-        ),
-        nav_panel(
-          title = "Indivíduos",
-          icon = icon("users"),
-          card_body(
-            uiOutput(ns("individuos_ui"))
-          )
-        ),
-        nav_panel(
-          title = "Biplot",
-          icon = icon("diagram-project"),
-          card_body(
-            uiOutput(ns("biplot_ui"))
-          )
-        ),
-        nav_panel(
-          title = "Cargas",
-          icon = icon("list-check"),
-          card_body(
-            uiOutput(ns("cargas_ui"))
-          )
-        ),
-        nav_panel(
-          title = "Imputação",
-          icon = icon("droplet"),
-          card_body(
-            uiOutput(ns("imputacao_ui"))
-          )
-        )
-        )
+            tags$pre(style = "white-space:pre-wrap; font-size:0.82rem;",
+                     verbatimTextOutput(ns("script")))))
       )),
 
-      # COLUNA 3: CONFIGURAÇÕES DE EXIBIÇÃO
+      # Coluna 3: ajuda.
       card(
-        card_header("Configurações de Exibição"),
+        fill = FALSE,
+        card_header("Como ler"),
         card_body(
-          conditionalPanel(
-            condition = sprintf("input['%s'] == 'Indivíduos'", ns("active_tab")),
-            selectInput(ns("ellipse_ind"), "Tipo de envoltória:",
-                        choices = opcoes_elipse_pca, selected = "convex"),
-            helpText("Elipses de concentração (norm) e de confiança exigem ao menos 3 unidades por grupo; a envoltória convexa ajusta qualquer grupo.")
-          ),
-          conditionalPanel(
-            condition = sprintf("input['%s'] == 'Biplot'", ns("active_tab")),
-            selectInput(ns("versao_biplot"), "Versão do biplot:",
-                        choices = c("Clássica (setas cinza)" = "classica",
-                                    "Avançada (setas pela contribuição)" = "contribuicao")),
-            selectInput(ns("ellipse_biplot"), "Tipo de elipse:",
-                        choices = opcoes_elipse_pca, selected = "norm")
-          ),
-          conditionalPanel(
-            condition = sprintf("input['%s'] != 'Indivíduos' && input['%s'] != 'Biplot'",
-                                ns("active_tab"), ns("active_tab")),
-            helpText("As tabelas de autovalores, cargas e descrições são calculadas de forma exata e não dependem de configurações gráficas.")
-          )
+          style = "padding:12px 15px; font-size:0.82rem; line-height:1.5;",
+          tags$ol(style = "padding-left:16px; margin:0;",
+            tags$li("No mapa, pontos próximos são observações com valores parecidos."),
+            tags$li("A seta aponta para onde a variável cresce. Setas próximas andam juntas; opostas, uma sobe quando a outra desce."),
+            tags$li("A seta curta é de uma variável mal representada naquele plano. Veja a Representação, na tabela."),
+            tags$li("Se todas as medidas crescem com a CP1, ela é o tamanho. A forma está nas seguintes, mesmo pequenas."),
+            tags$li("Grupos separados no mapa são uma pista, e não um teste.")),
+          hr(),
+          strong("Quando a PCA não é o caso"),
+          tags$ul(style = "padding-left:16px; margin:4px 0 0 0;",
+            tags$li("Saber se os grupos diferem: use a comparação de médias ou medianas."),
+            tags$li("Prever uma resposta: use a regressão."),
+            tags$li("Só duas variáveis: a correlação basta."),
+            tags$li("Contagens de muitas espécies, com muitos zeros: a PCA lê o zero duplo como semelhança."),
+            tags$li("Variáveis sem correlação entre si: não há o que resumir."))
         )
       )
     )
@@ -191,391 +196,186 @@ mod_pca_ui <- function(id) {
 
 mod_pca_server <- function(id, data_rv, import_info) {
   moduleServer(id, function(input, output, session) {
-    ns <- session$ns
     revisao_execucao <- execucao_revisao_dados(data_rv)
     gatilho_execucao <- reactiveVal(0L)
 
-    # Conjuntos da ClaRa com papéis documentados na curadoria: ao carregar a
-    # base, abrimos com a configuração registrada (o usuário pode mudar).
-    # Não usamos critério automático (ex.: valores inteiros) para sugerir
-    # suplementares: só vale o que a curadoria documentou.
-    papeis_sugeridos_pca <- function(info) {
-      if (is.null(info) || !identical(info$source, "package")) return(NULL)
-      list(
-        lago_vitoria = list(quanti_sup = "clorofila_a", quali_sup = "estacao")
-      )[[info$package_dataset %||% ""]]
-    }
-
-    # Guarda a sugestão de papéis da base atual para o observador do grupo.
-    papeis_base_rv <- reactiveVal(NULL)
-
-    # Quando a base muda, atualiza os dois campos de variáveis (ambos listam
-    # todas as numéricas) e aplica a sugestão de papéis, quando houver.
+    # A troca de base mantém as escolhas que ainda servem.
     observeEvent(data_rv(), {
-      df <- data_rv()
-      req(df)
-      numericas <- names(df)[vapply(df, is.numeric, logical(1))]
-      numericas <- setdiff(numericas, c("id", "ID"))
-      papeis <- papeis_sugeridos_pca(import_info())
-      if (!is.null(papeis)) {
-        sup_q <- intersect(papeis$quanti_sup, numericas)
-        ativas <- setdiff(numericas, sup_q)
-        if (length(ativas) < 2) ativas <- head(numericas, min(3, length(numericas)))
-      } else {
-        ativas <- intersect(isolate(input$vars_selected) %||% character(), numericas)
-        if (length(ativas) < 2) ativas <- head(numericas, min(3, length(numericas)))
-        sup_q <- setdiff(intersect(isolate(input$quanti_sup) %||% character(), numericas), ativas)
-      }
-      updateCheckboxGroupInput(session, "vars_selected", choices = numericas, selected = ativas)
-      updateCheckboxGroupInput(session, "quanti_sup", choices = numericas, selected = sup_q)
-      papeis_base_rv(papeis)
-    }, ignoreInit = FALSE, priority = 500)
-
-    # Botão: selecionar todas as numéricas como ativas, respeitando as
-    # suplementares já escolhidas (elas permanecem suplementares).
-    observeEvent(input$sel_all_num, {
-      df <- data_rv()
-      req(df)
-      numericas <- names(df)[vapply(df, is.numeric, logical(1))]
-      numericas <- setdiff(numericas, c("id", "ID"))
-      sup <- isolate(input$quanti_sup) %||% character()
-      updateCheckboxGroupInput(session, "vars_selected", selected = setdiff(numericas, sup))
+      df <- data_rv(); req(df)
+      variaveis <- pca_colunas(df, "variaveis")
+      grupos <- pca_colunas(df, "grupo")
+      atuais <- intersect(isolate(input$variaveis), variaveis)
+      if (length(atuais) < 3L) atuais <- pca_colunas_padrao(variaveis)
+      updateCheckboxGroupInput(session, "variaveis", choices = variaveis, selected = atuais)
+      grupo <- isolate(input$grupo) %||% ""
+      updateSelectInput(session, "grupo", choices = c("(nenhum)" = "", stats::setNames(grupos, grupos)),
+                        selected = if (is.element(grupo, grupos)) grupo else "")
+      # Um nome escrito para uma coluna que saiu travaria a análise.
+      escritos <- pca_ler_rotulos(isolate(input$rotulos))
+      if (length(setdiff(names(escritos), names(df)))) updateTextAreaInput(session, "rotulos", value = "")
     })
+    observeEvent(input$marcar_todas, {
+      req(data_rv())
+      updateCheckboxGroupInput(session, "variaveis", selected = pca_colunas(data_rv(), "variaveis"))
+    })
+    observeEvent(input$desmarcar, updateCheckboxGroupInput(session, "variaveis", selected = character()))
 
-    # Exclusão mútua: uma variável não fica nos dois campos ao mesmo tempo.
-    # Quem entra nas ativas sai das suplementares...
-    observeEvent(input$vars_selected, {
-      sup <- isolate(input$quanti_sup) %||% character()
-      conflito <- intersect(input$vars_selected, sup)
-      if (length(conflito))
-        updateCheckboxGroupInput(session, "quanti_sup", selected = setdiff(sup, conflito))
-    }, ignoreInit = TRUE)
-    # ...e quem entra nas suplementares sai das ativas.
-    observeEvent(input$quanti_sup, {
-      ativas <- isolate(input$vars_selected) %||% character()
-      conflito <- intersect(input$quanti_sup, ativas)
-      if (length(conflito))
-        updateCheckboxGroupInput(session, "vars_selected", selected = setdiff(ativas, conflito))
-    }, ignoreInit = TRUE)
-
-    # Atualiza a variável de grupo: colunas categóricas da base; se a curadoria
-    # sugerir um grupo para a base carregada, a sugestão vence uma vez.
-    observe({
-      df <- data_rv()
-      req(df)
-      categorias <- names(df)[vapply(df, function(x) is.factor(x) || is.character(x), logical(1))]
-      categorias <- setdiff(categorias, c("id", "ID"))
-      papeis <- papeis_base_rv()
-      sugerida <- if (!is.null(papeis)) papeis$quali_sup %||% "" else ""
-      atuais <- isolate(input$quali_sup) %||% ""
-      escolhida <- if (nzchar(sugerida) && sugerida %in% categorias) sugerida
-        else if (atuais %in% categorias) atuais
-        else ""
-      updateSelectInput(session, "quali_sup",
-                        choices = c("(nenhuma)" = "", stats::setNames(categorias, categorias)),
-                        selected = escolhida)
+    # As escolhas da tela numa lista só: é ela que vai para o registro da
+    # execução e para a chamada da ClaRa.
+    parametros <- reactive({
+      retencao <- input$retencao %||% "automatica"
+      list(variaveis = as.character(input$variaveis %||% character()),
+           padronizar = !identical(input$padronizar, "nao"),
+           retencao = retencao,
+           componentes = if (identical(retencao, "numero")) suppressWarnings(as.integer(input$componentes %||% NA)),
+           grupo = as.character(input$grupo %||% ""),
+           eixos = as.integer(c(input$eixo_x %||% 1L, input$eixo_y %||% 2L)),
+           setas = max(0L, suppressWarnings(as.integer(input$setas %||% 10L)), na.rm = TRUE),
+           rotulos = pca_ler_rotulos(input$rotulos),
+           titulo_grafico = trimws(input$titulo_grafico %||% ""))
     })
 
     assinatura_execucao <- reactive({
-      req(length(input$vars_selected) >= 2)
-      execucao_assinatura(
-        input,
-        c("vars_selected", "scale", "quanti_sup", "quali_sup", "seed",
-          "comparar_imputacao"),
-        revisao_execucao()
-      )
+      p <- parametros()
+      req(length(p$variaveis) > 0L)
+      list(revisao_dados = as.integer(revisao_execucao()), parametros = p)
     })
 
-    # Executa a PCA apenas após confirmação explícita.
-    result_rv <- eventReactive(gatilho_execucao(), {
-      df <- data_rv()
-      req(df, length(input$vars_selected) >= 2)
-      calcular_pca(
-        df = df,
-        vars_selected = input$vars_selected,
-        scale = isTRUE(input$scale),
-        quanti_sup = input$quanti_sup %||% character(0),
-        quali_sup = input$quali_sup %||% "",
-        seed = input$seed,
-        comparar_imputacao = isTRUE(input$comparar_imputacao)
-      )
-    }, ignoreInit = FALSE)
+    calcular_resultado <- function() {
+      df <- data_rv(); p <- parametros(); req(df)
+      problema <- pca_validar(df, p)
+      validate(need(is.null(problema), problema))
+      r <- tryCatch(pca_clara_rodar(df, p), error = function(e) e)
+      validate(need(!inherits(r, "error"), if (inherits(r, "error")) conditionMessage(r) else ""))
+      # Com poucas linhas há menos componentes que variáveis.
+      ultima <- nrow(r$resultado$variancia)
+      validate(need(max(p$eixos) <= ultima, sprintf("Esta base tem %d componentes: o mapa vai até a CP%d.",
+                                                    ultima, ultima)))
+      r
+    }
+    resultado_rv <- eventReactive(gatilho_execucao(), calcular_resultado(), ignoreInit = FALSE)
 
     exec_ctrl <- execucao_explicita_server(
-      input, output, session, assinatura_execucao, result_rv,
-      nome_analise = "A PCA",
-      gatilho_rv = gatilho_execucao
+      input, output, session, assinatura_execucao, resultado_rv,
+      nome_analise = "A PCA", gatilho_rv = gatilho_execucao
     )
 
-    # Avisos do motor (variáveis constantes, exclusões, permutação indisponível...).
-    alerta_avisos <- function(r) {
-      avisos <- r$avisos
-      if (!length(avisos)) return(NULL)
-      tagList(lapply(avisos, function(a) {
-        div(class = "alert alert-warning py-2 mb-2", style = "font-size: 0.85rem;",
-            icon("triangle-exclamation"), " ", a)
-      }))
-    }
-
-    # Aviso automático quando algum grupo tem menos de três unidades.
-    alerta_grupos_pequenos <- function(r) {
-      gp <- r$grupos_pequenos
-      if (is.null(gp) || !length(gp)) return(NULL)
-      frases <- vapply(seq_along(gp), function(i) {
-        sprintf("O grupo '%s' tem apenas %d unidade(s): elipses de concentração e de confiança não podem ser estimadas com menos de três pontos.",
-                names(gp)[i], gp[[i]])
-      }, character(1))
-      div(class = "alert alert-warning py-2 mb-2", style = "font-size: 0.85rem;",
-          icon("triangle-exclamation"), " ", paste(frases, collapse = " "))
-    }
-
-    # ---- Aba 1: correlações antes da PCA ------------------------------------
-    output$correlacoes_ui <- renderUI({
-      r <- result_rv()
-      req(r)
+    output$clara_ui <- renderUI({
+      r <- resultado_rv(); req(r)
+      textos <- unclass(r$textos)
+      alerta <- textos$alerta[nzchar(textos$alerta)]
       tagList(
-        alerta_avisos(r),
-        plotOutput(ns("grafico_correlacoes"), height = "420px"),
-        helpText(HTML("Matriz de correlações de Pearson, ordenada por agrupamento hierárquico e com o triângulo inferior. É o diagnóstico pré-PCA: variáveis muito correlacionadas antecipam eixos com alta variância explicada."))
+        div(class = "small text-muted mb-2",
+            sprintf("Análise feita pela ClaRa %s: explorar_semelhancas().", r$versao_clara)),
+        if (identical(r$parametros$retencao, "automatica"))
+          div(class = "alert alert-info py-2 small",
+              sprintf("Automático: a análise paralela manteve %d %s. No resultado: %s. O número vai escrito no projeto.",
+                      as.integer(r$resultado$retencao$componentes[1]), if (r$resultado$retencao$componentes[1] == 1L) "componente" else "componentes",
+                      if (r$parametros$componentes_usadas == 1L) "a CP1" else
+                        paste0("CP1 a CP", r$parametros$componentes_usadas))),
+        clara_tela_titulo("Narrativa automática"),
+        div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
+            clara_frases_html(c(textos$amostra, textos$variancia, textos$cargas))),
+        lapply(alerta, function(a) div(class = "alert alert-warning py-2 small", clara_frases_html(a))),
+        hr(),
+        clara_tela_titulo("Cargas: a correlação de cada variável com as componentes"),
+        div(style = "overflow-x: auto;",
+            flextable::htmltools_value(clara::exibir_resumo(r$resultado, tema = "cinza",
+                                                            nota = textos$nota_tabela))),
+        div(class = "small text-muted mt-2", clara_frases_html(textos$limites))
       )
     })
 
-    output$grafico_correlacoes <- renderPlot({
-      r <- result_rv()
-      req(r)
-      g <- grafico_pca_correlacoes(r)
-      validate(need(!is.null(g), "A matriz de correlações não pôde ser desenhada (variável constante?)."))
-      g
+    output$mapa <- renderPlot({
+      r <- resultado_rv(); req(r)
+      pca_clara_figura(r)
     })
 
-    # ---- Aba 2: autovalores e retenção --------------------------------------
-    output$autovalores_ui <- renderUI({
-      r <- result_rv()
-      req(r)
+    output$variancia <- renderPlot({
+      r <- resultado_rv(); req(r)
+      clara::grafico_proporcoes(r$resultado)
+    })
+    output$variancia_ui <- renderUI({
+      r <- resultado_rv(); req(r)
+      div(class = "alert alert-secondary small", clara_frases_html(unclass(r$textos)$retencao))
+    })
+
+    # As conferências da ClaRa e a PCA com e sem padronizar, lado a lado.
+    output$conferir_ui <- renderUI({
+      r <- resultado_rv(); req(r)
+      v <- r$resultado$verificacoes
+      variaveis <- r$resultado$variaveis
+      faltam <- variaveis[variaveis$faltantes > 0, ]
+      numero <- function(x, casas) ifelse(is.na(x), "–", clara::formatar_numero(x, casas))
       tagList(
-        alerta_avisos(r),
-        layout_columns(
-          col_widths = c(6, 6),
-          card_body(
-            h6("Gráfico de retenção", style = "font-family: 'Outfit'; font-weight: 700; color: #0F3B5F;"),
-            plotOutput(ns("grafico_retencao"), height = "300px")
-          ),
-          card_body(
-            h6("Autovalores e variância explicada", style = "font-family: 'Outfit'; font-weight: 700; color: #0F3B5F;"),
-            tableOutput(ns("tabela_variancia")),
-            h6("Conferência FactoMineR × prcomp", style = "font-family: 'Outfit'; font-weight: 700; color: #0F3B5F; margin-top: 10px;"),
-            tableOutput(ns("tabela_conferencia"))
-          )
-        ),
-        h6("Retenção: três critérios juntos", style = "font-family: 'Outfit'; font-weight: 700; color: #0F3B5F; margin-top: 12px;"),
-        tableOutput(ns("tabela_retencao")),
-        helpText(HTML("A <b>permutação</b> (999 repetições, semente fixa) é o critério em destaque: retém-se o eixo cujo p &lt; 0,05. O bastão quebrado é um critério de referência e o <b>Kaiser (autovalor = 1) é apenas referência</b> — sozinho, ele costuma reter eixos demais."))
+        clara_tela_titulo("Antes de ler o mapa"),
+        clara_tela_tabela(data.frame(
+          `Verificação` = v$verificacao,
+          Valor = ifelse(!is.na(v$valor) & v$valor == round(v$valor), numero(v$valor, 0), numero(v$valor, 2)),
+          Leitura = v$leitura, check.names = FALSE)),
+        if (nrow(faltam)) tagList(
+          clara_tela_titulo("Valores que faltam"),
+          div(class = "small mb-2", "A linha sem uma das variáveis sai da PCA. Nada é estimado no lugar do que falta: ",
+              "se uma coluna tira muitas linhas, avalie deixá-la de fora."),
+          clara_tela_tabela(data.frame(`Variável` = unname(r$resultado$nomes$rotulos[as.character(faltam$variavel)]),
+                                       Faltantes = as.integer(faltam$faltantes), check.names = FALSE))),
+        clara_tela_titulo("Com e sem padronizar"),
+        div(class = "alert alert-secondary small", clara_frases_html(unclass(r$textos)$caminhos))
       )
     })
 
-    output$tabela_variancia <- renderTable({
-      r <- result_rv()
-      req(r)
-      mostrar_pca_var(r)
-    }, striped = TRUE, hover = TRUE, bordered = TRUE)
-
-    output$tabela_conferencia <- renderTable({
-      r <- result_rv()
-      req(r)
-      mostrar_pca_conferencia(r)
-    }, striped = TRUE, hover = TRUE, bordered = TRUE)
-
-    output$tabela_retencao <- renderTable({
-      r <- result_rv()
-      req(r)
-      mostrar_pca_retencao(r)
-    }, striped = TRUE, hover = TRUE, bordered = TRUE)
-
-    output$grafico_retencao <- renderPlot({
-      r <- result_rv()
-      req(r)
-      grafico_pca_retencao(r)
+    # O código é o da ClaRa, as mesmas chamadas do Projeto R, seguidas do R
+    # comum que roda por trás de explorar_semelhancas().
+    codigo <- reactive({
+      r <- resultado_rv(); req(r)
+      item <- list(tipo = "pca", parametros = r$parametros)
+      paste(c(
+        "# A PCA em ClaRa: as mesmas chamadas do R/analise.R do Projeto R.",
+        "# `base` é a base que a tela usou (no projeto, ela nasce da planilha).",
+        "library(clara)",
+        "",
+        exportacao_pca_clara_chamada(item, "script"),
+        "",
+        "resultado",
+        "",
+        "resultado |>",
+        exportacao_pca_clara_figura(item, "script"),
+        "",
+        "textos <- resultado |>",
+        "  escrever_resultados()",
+        "",
+        "# ---- O R comum por trás de explorar_semelhancas() ----",
+        "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
+        clara_tela_codigo(r$chamada, data_rv())
+      ), collapse = "\n")
     })
+    output$script <- renderText(codigo())
 
-    # ---- Aba 3: círculo de correlações --------------------------------------
-    output$grafico_circulo <- renderPlot({
-      r <- result_rv()
-      req(r)
-      grafico_pca_circulo(r)
-    })
-
-    # ---- Aba 4: contribuições -----------------------------------------------
-    output$grafico_contribuicoes <- renderPlot({
-      r <- result_rv()
-      req(r)
-      grafico_pca_contribuicoes(r)
-    })
-
-    # ---- Aba 5: mapa dos indivíduos -----------------------------------------
-    output$individuos_ui <- renderUI({
-      r <- result_rv()
-      req(r)
-      tagList(
-        alerta_grupos_pequenos(r),
-        plotOutput(ns("grafico_individuos"), height = "380px"),
-        helpText(HTML("Quando a variável de grupo tem os níveis do guia de HCA (trechos do rio), as cores são <b>as mesmas do dendrograma</b> — as leituras dos dois menus se correspondem."))
-      )
-    })
-
-    output$grafico_individuos <- renderPlot({
-      r <- result_rv()
-      req(r)
-      grafico_pca_individuos(r, ellipse_type = input$ellipse_ind %||% "convex")
-    })
-
-    # ---- Aba 6: biplot ------------------------------------------------------
-    output$biplot_ui <- renderUI({
-      r <- result_rv()
-      req(r)
-      tagList(
-        alerta_grupos_pequenos(r),
-        plotOutput(ns("grafico_biplot"), height = "380px"),
-        helpText(HTML("Leia o biplot pela <b>direção das setas</b>: projete cada ponto sobre a reta da variável de interesse, não pela proximidade direta entre ponto e seta. A leitura geométrica do biplot segue Settanni e Srai (2026, <i>Quality &amp; Quantity</i>, v. 60, DOI 10.1007/s11135-025-02266-9)."))
-      )
-    })
-
-    output$grafico_biplot <- renderPlot({
-      r <- result_rv()
-      req(r)
-      grafico_pca_biplot(r, versao = input$versao_biplot %||% "classica",
-                         ellipse_type = input$ellipse_biplot %||% "norm")
-    })
-
-    # ---- Aba 7: cargas com limite de permutação e dimdesc -------------------
-    output$cargas_ui <- renderUI({
-      r <- result_rv()
-      req(r)
-      if (is.null(r$cargas)) {
-        tagList(
-          div(class = "alert alert-info py-2 mb-2", style = "font-size: 0.85rem;",
-              icon("circle-info"),
-              " A permutação não pôde ser calculada para esta base: as cargas são exibidas como correlações com os eixos, sem teste de significância."),
-          tableOutput(ns("tabela_cargas"))
-        )
-      } else {
-        tagList(
-          plotOutput(ns("grafico_cargas"), height = "400px"),
-          helpText(HTML("O <b>índice de carga</b> mede quanto cada variável contribui para o eixo: é a correlação da variável com o eixo elevada ao quadrado e ponderada pelo autovalor. Por ser ao quadrado, é sempre positivo — o <b>sinal do eixo é arbitrário</b>, então o que importa é a magnitude. O <b>limite permutado (97,5 %)</b> vem de 999 PCA sobre dados com as colunas embaralhadas: só 2,5 % das cargas do acaso o ultrapassam. Uma variável acima do limite contribui mais do que se esperaria pelo acaso.")),
-          tableOutput(ns("tabela_cargas")),
-          hr(),
-          h6("Descrição automática dos eixos (dimdesc, p < 0,05)", style = "font-family: 'Outfit'; font-weight: 700; color: #0F3B5F;"),
-          uiOutput(ns("tabela_dimdesc"))
-        )
-      }
-    })
-
-    output$grafico_cargas <- renderPlot({
-      r <- result_rv()
-      req(r)
-      g <- grafico_pca_cargas(r)
-      validate(need(!is.null(g), "Sem permutação não há limite nulo para desenhar."))
-      g
-    })
-
-    output$tabela_cargas <- renderTable({
-      r <- result_rv()
-      req(r)
-      mostrar_pca_cargas(r)
-    }, striped = TRUE, hover = TRUE, bordered = TRUE)
-
-    output$tabela_dimdesc <- renderUI({
-      r <- result_rv()
-      req(r)
-      tab <- mostrar_pca_dimdesc(r)
-      if (is.null(tab)) {
-        return(helpText("Nenhuma variável ou grupo foi significativo (p < 0,05) na descrição automática dos eixos."))
-      }
-      tableOutput(ns("tabela_dimdesc_inner"))
-    })
-
-    output$tabela_dimdesc_inner <- renderTable({
-      r <- result_rv()
-      req(r)
-      mostrar_pca_dimdesc(r)
-    }, striped = TRUE, hover = TRUE, bordered = TRUE)
-
-    # ---- Aba 8: comparação com imputação (missMDA) --------------------------
-    output$imputacao_ui <- renderUI({
-      r <- result_rv()
-      req(r)
-      if (!is.null(r$imputacao)) {
-        tagList(
-          div(class = "alert alert-light",
-              style = "border-left: 4px solid #2E7D8F; background-color: #f8f9fa; color: #333333; font-size: 0.9rem; line-height: 1.5; padding: 12px 15px;",
-              sprintf("A análise principal usou os valores estimados pela imputação (missMDA, %d eixo(s) escolhidos por validação cruzada): %d célula(s) estimada(s), %s %% das células das ativas. Todas as %d observações entraram na PCA; valores estimados não são medidas coletadas.",
-                      r$imputacao$n_eixos, r$imputacao$n_faltantes,
-                      fmt_pca(r$imputacao$pct_total), r$n_usados)),
-          h6("Células estimadas por variável", style = "font-family: 'Outfit'; font-weight: 700; color: #0F3B5F;"),
-          tableOutput(ns("tabela_imputacao_var")),
-          h6("Verificação de robustez: casos completos × imputados", style = "font-family: 'Outfit'; font-weight: 700; color: #0F3B5F; margin-top: 12px;"),
-          plotOutput(ns("grafico_imputacao"), height = "360px"),
-          div(class = "alert alert-light",
-              style = "border-left: 4px solid #2E7D8F; background-color: #f8f9fa; color: #333333; font-size: 0.9rem; line-height: 1.5; padding: 12px 15px;",
-              sprintf("Nas %d linha(s) sem nenhum NA, o eixo 1 da análise imputada concordou com o da PCA por casos completos em r = %s. Quanto mais próxima de 1, menos a projeção depende dos valores estimados.",
-                      r$n_casos_completos, fmt_pca(r$imputacao$concordancia)))
-        )
-      }
-      motivo <- r$imputacao_mensagem %||%
-        "A imputação não foi solicitada (marque a opção na configuração); a análise é por casos completos."
-      div(class = "alert alert-info", icon("circle-info"), " ", motivo)
-    })
-
-    output$tabela_imputacao_var <- renderTable({
-      r <- result_rv()
-      req(r, !is.null(r$imputacao))
-      tab <- r$imputacao$falt_por_variavel
-      tab <- tab[tab$faltantes > 0, , drop = FALSE]
-      names(tab) <- c("Variável", "Células estimadas", "% da variável")
-      tab
-    }, striped = TRUE, hover = TRUE, bordered = TRUE)
-
-    output$grafico_imputacao <- renderPlot({
-      r <- result_rv()
-      req(r)
-      g <- grafico_pca_imputacao(r)
-      validate(need(!is.null(g), "Sem comparação de imputação disponível."))
-      g
-    })
-
-
+    # A execução que vai para o Projeto R, com o número de componentes que a
+    # tela leu em componentes_usadas.
     estado_execucao <- reactive({
       req(exec_ctrl$atualizada())
-      r <- result_rv()
-      req(r)
+      r <- resultado_rv(); req(r)
+      variancia <- 100 * r$resultado$variancia$proporcao
       list(
         analise_id = "pca",
         tipo = "pca",
-        titulo = paste("PCA:", paste(input$vars_selected, collapse = ", ")),
-        parametros = list(
-          variaveis = input$vars_selected,
-          padronizar = isTRUE(input$scale),
-          suplementares_quantitativas = input$quanti_sup %||% character(0),
-          variavel_grupo = if (nzchar(input$quali_sup %||% "")) input$quali_sup else NULL,
-          semente = as.integer(input$seed),
-          comparar_imputacao = isTRUE(input$comparar_imputacao),
-          tipo_elipse = input$ellipse_biplot %||% "norm",
-          versao_biplot = input$versao_biplot %||% "classica"
-        ),
-        saidas_disponiveis = c("narrativa", "tabela", "grafico", "diagnosticos"),
+        titulo = sprintf("PCA de %d variáveis", length(r$parametros$variaveis)),
+        parametros = r$parametros,
+        saidas_disponiveis = c("narrativa", "tabela", "grafico", "diagnosticos", "console"),
         resultado_resumo = list(
-          n = r$n_usados,
-          n_excluidos = r$n_excluidos,
-          variancia_pc1 = r$autovalores$pct_variancia[1],
-          variancia_pc2 = if (nrow(r$autovalores) >= 2L) r$autovalores$pct_variancia[2] else NA_real_,
-          variancia_acumulada_pc2 = if (nrow(r$autovalores) >= 2L) r$autovalores$pct_acumulada[2] else NA_real_,
-          eixos_significativos = r$eixos_significativos,
-          concordancia_imputacao = if (!is.null(r$imputacao)) r$imputacao$concordancia else NULL
-        )
+          n = as.integer(r$resultado$amostra$usadas),
+          n_excluidos = as.integer(r$resultado$amostra$excluidas),
+          componentes = r$parametros$componentes_usadas,
+          variancia_pc1 = variancia[1],
+          variancia_pc2 = variancia[2]
+        ),
+        codigo_r = codigo()
       )
     })
 
     invisible(list(
-      resultado = result_rv,
+      resultado = resultado_rv,
       estado_execucao = estado_execucao,
       estado_execucao_ui = exec_ctrl$estado,
       execucao_atualizada = exec_ctrl$atualizada

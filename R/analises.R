@@ -2212,33 +2212,54 @@ trilha_aderencia <- function(dados, p) {
 
 #' Analise de componentes principais
 #'
+#' Roda `clara::explorar_semelhancas()` com `metodo = "pca"`: os números são os
+#' da tela e os do Projeto R.
+#'
 #' @param dados Um data.frame.
-#' @param p Lista com `variaveis` e `padronizar`.
+#' @param p Lista com `variaveis` (três ou mais) e `padronizar`; opcionais,
+#'   `componentes_usadas`, `grupo` (só colore os pontos), `rotulos`, `eixos` e
+#'   `setas`. Sem `componentes_usadas`, como nos registros antigos, vale o
+#'   número da análise paralela, no mínimo 1.
 #' @return Lista com `narrativa`, `tabela`, `grafico`, `diagnosticos`, `console`
-#'   e `objeto`.
+#'   e `objeto` (o modelo de `prcomp()`).
 #' @export
 trilha_pca <- function(dados, p) {
-  variaveis <- unique(as.character(p$variaveis))
-  trilha_colunas(dados, variaveis)
-  x <- dados[variaveis]
-  x <- x[stats::complete.cases(x), , drop = FALSE]
-  x[] <- lapply(x, as.numeric)
-  if (nrow(x) < 3L || ncol(x) < 2L) stop("A PCA precisa de pelo menos três linhas e duas variáveis.", call. = FALSE)
-  ajuste <- stats::prcomp(x, center = TRUE, scale. = isTRUE(p$padronizar))
-  variancia <- 100 * ajuste$sdev^2 / sum(ajuste$sdev^2)
-  tabela <- data.frame(
-    Componente = paste0("PC", seq_along(variancia)),
-    `Variância (%)` = variancia,
-    `Acumulada (%)` = cumsum(variancia),
-    check.names = FALSE
-  )
-  grafico <- function() stats::biplot(ajuste, main = "Análise de Componentes Principais")
-  diagnosticos <- as.data.frame(ajuste$rotation, check.names = FALSE)
-  diagnosticos <- cbind(Variável = rownames(diagnosticos), diagnosticos, row.names = NULL)
+  variaveis <- unique(as.character(unlist(p$variaveis)))
+  grupo <- as.character(trilha_ou(p[["grupo"]], ""))
+  grupo <- grupo[nzchar(grupo)]
+  trilha_colunas(dados, c(variaveis, grupo))
+  rotulos <- unlist(p$rotulos)
+  rotulos <- rotulos[intersect(variaveis, names(rotulos))]
+  colunas <- as.call(c(as.name("c"), lapply(variaveis, as.name)))
+  rodar <- function(componentes) do.call(clara::explorar_semelhancas, list(
+    as.data.frame(dados), variaveis = colunas, metodo = "pca", padronizar = isTRUE(p$padronizar),
+    componentes = componentes, rotulos = if (length(rotulos)) rotulos))
+  componentes <- p$componentes_usadas
+  if (is.null(componentes)) componentes <- max(1L, as.integer(rodar(1L)$retencao$componentes[1]))
+  resultado <- rodar(as.integer(componentes))
+  textos <- clara::escrever_resultados(resultado)
+  variancia <- resultado$variancia
+  cargas <- resultado$cargas[is.element(resultado$cargas$componente, paste0("CP", seq_len(componentes))), ]
+  lidas <- unique(as.character(cargas$componente))
+  diagnosticos <- data.frame(Variável = unname(resultado$nomes$rotulos[variaveis]), check.names = FALSE)
+  for (cp in lidas) diagnosticos[[cp]] <- cargas$correlacao[cargas$componente == cp]
+  diagnosticos[["Representação (%)"]] <- 100 * resultado$variaveis$representacao
+  eixos <- as.integer(trilha_ou(p$eixos, c(1L, 2L)))
+  rotulo_cores <- trilha_ou(unlist(p$rotulos)[grupo], grupo)
+  if (length(rotulo_cores) && is.na(rotulo_cores)) rotulo_cores <- grupo
   list(
-    narrativa = sprintf("Os dois primeiros componentes explicaram %s%% da variância total.", trilha_num(sum(utils::head(variancia, 2L)), 1L)),
-    tabela = tabela, grafico = grafico, diagnosticos = diagnosticos,
-    console = utils::capture.output(summary(ajuste)), objeto = ajuste
+    # Sem o itálico do Markdown das frases da ClaRa.
+    narrativa = gsub("*", "", trimws(paste(textos$amostra, textos$variancia, textos$cargas,
+                                           textos$limites)), fixed = TRUE),
+    tabela = data.frame(
+      Componente = as.character(variancia$componente), Autovalor = variancia$autovalor,
+      `Variância (%)` = 100 * variancia$proporcao, `Acumulada (%)` = 100 * variancia$acumulada,
+      check.names = FALSE),
+    grafico = do.call(clara::grafico_dispersao, c(
+      list(resultado, eixos = eixos, setas = as.integer(trilha_ou(p$setas, 10L)), explicacao = FALSE),
+      if (length(grupo)) list(colorir_por = as.name(grupo), rotulo_cores = unname(rotulo_cores)))),
+    diagnosticos = diagnosticos,
+    console = utils::capture.output(print(resultado)), objeto = resultado$modelo
   )
 }
 

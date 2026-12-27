@@ -33,6 +33,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_regressao_contagem.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_descritiva.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_curva.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_pca.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -527,7 +528,38 @@ caso_contagem <- function(dados, parametros, formula, arquivo, no_word, ...) {
          import_info = list(source = "local", file_name = arquivo), no_word = no_word), list(...))
 }
 
+# PCA, com cinco conjuntos da ClaRa: tamanho e forma, medidas do barbo, água em
+# unidades diferentes, com e sem padronizar, e ácidos graxos (mais variáveis
+# que aquários). O esperado é a proporção da CP1, direto do prcomp().
+caso_pca <- function(dados, variaveis, componentes, arquivo, no_word, ..., padronizar = TRUE, no_script = NULL) {
+  p <- modifyList(list(variaveis = variaveis, padronizar = padronizar, retencao = "automatica",
+    componentes_usadas = componentes, grupo = "", eixos = c(1L, 2L), setas = 10L, rotulos = list(),
+    titulo_grafico = ""), list(...))
+  list(dados = dados, tela = pca_clara_rodar,
+    item = list(id = "execucao_0001", tipo = "pca", titulo = "PCA", incluir_word = TRUE,
+      estado_dependencia = "Atualizada", base_tipo = "compartilhada", base_id = "dados_analise",
+      base_objeto = "dados_analise", parametros = p),
+    esperado = function() {
+      d <- prcomp(na.omit(dados[variaveis]), scale. = padronizar)$sdev^2
+      100 * d[1] / sum(d)
+    },
+    casas = 1, import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
+}
+caranguejos <- as.data.frame(clara::carregar_dados("crabs_morfometria"))
+barbos <- as.data.frame(clara::carregar_dados("morfometria_barbo"))
+barbos_com_falta <- barbos
+barbos_com_falta$comprimento_cabeca[c(4, 60)] <- NA
+lago <- as.data.frame(clara::carregar_dados("lago_vitoria"))
+trutas <- as.data.frame(clara::carregar_dados("truta_acidos_graxos"))
+agua <- c("temperatura_c", "nitrogenio_total_ugl", "fosforo_total_ugl", "nitrato_ugl", "nitrito_ugl",
+          "fosforo_reativo_ugl", "silica_ugl", "amonio_ugl", "clorofila_a", "alcalinidade_mgl", "dureza_mgl",
+          "oxigenio_dissolvido_mgl", "condutividade_uscm")
+
 rotas_info <- list(
+  pca_clara = list(chamada = exportacao_pca_clara_chamada,
+    figura = exportacao_pca_clara_figura,
+    estatistica = "100 * resultado$variancia$proporcao[1]", tabela = "Representação (%)",
+    resumo = "Variação acumulada (%)"),
   contagem_clara = list(chamada = exportacao_contagem_clara_chamada,
     figura = exportacao_contagem_clara_figura,
     estatistica = "tail(resultado$teste$qui2, 1)", tabela = "RT", resumo = "Zeros"),
@@ -610,6 +642,23 @@ rotas_info <- list(
 # Os casos de cada rota: os dados, as escolhas da tela, a tela que roda e o
 # esperado, calculado direto com o R, sem a ClaRa.
 casos <- list(
+  # PCA: explorar_semelhancas().
+  pca_clara = list(
+    caranguejos = caso_pca(caranguejos, names(caranguejos)[5:9], 3L, "caranguejos.xlsx", "eixo geral",
+      retencao = "numero", grupo = "sexo", eixos = c(2L, 3L), titulo_grafico = "Tamanho e forma",
+      rotulos = list(largura_lobo_frontal_mm = "Lobo frontal", largura_posterior_mm = "Largura posterior",
+                     comprimento_carapaca_mm = "Comprimento", largura_carapaca_mm = "Largura",
+                     profundidade_corpo_mm = "Profundidade", sexo = "Sexo"),
+      no_script = c("colorir_por   = sexo", "eixos         = c(2, 3)", "colMeans(na.rm = TRUE)",
+                    'sexo = factor(sexo, levels = c("fêmea", "macho"))')),
+    barbos = caso_pca(barbos_com_falta, names(barbos)[vapply(barbos, is.numeric, NA)], 2L, "barbos.xlsx",
+      "2 ficaram de fora", grupo = "populacao"),
+    lago = caso_pca(lago, agua, 4L, "lago.xlsx", "análise paralela", grupo = "estacao"),
+    lago_sem_padronizar = caso_pca(lago, agua, 2L, "lago.xlsx", "domina a CP1", padronizar = FALSE,
+      retencao = "numero", setas = 0L, no_script = "padronizar  = FALSE"),
+    trutas = caso_pca(trutas, grep("_pct$", names(trutas), value = TRUE), 2L, "trutas.xlsx",
+      "total fixo", grupo = "dieta", setas = 8L)
+  ),
   # Descrição: descrever_variaveis(). O esperado é a média, a mediana ou a
   # contagem, direto do R.
   descricao_clara = list(

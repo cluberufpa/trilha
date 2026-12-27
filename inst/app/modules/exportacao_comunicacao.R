@@ -479,6 +479,7 @@ exportacao_pergunta <- function(execucao) {
     qui_quadrado_variancia = sprintf("o desvio padrão de '%s' difere da referência definida?", p$variavel),
     teste_f_variancias = sprintf("a variância de '%s' difere entre os grupos de '%s'?", p$resposta, p$grupo),
     estatistica_descritiva = "como se distribuem as variáveis escolhidas?",
+    pca = "que observações se parecem, e que variáveis as separam?",
     qui_quadrado = sprintf("'%s' e '%s' são independentes?", p$var_row, p$var_col),
     proporcao_uma = sprintf("a proporção de '%s' difere da referência definida?", p$sucesso),
     proporcao_duas = sprintf("a proporção de '%s' difere entre os grupos de '%s'?", p$sucesso, p$grupo),
@@ -1275,11 +1276,18 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
     ),
     pca = c(
       sprintf("variaveis <- %s", vetor_r(p$variaveis)),
+      "# Só as linhas com todas as variáveis.",
+      "completos <- stats::na.omit(dados[variaveis])",
       sprintf(
-        "modelo_pca <- stats::prcomp(dados[variaveis], center = TRUE, scale. = %s)",
+        "modelo_pca <- stats::prcomp(completos, center = TRUE, scale. = %s)",
         if (isTRUE(p$padronizar)) "TRUE" else "FALSE"
       ),
-      "summary(modelo_pca)"
+      "# A variação que cada componente explica.",
+      "summary(modelo_pca)",
+      "",
+      "# As cargas: a correlação de cada variável com cada componente.",
+      "cargas <- stats::cor(completos, modelo_pca$x)",
+      "cargas"
     ),
     hca = c(
       sprintf("variaveis <- %s", vetor_r(p$variaveis)),
@@ -4616,6 +4624,177 @@ exportacao_curva_clara_marcadores_readme <- function(item, nome_projeto, import_
   ))
 }
 
+# ---- PCA em ClaRa ----------------------------------------------------------
+# A rota ClaRa da tela da PCA (tipo pca): explorar_semelhancas() (ClaRa
+# 0.36.0), com a padronização e o número de componentes sempre escritos. No
+# automático, o número é o que a tela leu na análise paralela, guardado em
+# componentes_usadas. A figura principal é o mapa, grafico_dispersao(). Um
+# registro antigo, sem componentes_usadas, segue pelo caminho antigo.
+exportacao_pca_clara_parametros <- function(item) {
+  p <- item$parametros
+  variaveis <- as.character(unlist(p$variaveis))
+  grupo <- as.character(p$grupo %||% "")
+  if (length(grupo) != 1L || is.na(grupo)) grupo <- ""
+  escritos <- as.list(p$rotulos)
+  escritos <- escritos[vapply(escritos, exportacao_clara_escrito, logical(1))]
+  nome_de <- function(coluna) exportacao_clara_rotulo(escritos[[coluna]], coluna)
+  list(
+    variaveis = variaveis,
+    padronizar = isTRUE(p$padronizar),
+    componentes = as.integer(p$componentes_usadas %||% 2L),
+    automatica = identical(as.character(p$retencao %||% ""), "automatica"),
+    grupo = grupo,
+    rotulo_grupo = if (nzchar(grupo)) nome_de(grupo) else "",
+    # Só os nomes escritos vão para a chamada: os outros são os das colunas.
+    rotulos = unlist(escritos[intersect(variaveis, names(escritos))]),
+    nomes = vapply(variaveis, nome_de, character(1)),
+    eixos = as.integer(p$eixos %||% c(1L, 2L)),
+    setas = as.integer(p$setas %||% 10L),
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+exportacao_pca_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "pca") &&
+    !is.null(item$parametros$componentes_usadas)
+}
+
+# Os itens de um c(...) em linhas que cabem na tela, alinhados ao primeiro.
+# `antes` é a largura do que vem à esquerda do c( na chamada.
+exportacao_clara_vetor <- function(itens, antes, por_linha = FALSE) {
+  recuo <- strrep(" ", antes + 2L)
+  linhas <- character()
+  atual <- ""
+  for (i in seq_along(itens)) {
+    peca <- paste0(itens[i], if (i < length(itens)) "," else ")")
+    if (nzchar(atual) && (por_linha || antes + 3L + nchar(atual) + nchar(peca) > 80L)) {
+      linhas <- c(linhas, atual)
+      atual <- peca
+    } else atual <- if (nzchar(atual)) paste(atual, peca) else peca
+  }
+  paste0("c(", paste(c(linhas, atual), collapse = paste0("\n", recuo)))
+}
+
+exportacao_pca_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  forma <- match.arg(forma)
+  q <- exportacao_pca_clara_parametros(item)
+  # "  explorar_semelhancas(" mais o nome do argumento, alinhado, e " = ".
+  antes <- nchar("  explorar_semelhancas(") + nchar("componentes") + 3L
+  argumentos <- list(
+    variaveis   = exportacao_clara_vetor(vapply(q$variaveis, exportacao_nome_clara, "", USE.NAMES = FALSE), antes),
+    metodo      = '"pca"',
+    padronizar  = if (q$padronizar) "TRUE" else "FALSE",
+    componentes = as.character(q$componentes))
+  if (length(q$rotulos)) {
+    nomes <- vapply(names(q$rotulos), exportacao_nome_clara, "")
+    argumentos$rotulos <- exportacao_clara_vetor(
+      sprintf("%s = %s", formatC(nomes, width = -max(nchar(nomes))),
+              encodeString(unname(q$rotulos), quote = '"')), antes, por_linha = TRUE)
+  }
+  chamada <- exportacao_clara_chamada(
+    "explorar_semelhancas", argumentos,
+    notas = c(
+      padronizar  = "FALSE: pesa mais a que varia mais",
+      componentes = "quantas ler; veja resultado$retencao"),
+    forma = forma)
+  unlist(strsplit(chamada, "\n", fixed = TRUE))
+}
+
+# O mapa: pontos e setas nas componentes escolhidas, com o grupo nas cores.
+exportacao_pca_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_pca_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_dispersao",
+    c(list(eixos = sprintf("c(%d, %d)", q$eixos[1], q$eixos[2]),
+           setas = as.character(q$setas)),
+      if (nzchar(q$grupo)) list(
+        colorir_por  = exportacao_nome_clara(q$grupo),
+        rotulo_cores = encodeString(q$rotulo_grupo, quote = '"')),
+      list(titulo        = exportacao_clara_titulo_arg(q$titulo),
+           explicacao    = f$explicacao,
+           tamanho_texto = "12",
+           fonte         = f$fonte)),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "fonte")],
+      eixos = "as componentes do mapa: horizontal, vertical",
+      setas = "quantas variáveis ganham seta; 0 tira todas"),
+    forma = forma)
+}
+
+# Os textos padrão das seções do relatório, para quem ainda não as escreveu.
+exportacao_pca_clara_textos <- function(item) {
+  q <- exportacao_pca_clara_parametros(item)
+  n <- length(q$variaveis)
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      sprintf("Este estudo pergunta que observações se parecem, considerando %d variáveis ao mesmo tempo, e que variáveis as separam.", n)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
+      paste(
+        sprintf("As %d variáveis foram resumidas por análise de componentes principais [PCA; @jolliffe2016],", n),
+        if (q$padronizar) "com as variáveis padronizadas (matriz de correlação), para terem o mesmo peso." else
+          "com as variáveis na unidade original (matriz de covariância), em que pesa mais a que varia mais.",
+        sprintf("%s %s", if (q$componentes == 1L) "Foi lida 1 componente," else
+          sprintf("Foram lidas %d componentes,", q$componentes),
+          if (q$automatica)
+            "o número mantido pela análise paralela [@horn1965], que compara os autovalores com os de dados embaralhados." else
+            "por escolha do estudo; a análise paralela [@horn1965], que compara os autovalores com os de dados embaralhados, serviu de comparação."),
+        "As observações sem alguma das variáveis ficaram de fora.",
+        "As observações e as variáveis foram desenhadas no mesmo plano [*biplot*; @gabriel1971].",
+        "As análises foram feitas no R [@rcore2025], e a figura, com o `ggplot2` [@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: dê um nome a cada componente pelo que as variáveis significam (tamanho, forma, enriquecimento em nutrientes) e compare com estudos do mesmo tema.*", ""),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução com o que as componentes resumem. Não acrescente resultados que não tenham sido apresentados.*")
+  )
+}
+
+exportacao_pca_clara_marcadores_script <- function(item) {
+  q <- exportacao_pca_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Análise de componentes principais"),
+    PERGUNTA_COMENTARIO = "que observações se parecem, e que variáveis as separam?",
+    EXPLICACAO_ESCOLHAS = c(
+      if (q$padronizar) c(
+        "# padronizar = TRUE dá o mesmo peso a todas as variáveis, o que serve a",
+        "# unidades diferentes.") else c(
+        "# padronizar = FALSE deixa cada variável na sua unidade: pesa mais a que",
+        "# varia mais. Só faz sentido se todas têm a mesma unidade."),
+      if (q$automatica) c(
+        "# O número de componentes é o que a análise paralela manteve na tela.") else c(
+        "# O número de componentes foi escolhido na tela.")),
+    CHAMADA_PCA = exportacao_pca_clara_chamada(item, "script"),
+    NOTA_CORES = if (nzchar(q$grupo)) c(
+      "# As cores não entraram na conta: grupos separados são uma pista, e não um",
+      "# teste.") else c(
+      "# Para dar uma cor a cada grupo, acrescente colorir_por = nome_da_coluna."),
+    FIGURA_PRINCIPAL = exportacao_pca_clara_figura(item, "script")
+  )
+}
+
+exportacao_pca_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_pca_clara_parametros(item)
+  c(exportacao_clara_secoes(manifesto, exportacao_pca_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_PCA = exportacao_pca_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_pca_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)"
+  ))
+}
+
+exportacao_pca_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_pca_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, .95), list(
+    VARIAVEIS = exportacao_clara_lista(q$nomes),
+    PESO = if (q$padronizar) "o mesmo para todas (padronizadas)" else "maior para a que varia mais (sem padronizar)",
+    COMPONENTES = as.character(q$componentes),
+    RETENCAO = if (q$automatica) "pela análise paralela" else "por escolha",
+    GRUPO = if (nzchar(q$grupo)) q$rotulo_grupo else "sem grupo"
+  ))
+}
+
 # ---- Descrição e frequências em ClaRa --------------------------------------
 # A rota ClaRa da tela "Descritiva e frequências" (tipo
 # estatistica_descritiva): descrever_variaveis() (ClaRa 0.27.0), com a medida,
@@ -7592,7 +7771,9 @@ exportacao_clara_passo_fatores <- function(base, colunas) {
 }
 
 # O carimbo das medidas: a média de cada uma, pelo nome da coluna.
-exportacao_clara_carimbo_medias <- function(base, medidas, numero) {
+# `em_lista` serve às análises de muitas variáveis: uma tabela de uma linha
+# não mostraria todas no console.
+exportacao_clara_carimbo_medias <- function(base, medidas, numero, em_lista = FALSE) {
   nomes <- make.names(medidas)
   c(strwrap(paste0("M", substring(paste0(
       "média de ", medidas, ": ",
@@ -7600,6 +7781,10 @@ exportacao_clara_carimbo_medias <- function(base, medidas, numero) {
       collapse = "; "), 2), "."),
             width = 76, initial = "# ", prefix = "#   "),
     "base |>",
+    if (em_lista) c(
+      paste0("  select(", sub("^c[(]", "", exportacao_clara_vetor(
+        vapply(medidas, exportacao_nome_clara, ""), nchar("  select(") - 2L)), " |>"),
+      "  colMeans(na.rm = TRUE)") else
     if (length(medidas) == 1L) sprintf("  summarise(n = n(), media_%s = mean(%s, na.rm = TRUE))",
                                        nomes, exportacao_nome_clara(medidas)) else c(
       "  summarise(n = n(),",
@@ -7669,7 +7854,9 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # Na descrição, várias variáveis e até dois grupos: os grupos e as categorias
   # viram fator, e o carimbo leva a média de cada medida ou a contagem de cada
   # categoria.
-  descricao <- identical(item$tipo, "estatistica_descritiva")
+  # A PCA segue o mesmo caminho: as médias das variáveis e o grupo das cores.
+  pca <- identical(item$tipo, "pca")
+  descricao <- pca || identical(item$tipo, "estatistica_descritiva")
   descritas <- as.character(unlist(item$parametros$variaveis))
   ramo <- identical(item$base_tipo, "derivada")
 
@@ -7717,7 +7904,8 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     frequencias <- identical(as.character(item$parametros$medida), "frequencias")
     de_categorias <- function(colunas) colunas[vapply(colunas, function(coluna)
       is.factor(base_tela[[coluna]]) || is.character(base_tela[[coluna]]), logical(1))]
-    fatores <- de_categorias(c(as.character(unlist(item$parametros$grupos)), if (frequencias) descritas))
+    grupos_da_tela <- as.character(unlist(if (pca) item$parametros$grupo else item$parametros$grupos))
+    fatores <- de_categorias(c(grupos_da_tela[nzchar(grupos_da_tela)], if (frequencias) descritas))
     passo_fator <- exportacao_clara_passo_fatores(base_tela, fatores)
   } else if (uma_categorica) {
     # Na aderência, a ordem é a da razão esperada; na proporção, a da tela.
@@ -7807,7 +7995,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
         "base |>",
         sprintf("  count(%s)", exportacao_nome_clara(coluna)))
     }
-    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero),
+    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero, em_lista = pca),
       unlist(lapply(contadas, contar)))
   } else if (sem_grupos && !regressao) {
     exportacao_clara_carimbo_medias(base_tela, medidas, numero)
@@ -8021,6 +8209,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_curva_clara_marcadores_script,
     marcadores_qmd = exportacao_curva_clara_marcadores_qmd,
     marcadores_readme = exportacao_curva_clara_marcadores_readme),
+  # PCA em ClaRa: explorar_semelhancas().
+  pca_clara = molde_clara("pca", "pca_clara",
+    seleciona = exportacao_pca_clara_aceita,
+    marcadores_script = exportacao_pca_clara_marcadores_script,
+    marcadores_qmd = exportacao_pca_clara_marcadores_qmd,
+    marcadores_readme = exportacao_pca_clara_marcadores_readme),
   # Descrição e frequências em ClaRa: descrever_variaveis().
   descricao_clara = molde_clara("estatistica_descritiva", "descricao_clara",
     seleciona = exportacao_descricao_clara_aceita,

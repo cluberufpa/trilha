@@ -32,7 +32,7 @@ Gerada em 12/10/2026 a partir do campo `analises`, `analise_principal` e `palavr
 | Von Bertalanffy / crescimento | 8 | cangulo_crescimento, snapper_hg, truta_riacho_crescimento, mesocosmos_secagem, molinesias_crescimento, haemulon_crescimento (testados na sessão 6: haemulon e snapper) |
 | Polinomial/logarítmica/exponencial | 3 | cangulo_crescimento, platycephalus_crescimento, secagem_bagre (conferidos na sessão 6) |
 | Séries temporais | 2 | cpue_tubarao, anchova_norte_california |
-| PCA | 11 | morfometria_barbo, lago_vitoria, pinguins, truta_acidos_graxos, crabs_morfometria, peixes_morfometria_multivariada |
+| PCA | 11 | crabs_morfometria, morfometria_barbo, lago_vitoria, truta_acidos_graxos (testados no Word, sessão 14; caranguejos e pinguins, também na tela), peixes_morfometria_multivariada (só os números) |
 | Agrupamentos (HCA/k-means) | 7 | morfometria_barbo, lago_vitoria, truta_acidos_graxos, peixes_morfometria_multivariada, peixes_nutricao_portugal, qfasa_predadores |
 | PERMANOVA | 2 | pinguins, peixes_morfometria_multivariada |
 | Mapa coroplético | 1 | aquicultura_br |

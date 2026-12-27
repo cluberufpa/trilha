@@ -545,21 +545,62 @@ stopifnot(
     list(var_x = "peso_g", var_y = "cpue", rotulo_x = "Peso (g)", rotulo_y = "CPUE"),
     list(var_y = "captura_t")), "rotulo_y"))
 
-testServer(mod_pca_server, args = list(data_rv = dados_rv, import_info = info_rv), {
-  session$setInputs(
-    vars_selected = c("captura_t", "esforco_h", "cpue"),
-    scale = TRUE, show_labels = FALSE, graph_theme = "minimal",
-    # A semente da permutação, com o valor padrão da tela.
-    seed = 2026, quanti_sup = character(0), quali_sup = "", comparar_imputacao = FALSE
-  )
+# PCA, com os caranguejos: o automático lê a análise paralela, e o motor do
+# projeto com várias análises e o código de estudo dão os números do prcomp().
+caranguejos <- as.data.frame(clara::carregar_dados("crabs_morfometria"))
+medidas <- c("largura_lobo_frontal_mm", "largura_posterior_mm", "comprimento_carapaca_mm",
+             "largura_carapaca_mm", "profundidade_corpo_mm")
+testServer(mod_pca_server, args = list(data_rv = reactiveVal(caranguejos), import_info = info_rv), {
+  session$setInputs(variaveis = medidas, padronizar = "sim", retencao = "automatica", componentes = 2,
+                    grupo = "sexo", eixo_x = "1", eixo_y = "2", setas = 10,
+                    rotulos = "largura_posterior_mm = Largura posterior\n", titulo_grafico = "")
   session$setInputs(executar_analise = 1)
   estado <- estado_execucao()
-  stopifnot(
-    identical(estado$analise_id, "pca"),
-    length(estado$parametros$variaveis) == 3L,
-    is.finite(estado$resultado_resumo$variancia_pc1)
-  )
+  p <- estado$parametros
+  certo <- prcomp(caranguejos[medidas], scale. = TRUE)
+  proporcao <- certo$sdev^2 / sum(certo$sdev^2)
+  stopifnot(identical(estado$analise_id, "pca"), identical(p$componentes_usadas, 1L),
+            identical(p$rotulos, list(largura_posterior_mm = "Largura posterior")),
+            isTRUE(all.equal(estado$resultado_resumo$variancia_pc1, 100 * proporcao[1])),
+            identical(estado$resultado_resumo$n, 200L),
+            grepl("mostrar_codigo = TRUE", estado$codigo_r, fixed = TRUE))
+  antigo <- trilha_executar(list(tipo = "pca", parametros = p), caranguejos)
+  stopifnot(isTRUE(all.equal(antigo$tabela[["Variância (%)"]], 100 * proporcao)),
+            inherits(antigo$grafico, "ggplot"), inherits(antigo$objeto, "prcomp"),
+            identical(names(antigo$diagnosticos), c("Variável", "CP1", "Representação (%)")))
+  ambiente <- new.env(); ambiente$dados <- caranguejos
+  eval(parse(text = exportacao_codigo_estudo(list(tipo = "pca", parametros = p),
+                                             incluir_carregamento = FALSE)), ambiente)
+  stopifnot(isTRUE(all.equal(abs(ambiente$cargas[, 1]), abs(cor(caranguejos[medidas], certo$x)[, 1]))))
+
+  # O número escolhido vale, mesmo acima da análise paralela.
+  session$setInputs(retencao = "numero", componentes = 3, padronizar = "nao", executar_analise = 2)
+  p <- estado_execucao()$parametros
+  stopifnot(identical(p$componentes_usadas, 3L), !p$padronizar,
+            isTRUE(all.equal(resultado_rv()$resultado$variancia$autovalor,
+                             prcomp(caranguejos[medidas])$sdev^2)))
+
+  # O que a tela recusa, com o que fazer.
+  recusa <- function(texto, ...) {
+    session$setInputs(..., executar_analise = input$executar_analise + 1)
+    erro <- try(resultado_rv(), silent = TRUE)
+    stopifnot(inherits(erro, "try-error"), grepl(texto, as.character(erro), fixed = TRUE))
+  }
+  recusa("vai de 1 a 5", componentes = 9)
+  recusa("duas componentes diferentes", componentes = 2, eixo_y = "1")
+  recusa("vai até a CP5", eixo_y = "6")
+  recusa("não é uma coluna", eixo_y = "2", rotulos = "largura = Largura")
+  recusa("Com duas, a correlação", rotulos = "", variaveis = medidas[1:2])
 })
+# As colunas já marcadas deixam de fora códigos, datas e contagens de unidades.
+stopifnot(identical(pca_colunas_padrao(pca_colunas(caranguejos, "variaveis")), medidas),
+          is.element("sexo", pca_colunas(caranguejos, "grupo")),
+          !is.element("id_caranguejo", pca_colunas(caranguejos, "grupo")),
+          !any(is.element(c("n_peixes", "ano"), pca_colunas_padrao(c("n_peixes", "ano", "a", "b", "c")))))
+# Um registro antigo, sem componentes_usadas, ainda roda.
+antigo <- trilha_executar(list(tipo = "pca", parametros = list(
+  variaveis = medidas, padronizar = TRUE, variavel_grupo = "sexo", semente = 2026L)), caranguejos)
+stopifnot(inherits(antigo$grafico, "ggplot"), nrow(antigo$tabela) == 5L)
 
 testServer(mod_hca_server, args = list(data_rv = dados_rv, import_info = info_rv), {
   session$setInputs(

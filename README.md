@@ -18,7 +18,7 @@ A plataforma é dividida em módulos analíticos completos e independentes:
 * **Regressão Linear:** Ajuste de modelos de regressão, diagnósticos de resíduos e visualização gráfica de ajuste.
 * **Técnicas de Amostragem:** Ferramentas para determinação de tamanho amostral e seleção de amostras.
 * **Análise Multivariada (PCA & HCA):**
-  * **PCA:** Análise de Componentes Principais com gráficos de Biplot e contribuição de variáveis.
+  * **PCA:** Análise de componentes principais, com o mapa das observações e das variáveis, as cargas e a variação explicada.
   * **HCA:** Análise de Agrupamento Hierárquico com dendrogramas customizáveis.
 * **Tabelas de Contingência:** Testes de independência e medidas de associação (como o Teste Qui-Quadrado).
 

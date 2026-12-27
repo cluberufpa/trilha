@@ -29,18 +29,18 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples e retas por grupo, logística binária, Poisson e binomial negativa, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
-| **Vai para o Projeto R pelo molde antigo** | PCA, agrupamentos |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples e retas por grupo, logística binária, Poisson e binomial negativa, PCA, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Vai para o Projeto R pelo molde antigo** | Agrupamentos |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Só anunciado no menu** | Linear múltipla, k-means, PERMANOVA, densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 13 prontas, são 2:
+Eram 21 itens em 23/12/2026; com as sessões 1 a 14 prontas, é 1:
 
-- **Multivariada (2):** PCA e agrupamentos.
+- **Multivariada (1):** agrupamentos.
 
-A esses 2 somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
+A ele somam-se **5 análises a construir do zero** (cálculo, tela e Projeto R),
 que o professor pôs na V1 em 24/12/2026 (as parcelas subdivididas já estão prontas): k-means,
 PERMANOVA, NMDS e regressão linear múltipla, com o modelo de superfície de
 resposta. Em 26/12/2026 entraram também os polinômios ortogonais e, na mesma sessão do
@@ -68,8 +68,8 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 11 | ~~Parcelas subdivididas~~ (feita) | `comparar_fatores(parcela = )` |
 | 12 | ~~Variâncias, uma e duas~~ (feita) | verbo novo, `comparar_variancias()` |
 | 13 | ~~Poisson e binomial negativa~~ (feita) | `relacionar_variaveis(familia = )` |
-| 14 | PCA | a decidir na sessão |
-| 15 | Agrupamentos | a decidir na sessão |
+| 14 | ~~PCA~~ (feita) | verbo novo, `explorar_semelhancas(metodo = )` |
+| 15 | Agrupamentos | `explorar_semelhancas()`, com outro `metodo = ` |
 | 16 | k-means (análise nova) | junto com os agrupamentos, se couber |
 | 17 | PERMANOVA com os dois escalonamentos multidimensionais: o métrico (PCoA) e o não métrico (NMDS) (análises novas, pacote `vegan`) | a decidir na sessão |
 | 18 | Regressão linear múltipla (análise nova) | argumento em `relacionar_variaveis()`, se couber |
@@ -166,14 +166,15 @@ fila diz onde continuar.
 - **ClaRa com poucas funções.** São seis verbos para médias, fatores, medianas,
   proporções, variâncias e regressões, mais um para a logística. Até a V1, ela pode ganhar
   **até cinco funções novas**, quando a análise pedir e a função não for complexa
-  (decisão do professor, 24/12/2026; antes eram duas). Quatro já foram usadas:
+  (decisão do professor, 24/12/2026; antes eram duas). As cinco já foram usadas:
   `grafico_dispersao()`, na sessão 4, porque `grafico_reta()` desenha uma
   regressão, e a correlação não tem reta nem resposta; `descrever_variaveis()`,
-  na sessão 5; `modelar_curva()`, na sessão 6, que serve também às curvas da 7; e
-  `comparar_variancias()`, na sessão 12. Resta uma para as sessões 14 a 17. Variação da mesma pergunta continua
+  na sessão 5; `modelar_curva()`, na sessão 6, que serve também às curvas da 7;
+  `comparar_variancias()`, na sessão 12; e `explorar_semelhancas()`, na sessão 14, que deve
+  servir também às sessões 15 a 17. Variação da mesma pergunta continua
   virando argumento.
-  Saldo em 26/12/2026: 33 funções exportadas (9 verbos, 12 gráficos e 12 de apoio),
-  quatro das cinco usadas.
+  Saldo em 26/12/2026: 34 funções exportadas (10 verbos, 12 gráficos e 12 de apoio),
+  cinco das cinco usadas.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 21, `EAPADados`.
@@ -368,26 +369,75 @@ fila diz onde continuar.
   - o efeito é a razão de taxas; a dispersão e os zeros são comparados com simulações do modelo;
   - CPUE, 0/1 e medidas são recusadas, com a indicação do que usar.
   Uma tela só no menu, "Poisson e Binomial Negativa", no lugar das duas.
-- **Próxima: sessão 14,** PCA. A tela atual é `modules/mod_pca.R` (tipo e `analise_id` `pca`), com
-  oito abas, FactoMineR, missMDA e as funções de `templates/funcoes_pca.R`: é o maior trabalho da
-  fila até aqui, e pode pedir a quinta função. Conjuntos conferidos no R comum (`prcomp()`; a
-  análise paralela usa 500 simulações e o percentil 95):
-  - `crabs_morfometria`, as cinco medidas (200), na correlação: CP1 95,8% e CP2 3,0%. A CP1 é o
-    tamanho (todas as cargas iguais em sinal), e os grupos de forma e sexo explicam 15,1% dela,
-    74,7% da CP2 e 76,0% da CP3. Autovalor maior que 1 e análise paralela retêm só a CP1: o melhor
-    exemplo de que a componente pequena pode ser a que interessa;
-  - `peixes_morfometria_multivariada`, 35 medidas (299, 3 espécies): 58,6% e 37,3%, e as duas
-    regras retêm 2. A espécie explica 99,5% da CP1;
-  - `morfometria_barbo`, 10 medidas (100): 54,3%, 17,0% e 10,5%. Autovalor maior que 1 retém 3
-    componentes, e a análise paralela, 2. KMO de 0,76;
-  - `truta_acidos_graxos`, 27 ácidos graxos em % (21 aquários, 7 dietas): 46,5% e 21,7%. Mais
-    variáveis que linhas; autovalor maior que 1 retém 5, e a análise paralela, 2. As porcentagens
-    somam perto de 100: são dados de composição;
-  - `lago_vitoria`, da temperatura à condutividade, 13 variáveis (217): na correlação, 27,9% e
-    17,7%; na covariância, 51,8% e 18,7%, com a CP1 quase só do amônio, que tem a maior variância.
-    É o exemplo de por que padronizar unidades diferentes. As amostras repetem locais e
-    profundidades.
-  `qfasa_presas` (302 por 67) fica para os agrupamentos: KMO de 0,38 e 11 espécies.
+- 26/12/2026, **sessão 14 feita** (Trilha 0.3.43, ClaRa 0.36.0): PCA em
+  `explorar_semelhancas(metodo = "pca")`, da tela ao Projeto R. É a quinta e última função nova:
+  nenhum verbo perguntava que observações se parecem. As decisões e a conferência estão em
+  `PCA.md`. Em resumo:
+  - `metodo`, `padronizar` e `componentes` vão sempre escritos; na tela, o automático segue a
+    análise paralela, e a regra do autovalor só aparece para comparar;
+  - a figura principal é o mapa, `grafico_dispersao()`; a variação explicada sai de
+    `grafico_proporcoes()`; as cargas, em tabela;
+  - o grupo só dá cor; linhas incompletas saem, e o texto conta quantas;
+  - composição, componente de tamanho e mais variáveis que linhas têm avisos próprios.
+  De oito abas ficaram cinco. FactoMineR, factoextra, missMDA e ggcorrplot saíram das dependências.
+- **Próxima: sessão 15,** agrupamentos. A tela atual é `modules/mod_hca.R` (tipo e `analise_id`
+  `hca`): `dist()` e `hclust()`, com a ligação completa como padrão, k escolhido num controle e a
+  tabela dos grupos. As cinco funções novas já foram usadas: a análise entra por
+  `explorar_semelhancas(metodo = )`. Prompt da sessão:
+
+```text
+Sessão 15: Agrupamentos
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 15: Agrupamentos".
+
+Leia TRILHA/docs/PLANO_V1.md e siga a rotina de uma sessão. Leve os agrupamentos hierárquicos da
+tela ao Projeto R em ClaRa, nesta ordem: ClaRa, tela, Projeto R e testes. A tela atual é
+modules/mod_hca.R (tipo e analise_id hca), e o motor antigo, trilha_hca() em R/analises.R.
+
+As cinco funções novas da ClaRa já foram usadas. A análise entra em explorar_semelhancas(), com
+outro metodo =. Leia TRILHA/docs/PCA.md antes. Se o dendrograma não couber numa das funções de
+gráfico que já existem, explique as saídas e pergunte antes de criar a sexta.
+
+Decida e explique:
+1. os argumentos: distância, ligação, padronização e número de grupos, sempre escritos;
+2. quais distâncias e ligações entram, e por que não todas (a Bray-Curtis fica para a sessão 17);
+3. quantos grupos: o que a tela automática faz (silhueta, por exemplo), quando ela recusa cortar
+   e como dizer que o método sempre forma grupos, mesmo sem haver nenhum;
+4. as figuras: o dendrograma, com que função; o mapa da PCA colorido pelos grupos cabe?
+5. o grupo conhecido (espécie, população): comparar com os grupos formados, sem virar teste;
+6. por que não comparar por ANOVA as variáveis que formaram os grupos;
+7. faltantes, muitas linhas no dendrograma, a observação isolada e o tamanho na morfometria;
+8. o que fazer aqui para o k-means (sessão 16) entrar depois como mais um metodo =.
+
+Conjuntos conferidos no R comum (dist() euclidiana, hclust(); cof é a correlação cofenética; a
+silhueta média foi calculada de 2 a 8 grupos; ARI é o índice de Rand ajustado contra o grupo
+conhecido, com tantos grupos quantos ele tem):
+- qfasa_presas, 67 ácidos graxos, sem lipid (302, 11 espécies), padronizado: Ward (ward.D2) tem
+  cof 0,69 e ARI 0,89; a média tem cof 0,85 e ARI 0,55; a completa, 0,78 e 0,63; a simples isola
+  1 observação. A maior cofenética não é a melhor recuperação. A silhueta do Ward ainda sobe em 8
+  grupos (0,35). Com as médias das 11 espécies, sem padronizar, ligação média: cof 0,89, e em 3
+  grupos o eulachon e a lula ficam sozinhos. É o dendrograma que se lê no papel.
+- peixes_morfometria_multivariada, 35 medidas (299, 3 espécies), padronizado: Ward tem cof 0,87, e
+  a silhueta empata em 2, 3 e 4 grupos (0,61, 0,61 e 0,60). Com 3 grupos, Lepomis fica pura (100),
+  mas Barbus (71 e 29) e Gobio (21 e 78) se misturam: ARI 0,62.
+- truta_acidos_graxos, 27 colunas _pct (21 aquários, 7 dietas), padronizado: Ward tem cof 0,86; a
+  silhueta prefere 2 grupos (3 e 18; 0,43). Com 7 grupos, ARI 0,75: dafnias_camaroes e tres_presas
+  ficam juntas, e camaroes se divide.
+- crabs_morfometria, as cinco medidas (200), padronizado: a silhueta prefere 2 grupos (0,52), que
+  são os tamanhos: ARI de 0,01 com o sexo e 0,05 com a forma. Tirado o tamanho (logaritmo menos a
+  média da linha, depois padronizado), Ward com 4 grupos (silhueta 0,43) recupera forma e sexo:
+  ARI 0,75.
+- morfometria_barbo, 10 medidas (100, 5 populações), padronizado: silhueta máxima do Ward de 0,27,
+  com 2 grupos; a média e a simples separam 1 peixe do resto. ARI 0,20. É o caso sem grupos claros.
+- lago_vitoria, de temperatura_c a condutividade_uscm (217), padronizado: silhueta máxima do Ward
+  de 0,26; os grupos não seguem a estação (ARI 0). As leituras repetem locais e profundidades.
+
+Faça o máximo sem me esperar. Antes de fechar, revise os números contra o R comum, a tela no
+navegador e o Word página por página. Tudo em português do Brasil.
+
+Para fechar: testes passando, commits na ClaRa e na Trilha, plano atualizado e o prompt da sessão
+16 (k-means), com conjuntos conferidos, começando por "Sessão 16: k-means" e pela ordem de
+renomear. Pergunte antes de enviar ao GitHub.
+```
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (111
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o

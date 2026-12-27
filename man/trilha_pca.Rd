@@ -9,12 +9,16 @@ trilha_pca(dados, p)
 \arguments{
 \item{dados}{Um data.frame.}
 
-\item{p}{Lista com \code{variaveis} e \code{padronizar}.}
+\item{p}{Lista com \code{variaveis} (três ou mais) e \code{padronizar}; opcionais,
+\code{componentes_usadas}, \code{grupo} (só colore os pontos), \code{rotulos}, \code{eixos} e
+\code{setas}. Sem \code{componentes_usadas}, como nos registros antigos, vale o
+número da análise paralela, no mínimo 1.}
 }
 \value{
 Lista com \code{narrativa}, \code{tabela}, \code{grafico}, \code{diagnosticos}, \code{console}
-e \code{objeto}.
+e \code{objeto} (o modelo de \code{prcomp()}).
 }
 \description{
-Analise de componentes principais
+Roda \code{clara::explorar_semelhancas()} com \code{metodo = "pca"}: os números são os
+da tela e os do Projeto R.
 }
