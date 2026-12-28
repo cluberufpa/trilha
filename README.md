@@ -18,6 +18,7 @@ A plataforma é dividida em módulos analíticos completos e independentes:
 * **Regressão Linear:** Ajuste de modelos de regressão, diagnósticos de resíduos e visualização gráfica de ajuste.
 * **Regressão Linear Múltipla:** vários preditores juntos, numéricos e de categorias, com o que cada um acrescenta, a colinearidade e a observação que mais pesa.
 * **Superfície de Resposta:** dois preditores numéricos com curva e interação, o mapa de contornos e o ponto de máximo ou de mínimo, só quando os dados permitem relatá-lo.
+* **Doses (polinômios ortogonais):** um fator com níveis numéricos (doses, densidades, temperaturas), com o efeito dividido em linear, quadrático e cúbico, a curva escolhida e a dose de máxima ou de mínima, quando há.
 * **Técnicas de Amostragem:** Ferramentas para determinação de tamanho amostral e seleção de amostras.
 * **Análise Multivariada (PCA e agrupamentos):**
   * **PCA:** Análise de componentes principais, com o mapa das observações e das variáveis, as cargas e a variação explicada.

@@ -115,6 +115,7 @@ curva_telas <- list(
       "No grau 2, a curva tem um ponto de máximo ou de mínimo. Ele só aparece nas frases quando o seu intervalo cabe na faixa medida.",
       "Os coeficientes não têm um sentido biológico próprio, como o Linf ou o b da potência. Leia a forma da curva.",
       "Fora da faixa medida, a curva sobe ou desce sem parar: não a prolongue.",
+      "Experimento com repetições em cada dose: Testes Paramétricos, Doses (polinômios ortogonais). O erro vem das repetições, e por isso se sabe se a curva basta.",
       "Dois preditores numéricos ao mesmo tempo, como temperatura e salinidade: Regressões Lineares e MLG, Superfície de Resposta.")
   )
 )

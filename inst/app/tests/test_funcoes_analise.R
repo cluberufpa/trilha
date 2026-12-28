@@ -81,11 +81,13 @@ resultados <- list(
     "regressao_multipla",
     list(resposta = "y", preditores = c("x", "grupo"), referencia = list(grupo = as.character(dados$grupo[1])))
   ), dados),
-  trilha_executar(execucao("superficie", list(resposta = "y", preditores = c("x", "z"))), dados)
+  trilha_executar(execucao("superficie", list(resposta = "y", preditores = c("x", "z"))), dados),
+  trilha_executar(execucao("doses", list(resposta = "y", doses = "dose", grau = "auto", grau_usado = 1L)),
+                  transform(dados, dose = rep(c(0, 5, 10), 4)))
 )
 
 stopifnot(
-  length(resultados) == 16L,
+  length(resultados) == 17L,
   all(vapply(resultados, inherits, logical(1), "resultado_catalyser")),
   inherits(resultados[[2]]$objeto, "lm"),
   is.list(resultados[[3]]$objeto),
@@ -103,6 +105,7 @@ stopifnot(
   inherits(resultados[[14]]$objeto, "anova.cca"),
   inherits(resultados[[15]]$objeto, "lm"),
   inherits(resultados[[16]]$objeto, "lm"),
+  inherits(resultados[[17]]$objeto, "aov"),
   identical(resultados[[14]]$tabela$Teste, rep(c("PERMANOVA", "Dispersão"), 3:2))
 )
 

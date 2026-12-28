@@ -895,6 +895,70 @@ trilha_superficie <- function(dados, p) {
   )
 }
 
+#' Resposta as doses, por polinomios ortogonais
+#'
+#' Analisa um fator com níveis numéricos. Os números e as frases são os de
+#' `clara::modelar_doses()`.
+#'
+#' @param dados Um data.frame.
+#' @param p Lista com `resposta`, `doses` e `grau_usado` (0 a 3). Opcionais:
+#'   `blocos`, `unidade` (quem recebeu a dose, quando há subamostras),
+#'   `rotulo_resposta`, `rotulo_doses`, `rotulo_unidade` e `nivel_confianca`.
+#' @return Lista com `narrativa`, `descritivos` (as médias por dose), `tabela` (a
+#'   ANOVA com o efeito dividido), `grafico`, `pressupostos`, `diagnosticos`,
+#'   `console` e `objeto` (o `aov`), pela ClaRa.
+#' @export
+trilha_doses <- function(dados, p) {
+  escrito <- function(x) {
+    x <- trimws(as.character(trilha_ou(x, "")))
+    if (nzchar(x[1])) x[1] else NULL
+  }
+  blocos <- escrito(p$blocos)
+  unidade <- escrito(p$unidade)
+  trilha_colunas(dados, c(p$resposta, p$doses, blocos, unidade))
+  resultado <- do.call(clara::modelar_doses, c(
+    list(as.data.frame(dados), resposta = as.name(p$resposta), doses = as.name(p$doses)),
+    if (!is.null(blocos)) list(blocos = as.name(blocos)),
+    if (!is.null(unidade)) list(unidade = as.name(unidade), rotulo_unidade = escrito(p$rotulo_unidade)),
+    list(grau = as.numeric(trilha_ou(p$grau_usado, trilha_ou(p$grau, 1))),
+         rotulo_resposta = escrito(p$rotulo_resposta), rotulo_doses = escrito(p$rotulo_doses),
+         confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95)))))
+  textos <- clara::escrever_resultados(resultado)
+  anova <- resultado$anova
+  termos <- resultado$termos
+  falta <- resultado$falta_de_ajuste
+  pressupostos <- resultado$pressupostos
+  resumo <- resultado$resumo
+  ajuste <- resultado$ajuste
+  antes <- anova[anova$fonte != "Resíduos", ]
+  erro <- anova[anova$fonte == "Resíduos", ]
+  list(
+    # Sem o itálico do Markdown das frases da ClaRa (*p*).
+    narrativa = gsub("*", "", trimws(gsub(" +", " ", paste(textos$amostra, textos$teste, textos$termos,
+      textos$grau, textos$falta_de_ajuste, textos$equacao, textos$ponto, textos$alerta))), fixed = TRUE),
+    descritivos = data.frame(
+      Dose = resumo[[p$doses]], n = resumo$n, `Média` = resumo$media, DP = resumo$dp,
+      `IC inferior` = resumo$ic_inf, `IC superior` = resumo$ic_sup, `Pela curva` = resumo$estimada,
+      check.names = FALSE),
+    tabela = data.frame(
+      Fonte = c(antes$fonte, paste("  Componente", termos$termo), if (!is.null(falta)) "  Falta de ajuste", "Resíduos"),
+      GL = c(antes$gl, termos$gl, falta$gl, erro$gl), SQ = c(antes$sq, termos$sq, falta$sq, erro$sq),
+      QM = c(antes$qm, termos$sq / termos$gl, falta$sq / falta$gl, erro$qm),
+      F = c(antes$f, termos$f, falta$f, NA), `p-valor` = c(antes$p, termos$p, falta$p, NA), check.names = FALSE),
+    grafico = clara::grafico_dispersao(resultado, explicacao = FALSE),
+    pressupostos = data.frame(
+      Verificação = sprintf("%s (%s)", pressupostos$pressuposto, pressupostos$teste),
+      Resultado = paste0(vapply(pressupostos$p, trilha_p, character(1)), ": ", pressupostos$leitura),
+      check.names = FALSE),
+    diagnosticos = data.frame(
+      Indicador = c("Unidades", "Linhas excluídas", "Doses", "Grau usado", "Grau que os testes indicam",
+                    "R² das doses", "CV (%)", "GL do erro"),
+      Valor = c(resultado$amostra$unidades, resultado$amostra$excluidas, nrow(resumo), ajuste$grau,
+                resultado$sugestao, ajuste$r2_doses, resultado$cv, ajuste$gl_erro)),
+    console = utils::capture.output(print(resultado)), objeto = resultado$modelo_anova
+  )
+}
+
 #' Teste t de Student, nas tres variantes
 #'
 #' @param dados Um data.frame.
@@ -2601,6 +2665,7 @@ trilha_executar <- function(execucao, dados = NULL) {
     regressao_linear = trilha_regressao(dados, p, logistica = FALSE),
     regressao_multipla = trilha_regressao_multipla(dados, p),
     superficie = trilha_superficie(dados, p),
+    doses = trilha_doses(dados, p),
     regressao_logistica = trilha_regressao(dados, p, logistica = TRUE),
     regressao_poisson = trilha_regressao_contagem(dados, p, familia = "poisson"),
     regressao_binomial_negativa = trilha_regressao_contagem(dados, p, familia = "binomial_negativa"),

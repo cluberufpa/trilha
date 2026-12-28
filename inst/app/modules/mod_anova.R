@@ -113,6 +113,7 @@ mod_anova_ui <- function(id) {
               "conforme o método).",
               style = "font-size: 0.78rem;"
             ),
+            uiOutput(ns("aviso_doses")),
             execucao_explicita_controles_ui(ns)
           )
         ),
@@ -219,6 +220,11 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
     output$aviso_ficha <- renderUI({
       if (!is.function(ficha_rv)) return(NULL)
       ficha_aviso_analise_ui(ficha_rv(), "anova_um_fator")
+    })
+    # Fator em quantidades: a pergunta costuma ser a forma da resposta.
+    output$aviso_doses <- renderUI({
+      df <- data_rv(); req(df, input$var_x, is.element(input$var_x, names(df)))
+      doses_aviso_ui(df[[input$var_x]], input$var_x)
     })
     nivel_confianca <- reactive({
       valor <- suppressWarnings(as.numeric(input$conf_level))

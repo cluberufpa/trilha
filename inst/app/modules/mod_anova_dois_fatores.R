@@ -217,6 +217,7 @@ mod_anova_dois_fatores_ui <- function(id) {
             ),
             selectInput(ns("var_y"), "Variável resposta (Y — numérica):", choices = NULL),
             selectInput(ns("var_a"), "Fator A:", choices = NULL),
+            conditionalPanel(condition = quando("dbc"), uiOutput(ns("aviso_doses"))),
             conditionalPanel(
               condition = quando(c("fatorial", "fatorial_dbc")),
               selectInput(ns("var_b"), "Fator B:", choices = NULL)
@@ -333,6 +334,12 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
           icon("link"), " ", tags$b("Do planejamento: "),
           sprintf("%s. O delineamento e as colunas previstas foram pré-selecionados; confira se ainda correspondem à planilha.",
                   ficha_nome_delineamento(ficha$tipo)))
+    })
+
+    # DBC com tratamentos em quantidades: a pergunta costuma ser a forma da resposta.
+    output$aviso_doses <- renderUI({
+      df <- data_rv(); req(df, input$var_a, is.element(input$var_a, names(df)))
+      doses_aviso_ui(df[[input$var_a]], input$var_a)
     })
 
     observeEvent(input$delineamento, {

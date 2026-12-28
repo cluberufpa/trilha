@@ -1,0 +1,121 @@
+---
+title: "{{TITULO_RELATORIO}}"
+subtitle: "Modelo de relatório científico · resposta às doses"
+author: "Nome do autor, instituição (preencher)"
+date: today
+date-format: long
+bibliography: referencias.bib
+csl: apa.csl
+link-citations: true
+crossref:
+  title-delim: "."
+format:
+  docx:
+    reference-doc: custom-reference.docx
+    toc: false
+    number-sections: true
+    fig-width: 6
+    fig-height: 4
+    fig-dpi: 300
+---
+
+<!-- ANTES DE ENTREGAR: preencha título, autor, Introdução, Discussão e
+Conclusão; revise as frases automáticas (as de textos$...). O documento roda
+sozinho: Render gera o Word. -->
+
+```{r}
+#| label: pacotes
+#| include: false
+library(here)
+here::i_am("relatorios/relatorio.qmd")
+library(dplyr)
+library(ggplot2)
+library(readxl)
+library(clara)
+```
+
+```{r}
+#| label: dados-e-analise
+#| include: false
+{{TRECHO_PREPARO_QMD}}
+
+# A ANOVA, o efeito das doses dividido e a curva, numa função só.
+{{CHAMADA_MODELAR}}
+```
+
+```{r}
+#| label: apresentacao
+#| include: false
+# As frases do relatório, as notas das tabelas e a legenda da figura, que
+# mudam junto com os dados.
+textos <- resultado |>
+  escrever_resultados()
+```
+
+# Introdução
+
+{{INTRODUCAO}}
+
+# Material e métodos
+
+{{METODOS}}
+
+# Resultados
+
+`r textos$amostra`
+
+`r textos$teste` `r textos$efeito`
+
+`r textos$termos` A @tbl-anova reúne os testes.
+
+```{r}
+#| label: tbl-anova
+#| tbl-cap: {{TBL_ANOVA_CAP}}
+resultado |>
+  exibir_teste(nota = textos$nota_tabela)
+```
+
+`r textos$grau` `r textos$falta_de_ajuste` `r textos$equacao`
+
+`r textos$ponto` {{FRASE_FIGURA}}
+
+```{r}
+#| label: fig-doses
+#| fig-cap: !expr textos$legenda_figura
+#| fig-height: 4
+resultado |>
+{{FIGURA_PRINCIPAL}}
+```
+
+A @tbl-medias traz a média de cada dose.
+
+```{r}
+#| label: tbl-medias
+#| tbl-cap: {{TBL_MEDIAS_CAP}}
+resultado |>
+  exibir_resumo(nota = textos$nota_resumo)
+```
+
+`r textos$pressupostos`
+
+# Discussão
+
+{{DISCUSSAO}}
+
+`r textos$alerta`
+
+`r textos$limites`
+
+# Conclusão
+
+{{CONCLUSAO}}
+
+`r textos$sintese`
+
+# Disponibilidade dos dados e do código
+
+O projeto reúne a planilha de entrada; o roteiro `R/analise.R`, escrito em
+ClaRa, com a receita de preparo, a exploração e os diagnósticos; e este
+documento, que apresenta os resultados principais com as mesmas chamadas.
+
+# Referências

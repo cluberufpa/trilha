@@ -40,6 +40,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_permanova.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_regressao_multipla.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_superficie.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_doses.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -680,6 +681,31 @@ set.seed(19)
 tanques_simulados <- expand.grid(temperatura = c(20, 23, 26, 29, 32), salinidade = c(10, 15, 20, 25, 30), tanque = 1:3)
 tanques_simulados$sobrevivencia <- round(88 - .55 * (tanques_simulados$temperatura - 26.5)^2 -
   .13 * (tanques_simulados$salinidade - 19)^2 + rnorm(75, 0, 4), 1)
+caso_doses <- function(dados, resposta, doses, arquivo, no_word, ..., no_script = NULL) {
+  p <- modifyList(list(resposta = resposta, doses = doses, blocos = "", unidade = "", grau = "auto", titulo_grafico = "",
+    rotulo_resposta = "", rotulo_doses = "", rotulo_unidade = "", nivel_confianca = .95), list(...))
+  # O grau automático vai escrito, como a tela o registra.
+  p <- doses_clara_rodar(dados, p)$parametros
+  list(dados = dados, tela = doses_clara_rodar, item = item_distancias("doses", p),
+    esperado = function() {
+      d <- na.omit(dados[c(resposta, doses, if (nzchar(p$blocos)) p$blocos, if (nzchar(p$unidade)) p$unidade)])
+      names(d) <- c("y", "x", if (nzchar(p$blocos)) "b", if (nzchar(p$unidade)) "u")
+      if (nzchar(p$unidade)) d <- aggregate(y ~ x + u, d, mean)
+      anova(if (nzchar(p$blocos)) lm(y ~ b + factor(x), d) else lm(y ~ factor(x), d))["factor(x)", "F value"]
+    },
+    import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
+}
+# Doses: o máximo que se relata, o mínimo fora da faixa, a reta escolhida na tela, as
+# subamostras no tanque e os blocos. O último usa dados SIMULADOS, só para o teste.
+tilapias_nanno <- as.data.frame(clara::carregar_dados("tilapia_microalgas"))
+tilapias_tetra <- tilapias_nanno[tilapias_nanno$tipo_microalga != "nannochloropsis", ]
+tilapias_nanno <- tilapias_nanno[tilapias_nanno$tipo_microalga != "tetraselmis", ]
+whitefish_tanques <- as.data.frame(clara::carregar_dados("whitefish_salinidade"))
+whitefish_tanques$tanque <- paste(whitefish_tanques$id_tanque, whitefish_tanques$grupo_temperatura)
+set.seed(20)
+doses_simuladas <- expand.grid(bloco = paste0("B", 1:4), dose = c(0, 5, 10, 20, 40))
+doses_simuladas$peso <- round(20 + .9 * doses_simuladas$dose - .018 * doses_simuladas$dose^2 +
+  c(-2, 0, 1, 3)[as.integer(doses_simuladas$bloco)] + rnorm(20), 2)
 caso_superficie <- function(dados, resposta, preditores, arquivo, no_word, ..., no_script = NULL) {
   p <- modifyList(list(resposta = resposta, preditores = preditores, rotulos = list(), titulo_grafico = "",
     falta_de_ajuste = FALSE, autocorrelacao = FALSE, nivel_confianca = .95), list(...))
@@ -692,6 +718,8 @@ caso_superficie <- function(dados, resposta, preditores, arquivo, no_word, ..., 
 }
 
 rotas_info <- list(
+  doses_clara = list(chamada = exportacao_doses_clara_chamada, figura = exportacao_doses_clara_figura,
+    estatistica = "resultado$anova$f[nrow(resultado$anova) - 1]", tabela = "quadrático", resumo = "Pela curva"),
   superficie_clara = list(chamada = exportacao_superficie_clara_chamada,
     figura = exportacao_superficie_clara_figura,
     estatistica = "resultado$testes$f[2]", tabela = "Segunda ordem", resumo = "B de -1 a 1"),
@@ -851,6 +879,22 @@ casos <- list(
   ),
   # PERMANOVA: comparar_perfis().
   # Superfície de resposta: modelar_superficie().
+  doses_clara = list(
+    maximo = caso_doses(tilapias_nanno, "sobrevivencia_pct", "nivel_substituicao_pct", "tilapia.xlsx",
+      "máxima em Microalga na ração (%) = 35,8", titulo_grafico = "Microalga na ração da tilápia",
+      rotulo_resposta = "Sobrevivência (%)", rotulo_doses = "Microalga na ração (%)",
+      no_script = c("grau            = 2", "a Trilha escolheu pelos testes")),
+    fora = caso_doses(tilapias_nanno, "peso_final_medio_g", "nivel_substituicao_pct", "tilapia.xlsx", "fora"),
+    reta = caso_doses(tilapias_tetra, "triglicerideos_mg_dl", "nivel_substituicao_pct", "tilapia.xlsx", "falta de ajuste",
+      grau = "1", rotulo_resposta = "Triglicerídeos (mg/dL)", rotulo_doses = "Microalga na ração (%)",
+      no_script = "você escolheu na tela"),
+    tanques = caso_doses(whitefish_tanques, "lactato_mmol_l", "salinidade_ppt", "whitefish.xlsx", "média das suas subamostras",
+      unidade = "tanque", rotulo_unidade = "tanque", rotulo_resposta = "Lactato (mmol/L)", rotulo_doses = "Salinidade (ppt)",
+      no_script = c("unidade         = tanque", "grau            = 0")),
+    blocos = caso_doses(doses_simuladas, "peso", "dose", "simulados.xlsx", "blocos casualizados", blocos = "bloco",
+      titulo_grafico = "Dados simulados", nivel_confianca = .99, rotulo_resposta = "Peso (g)", rotulo_doses = "Dose (g/kg)",
+      no_script = "blocos          = bloco")
+  ),
   superficie_clara = list(
     artemia = caso_superficie(artemia_eclosao, "eclosao_pct", c("fotoperiodo_h", "temperatura_c"), "artemia.xlsx",
       "confiança", titulo_grafico = "Eclosão da artêmia por luz e temperatura",

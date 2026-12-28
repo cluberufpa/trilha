@@ -411,6 +411,7 @@ exportacao_tipo_legivel <- function(tipo) {
     regressao_linear = "regressao_linear",
     regressao_multipla = "regressao_multipla",
     superficie = "superficie_de_resposta",
+    doses = "resposta_as_doses",
     regressao_logistica = "regressao_logistica",
     correlacao = "correlacao",
     curva = "curva",
@@ -474,6 +475,7 @@ exportacao_pergunta <- function(execucao) {
                                  paste0("'", unlist(p$preditores), "'", collapse = ", ")),
     superficie = sprintf("que combinação de %s acompanha a maior, ou a menor, resposta em '%s'?",
                          paste0("'", unlist(p$preditores), "'", collapse = " e "), p$resposta),
+    doses = sprintf("como '%s' muda com as doses de '%s'?", p$resposta, p$doses),
     regressao_logistica = sprintf("o que prevê a ocorrência de '%s'?", p$resposta),
     correlacao = sprintf("'%s' e '%s' variam juntas?", p$variavel_1, p$variavel_2),
     curva = sprintf("que curva descreve '%s' em função de '%s'?", p$resposta, p$preditor),
@@ -755,6 +757,39 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       "stats::drop1(modelo, test = \"F\")  # cada preditor, com os outros no modelo",
       "car::vif(modelo)                   # os preditores repetem a mesma informação?"
     ),
+    doses = local({
+      preenchida <- function(x) length(x) > 0L && nzchar(as.character(x)[[1]])
+      blocos <- preenchida(p$blocos); unidade <- preenchida(p$unidade)
+      grau <- as.integer(p$grau_usado %||% 1L)
+      controle <- if (blocos) "bloco + " else ""
+      c(
+        sprintf("variaveis_modelo <- %s", vetor_r(c(p$resposta, p$doses, if (blocos) p$blocos, if (unidade) p$unidade))),
+        "dados_modelo <- stats::na.omit(as.data.frame(dados)[variaveis_modelo])",
+        sprintf("names(dados_modelo) <- %s", vetor_r(c("resposta", "dose", if (blocos) "bloco", if (unidade) "unidade"))),
+        if (blocos) "dados_modelo$bloco <- factor(dados_modelo$bloco)",
+        if (unidade) c(
+          "# A dose foi dada à unidade: entra a média das subamostras de cada uma.",
+          sprintf("dados_modelo <- stats::aggregate(resposta ~ dose + %sunidade, data = dados_modelo, FUN = mean)", controle)),
+        "# A ANOVA, com as doses como fator: o erro vem das repetições.",
+        sprintf("modelo_anova <- stats::aov(resposta ~ %sfactor(dose), data = dados_modelo)", controle),
+        "summary(modelo_anova)",
+        "# O efeito das doses dividido: linear, quadrático, cúbico e o resto. Cada termo",
+        "# entra depois dos anteriores, e todos são testados com o erro da ANOVA.",
+        "maior_grau <- min(3, length(unique(dados_modelo$dose)) - 1)",
+        "termos <- stats::poly(dados_modelo$dose, maior_grau)",
+        sprintf("partes <- c(%ssprintf(\"termos[, %%d]\", seq_len(maior_grau)), \"factor(dose)\")",
+                if (blocos) "\"bloco\", " else ""),
+        "stats::anova(stats::lm(stats::reformulate(partes, \"resposta\"), data = dados_modelo))",
+        sprintf("# A curva de grau %d, na unidade das doses.", grau),
+        sprintf("modelo <- stats::lm(resposta ~ %s%s, data = dados_modelo)", controle,
+                if (grau == 0L) "1" else paste(c("dose", "I(dose^2)", "I(dose^3)")[seq_len(grau)], collapse = " + ")),
+        "stats::coef(modelo)",
+        if (grau == 2L) c(
+          "# A dose em que a parábola vira. Só se relata com o termo quadrático",
+          "# significativo e dentro da faixa testada.",
+          "-stats::coef(modelo)[['dose']] / (2 * stats::coef(modelo)[['I(dose^2)']])")
+      )
+    }),
     superficie = local({
       nome <- function(x) if (identical(make.names(x), x)) x else sprintf("`%s`", x)
       y <- nome(p$resposta); a <- nome(unlist(p$preditores)[1]); b <- nome(unlist(p$preditores)[2])
@@ -6551,6 +6586,195 @@ exportacao_superficie_clara_marcadores_readme <- function(item, nome_projeto, im
   ))
 }
 
+# ---- Doses, por polinômios ortogonais, em ClaRa ------------------------------------
+# A rota ClaRa da tela "Doses (polinômios ortogonais)" (tipo doses):
+# modelar_doses() (ClaRa 0.43.0), no DIC e no DBC, com ou sem subamostras. O grau
+# vai sempre escrito; no automático da tela, a escolha fica em grau_usado. A figura
+# principal é grafico_dispersao(). As decisões estão em docs/POLINOMIOS_ORTOGONAIS.md.
+exportacao_doses_clara_parametros <- function(item) {
+  p <- item$parametros
+  coluna <- function(x) {
+    x <- trimws(as.character(x %||% ""))
+    if (length(x) && nzchar(x[[1]])) x[[1]] else NULL
+  }
+  resposta <- as.character(p$resposta %||% "resposta")
+  doses <- as.character(p$doses %||% "dose")
+  unidade <- coluna(p$unidade)
+  automatico <- identical(as.character(p$grau %||% "auto"), "auto")
+  list(
+    resposta = resposta, doses = doses, blocos = coluna(p$blocos), unidade = unidade,
+    automatico = automatico,
+    grau = as.integer(p$grau_usado %||% (if (automatico) 1L else p$grau)),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_doses = exportacao_clara_rotulo(p$rotulo_doses, doses),
+    rotulo_unidade = if (!is.null(unidade)) exportacao_clara_rotulo(p$rotulo_unidade, unidade),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_doses_escrito = exportacao_clara_escrito(p$rotulo_doses),
+    rotulo_unidade_escrito = exportacao_clara_escrito(p$rotulo_unidade),
+    confianca = p$nivel_confianca %||% .95,
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+exportacao_doses_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "doses")
+}
+
+exportacao_doses_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_doses_clara_parametros(item)
+  texto <- function(x) encodeString(x, quote = '"')
+  exportacao_clara_chamada(
+    "modelar_doses",
+    argumentos = c(
+      list(resposta = exportacao_nome_clara(q$resposta),
+           doses    = exportacao_nome_clara(q$doses)),
+      if (!is.null(q$blocos)) list(blocos = exportacao_nome_clara(q$blocos)),
+      if (!is.null(q$unidade)) list(unidade = exportacao_nome_clara(q$unidade)),
+      list(grau            = as.character(q$grau),
+           rotulo_resposta = texto(q$rotulo_resposta),
+           rotulo_doses    = texto(q$rotulo_doses)),
+      if (!is.null(q$unidade)) list(rotulo_unidade = texto(q$rotulo_unidade)),
+      list(confianca = format(q$confianca, digits = 15, decimal.mark = "."))),
+    notas = c(
+      doses           = "o fator, em quantidades",
+      blocos          = "o controle local",
+      unidade         = "quem recebeu a dose; entra a média de cada uma",
+      grau            = c("sem curva: só a média geral", "a reta", "a parábola", "a cúbica")[q$grau + 1L],
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Peso (g)"'),
+      rotulo_doses    = paste0("no texto e na figura", if (!q$rotulo_doses_escrito) ', ex.: "Proteína (%)"'),
+      rotulo_unidade  = paste0("no texto", if (!q$rotulo_unidade_escrito) ', ex.: "tanque"')
+    ),
+    forma = forma)
+}
+
+exportacao_doses_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_doses_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_dispersao",
+    list(titulo              = exportacao_clara_titulo_arg(q$titulo),
+         explicacao          = f$explicacao,
+         mostrar_tendencia   = "TRUE",
+         mostrar_faixa       = "TRUE",
+         mostrar_coeficiente = "TRUE",
+         tamanho_texto       = "12",
+         fonte               = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "fonte")],
+      mostrar_tendencia   = "a curva do grau escolhido",
+      mostrar_faixa       = "o intervalo de confiança da média",
+      mostrar_coeficiente = "a equação e o R² das doses no canto"),
+    forma = forma)
+}
+
+exportacao_doses_clara_pergunta <- function(q) {
+  sprintf("como %s muda com %s?", q$rotulo_resposta, q$rotulo_doses)
+}
+
+exportacao_doses_clara_textos <- function(item) {
+  q <- exportacao_doses_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  blocos <- !is.null(q$blocos)
+  forma <- c("pela média geral, sem curva (grau 0)", "por uma reta (grau 1)", "por uma parábola (grau 2)", "por uma cúbica (grau 3)")[q$grau + 1L]
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta, diga por que essas doses foram escolhidas e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Quando os tratamentos são quantidades de uma mesma coisa, como doses de um aditivo ou densidades, interessa",
+            "saber que forma tem a resposta ao longo delas: se sobe, se desce, se tem um ponto de máximo ou de mínimo.",
+            "Comparar as médias duas a duas trataria as doses como nomes e perderia essa informação [@pimentelgomes2009]."), "",
+      sprintf("Neste estudo, examinou-se como %s muda com %s.", q$rotulo_resposta, q$rotulo_doses)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, as doses e como foram sorteadas, o número de repetições, a unidade experimental, o período e as unidades de medida.*", "",
+      paste(c(
+        "As análises foram feitas no R [@rcore2025].",
+        sprintf("O delineamento foi analisado como %s, com %s como fator quantitativo.",
+                if (blocos) "em blocos casualizados" else "inteiramente casualizado", q$rotulo_doses),
+        if (!is.null(q$unidade)) sprintf(paste(
+          "A dose foi aplicada à unidade (%s), e não a cada subamostra; por isso, cada unidade entrou na análise com a",
+          "média das suas subamostras [@hurlbert1984]."), q$rotulo_unidade),
+        "O efeito das doses na ANOVA foi dividido em componentes linear, quadrático e cúbico, por polinômios ortogonais",
+        "calculados para as doses do experimento, todos testados com o resíduo da ANOVA [@pimentelgomes2009].",
+        sprintf("Adotaram-se nível de significância de %s e intervalos de confiança de %s%%.", alfa, ic)), collapse = " "), "",
+      paste(c(
+        sprintf("A resposta foi descrita %s.", forma),
+        if (q$automatico) paste(
+          "O grau foi escolhido pelos testes: considerou-se haver efeito quando o teste F das doses ou o componente linear",
+          "foi significativo e, nesse caso, adotou-se o maior componente significativo, até o cúbico.") else
+          "*Diga aqui por que esse grau foi escolhido, e se ele estava previsto no planejamento.*",
+        "O que as médias têm além da curva foi examinado pelo teste da falta de ajuste, quando sobravam componentes para",
+        "testar.",
+        if (q$grau == 2L) paste(
+          "A dose de máxima ou de mínima resposta e o seu intervalo de confiança, pelo método de Fieller [@fieller1954], só",
+          "são relatados quando o componente quadrático é significativo e o intervalo cabe na faixa testada.")),
+        collapse = " "), "",
+      paste(c(
+        "A normalidade dos resíduos foi avaliada pelo teste de Shapiro-Wilk e a homogeneidade das variâncias, pelo de",
+        "Levene, com o pacote `car` [@fox2019],",
+        if (blocos) "e a aditividade entre blocos e doses, pelo de não aditividade de Tukey [@tukey1949],",
+        "lidos junto com os gráficos dos resíduos [@kozak2018]. O tamanho de efeito foi descrito pelo η² e pelo ω², com",
+        "intervalos de confiança, pelo pacote `effectsize` [@benshachar2020]. As figuras foram construídas com o",
+        "`ggplot2` [@wickham2016]."), collapse = " "), "",
+      "A independência entre as unidades depende do sorteio das doses e deve ser justificada pelo delineamento."),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: descreva a forma da resposta com os valores da figura e procure uma explicação biológica para ela. Se houver uma dose de máxima ou de mínima a relatar, compare-a com outros estudos; se não houver, diga que doses faltou testar. A dose de máxima resposta não é, sozinha, a mais econômica.*", ""),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução e revise esta síntese depois de examinar os pressupostos.*", "")
+  )
+}
+
+exportacao_doses_clara_marcadores_script <- function(item) {
+  q <- exportacao_doses_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Resposta às doses"),
+    PERGUNTA_COMENTARIO = strwrap(paste("Pergunta:", exportacao_doses_clara_pergunta(q)), width = 78, prefix = "# "),
+    COMENTARIO_DESENHO = c(
+      if (!is.null(q$blocos)) c(
+        "# blocos: a variação entre os blocos sai do erro antes de se testarem as doses."),
+      if (!is.null(q$unidade)) c(
+        "# unidade: a dose foi dada à unidade inteira. As subamostras dela viram uma",
+        "# média; contar cada uma como repetição daria um p pequeno demais.") else c(
+        "# Cada linha é uma unidade que recebeu a dose sozinha, como um tanque. Se há",
+        "# vários peixes por tanque, acrescente unidade = a coluna do tanque.")),
+    COMENTARIO_GRAU = if (q$automatico) c(
+      sprintf("# grau = %d: a Trilha escolheu pelos testes. Há efeito se o F das doses ou o", q$grau),
+      "# termo linear é significativo; então, vale o maior termo significativo, até o",
+      "# cúbico. Um grau previsto no planejamento vale mais do que esta regra.") else c(
+      sprintf("# grau = %d: a forma que você escolheu na tela. Compare com resultado$sugestao,", q$grau),
+      "# o grau que os testes indicam."),
+    CHAMADA_MODELAR = exportacao_doses_clara_chamada(item, "script"),
+    FIGURA_PRINCIPAL = exportacao_doses_clara_figura(item, "script")
+  )
+}
+
+exportacao_doses_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_doses_clara_parametros(item)
+  citar <- function(x) encodeString(x, quote = '"')
+  c(exportacao_clara_secoes(manifesto, exportacao_doses_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_MODELAR = exportacao_doses_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_doses_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    TBL_ANOVA_CAP = citar(sprintf("Análise de variância de %s, com o efeito das doses dividido.", q$rotulo_resposta)),
+    TBL_MEDIAS_CAP = citar(sprintf("Médias de %s por dose.", q$rotulo_resposta)),
+    FRASE_FIGURA = if (q$grau > 0L) "A @fig-doses mostra as médias e a curva." else "A @fig-doses mostra as médias."
+  ))
+}
+
+exportacao_doses_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_doses_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    VARIAVEIS_README = c(
+      sprintf("- resposta: **%s**;", q$rotulo_resposta),
+      sprintf("- doses: **%s**;", q$rotulo_doses),
+      if (!is.null(q$blocos)) sprintf("- blocos: **%s**;", q$blocos),
+      if (!is.null(q$unidade)) sprintf("- unidade que recebeu a dose: **%s**, com a média das subamostras;", q$rotulo_unidade),
+      sprintf("- grau da curva: **%d**, %s;", q$grau,
+              if (q$automatico) "escolhido pelos testes" else "escolhido na tela")),
+    PERGUNTA_README = exportacao_doses_clara_pergunta(q)
+  ))
+}
+
 # ---- Proporções em ClaRa: o qui-quadrado de independência --------------------
 # A rota ClaRa da tela do qui-quadrado (tipo qui_quadrado):
 # comparar_proporcoes() (ClaRa 0.23.0), com uma linha por observação ou com a
@@ -8907,12 +9131,16 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # Nos experimentos (DBC e DQL), os tratamentos.
   fator <- as.character(item$parametros$fator %||% item$parametros$grupo %||%
                           item$parametros$fator_a %||% (if (identical(item$tipo, "friedman"))
-                            item$parametros$condicao else item$parametros$momento) %||% "grupo")
+                            item$parametros$condicao else item$parametros$momento) %||%
+                          item$parametros$doses %||% "grupo")
   if (de_contagem && !regressao) fator <- as.character(item$parametros$preditor %||% "preditor")
   # Na regressão logística, o carimbo conta as duas categorias da resposta e
   # dá a média do preditor em cada uma; a resposta não vira fator (o evento
   # vai escrito na chamada).
   logistica <- identical(item$tipo, "regressao_logistica")
+  # Nas doses, o carimbo conta as repetições e dá a média em cada dose; a coluna
+  # continua numérica, porque a curva precisa das quantidades.
+  de_doses <- identical(item$tipo, "doses")
   if (logistica) {
     fator <- resposta
     resposta <- as.character(item$parametros$preditor %||% "preditor")
@@ -9021,7 +9249,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     contagem <- as.vector(table(grupos))
     medias <- as.vector(tapply(base_tela[[resposta]], grupos, mean, na.rm = TRUE))
     niveis_r <- paste0("c(", paste(encodeString(niveis, quote = '"'), collapse = ", "), ")")
-    passo_fator <- if (logistica) character() else c(
+    passo_fator <- if (logistica || de_doses) character() else c(
       sprintf("  # Os %s como fator, na ordem em que a Trilha os mostrou.",
               if (!identical(item$tipo, "anova_dois_fatores")) "grupos" else
                 if (grepl("^fatorial", as.character(item$parametros$delineamento %||% "fatorial")))
@@ -9067,6 +9295,8 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
                        if (length(passo_fator)) sprintf("base <- %s |>", origem) else sprintf("base <- %s", origem),
                        passo_fator)
   }
+  # Com doses, "0: 3" se lê melhor do que "0 3".
+  separador <- if (de_doses) ": " else " "
   travar <- sprintf("stopifnot(nrow(base) == %dL)", nrow(base_tela))
   # Sem grupos, uma média por medida (na regressão, chamadas resposta e
   # preditor; nas outras, pelo nome da coluna).
@@ -9130,10 +9360,10 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
               if (contada) paste0(", wt = ", exportacao_nome_clara(frequencia)) else ""))
   } else c(
     strwrap(paste0("Contagem por ", fator, ": ",
-                   paste(niveis, contagem, collapse = "; "), "."),
+                   paste0(niveis, separador, contagem, collapse = "; "), "."),
             width = 76, initial = "# ", prefix = "#   "),
     strwrap(paste0("Média de ", resposta, ": ",
-                   paste(niveis, numero(medias), collapse = "; "), "."),
+                   paste0(niveis, separador, numero(medias), collapse = "; "), "."),
             width = 76, initial = "# ", prefix = "#   "),
     "base |>",
     sprintf("  group_by(%s) |>", col_fator),
@@ -9351,6 +9581,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_superficie_clara_marcadores_script,
     marcadores_qmd = exportacao_superficie_clara_marcadores_qmd,
     marcadores_readme = exportacao_superficie_clara_marcadores_readme),
+  # Resposta às doses em ClaRa: modelar_doses().
+  doses_clara = molde_clara("doses", "doses_clara",
+    seleciona = exportacao_doses_clara_aceita,
+    marcadores_script = exportacao_doses_clara_marcadores_script,
+    marcadores_qmd = exportacao_doses_clara_marcadores_qmd,
+    marcadores_readme = exportacao_doses_clara_marcadores_readme),
   contagem_clara = molde_clara("regressao_poisson", "contagem_clara",
     seleciona = exportacao_contagem_clara_aceita,
     marcadores_script = exportacao_contagem_clara_marcadores_script,

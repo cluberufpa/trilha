@@ -13,7 +13,7 @@ duas <- vapply(c("duas", "mcnemar"), duas_tipo_execucao, character(1))
 stopifnot(identical(duas, c(duas = "proporcao_duas", mcnemar = "mcnemar")))
 tipos <- c(tipos, duas, correlacao = "correlacao", curva = "curva", descritiva = "estatistica_descritiva", pca = "pca",
            hca = "hca", kmeans = "kmeans", escalonamento = "escalonamento", permanova = "permanova", multipla = "regressao_multipla",
-           superficie = "superficie")
+           superficie = "superficie", doses = "doses")
 stopifnot(all(vapply(tipos, execucoes_tipo_reconstruivel, logical(1))))
 
 manifesto <- list(execucoes = list(execucao_0001 = list(

@@ -78,6 +78,7 @@ source("modules/mod_escalonamentos.R", encoding = "UTF-8")
 source("modules/mod_permanova.R", encoding = "UTF-8")
 source("modules/mod_regressao_multipla.R", encoding = "UTF-8")
 source("modules/mod_superficie.R", encoding = "UTF-8")
+source("modules/mod_doses.R", encoding = "UTF-8")
 source("modules/mod_experimental_design.R", encoding = "UTF-8")
 source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 # Este R local falha ao converter alguns arquivos UTF-8 quando o argumento
@@ -963,6 +964,14 @@ ui <- page_navbar(
           mod_anova_ui("anova")
         ),
         mod_registrar_execucao_ui("registrar_anova")
+      )
+    ),
+    painel_sob_demanda("fluxo_doses",
+      title = "Doses (polinômios ortogonais)", icon = icon("arrow-trend-up"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_doses",
+        tagList(mod_seletor_base_analise_ui("base_doses"), mod_doses_ui("doses")),
+        mod_registrar_execucao_ui("registrar_doses")
       )
     ),
     painel_sob_demanda("fluxo_anova_mista",
@@ -3066,6 +3075,18 @@ trilha::run_app(launch.browser = TRUE)</pre>
       "registrar_regressao_multipla", analise$estado_execucao, seletor$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
       registro_bases_rv, cache_bases_rv, "regressao_multipla", "A regressão múltipla"
+    )
+  })
+  iniciar_sob_demanda("fluxo_doses", function() {
+    seletor <- mod_seletor_base_analise_server(
+      "base_doses", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A análise das doses"
+    )
+    analise <- mod_doses_server("doses", seletor$dados)
+    mod_registrar_execucao_server(
+      "registrar_doses", analise$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "doses", "A análise das doses"
     )
   })
   iniciar_sob_demanda("fluxo_superficie", function() {
