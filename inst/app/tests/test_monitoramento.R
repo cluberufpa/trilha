@@ -1,4 +1,4 @@
-# Executar a partir de catalyser/inst/app.
+# Executar a partir de TRILHA/inst/app.
 # Delineamento Monitoramento (série temporal): calendário, nomes de coluna,
 # tabela tidy, metadados, Excel com fórmula, desenho e Word.
 library(shiny)

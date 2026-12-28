@@ -4,6 +4,7 @@
 # a correção automática segue o Mauchly, quem não tem todas as medidas sai, e
 # as duas análises saem pela rota ClaRa.
 source("app.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 dados_clara <- function(nome) {
   ambiente <- new.env()

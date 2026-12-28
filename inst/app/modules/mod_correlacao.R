@@ -41,14 +41,7 @@ correlacao_validar <- function(df, p) {
 mod_correlacao_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      fill = FALSE,
-      fillable = FALSE,
-      style = paste(
-        "grid-template-columns: 3fr 6fr 2.5fr !important;",
-        "align-items:start !important;"
-      ),
+    colunas_analise(
 
       # Coluna 1: as variáveis, o método, a hipótese e os rótulos.
       div(
@@ -57,8 +50,8 @@ mod_correlacao_ui <- function(id) {
           card_header("Configuração — Correlação"),
           card_body(
             style = "padding: 12px 15px;",
-            selectInput(ns("var_x"), "Variável X (eixo horizontal):", choices = NULL),
-            selectInput(ns("var_y"), "Variável Y (eixo vertical):", choices = NULL),
+            selectInput(ns("var_x"), "Primeira variável (eixo horizontal):", choices = NULL),
+            selectInput(ns("var_y"), "Segunda variável (eixo vertical):", choices = NULL),
             helpText("As duas têm o mesmo papel: trocá-las de lugar não muda o coeficiente."),
             radioButtons(ns("metodo"), "Método:",
                          choices = c("Pearson (relação em linha reta)" = "pearson",
@@ -73,34 +66,20 @@ mod_correlacao_ui <- function(id) {
             selectInput(ns("confianca"), "Nível de confiança:",
                         choices = c("90%" = "0.9", "95%" = "0.95", "99%" = "0.99"),
                         selected = "0.95"),
-            textInput(ns("rotulo_x"), "Rótulo de X (opcional):", placeholder = "ex.: Profundidade (m)"),
-            textInput(ns("rotulo_y"), "Rótulo de Y (opcional):", placeholder = "ex.: Temperatura (°C)"),
+            textInput(ns("rotulo_x"), "Rótulo da primeira variável (opcional):", placeholder = "ex.: Profundidade (m)"),
+            textInput(ns("rotulo_y"), "Rótulo da segunda variável (opcional):", placeholder = "ex.: Temperatura (°C)"),
             textInput(ns("titulo_grafico"), "Título do gráfico (opcional):", placeholder = ""),
             execucao_explicita_controles_ui(ns)
           )
         ),
-        card(
-          fill = FALSE,
-          card_header("Relatório e Projeto R"),
-          card_body(
-            style = "padding: 12px 15px;",
-            div(
-              class = "alert alert-light border small mb-0",
-              icon("file-export"), " ",
-              "Baixe o Projeto R em ",
-              strong("Comunicação de Resultados"), ". Execute a análise, clique em ",
-              strong("Adicionar ao Projeto R"), " e escolha lá os componentes do relatório. ",
-              "No RStudio, abra o projeto e use Render para gerar o relatório em Word."
-            )
-          )
-        )
+        escolha_card_projeto()
       ),
 
       # Coluna 2: os resultados.
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         nav_panel(title = "Resultado", icon = icon("table"),
           card_body(uiOutput(ns("clara_ui")))),
-        nav_panel(title = "Dispersão", icon = icon("braille"),
+        nav_panel(title = "Figura", icon = icon("braille"),
           card_body(plotOutput(ns("grafico"), height = "450px"))),
         nav_panel(title = "Diagnósticos", icon = icon("stethoscope"),
           card_body(uiOutput(ns("diagnosticos_ui")))),

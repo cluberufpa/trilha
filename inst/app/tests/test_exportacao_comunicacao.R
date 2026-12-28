@@ -42,24 +42,6 @@ dados <- data.frame(
 dados_analise_fixture <- dados
 dados_analise_fixture$captura_dobro <- dados$captura * 2
 
-# --- trilha_conferir_base(), que os projetos já exportados usam ---------------
-fotografia <- tempfile(fileext = ".rds")
-saveRDS(dados, fotografia)
-divergente <- dados
-divergente$coluna_extra <- 1
-invisible(utils::capture.output({
-  conferencia_igual <- trilha_conferir_base(dados, fotografia, rotulo = "teste")
-  conferencia_extra <- trilha_conferir_base(divergente, fotografia, rotulo = "teste")
-  conferencia_curta <- trilha_conferir_base(dados[1:3, ], fotografia, rotulo = "teste")
-  conferencia_ausente <- trilha_conferir_base(dados, tempfile(), rotulo = "teste")
-}))
-stopifnot(
-  isTRUE(conferencia_igual),
-  !isTRUE(conferencia_extra),
-  !isTRUE(conferencia_curta),
-  !isTRUE(conferencia_ausente)
-)
-unlink(fotografia)
 
 ramo <- bases_novo_registro(
   "base_0001", "Base da regressão", "base_regressao",

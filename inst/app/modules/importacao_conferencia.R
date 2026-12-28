@@ -286,7 +286,7 @@ importacao_perdas <- function(reestruturacao = NULL, pipeline = list(), bases = 
     if (length(pipeline)) n(pipeline, "%d etapa da Base Compartilhada", "%d etapas da Base Compartilhada"),
     if (length(bases)) paste0(n(bases, "%d base derivada: ", "%d bases derivadas: "), nomes(bases, "nome_amigavel")),
     if (length(execucoes)) paste0(n(execucoes, "%d análise registrada: ", "%d análises registradas: "), nomes(execucoes, "titulo")),
-    if (isTRUE(textos)) "os textos escritos em Comunicar Resultados")
+    if (isTRUE(textos)) "os textos escritos em Comunicação de Resultados")
 }
 
 importacao_modal_troca <- function(perdas, novo, tem_analises = FALSE) {

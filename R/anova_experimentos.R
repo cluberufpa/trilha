@@ -895,28 +895,3 @@ trilha_anova_experimento <- function(dados, p) {
   r$grafico_qq <- anova_exp_grafico_diagnostico(r, "qq")
   r
 }
-
-#' ANOVA de dois fatores (fatorial, DBC, quadrado latino)
-#'
-#' Nome antigo e estável de [trilha_anova_experimento()], que é a função que
-#' as execuções registradas como `"anova_dois_fatores"` chamam no replay.
-#'
-#' @inheritParams trilha_anova_experimento
-#' @return O mesmo de [trilha_anova_experimento()].
-#' @export
-trilha_anova_dois_fatores <- function(dados, p) {
-  trilha_anova_experimento(dados, p)
-}
-
-#' ANOVA em blocos casualizados (DBC)
-#'
-#' Atalho de [trilha_anova_experimento()] com `delineamento = "dbc"`: o
-#' tratamento em `fator_a` e o bloco em `bloco` (ou em `fator_b`).
-#'
-#' @inheritParams trilha_anova_experimento
-#' @return O mesmo de [trilha_anova_experimento()].
-#' @export
-trilha_anova_dbc <- function(dados, p) {
-  p$delineamento <- "dbc"
-  trilha_anova_experimento(dados, p)
-}

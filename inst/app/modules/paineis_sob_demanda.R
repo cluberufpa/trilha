@@ -118,3 +118,11 @@ iniciar_sob_demanda <- function(id, iniciar, session = shiny::getDefaultReactive
   })
   invisible(NULL)
 }
+
+# As três colunas das telas de análise: as escolhas, o resultado e a figura.
+# Quando sobra pouca largura ao lado do menu, uma vai para baixo da outra. A
+# regra é uma só e está em www/layout-sidebar.css, na classe trilha-colunas.
+colunas_analise <- function(...) {
+  div(class = "trilha-colunas-area", bslib::layout_columns(
+    col_widths = c(1, 1, 1), fill = FALSE, fillable = FALSE, class = "trilha-colunas", ...))
+}

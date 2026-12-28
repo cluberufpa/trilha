@@ -85,7 +85,7 @@ bases_obter <- function(registros, id) {
 
 bases_adicionar <- function(registros, base) {
   if (!identical(base$origem_id, "dados_analise"))
-    stop("Uma base derivada deve nascer diretamente de dados_analise.", call. = FALSE)
+    stop("Uma base derivada nasce sempre da Base Compartilhada.", call. = FALSE)
   msg <- bases_validar_metadados(registros, base$nome_amigavel, base$nome_r)
   if (!is.null(msg)) stop(msg, call. = FALSE)
   c(registros, list(base))
@@ -106,9 +106,9 @@ bases_renomear <- function(registros, id, nome_amigavel, nome_r, descricao = NUL
 bases_replay <- function(dados_analise, base, reg_tratamentos = tratamentos) {
   if (is.null(base)) return(list(df = NULL, erros = list("base" = "Base não encontrada.")))
   if (!identical(base$origem_id, "dados_analise"))
-    return(list(df = NULL, erros = list("origem" = "Origem inválida: ramos de ramos não são permitidos.")))
+    return(list(df = NULL, erros = list("origem" = "Origem inválida: uma base derivada não nasce de outra base derivada.")))
   if (!is.data.frame(dados_analise))
-    return(list(df = NULL, erros = list("origem" = "dados_analise não está disponível como data.frame.")))
+    return(list(df = NULL, erros = list("origem" = "A Base Compartilhada não está disponível. Importe os dados em Importar Dados.")))
   # Qualquer falha fica confinada a este ramo. O app e os ramos irmãos não caem.
   tryCatch(
     replay_pipeline(dados_analise, base$etapas %||% list(), reg = reg_tratamentos),
@@ -207,7 +207,7 @@ bases_atualizar_etapas <- function(registros, id, etapas) {
 bases_validar_edicao <- function(base) {
   if (is.null(base)) stop("Selecione uma base derivada.", call. = FALSE)
   if (!identical(base$origem_id, "dados_analise"))
-    stop("A receita só pode ser editada sobre dados_analise.", call. = FALSE)
+    stop("A receita só pode partir da Base Compartilhada.", call. = FALSE)
   if (!identical(base$estado, "rascunho"))
     stop("Reabra a base como rascunho antes de alterar a receita.", call. = FALSE)
   invisible(TRUE)
@@ -266,7 +266,7 @@ bases_adicionar_etapa <- function(registros, id, tipo, params, dados_validacao,
   tt <- reg_tratamentos[[tipo]]
   if (is.null(tt)) stop("Tipo de tratamento não registrado.", call. = FALSE)
   if (!is.data.frame(dados_validacao))
-    stop("Não há dados atuais para validar a nova etapa. Recalcule o ramo.", call. = FALSE)
+    stop("Não há dados atuais para conferir a nova etapa. Clique em Recalcular.", call. = FALSE)
   msg <- tt$validar(dados_validacao, params)
   if (!is.null(msg)) stop(msg, call. = FALSE)
 
@@ -441,7 +441,7 @@ bases_opcoes_analise <- function(registros, cache, revisao_origem_atual,
       identical(base$finalidade, finalidade_preferida), logical(1))
     disponiveis <- disponiveis[order(!preferida)]
   }
-  raiz <- stats::setNames("dados_analise", "Base compartilhada — dados_analise")
+  raiz <- stats::setNames("dados_analise", "Base Compartilhada")
   if (!length(disponiveis)) return(raiz)
   ids <- vapply(disponiveis, `[[`, character(1), "id")
   rotulos <- vapply(disponiveis, function(base) {
@@ -457,7 +457,7 @@ bases_resolver_analise <- function(chave, dados_analise, registros, cache,
   chave <- chave %||% "dados_analise"
   if (identical(chave, "dados_analise")) {
     if (!is.data.frame(dados_analise))
-      stop("dados_analise não está disponível.", call. = FALSE)
+      stop("A Base Compartilhada não está disponível. Importe os dados em Importar Dados.", call. = FALSE)
     return(list(
       df = dados_analise,
       base_id = "dados_analise",

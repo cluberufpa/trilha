@@ -20,14 +20,12 @@
 mod_mapa_pontos_ui <- function(id, modo = "bolhas") {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      style = "grid-template-columns: 2.8fr 7fr 2.8fr !important;",
+    colunas_analise(
 
       # COLUNA 1: CONFIGURAÇÃO
       div(
         card(
-          card_header("Configuração dos Pontos"),
+          card_header(if (modo == "bolhas") "Configuração — Bolhas" else "Configuração — Onde amostrar"),
           card_body(
             style = "padding: 12px 15px;",
             radioButtons(ns("source"), "Fonte:",
@@ -36,20 +34,20 @@ mod_mapa_pontos_ui <- function(id, modo = "bolhas") {
                          selected = "exemplo"),
             conditionalPanel(
               condition = sprintf("input['%s'] == 'dados'", ns("source")),
-              selectInput(ns("lat_col"), "Coluna de Latitude:", choices = NULL),
-              selectInput(ns("lon_col"), "Coluna de Longitude:", choices = NULL)
+              selectInput(ns("lat_col"), "Coluna da latitude:", choices = NULL),
+              selectInput(ns("lon_col"), "Coluna da longitude:", choices = NULL)
             ),
             selectInput(ns("size_var"), "Tamanho da bolha (opcional):", choices = c("Nenhum" = "none")),
             selectInput(ns("color_var"), "Cor por grupo (opcional):", choices = c("Nenhuma" = "none")),
-            selectInput(ns("facet_var"), "Facetas (opcional):", choices = c("Nenhuma" = "none")),
+            selectInput(ns("facet_var"), "Um mapa por grupo (opcional):", choices = c("Nenhuma" = "none")),
             checkboxInput(ns("show_base"), "Mostrar mapa de base (geobr)", value = TRUE)
           )
         ),
         card(
-          card_header("Pacote de Estudo R/Quarto"),
+          card_header("Projeto R do mapa"),
           card_body(
             style = "padding: 12px 15px;",
-            downloadButton(ns("download_project_zip"), "Exportar Projeto R (.zip)", class = "btn-primary w-100"),
+            downloadButton(ns("download_project_zip"), "Baixar o projeto do mapa (.zip)", class = "btn-primary w-100"),
             helpText("Gera um pacote com o código sf + ggplot2 do mapa de pontos.", style = "margin-top: 10px; font-size: 0.85rem;")
           )
         )
@@ -57,7 +55,7 @@ mod_mapa_pontos_ui <- function(id, modo = "bolhas") {
 
       # COLUNA 2: MAPA
       navset_card_tab(
-        title = "Mapa de Pontos e Estações:",
+        title = if (modo == "bolhas") "Mapa de bolhas:" else "Mapa das estações:",
         nav_panel(
           title = "Mapa", icon = icon("location-dot"),
           card_body(style = "padding: 15px;", plotOutput(ns("map_plot"), height = "560px"))
@@ -66,7 +64,7 @@ mod_mapa_pontos_ui <- function(id, modo = "bolhas") {
 
       # COLUNA 3: PERSONALIZAÇÃO
       card(
-        card_header("Personalização Visual"),
+        card_header("Rótulos e aparência"),
         card_body(
           style = "padding: 12px 15px;",
           textInput(ns("custom_title"), "Título:", value = "Estações de coleta"),
@@ -78,9 +76,9 @@ mod_mapa_pontos_ui <- function(id, modo = "bolhas") {
           selectInput(ns("label_col"), "Rótulo dos pontos:", choices = c("Nenhum" = "none")),
           checkboxInput(ns("show_labels"), "Mostrar rótulos das estações", value = (modo == "pontos")),
           checkboxInput(ns("show_grid"), "Grade de coordenadas (graus)", value = TRUE),
-          checkboxInput(ns("show_inset"), "Mapa de localização (inset)", value = (modo == "pontos")),
+          checkboxInput(ns("show_inset"), "Mapa pequeno de localização", value = (modo == "pontos")),
           helpText(if (modo == "bolhas")
-                     "Analisar quantidades: o tamanho da bolha = magnitude (ex.: CPUE, biomassa) em cada local — mostra onde os valores são maiores."
+                     "A bolha maior indica o valor maior, como a CPUE ou a biomassa em cada local."
                    else
                      "Apoiar a amostragem: mostre cobertura espacial, lacunas e ambientes. Não há distância universal que garanta independência; considere fluxo, conectividade, eventos compartilhados e estudo piloto. O mapa não certifica independência.",
                    style = "font-size: 0.82rem;")
@@ -97,6 +95,9 @@ mod_mapa_pontos_server <- function(id, data_rv, import_info, modo = "bolhas") {
 
     # Dados ativos: exemplo embutido ou dados carregados
     active_data <- reactive({
+      # O módulo pode começar antes de os campos da tela chegarem: sem o req(), o
+      # erro derrubaria a sessão inteira.
+      req(input$source)
       if (input$source == "exemplo") .estacoes_exemplo else data_rv()
     })
 
@@ -129,7 +130,7 @@ mod_mapa_pontos_server <- function(id, data_rv, import_info, modo = "bolhas") {
       if (modo == "bolhas") {
         v <- if (!is.null(input$size_var) && input$size_var != "none") humaniza_rotulo(input$size_var) else "Magnitude"
         updateTextInput(session, "custom_title", value = paste0(v, " por estação"))
-        updateTextInput(session, "custom_subtitle", value = "Tamanho da bolha = magnitude; cor indica o ambiente")
+        updateTextInput(session, "custom_subtitle", value = "Quanto maior a bolha, maior o valor")
       } else {
         cw <- if (!is.null(input$color_var) && input$color_var != "none") paste0(" por ", humaniza_rotulo(input$color_var)) else ""
         updateTextInput(session, "custom_title", value = paste0("Estações de coleta", cw))

@@ -243,7 +243,7 @@ mod_sortear_amostra_ui <- function(id) {
                   shiny::p(class = "small text-muted", "Para quando as unidades não têm nome e são apenas numeradas, de 1 até N (tanques, pontos de um transecto)."),
                   shiny::numericInput(ns("gerar_N"), "Quantas unidades existem (N)?", value = 50, min = 1, step = 1),
                   shiny::textInput(ns("gerar_prefixo"), "Prefixo do número (opcional):", placeholder = "E para E01, E02..."),
-                  shiny::helpText("Sortear pontos dentro de uma área virá numa próxima versão.")
+                  shiny::helpText("Aqui se sorteiam números, e não pontos no mapa. Para ver as estações no mapa, use Onde amostrar.")
                 )
               )
             ),

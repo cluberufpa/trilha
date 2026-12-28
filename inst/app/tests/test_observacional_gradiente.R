@@ -1,4 +1,4 @@
-# Executar a partir de catalyser/inst/app.
+# Executar a partir de TRILHA/inst/app.
 # Estudo de gradiente: eixo contínuo definido por estações, planilha com uma
 # linha por estação, ficha com eixo contínuo e regressão sugerida; os demais
 # delineamentos seguem como antes.

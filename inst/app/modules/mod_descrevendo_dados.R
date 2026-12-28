@@ -73,7 +73,7 @@ mod_conhecer_variaveis_ui <- function(id) {
       bslib::nav_panel(
         "Resumo das contínuas", value = "resumo",
         p(class = "text-muted small mb-2", strong("Aqui a tabela conduz a leitura. "),
-          "Os gráficos são apoios para interpretar. Para ajustar figuras, use VISUALIZANDO OS DADOS, no mesmo menu. Estas frequências são descritivas; testes ficam em Frequências e Proporções."),
+          "Os gráficos são apoios para interpretar. Para ajustar figuras, use a parte Visualizando os dados, no mesmo menu. Estas frequências são descritivas; testes ficam em Frequências e Proporções."),
         bslib::layout_columns(
           col_widths = c(7, 5),
           bslib::card(

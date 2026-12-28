@@ -15,7 +15,7 @@ for (alternativa in names(alternativas_r)) {
              args = list(data_rv = reactive(artemias), import_info = info_rv,
                          fixed_test = "mannwhitney"), {
     session$setInputs(mw_y = "taxa_crescimento_mg_dia", mw_x = "racao", mw_alt = alternativa,
-                      active_tab = "Resultado do Teste")
+                      active_tab = "Resultado")
     session$setInputs(executar_analise = 1)
     res <- test_results()
     estado <- estado_execucao()
@@ -70,7 +70,7 @@ for (ajuste in names(metodos_r)) {
              args = list(data_rv = reactive(bagres), import_info = info_bagres,
                          fixed_test = "kruskal"), {
     session$setInputs(kw_y = "peso_g", kw_x = "racao", kw_padjust = ajuste,
-                      active_tab = "Resultado do Teste")
+                      active_tab = "Resultado")
     session$setInputs(executar_analise = 1)
     res <- test_results()
     estado <- estado_execucao()
@@ -124,7 +124,7 @@ for (alternativa in names(alternativas_r)) {
              args = list(data_rv = reactive(pesagens), import_info = info_pesagens,
                          fixed_test = "wilcoxon"), {
     session$setInputs(wil_1 = "peso_antes", wil_2 = "peso_depois", wil_alt = alternativa,
-                      active_tab = "Resultado do Teste")
+                      active_tab = "Resultado")
     session$setInputs(executar_analise = 1)
     res <- test_results()
     estado <- estado_execucao()

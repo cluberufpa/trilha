@@ -3,6 +3,7 @@
 # automático escolhe pelo Shapiro-Wilk, os dados que não servem são explicados,
 # e a análise sai pela rota ClaRa e pelo projeto com várias análises.
 source("app.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 pescada <- as.data.frame(clara::carregar_dados("captura_pescada_amarela"))
 camaroes <- as.data.frame(clara::carregar_dados("camarao_vannamei_biometria"))

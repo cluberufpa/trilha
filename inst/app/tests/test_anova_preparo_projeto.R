@@ -30,7 +30,7 @@ e <- list(id = "execucao_0001", analise_id = "anova", tipo = "anova_um_fator",
   base_id = "base_0001", base_objeto = "base_tanques", base_tipo = "derivada")
 manifesto <- comunicacao_manifesto(comunicacao_estado_vazio(), list(execucao_0001 = e),
                                    list(execucao_0001 = "Atualizada"))
-raiz <- Sys.getenv("CATALYSER_TESTE_ANOVA_DESTINO", unset = tempfile("anova_preparo_"))
+raiz <- Sys.getenv("TRILHA_TESTE_ANOVA_DESTINO", unset = tempfile("anova_preparo_"))
 dir.create(raiz, recursive = TRUE, showWarnings = FALSE)
 zip_saida <- file.path(raiz, "anova_preparo.zip")
 exportacao_empacotar_projeto(zip_saida, nome_projeto = "anova_preparo",

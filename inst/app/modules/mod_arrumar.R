@@ -279,15 +279,15 @@ arrumar_validar <- function(cfg, df) {
   # ALARGAR (pivot_wider avulso): só precisa de names_from e values_from.
   if (identical(cfg$modo, "alargar")) {
     if (is.null(cfg$names_from) || !nzchar(cfg$names_from))
-      return("Escolha a coluna que vira novas colunas (names_from).")
+      return("Escolha a coluna que vira novas colunas.")
     if (is.null(cfg$values_from) || !nzchar(cfg$values_from))
       return("Escolha a coluna com os valores (values_from).")
     if (!(cfg$names_from %in% names(df)))
-      return("A coluna 'names_from' não existe no resultado atual.")
+      return("A coluna que vira novas colunas não existe no resultado atual.")
     if (!(cfg$values_from %in% names(df)))
       return("A coluna 'values_from' não existe no resultado atual.")
     if (identical(cfg$names_from, cfg$values_from))
-      return("As colunas 'names_from' e 'values_from' devem ser diferentes.")
+      return("Escolha colunas diferentes: uma vira os nomes, a outra dá os valores.")
     return(NULL)
   }
 
@@ -625,8 +625,8 @@ mod_arrumar_ui <- function(id, modo_fixo = NULL) {
           card_header("1. Alargar dados"),
           card_body(
             style = "padding: 12px 15px;",
-            selectizeInput(ns("wider_names2"), "Coluna que vira novas colunas (names_from):", choices = NULL, options = opcoes_dropdown),
-            selectizeInput(ns("wider_values"), "Coluna com os valores (values_from):", choices = NULL, options = opcoes_dropdown),
+            selectizeInput(ns("wider_names2"), "Coluna que vira novas colunas:", choices = NULL, options = opcoes_dropdown),
+            selectizeInput(ns("wider_values"), "Coluna com os valores:", choices = NULL, options = opcoes_dropdown),
             helpText("Espalha os níveis da primeira coluna em novas colunas, preenchidas pelos valores da segunda."),
             div(
               class = "alert alert-light border",
@@ -1129,7 +1129,7 @@ mod_arrumar_server <- function(id, data_rv, import_info, modo_fixo = NULL, on_us
       if (length(mp)) for (o in names(mp)) atual[cols == o] <- unname(mp[o])
       showModal(modalDialog(
         title = "Renomear colunas", size = "l", easyClose = TRUE,
-        helpText("Ajuste os nomes à direita. Dica: nomes 'tidy' evitam espaços e símbolos (ex.: valor_usd, massa_kg)."),
+        helpText("Ajuste os nomes à direita. Dica: bons nomes evitam espaços e símbolos (ex.: valor_usd, massa_kg)."),
         div(style = "max-height: 430px; overflow-y: auto; padding-right: 6px;",
           lapply(seq_along(cols), function(i)
             div(style = "display:flex; gap:10px; align-items:center; margin-bottom:6px;",

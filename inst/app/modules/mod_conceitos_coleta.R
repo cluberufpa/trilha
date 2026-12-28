@@ -200,11 +200,11 @@ mod_conceitos_coleta_ui <- function(id) {
                 shiny::tags$li(
                   shiny::span(class = "inicio-pilar-icone", `aria-hidden` = "true", shiny::icon("chart-column")),
                   shiny::div(shiny::h2("Trabalhe com os dados"),
-                    shiny::p(shiny::strong("Prepare, visualize e analise"), " os dados, compreendendo o propósito de cada escolha e o que os resultados revelam."))),
+                    shiny::p("Trate os dados de ", shiny::strong("muitas formas"), ", sem mudar a planilha original, e entenda cada escolha antes de analisar."))),
                 shiny::tags$li(
                   shiny::span(class = "inicio-pilar-icone", `aria-hidden` = "true", shiny::icon("file-lines")),
                   shiny::div(shiny::h2("Organize e comunique"),
-                    shiny::p("Reúna ", shiny::strong("dados, scripts e resultados"), " em um projeto R e continue no RStudio para concluir seu relatório.")))),
+                    shiny::p("Reúna ", shiny::strong("várias bases e várias análises num só projeto R"), " e termine o relatório no RStudio.")))),
               shiny::div(class = "inicio-proximos-passos",
                 shiny::div(class = "inicio-acoes",
                   shiny::actionLink(ns("iniciar_planejamento"), class = "inicio-acao inicio-acao-principal",

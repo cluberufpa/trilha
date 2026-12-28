@@ -40,7 +40,7 @@ stopifnot(identical(exportacao_molde_projeto_entrada(com_clara)$pasta, "anova_cl
   is.null(exportacao_molde_projeto_entrada(automatico_sem)),
   identical(exportacao_anova_clara_metodo(item_auto), "welch"))
 
-destino <- Sys.getenv("CATALYSER_TESTE_CLARA_DESTINO", unset = tempfile("anova_clara_"))
+destino <- Sys.getenv("TRILHA_TESTE_CLARA_DESTINO", unset = tempfile("anova_clara_"))
 dir.create(destino, recursive = TRUE, showWarnings = FALSE)
 projeto <- exportacao_criar_projeto(destino = destino, nome_projeto = "anova_clara",
   dados_brutos = bagres, base_resolvida = bagres, dados_analise = bagres,

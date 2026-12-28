@@ -37,7 +37,7 @@ localizar_app <- function() {
     ".",
     file.path("inst", "app"),
     file.path("..", "inst", "app"),
-    file.path("catalyser", "inst", "app"),
+    file.path("TRILHA", "inst", "app"),
     raiz_script
   )
   candidatos <- candidatos[!is.na(candidatos) & nzchar(candidatos)]
@@ -139,7 +139,7 @@ preflight_versao_quarto <- function(caminho) {
 # Execução do diagnóstico
 # =============================================================================
 
-titulo("CATALYSER — DIAGNÓSTICO DE AMBIENTE")
+titulo("TRILHA — DIAGNÓSTICO DE AMBIENTE")
 cat("Pasta do app : ", app_dir, "\n", sep = "")
 cat("Rodado em    : ", format(Sys.time(), "%d/%m/%Y %H:%M:%S"), "\n", sep = "")
 

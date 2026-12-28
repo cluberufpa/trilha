@@ -6,6 +6,7 @@ source("app.R", local = TRUE)
 # instalada quando ela existe e, senao, carrega os arquivos de R/ direto do
 # codigo-fonte - assim o teste roda antes e depois de instalar.
 source(file.path("tests", "carregar_trilha.R"), chdir = FALSE)
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 quase_igual <- function(x, y, tol = 1e-6) {
   isTRUE(is.finite(x) && is.finite(y) && abs(x - y) <= tol)
@@ -38,7 +39,7 @@ execucao_replay <- list(
 replay <- trilha_executar(execucao_replay, dados)
 
 stopifnot(
-  inherits(replay, "resultado_catalyser"),
+  inherits(replay, "resultado_trilha"),
   inherits(replay$objeto, "aov"),
   is.character(replay$narrativa), nzchar(replay$narrativa),
   is.data.frame(replay$descritivos), nrow(replay$descritivos) == 4L,

@@ -36,7 +36,7 @@ id_outliers <- names(registro)[vapply(registro, function(item) identical(item$pa
 editorial <- comunicacao_definir_item(editorial, id_outliers, saidas_selecionadas = c("narrativa", "grafico"))
 manifesto <- comunicacao_manifesto(editorial, registro,
   stats::setNames(as.list(rep("Atualizada", length(registro))), names(registro)))
-destino <- Sys.getenv("CATALYSER_TESTE_DESCRICAO", unset = tempfile("descricao_exportacao_"))
+destino <- Sys.getenv("TRILHA_TESTE_DESCRICAO", unset = tempfile("descricao_exportacao_"))
 dir.create(destino, recursive = TRUE, showWarnings = FALSE)
 projeto <- exportacao_criar_projeto(destino, "abalone_descrevendo", dados, dados, dados,
   pipeline = list(), base_externa = NULL, registro_bases = reg_bases, cache_bases = cache,

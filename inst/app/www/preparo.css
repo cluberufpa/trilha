@@ -95,7 +95,7 @@
 .arrumar-estudio .dataTables_length select {min-width:65px;}
 .arrumar-estudio table.dataTable tbody td {padding:5px 8px;}
 .arrumar-exportar .arrumar-incorporar {margin-top:8px;}
-@media(max-width:1150px){
+@media(max-width:1420px){
   .arrumar-estudio {grid-template-columns:minmax(0,1fr);grid-template-rows:auto;}
   .arrumar-estudio > .tabbable > .arrumar-controles {grid-column:1;grid-row:1;}
   .arrumar-estudio > .arrumar-downloads {grid-column:1;grid-row:2;}

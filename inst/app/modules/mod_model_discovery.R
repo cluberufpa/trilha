@@ -182,9 +182,7 @@ descobrir_codigo <- function(comparacao) {
 
 mod_model_discovery_ui <- function(id) {
   ns <- NS(id)
-  layout_columns(
-    col_widths = c(1, 1, 1), fill = FALSE, fillable = FALSE,
-    style = "grid-template-columns: 3fr 6fr 2.5fr !important; align-items:start !important;",
+  colunas_analise(
     card(
       fill = FALSE,
       card_header("Configuração — Descobrindo o Modelo"),

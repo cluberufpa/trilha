@@ -146,11 +146,7 @@ mod_proporcoes_ui <- function(id, tipo) {
     helpText("Digite as contagens de cada célula, sem os totais.")
   )
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      fill = FALSE,
-      fillable = FALSE,
-      style = "grid-template-columns: 3fr 6fr 2.5fr !important; align-items:start !important;",
+    colunas_analise(
 
       # Coluna 1: a fonte dos dados, o evento, o teste e os rótulos.
       div(

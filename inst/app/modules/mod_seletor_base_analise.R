@@ -12,13 +12,13 @@ mod_seletor_base_analise_ui <- function(id, compacto = FALSE) {
   # A versão compacta ocupa apenas uma linha nos módulos de exploração.
   if (isTRUE(compacto)) {
     return(div(
-      class = "catalyser-base-selector-compact",
+      class = "trilha-seletor-base-compact",
       tags$label(`for` = ns("base_id"), "Base utilizada:"),
       div(
-        class = "catalyser-base-selector-compact-input",
+        class = "trilha-seletor-base-compact-input",
         selectizeInput(
           ns("base_id"), NULL,
-          choices = c("Base compartilhada — dados_analise" = "dados_analise"),
+          choices = c("Base Compartilhada" = "dados_analise"),
           width = "100%",
           options = list(maxOptions = 200)
         )
@@ -27,7 +27,7 @@ mod_seletor_base_analise_ui <- function(id, compacto = FALSE) {
   }
   # Os demais módulos preservam o cartão e os avisos detalhados já existentes.
   card(
-    class = "mb-2 catalyser-base-selector",
+    class = "mb-2 trilha-seletor-base",
     fill = FALSE,
     card_body(
       style = "padding:8px 12px;",
@@ -37,7 +37,7 @@ mod_seletor_base_analise_ui <- function(id, compacto = FALSE) {
           class = "col-12",
           selectizeInput(
             ns("base_id"), "Base utilizada:",
-            choices = c("Base compartilhada — dados_analise" = "dados_analise"),
+            choices = c("Base Compartilhada" = "dados_analise"),
             width = "100%",
             options = list(maxOptions = 200)
           )
@@ -73,7 +73,7 @@ mod_seletor_base_analise_server <- function(id, dados_analise_rv, registro_bases
       if (!atual %in% unname(escolhas)) {
         if (!identical(atual, "dados_analise"))
           showNotification(
-            sprintf("%s voltou para dados_analise porque a base escolhida deixou de estar pronta e atualizada.",
+            sprintf("%s voltou para a Base Compartilhada, porque a base escolhida deixou de estar pronta. Recalcule-a e finalize o preparo em Preparar Bases Derivadas.",
                     nome_analise),
             type = "warning", duration = 10
           )

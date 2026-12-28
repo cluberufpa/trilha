@@ -91,7 +91,7 @@ testServer(server, {
     k <- if (length(abas)) match(aba %||% abas[1], abas) else 1L
     do.call(session$setInputs, stats::setNames(list(vazios, linha), c(paste0("leitura_vazios_", n), paste0("leitura_linha_", n, "_", k))))
   }
-  session$setInputs(data_source = "local", help_search = "", about_search = "")
+  session$setInputs(data_source = "local")
   stopifnot(!is.null(raw_data()), identical(fonte_rv()$rotulo, "Arquivo Padrão"))
   # Sem trabalho feito, a troca é direta.
   enviar(session, excel, "coletas.xlsx"); responder(linha = 3)

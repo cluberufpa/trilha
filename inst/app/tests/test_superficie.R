@@ -4,6 +4,7 @@
 # servem são explicados, e a análise sai pela rota ClaRa e pelo projeto com
 # várias análises.
 source("app.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 artemia <- as.data.frame(clara::carregar_dados("artemia_eclosao"))
 solha <- as.data.frame(clara::carregar_dados("solha_baltico_2008_t4"))

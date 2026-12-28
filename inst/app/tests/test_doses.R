@@ -3,6 +3,7 @@
 # os testes indicam e vai escrito, a dose de máxima só se relata quando os dados
 # permitem, e a análise sai pela rota ClaRa e pelo projeto com várias análises.
 source("app.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 tilapias <- as.data.frame(clara::carregar_dados("tilapia_microalgas"))
 nanno <- tilapias[tilapias$tipo_microalga != "tetraselmis", ]

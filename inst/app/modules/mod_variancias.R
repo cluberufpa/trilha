@@ -78,14 +78,7 @@ mod_variancias_ui <- function(id, tipo) {
   ns <- NS(id)
   uma <- identical(tipo, "uma")
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      fill = FALSE,
-      fillable = FALSE,
-      style = paste(
-        "grid-template-columns: 3fr 6fr 2.5fr !important;",
-        "align-items:start !important;"
-      ),
+    colunas_analise(
 
       # Coluna 1: as variáveis, o caminho e os rótulos.
       div(
@@ -100,7 +93,7 @@ mod_variancias_ui <- function(id, tipo) {
               helpText("Na unidade da medida. Ele vem de uma norma, da literatura ou da meta do processo,",
                        "e é escolhido antes de olhar os dados. Se a sua referência for uma variância, use a",
                        "raiz quadrada dela.")
-            ) else selectInput(ns("grupo"), "Grupo (dois níveis):", choices = NULL),
+            ) else selectInput(ns("grupo"), "Grupos (dois):", choices = NULL),
             radioButtons(ns("normalidade"), "Supor distribuição normal?",
                          choices = stats::setNames(c("auto", "sim", "nao"), c(
                            "Automático, pelo Shapiro-Wilk",
@@ -115,26 +108,12 @@ mod_variancias_ui <- function(id, tipo) {
                         choices = c("90%" = "0.9", "95%" = "0.95", "99%" = "0.99"),
                         selected = "0.95"),
             textInput(ns("rotulo_resposta"), "Rótulo da resposta (opcional):", placeholder = "ex.: Peso (g)"),
-            if (!uma) textInput(ns("rotulo_grupos"), "Rótulo do grupo (opcional):", placeholder = "ex.: Origem"),
+            if (!uma) textInput(ns("rotulo_grupos"), "Rótulo dos grupos (opcional):", placeholder = "ex.: Origem"),
             textInput(ns("titulo_grafico"), "Título do gráfico (opcional):", placeholder = ""),
             execucao_explicita_controles_ui(ns)
           )
         ),
-        card(
-          fill = FALSE,
-          card_header("Relatório e Projeto R"),
-          card_body(
-            style = "padding: 12px 15px;",
-            div(
-              class = "alert alert-light border small mb-0",
-              icon("file-export"), " ",
-              "Baixe o Projeto R em ",
-              strong("Comunicação de Resultados"), ". Execute a análise, clique em ",
-              strong("Adicionar ao Projeto R"), " e escolha lá os componentes do relatório. ",
-              "No RStudio, abra o projeto e use Render para gerar o relatório em Word."
-            )
-          )
-        )
+        escolha_card_projeto()
       ),
 
       # Coluna 2: os resultados.

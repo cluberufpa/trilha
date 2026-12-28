@@ -3,6 +3,7 @@ setwd("inst/app")
 library(shiny)
 `%||%` <- function(x, y) if (is.null(x) || !length(x)) y else x
 source("modules/ficha_planejamento.R", encoding = "UTF-8")
+source("modules/escolhas_distancia.R", encoding = "UTF-8")
 source("modules/mod_experimental_design.R", encoding = "UTF-8")
 source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 stopifnot(grepl("exp-grade", as.character(mod_experimental_design_ui("legado")), fixed = TRUE))

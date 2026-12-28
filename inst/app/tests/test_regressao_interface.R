@@ -51,14 +51,14 @@ testServer(mod_regression_server,
   session$setInputs(var_y = "comprimento_cabeca", var_x = "distancia_pre_peitoral",
     var_group = "none", model_type = "linear", grp_reg = FALSE, conf_level = 95,
     graph_theme = "classic", show_eq = TRUE, avaliar_autocorrelacao = FALSE,
-    active_tab = "Tabela de Resultados", custom_title = "Morfometria do barbo",
+    active_tab = "Resultado", custom_title = "Morfometria do barbo",
     custom_label_x = "Distância pré-peitoral", custom_label_y = "Comprimento da cabeça")
   session$setInputs(executar_analise = 1)
   estado_inicial <- estado_execucao()
   modelo_inicial <- clara_rv()
   gatilho_inicial <- gatilho_execucao()
-  for (aba in c("Reta Ajustada", "Resíduos vs Ajustados", "Normalidade (Q-Q Plot)",
-                "Tabela de Resultados", "Reta Ajustada")) {
+  for (aba in c("Figura", "Resíduos e ajustados", "Normalidade (gráfico Q-Q)",
+                "Resultado", "Figura")) {
     navegar(aba)
     stopifnot(identical(exec_ctrl$estado(), "atualizada"),
       identical(clara_rv(), modelo_inicial), identical(gatilho_execucao(), gatilho_inicial),

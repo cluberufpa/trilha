@@ -1,4 +1,4 @@
-# Executar a partir de catalyser/inst/app.
+# Executar a partir de TRILHA/inst/app.
 # Desvio do delineamento Longitudinal Comparativo: o formulário ganha os
 # momentos e o identificador da unidade repetida; a ficha grava o eixo do
 # tempo; os demais observacionais seguem como antes.

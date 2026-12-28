@@ -200,7 +200,7 @@ execucao_explicita_server <- function(input, output, session, assinatura_rv,
     if (!identical(estado(), "atualizada") && !is.null(problema_atual())) {
       return(div(
         class = "alert alert-warning mt-2 mb-0 py-2 small",
-        icon("triangle-exclamation"), " A análise não foi executada: veja o motivo ao lado."
+        icon("triangle-exclamation"), " A análise não foi executada. O motivo está no lugar do resultado."
       ))
     }
     switch(

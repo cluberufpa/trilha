@@ -12,7 +12,7 @@ html_binaria <- htmltools::renderTags(
 stopifnot(
   grepl("Configuração — Regressão Logística Binária", html_binaria, fixed = TRUE),
   grepl("Evento (a categoria que vale 1)", html_binaria, fixed = TRUE),
-  grepl("Curva de Probabilidade", html_binaria, fixed = TRUE),
+  grepl("Figura", html_binaria, fixed = TRUE),
   grepl('value="0.25"', html_binaria, fixed = TRUE),
   grepl("Pontos da curva", html_binaria, fixed = TRUE),
   !grepl("Normalidade (Q-Q Plot)", html_binaria, fixed = TRUE)

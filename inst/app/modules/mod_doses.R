@@ -89,9 +89,7 @@ doses_aviso_ui <- function(x, coluna) {
 mod_doses_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1), fill = FALSE, fillable = FALSE,
-      style = paste("grid-template-columns: 3fr 6fr 2.5fr !important;", "align-items:start !important;"),
+    colunas_analise(
 
       # Coluna 1: a resposta, as doses, o delineamento e o grau.
       div(
@@ -113,9 +111,9 @@ mod_doses_ui <- function(id) {
             selectInput(ns("confianca"), "Nível de confiança:",
                         choices = c("90%" = "0.9", "95%" = "0.95", "99%" = "0.99"), selected = "0.95"),
             hr(),
-            textInput(ns("rotulo_resposta"), "Nome da resposta (opcional):", placeholder = "ex.: Peso final (g)"),
-            textInput(ns("rotulo_doses"), "Nome das doses (opcional):", placeholder = "ex.: Proteína na ração (%)"),
-            textInput(ns("rotulo_unidade"), "Nome da unidade (opcional):", placeholder = "ex.: tanque"),
+            textInput(ns("rotulo_resposta"), "Rótulo da resposta (opcional):", placeholder = "ex.: Peso final (g)"),
+            textInput(ns("rotulo_doses"), "Rótulo das doses (opcional):", placeholder = "ex.: Proteína na ração (%)"),
+            textInput(ns("rotulo_unidade"), "Rótulo da unidade (opcional):", placeholder = "ex.: tanque"),
             textInput(ns("titulo_grafico"), "Título do gráfico (opcional):", placeholder = ""),
             execucao_explicita_controles_ui(ns))),
         escolha_card_projeto()),

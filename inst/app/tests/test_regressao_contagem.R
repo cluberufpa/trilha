@@ -4,6 +4,7 @@
 # que não são contagem são explicados, e a análise sai pela rota ClaRa e pelo
 # projeto com várias análises.
 source("app.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 recifes <- as.data.frame(clara::carregar_dados("recifes_ostras_heatmap"))
 salvelino <- as.data.frame(clara::carregar_dados("salvelino_formalina_remocao"))

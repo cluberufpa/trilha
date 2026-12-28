@@ -1,4 +1,4 @@
-# Executar de catalyser/inst/app. Exercita o formulário e as duas saídas reais.
+# Executar de TRILHA/inst/app. Exercita o formulário e as duas saídas reais.
 library(shiny)
 if (!exists("%||%")) `%||%` <- function(a, b) if (is.null(a) || !length(a)) b else a
 source("../../R/impacto_areas.R", encoding = "UTF-8")

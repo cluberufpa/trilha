@@ -6,6 +6,7 @@
 
 source("app.R", encoding = "UTF-8")
 source(file.path("tests", "carregar_trilha.R"), chdir = FALSE)
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 # Biometria de corvinas com comprimento e peso completos (Base Derivada B).
 base_graficos_corvina <- data.frame(

@@ -3,6 +3,7 @@
 # Monitoramento entra sem preparo, e a análise sai pela rota ClaRa. O que daria
 # ignorar a autocorrelação aparece na tela e no roteiro, e nunca no Word.
 source("app.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 source("tests/apoio_tendencia.R", encoding = "UTF-8")
 
 tubaroes <- as.data.frame(clara::carregar_dados("cpue_tubarao"))

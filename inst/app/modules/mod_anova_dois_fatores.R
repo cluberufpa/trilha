@@ -181,14 +181,12 @@ mod_anova_dois_fatores_ui <- function(id) {
             paste0("'", valores, "'", collapse = ","), ns("delineamento"))
   }
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      style = "grid-template-columns: 2.5fr 7fr 2.5fr !important;",
+    colunas_analise(
 
       # COLUNA 1: CONFIGURAÇÃO DO MODELO
       div(
         card(
-          card_header("Configuração do modelo"),
+          card_header("Configuração — Fatorial, DBC e DQL"),
           card_body(
             style = "padding: 12px 15px;",
             uiOutput(ns("aviso_ficha")),
@@ -215,7 +213,7 @@ mod_anova_dois_fatores_ui <- function(id) {
               helpText("Cada combinação A × B aparece uma vez em cada bloco. Modelo: resposta ~ bloco + A × B.",
                        style = "font-size: 0.8rem;")
             ),
-            selectInput(ns("var_y"), "Variável resposta (Y — numérica):", choices = NULL),
+            selectInput(ns("var_y"), "Resposta (numérica):", choices = NULL),
             selectInput(ns("var_a"), "Fator A:", choices = NULL),
             conditionalPanel(condition = quando("dbc"), uiOutput(ns("aviso_doses"))),
             conditionalPanel(
@@ -236,27 +234,14 @@ mod_anova_dois_fatores_ui <- function(id) {
             execucao_explicita_controles_ui(ns)
           )
         ),
-        card(
-          card_header("Relatório e Projeto R"),
-          card_body(
-            style = "padding: 12px 15px;",
-            div(
-              class = "alert alert-light border small mb-0",
-              icon("file-export"), " ",
-              "Baixe o Projeto R em ",
-              strong("Comunicação de Resultados"), ". Execute a análise, clique em ",
-              strong("Adicionar ao Projeto R"), " e escolha lá os componentes do relatório. ",
-              "No RStudio, abra o projeto e use Render para gerar o Word."
-            )
-          )
-        )
+        escolha_card_projeto()
       ),
 
       # COLUNA 2: RESULTADOS
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         id = ns("active_tab"),
         nav_panel(
-          title = "Resultado principal", icon = icon("square-poll-vertical"),
+          title = "Resultado", icon = icon("square-poll-vertical"),
           card_body(uiOutput(ns("principal_ui")))
         ),
         nav_panel(
@@ -264,26 +249,26 @@ mod_anova_dois_fatores_ui <- function(id) {
           card_body(uiOutput(ns("comparacoes_ui")))
         ),
         nav_panel(
-          title = "Pressupostos e diagnósticos", icon = icon("circle-check"),
+          title = "Diagnósticos", icon = icon("circle-check"),
           card_body(uiOutput(ns("pressupostos_ui")))
         ),
         nav_panel(
-          title = "Código e console", icon = icon("terminal"),
+          title = "Script", icon = icon("terminal"),
           card_body(uiOutput(ns("codigo_ui")))
         )
       )),
 
       # COLUNA 3: CONFIGURAÇÕES DE EXIBIÇÃO
       card(
-        card_header("Configurações de exibição"),
+        card_header("Rótulos"),
         card_body(
           style = "padding: 10px 12px;",
-          textInput(ns("custom_title"), "Título do gráfico:", value = ""),
-          textInput(ns("custom_label_y"), "Nome da resposta (eixo Y):", value = ""),
-          textInput(ns("custom_label_x"), "Nome do fator A (eixo X):", value = ""),
+          textInput(ns("custom_title"), "Título do gráfico (opcional):", value = ""),
+          textInput(ns("custom_label_y"), "Rótulo da resposta (opcional):", value = ""),
+          textInput(ns("custom_label_x"), "Rótulo do fator A (opcional):", value = ""),
           conditionalPanel(
             condition = quando(c("fatorial", "fatorial_dbc")),
-            textInput(ns("custom_label_b"), "Nome do fator B (legenda):", value = "")
+            textInput(ns("custom_label_b"), "Rótulo do fator B (opcional):", value = "")
           ),
           helpText(
             "Os nomes entram nas figuras, nas tabelas e nas frases, e vão escritos",
@@ -298,12 +283,12 @@ mod_anova_dois_fatores_ui <- function(id) {
           ),
           conditionalPanel(
             condition = quando("dbc"),
-            helpText("No perfil dos blocos (aba Pressupostos), linhas mais ou menos paralelas indicam aditividade: o efeito do tratamento é o mesmo em todos os blocos.",
+            helpText("No perfil dos blocos (aba Diagnósticos), linhas mais ou menos paralelas indicam aditividade: o efeito do tratamento é o mesmo em todos os blocos.",
                      style = "font-size: 0.78rem;")
           ),
           conditionalPanel(
             condition = quando("dql"),
-            helpText("O croqui (aba Pressupostos) mostra a resposta em cada parcela do quadrado; faixas de cor numa linha ou coluna são a variação que o DQL desconta.",
+            helpText("O croqui (aba Diagnósticos) mostra a resposta em cada parcela do quadrado; faixas de cor numa linha ou coluna são a variação que o DQL desconta.",
                      style = "font-size: 0.78rem;")
           )
         )
@@ -346,7 +331,7 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
       updateSelectInput(session, "var_a",
                         label = if (eh_fatorial()) "Fator A:" else "Tratamento:")
       updateTextInput(session, "custom_label_x",
-                      label = if (eh_fatorial()) "Nome do fator A (eixo X):" else
+                      label = if (eh_fatorial()) "Rótulo do fator A (opcional):" else
                         "Nome dos tratamentos (eixo X):")
     })
 
@@ -479,7 +464,7 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
       div(class = "alert alert-warning py-2 small", texto)
     }
 
-    # ---- 1. Resultado principal ----------------------------------------------
+    # ---- 1. Resultado ----------------------------------------------
     output$principal_ui <- renderUI({
       r <- result_rv(); req(r)
       res <- r$resultado
@@ -581,7 +566,7 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
       clara::grafico_pares(r$resultado)
     })
 
-    # ---- 3. Pressupostos e diagnósticos --------------------------------------
+    # ---- 3. Diagnósticos --------------------------------------
     output$pressupostos_ui <- renderUI({
       r <- result_rv(); req(r)
       res <- r$resultado
@@ -620,7 +605,7 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
       r$motor$grafico_combinacoes
     })
 
-    # ---- 4. Código e console --------------------------------------------------
+    # ---- 4. Script --------------------------------------------------
     # A chamada é a que vai escrita no Projeto R; abaixo dela, o que a ClaRa
     # imprime no console e o R comum que rodou por baixo.
     output$codigo_ui <- renderUI({

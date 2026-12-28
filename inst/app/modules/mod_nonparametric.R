@@ -51,23 +51,23 @@ np_titulo <- function(fixed_test) {
 np_config_ui <- function(ns, fixed_test) {
   if (fixed_test == "mannwhitney") {
     tagList(
-      selectInput(ns("mw_y"), "Variável Numérica (resposta):", choices = NULL),
-      selectInput(ns("mw_x"), "Variável de Agrupamento (2 níveis):", choices = NULL),
-      selectInput(ns("mw_alt"), "Hipótese Alternativa (H1):",
+      selectInput(ns("mw_y"), "Resposta (numérica):", choices = NULL),
+      selectInput(ns("mw_x"), "Grupos (dois):", choices = NULL),
+      selectInput(ns("mw_alt"), "Hipótese alternativa:",
                   choices = c("Bilateral (≠)" = "two.sided", "Maior (>)" = "greater", "Menor (<)" = "less"))
     )
   } else if (fixed_test == "wilcoxon") {
     tagList(
-      selectInput(ns("wil_1"), "Variável 1 (Antes):", choices = NULL),
-      selectInput(ns("wil_2"), "Variável 2 (Depois):", choices = NULL),
-      selectInput(ns("wil_alt"), "Hipótese Alternativa (H1):",
+      selectInput(ns("wil_1"), "Primeira medida (antes):", choices = NULL),
+      selectInput(ns("wil_2"), "Segunda medida (depois):", choices = NULL),
+      selectInput(ns("wil_alt"), "Hipótese alternativa:",
                   choices = c("Bilateral (≠)" = "two.sided", "Maior (>)" = "greater", "Menor (<)" = "less")),
-      helpText("A diferença de cada par é Depois menos Antes; \"Maior\" quer dizer que os valores em Depois tendem a ser maiores.")
+      helpText("A diferença de cada par é depois menos antes; \"Maior\" quer dizer que os valores de depois tendem a ser maiores.")
     )
   } else {
     tagList(
-      selectInput(ns("kw_y"), "Variável Numérica (resposta):", choices = NULL),
-      selectInput(ns("kw_x"), "Variável de Agrupamento (3 ou mais níveis):", choices = NULL),
+      selectInput(ns("kw_y"), "Resposta (numérica):", choices = NULL),
+      selectInput(ns("kw_x"), "Grupos (três ou mais):", choices = NULL),
       # O Dunn e as letras sempre saem; aqui se escolhe só o ajuste do p.
       selectInput(ns("kw_padjust"), "Ajuste do p nas comparações de Dunn:",
                   choices = c("Holm" = "holm", "Bonferroni" = "bonferroni",
@@ -81,14 +81,7 @@ np_config_ui <- function(ns, fixed_test) {
 mod_nonparametric_ui <- function(id, fixed_test = "mannwhitney") {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      fill = FALSE,
-      fillable = FALSE,
-      style = paste(
-        "grid-template-columns: 3fr 6fr 2.5fr !important;",
-        "align-items:start !important;"
-      ),
+    colunas_analise(
 
       # COLUNA 1: CONFIGURAÇÃO DO TESTE
       div(
@@ -101,35 +94,21 @@ mod_nonparametric_ui <- function(id, fixed_test = "mannwhitney") {
             execucao_explicita_controles_ui(ns)
           )
         ),
-        card(
-          fill = FALSE,
-          card_header("Relatório e Projeto R"),
-          card_body(
-            style = "padding: 12px 15px;",
-            div(
-              class = "alert alert-light border small mb-0",
-              icon("file-export"), " ",
-              "Baixe o Projeto R em ",
-              strong("Comunicação de Resultados"), ". Execute a análise, clique em ",
-              strong("Adicionar ao Projeto R"), " e escolha lá os componentes do relatório. ",
-              "No RStudio, abra o projeto e use Render para gerar o relatório em Word."
-            )
-          )
-        )
+        escolha_card_projeto()
       ),
 
       # COLUNA 2: RESULTADOS
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         id = ns("active_tab"),
         nav_panel(
-          title = "Resultado do Teste",
+          title = "Resultado",
           icon = icon("table"),
           card_body(
             uiOutput(ns("clara_ui"))
           )
         ),
         nav_panel(
-          title = "Gráfico",
+          title = "Figura",
           icon = icon("chart-bar"),
           card_body(
             plotOutput(ns("test_plot"), height = "450px")
@@ -140,15 +119,15 @@ mod_nonparametric_ui <- function(id, fixed_test = "mannwhitney") {
       # COLUNA 3: AJUDA
       card(
         fill = FALSE,
-        card_header("Como interpretar"),
+        card_header("Como ler"),
         card_body(
-          helpText(HTML(
-            "<p style='font-size:0.9rem;'>Os testes não paramétricos não exigem normalidade — comparam <b>postos</b> (ordens).</p>
-             <ul style='font-size:0.88rem; padding-left:16px;'>
-               <li><b>p &lt; 0,05:</b> rejeita-se H0 (há diferença).</li>
-               <li><b>p &ge; 0,05:</b> não se rejeita H0.</li>
-             </ul>"
-          ))
+          p("Estes testes comparam a posição dos valores em ordem (os postos), e não as médias. Servem para notas, medidas muito assimétricas e poucos dados."),
+          tags$ul(style = "padding-left:16px; margin:0;",
+            tags$li(strong("Olhe primeiro as medianas"), " e o tamanho da diferença."),
+            tags$li(strong("O p"), " menor que 0,05 indica evidência de que os grupos diferem. Um p maior não prova que são iguais."),
+            if (identical(fixed_test, "kruskal"))
+              tags$li(strong("As letras"), " vêm do teste de Dunn: grupos sem letra em comum diferem.")
+            else tags$li(strong("O intervalo de confiança"), " mostra os valores do deslocamento compatíveis com os dados."))
         )
       )
     )

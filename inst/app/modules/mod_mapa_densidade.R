@@ -19,9 +19,7 @@
 mod_mapa_densidade_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      style = "grid-template-columns: 2.8fr 7fr 2.8fr !important;",
+    colunas_analise(
 
       # COLUNA 1: DADOS
       div(
@@ -86,6 +84,9 @@ mod_mapa_densidade_server <- function(id, data_rv, import_info) {
   moduleServer(id, function(input, output, session) {
 
     active_data <- reactive({
+      # O módulo pode começar antes de os campos da tela chegarem: sem o req(), o
+      # erro derrubaria a sessão inteira.
+      req(input$source)
       if (input$source == "exemplo") .ocorrencias_exemplo() else data_rv()
     })
 

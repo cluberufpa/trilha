@@ -33,9 +33,9 @@ regressao_validar <- function(df, p) {
   colunas <- c(p$resposta, p$preditor)
   if (length(colunas) < 2L || !all(is.element(colunas, names(df))))
     return("Selecione a resposta e o preditor na base.")
-  if (!is.numeric(df[[p$resposta]])) return("A variável dependente (Y) deve ser numérica.")
-  if (!is.numeric(df[[p$preditor]])) return("A variável independente (X) deve ser numérica.")
-  if (identical(p$resposta, p$preditor)) return("Escolha variáveis diferentes para X e Y.")
+  if (!is.numeric(df[[p$resposta]])) return("A resposta precisa ser uma coluna de números. Escolha outra coluna ou mude o tipo em Preparar Base Compartilhada.")
+  if (!is.numeric(df[[p$preditor]])) return("O preditor precisa ser uma coluna de números. Escolha outra coluna ou mude o tipo em Preparar Base Compartilhada.")
+  if (identical(p$resposta, p$preditor)) return("Escolha colunas diferentes para a resposta e o preditor.")
   completos <- stats::na.omit(df[colunas])
   if (nrow(completos) < 3L) return("A regressão precisa de pelo menos três pares completos.")
   if (!all(vapply(completos, function(x) all(is.finite(x)), logical(1))))
@@ -57,22 +57,17 @@ mod_regression_ui <- function(id) {
   por_grupo_js <- sprintf("input['%s'] && input['%s'] != 'none' && input['%s']",
                           ns("var_group"), ns("var_group"), ns("grp_reg"))
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      fill = FALSE,
-      fillable = FALSE,
-      style = paste("grid-template-columns: minmax(0,3fr) minmax(0,6.5fr) minmax(0,2.5fr) !important;",
-                    "align-items: start !important;"),
+    colunas_analise(
 
       # Coluna 1: as variáveis, os grupos e os rótulos.
       div(
         card(
           fill = FALSE,
-          card_header("Configuração do Modelo"),
+          card_header("Configuração — Regressão linear simples"),
           card_body(
             style = "padding: 12px 15px;",
-            selectInput(ns("var_y"), "Variável Dependente (Y):", choices = NULL),
-            selectInput(ns("var_x"), "Variável Independente (X):", choices = NULL),
+            selectInput(ns("var_y"), "Resposta (numérica):", choices = NULL),
+            selectInput(ns("var_x"), "Preditor (numérico):", choices = NULL),
             uiOutput(ns("aviso_tempo")),
             helpText("Se os pontos fazem uma curva, use o menu Regressão Não Linear: potência",
                      "(peso e comprimento), Von Bertalanffy (crescimento) e outras."),
@@ -94,8 +89,8 @@ mod_regression_ui <- function(id) {
             helpText("Ative somente com ordem real de tempo ou posição. A independência também depende do delineamento."),
             sliderInput(ns("conf_level"), "Nível de confiança (%):",
                         min = 80, max = 99, value = 95, step = 1),
-            textInput(ns("custom_label_y"), "Rótulo de Y (opcional):", placeholder = "ex.: Peso (g)"),
-            textInput(ns("custom_label_x"), "Rótulo de X (opcional):", placeholder = "ex.: Comprimento (cm)"),
+            textInput(ns("custom_label_y"), "Rótulo da resposta (opcional):", placeholder = "ex.: Peso (g)"),
+            textInput(ns("custom_label_x"), "Rótulo do preditor (opcional):", placeholder = "ex.: Comprimento (cm)"),
             conditionalPanel(
               condition = sprintf("input['%s'] && input['%s'] != 'none'", ns("var_group"), ns("var_group")),
               textInput(ns("rotulo_grupo"), "Rótulo dos grupos (opcional):", placeholder = "ex.: Espécie")
@@ -105,33 +100,19 @@ mod_regression_ui <- function(id) {
             execucao_explicita_controles_ui(ns)
           )
         ),
-        card(
-          fill = FALSE,
-          card_header("Relatório e Projeto R"),
-          card_body(
-            style = "padding: 12px 15px;",
-            div(
-              class = "alert alert-light border small mb-0",
-              icon("file-export"), " ",
-              "Baixe o Projeto R em ",
-              strong("Comunicação de Resultados"), ". Execute a análise, clique em ",
-              strong("Adicionar ao Projeto R"), " e escolha lá os componentes do relatório. ",
-              "No RStudio, abra o projeto e use Render para gerar o relatório em Word."
-            )
-          )
-        )
+        escolha_card_projeto()
       ),
 
       # Coluna 2: os resultados.
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         id = ns("active_tab"),
-        nav_panel(title = "Tabela de Resultados", icon = icon("table"),
+        nav_panel(title = "Resultado", icon = icon("table"),
           card_body(uiOutput(ns("tabela_resultados_ui")))),
-        nav_panel(title = "Reta Ajustada", icon = icon("chart-line"),
+        nav_panel(title = "Figura", icon = icon("chart-line"),
           card_body(plotOutput(ns("fit_plot"), height = "480px"))),
-        nav_panel(title = "Resíduos vs Ajustados", icon = icon("chart-bar"),
+        nav_panel(title = "Resíduos e ajustados", icon = icon("chart-bar"),
           card_body(plotOutput(ns("resid_fit_plot"), height = "450px"))),
-        nav_panel(title = "Normalidade (Q-Q Plot)", icon = icon("chart-area"),
+        nav_panel(title = "Normalidade (gráfico Q-Q)", icon = icon("chart-area"),
           card_body(plotOutput(ns("qq_plot"), height = "450px"))),
         nav_panel(title = "Script", icon = icon("code"),
           card_body(
@@ -217,8 +198,10 @@ mod_regression_server <- function(id, data_rv, import_info,
       manter <- function(atual, validas, padrao) {
         if (!is.null(atual) && is.element(atual, validas)) atual else padrao
       }
-      y <- manter(isolate(input$var_y), colunas, colunas[1])
-      x <- manter(isolate(input$var_x), colunas, c(setdiff(colunas, y), y)[1])
+      # De início, duas colunas de números: a regressão recusa as outras.
+      numeros <- colunas[vapply(df, is.numeric, logical(1))]
+      y <- manter(isolate(input$var_y), colunas, c(numeros, colunas)[1])
+      x <- manter(isolate(input$var_x), colunas, c(setdiff(numeros, y), setdiff(colunas, y), y)[1])
       grupos <- regressao_colunas_grupo(df)
       updateSelectInput(session, "var_y", choices = colunas, selected = y)
       updateSelectInput(session, "var_x", choices = colunas, selected = x)

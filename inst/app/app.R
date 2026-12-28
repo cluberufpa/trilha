@@ -37,9 +37,9 @@ if (file.exists(file.path("..", "..", "R", "descrevendo_dados.R"))) {
     "impacto_ba_coleta", "impacto_ba_svg", "impacto_ba_unidades", "impacto_escrever_word_ba",
     "impacto_esquema_editavel_svg", "impacto_quantidade_locais", "impacto_subamostras_sitio"
   )
-  ns_catalyser <- asNamespace("trilha")
+  ns_trilha <- asNamespace("trilha")
   ausentes_motor <- funcoes_motor[!vapply(
-    funcoes_motor, exists, logical(1), envir = ns_catalyser, inherits = FALSE
+    funcoes_motor, exists, logical(1), envir = ns_trilha, inherits = FALSE
   )]
   if (length(ausentes_motor)) {
     stop(
@@ -63,7 +63,6 @@ source("modules/mod_regression.R", encoding = "UTF-8")
 source("modules/mod_regressao_contagem.R", encoding = "UTF-8")
 source("modules/mod_model_discovery.R", encoding = "UTF-8")
 source("modules/mod_curva.R", encoding = "UTF-8")
-source("modules/mod_description.R", encoding = "UTF-8")
 source("modules/mod_parametric.R", encoding = "UTF-8")
 source("modules/ficha_planejamento.R", encoding = "UTF-8")
 source("modules/mod_sampling.R", encoding = "UTF-8")
@@ -129,6 +128,7 @@ source("modules/mod_proporcoes.R", encoding = "UTF-8")
 source("modules/mod_proporcoes_referencia.R", encoding = "UTF-8")
 source("modules/mod_variancias.R", encoding = "UTF-8")
 source("modules/mod_repetidas.R", encoding = "UTF-8")
+source("modules/mod_ajuda.R", encoding = "UTF-8")
 # Parqueados para a v2 (fora do escopo v1 do menu Mapas — ver mapas.md / BACKLOG):
 # source("modules/mod_mapa_densidade.R") # densidade/heatmap de ocorrências
 # source("modules/mod_mapa_raster.R")    # raster ambiental isolado
@@ -141,10 +141,6 @@ detect_col_type <- function(col) {
   if (is.integer(col)) return("integer")
   if (is.numeric(col)) return("numeric")
   return("character")
-}
-
-sanitize_id <- function(x) {
-  gsub("[^a-zA-Z0-9_]", "_", x)
 }
 
 # ---- Resumo dos Dados (aba do Carregamento) ---------------------------------
@@ -356,7 +352,7 @@ ui <- page_navbar(
       `aria-label` = "Recolher barra lateral", icon("bars")
     ),
     tags$head(
-    tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=16"),
+    tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=22"),
     tags$script(src = "layout-sidebar.js?v=12", defer = NA),
     tags$script(src = "paineis-sob-demanda.js?v=2", defer = NA),
     # Ao cancelar a troca de conjunto, o campo do arquivo volta ao nome anterior.
@@ -480,76 +476,76 @@ ui <- page_navbar(
       }
       /* O seletor de Base utilizada precisa escapar do cartão e acomodar
          nomes amigáveis/objetos R longos sem esconder as opções. */
-      .catalyser-base-selector,
-      .catalyser-base-selector > .card-body,
-      .catalyser-base-selector .row {
+      .trilha-seletor-base,
+      .trilha-seletor-base > .card-body,
+      .trilha-seletor-base .row {
         overflow: visible !important;
       }
-      .catalyser-base-selector {
+      .trilha-seletor-base {
         position: relative !important;
         z-index: 30 !important;
       }
-      .catalyser-base-selector .selectize-control {
+      .trilha-seletor-base .selectize-control {
         position: relative !important;
         z-index: 31 !important;
       }
-      .catalyser-base-selector .selectize-dropdown {
+      .trilha-seletor-base .selectize-dropdown {
         width: max-content !important;
         min-width: 100% !important;
         max-width: min(92vw, 64rem) !important;
         z-index: 2000 !important;
       }
-      .catalyser-base-selector .selectize-dropdown .option {
+      .trilha-seletor-base .selectize-dropdown .option {
         white-space: normal !important;
         overflow-wrap: anywhere;
         line-height: 1.25;
         padding-top: 7px !important;
         padding-bottom: 7px !important;
       }
-      .catalyser-base-selector .alert {
+      .trilha-seletor-base .alert {
         margin-top: 0 !important;
       }
       /* Em Explorando os Dados, a base cabe numa faixa curta acima da pergunta. */
-      .catalyser-base-selector-compact {
+      .trilha-seletor-base-compact {
         display: flex;
         align-items: center;
         gap: 8px;
         margin: 0 0 4px;
         padding: 0 2px;
       }
-      .catalyser-base-selector-compact > label {
+      .trilha-seletor-base-compact > label {
         flex: 0 0 auto;
         margin: 0;
         font-size: 0.78rem;
         font-weight: 600;
         color: #495057;
       }
-      .catalyser-base-selector-compact-input {
+      .trilha-seletor-base-compact-input {
         width: min(30rem, 62vw);
       }
-      .catalyser-base-selector-compact-input .shiny-input-container,
-      .catalyser-base-selector-compact-input .selectize-control {
+      .trilha-seletor-base-compact-input .shiny-input-container,
+      .trilha-seletor-base-compact-input .selectize-control {
         margin: 0 !important;
       }
-      .catalyser-base-selector-compact-input .selectize-input {
+      .trilha-seletor-base-compact-input .selectize-input {
         min-height: 1.55rem !important;
         padding: 2px 7px !important;
       }
       /* Em telas estreitas, o seletor continua legível sem criar rolagem lateral. */
       @media (max-width: 640px) {
-        .catalyser-base-selector-compact {
+        .trilha-seletor-base-compact {
           align-items: stretch;
           flex-direction: column;
           gap: 2px;
         }
-        .catalyser-base-selector-compact-input {
+        .trilha-seletor-base-compact-input {
           width: 100%;
         }
       }
       /* Nos testes complementares (Teste F, qui-quadrado de variância, ANOVA de
          medidas repetidas), os vãos padrão de 16px dos painéis do bslib empurram
          o resultado para fora da primeira dobra; 6px mantém as linhas juntas. */
-      .catalyser-complementar .tab-pane.bslib-gap-spacing {
+      .trilha-complementar .tab-pane.bslib-gap-spacing {
         gap: 6px;
       }
       /* Os gráficos exploratórios não precisam ocupar toda a largura do painel. */
@@ -734,9 +730,7 @@ ui <- page_navbar(
       title = "Importar Dados",
       # PENDENCIA-V2: atalho opcional "Carregar Pacote de Dados" que abre este item com a origem Pacote marcada.
       icon = icon("file-import"),
-      layout_columns(
-        col_widths = c(1, 1, 1),
-        style = "grid-template-columns: 2.5fr 7fr 2.5fr !important;",
+      colunas_analise(
         
         # COLUNA 1: CARREGAMENTO DE DADOS (CONFIGURAÇÃO)
         div(class = "importacao-lateral",
@@ -783,7 +777,7 @@ ui <- page_navbar(
             )
           ),
           card(class = "importacao-status",
-            card_header("Status do Dataset"),
+            card_header("Situação dos dados"),
             card_body(fill = FALSE, fillable = FALSE,
               style = "padding: 12px 15px;",
               uiOutput("dataset_status_indicator")))
@@ -797,7 +791,7 @@ ui <- page_navbar(
             card_body(
               style = "padding: 10px 15px;",
               uiOutput("conferencia_importacao"),
-              DTOutput("data_preview_table")
+              DTOutput("data_preview_table", fill = FALSE)
             )
           ),
           nav_panel(
@@ -809,7 +803,7 @@ ui <- page_navbar(
               p(class = "small text-muted mb-2",
                 "Uma linha por variável, como o ", code("glimpse()"), " do R. ",
                 "Confira se cada coluna chegou com o tipo certo e clique numa linha para ver a distribuição dela."),
-              DTOutput("resumo_variaveis_tabela"),
+              DTOutput("resumo_variaveis_tabela", fill = FALSE),
               hr(style = "margin: 14px 0 10px;"),
               uiOutput("resumo_variavel_detalhe")
             )
@@ -1367,30 +1361,14 @@ ui <- page_navbar(
   nav_panel(
     title = "Ajuda",
     icon = icon("circle-question", class = "cor-menu-ajuda"),
-    layout_sidebar(
-      sidebar = sidebar(
-        title = "Navegação da Ajuda",
-        width = 320,
-        textInput("help_search", label = NULL, placeholder = "🔍 Buscar na ajuda...", width = "100%"),
-        uiOutput("help_topics_list_ui")
-      ),
-      uiOutput("help_content_display")
-    )
+    mod_ajuda_ui("ajuda", "Assuntos da Ajuda")
   ),
   
   # 14. Sobre a IDE
   nav_panel(
     title = "Sobre",
     icon = icon("circle-info", class = "cor-menu-sobre"),
-    layout_sidebar(
-      sidebar = sidebar(
-        title = "Navegação Sobre a IDE",
-        width = 320,
-        textInput("about_search", label = NULL, placeholder = "🔍 Buscar no Sobre...", width = "100%"),
-        uiOutput("about_topics_list_ui")
-      ),
-      uiOutput("about_content_display")
-    )
+    mod_ajuda_ui("sobre", "Sobre a Trilha")
   ),
   nav_item(
     tags$footer(
@@ -1442,541 +1420,9 @@ server <- function(input, output, session) {
   }, ignoreInit = TRUE)
 
 
-  # ==========================================
-  # 1. SERVIÇOS DO MÓDULO DE AJUDA DE USO
-  # ==========================================
-  
-  help_topics <- list(
-    bases = list(
-      title = "Guia — Base Compartilhada e Bases Derivadas",
-      keywords = "base compartilhada dados_analise base derivada ramo receita massa pizza forno preparo agrupar sumarizar comunicação",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Da massa compartilhada à pizza servida</h4>
-        <p>Pense nos dados importados como os ingredientes que chegam à cozinha. O preparo comum produz uma <b>massa-base</b> confiável: a <b>Base Compartilhada</b>, cujo nome técnico é <code>dados_analise</code>.</p>
-        <p>Quando uma análise pede algo específico, separamos uma porção dessa massa e criamos uma <b>Base Derivada</b>. Adicionar à receita inclui apenas nessa porção os tratamentos necessários — como um filtro, uma dicotomização ou uma padronização. A massa compartilhada e os outros ramos não mudam.</p>
-        <p><b>Recalcular</b> prepara a porção e permite conferi-la; <b>Finalizar preparo</b> declara que ela está pronta; executar a <b>análise</b> é levá-la ao forno; e a <b>Comunicação de Resultados</b> serve a pizza, acompanhada da receita e do modo de preparo para preservar a reprodutibilidade.</p>
-        <div class='alert alert-info'><b>Pergunta que decide:</b> todas as análises deveriam receber esta mudança? Se sim, ela pertence à Base Compartilhada. Se servir apenas a uma finalidade, crie uma Base Derivada.</div>
-        <ol>
-          <li>Importe e organize os dados que serão comuns ao projeto.</li>
-          <li>Use <b>Preparar Base Compartilhada</b> para registrar os tratamentos compartilhados.</li>
-          <li>Abra <b>Preparar Dados → Preparar Bases Derivadas</b> para criar preparos específicos.</li>
-          <li>Ordene a receita, recalcule a base e confira a prévia e o código R.</li>
-          <li>Finalize o preparo e escolha a base apropriada no módulo de análise.</li>
-        </ol>
-        <p>Todas as porções nascem diretamente da mesma massa-base: Bases Derivadas não podem nascer de outras Bases Derivadas. Assim, a topologia permanece em estrela.</p>
-      ")
-    ),
-    flow = list(
-      title = "1. Fluxo de Trabalho",
-      keywords = "ide_r trilha andaimes visuais paradigma ensino aprendizagem fluxo trabalho",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Fluxo de Trabalho Recomendado</h4>
-        <p>A Trilha guia você através de uma jornada visual para a realização de análises estatísticas reprodutíveis. Para tirar o máximo proveito da IDE, siga este fluxo:</p>
-        <ol>
-          <li><b>Importação de Dados:</b> Carregue e prepare seus dados no menu <b>Preparando Dados</b>. Certifique-se de ajustar a tipagem das colunas se necessário.</li>
-          <li><b>Análise Exploratória e Modelagem:</b> Em <i>Explorando os Dados</i>, conheça a planilha, as variáveis e as relações antes de escolher um teste. A Trilha sugere um caminho; você decide e pode guardar cada resultado em <i>Inserir análise</i>.</li>
-          <li><b>Projeto R:</b> Abra o menu <i>Comunicação de Resultados</i> para reunir as análises e exportar o projeto.</li>
-        </ol>
-      ")
-    ),
-    import = list(
-      title = "2. Importação e Tipagem",
-      keywords = "carregar ler csv excel xlsx clara exemplos converter tipo coluna numeric factor character date tipagem",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Importação e Preparação de Dados</h4>
-        <p>Para iniciar suas análises, o primeiro passo é carregar um conjunto de dados. A IDE suporta:</p>
-        <ul>
-          <li><b>Arquivos Locais:</b> Planilhas Excel (.xlsx, .xls) ou arquivos de texto delimitados (.csv). Você pode escolher a aba específica no Excel ou configurar o cabeçalho e separadores decimais no CSV.</li>
-          <li><b>Conjuntos de exemplo:</b> datasets didáticos da ClaRa (e, em <i>Outros pacotes</i>, os do FSAdata e do MASS que ela lê na hora).</li>
-        </ul>
-        <p><b>Tipagem de Variáveis:</b> Na barra lateral esquerda (após carregar o arquivo), você verá uma tabela listando cada coluna e seu tipo de dado atual. Você pode alterar a tipagem de forma interativa (ex: converter para <i>numeric</i>, <i>factor</i>, <i>character</i> ou <i>Date</i>) para garantir a consistência das suas análises.</p>
-        <p><b>Filtrar Dados (coluna <i>Filtro</i>):</b> Cada coluna ganha um botão <b>Filtrar</b> adequado ao seu tipo. Para <i>factor</i>, abre uma janela com os níveis da variável (ex.: <i>Macho</i>/<i>Fêmea</i>); ao desmarcar um nível, as linhas correspondentes são removidas. Para <i>numeric</i>/<i>integer</i>, abre um controle deslizante de faixa (mínimo–máximo); apenas os valores dentro do intervalo escolhido são mantidos. Em ambos os casos o efeito é em tempo real e vale para <b>todas</b> as análises. O botão sinaliza quando há filtro ativo (ex.: <i>1/2</i> para níveis, <i>Faixa</i> para intervalos), e todos os filtros são reiniciados ao carregar um novo conjunto de dados.</p>
-      ")
-    ),
-    descr = list(
-      title = "3. Estatística Descritiva",
-      keywords = "média mediana desvio padrão variância resumo tabela descrever dados estatistica descritiva",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Estatística Descritiva</h4>
-        <p>Em <b>Explorando os Dados > Conhecer as Variáveis</b>, você começa pelo retrato recomendado e abre mais medidas apenas quando precisar.</p>
-        <p><b>Principais Recursos:</b></p>
-        <ul>
-          <li><b>Primeiro olhar:</b> Explorar Dataset mostra estrutura, tipos sugeridos e dados faltantes.</li>
-          <li><b>Uma variável por vez:</b> a IDE sugere frequências e barras para categóricas; centro, dispersão e distribuição para numéricas. Para comparar grupos, use Encontrar Relações. Transformar Variáveis compara alternativas sem alterar a base.</li>
-          <li><b>Resultados independentes:</b> Troque a variável e execute novamente. Na aba Inserir análise, escolha qual resultado adicionar ao Projeto R. As opções anteriores ficam disponíveis enquanto a base não mudar.</li>
-          <li><b>Descritiva e frequências:</b> no mesmo menu, monta a tabela do relatório em ClaRa: média e desvio padrão, mediana e quartis ou frequências, de uma ou mais variáveis, com até dois grupos.</li>
-        </ul>
-      ")
-    ),
-    hist = list(
-      title = "4. Histogramas",
-      keywords = "histograma frequência densidade distribuição bins classes cor tema grafico",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Gráficos de Histograma</h4>
-        <p>Em <b>Explorando os Dados > Conhecer as Variáveis</b>, examine a forma da distribuição de uma variável numérica no retrato recomendado.</p>
-        <p><b>Customizações Disponíveis:</b></p>
-        <ul>
-          <li><b>Classes (Bins):</b> Ajuste o número de barras para melhorar o detalhamento do gráfico.</li>
-          <li><b>Polígono:</b> A linha conecta os pontos médios das mesmas classes usadas pelas barras.</li>
-          <li><b>Densidade:</b> A estimativa KDE tem sua própria sub-aba, com largura de banda informada.</li>
-          <li><b>Código:</b> Consulte o R de cada análise na tela e personalize o gráfico no projeto exportado.</li>
-        </ul>
-      ")
-    ),
-    boxplot = list(
-      title = "5. Boxplot (Diagrama de Caixa)",
-      keywords = "boxplot caixa outliers dispersão jitter pontos agrupar cor preenchimento",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Diagrama de Caixa (Boxplot)</h4>
-        <p>Em <b>Explorando os Dados > Encontrar Relações</b>, compare grupos antes do teste. Pontos sinalizados merecem investigação, não exclusão automática.</p>
-        <p><b>Destaques da Trilha:</b></p>
-        <ul>
-          <li><b>Apresentação:</b> Escolha boxplot, violino ou ambos.</li>
-          <li><b>Por grupo:</b> Use <i>Relações > Comparações por grupo</i> para separar a variável por um fator, como sexo, espécie ou local.</li>
-          <li><b>Verificação:</b> Em <i>Pressupostos</i>, consulte normalidade, outliers e sugestões de transformação. Nenhuma transformação é aplicada automaticamente.</li>
-        </ul>
-      ")
-    ),
-    reg = list(
-      title = "6. Regressão Linear",
-      keywords = "regressão linear reta ajuste lm resíduos diagnóstico normalidade q-q modelos regressao",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Modelos de Regressão Linear Simples</h4>
-        <p>Disponível no menu <b>Modelos de Regressão > Regressão Linear Simples</b>, este módulo permite ajustar um modelo para avaliar a influência de uma variável preditora (X) sobre uma variável resposta (Y).</p>
-        <p><b>O que é gerado na tela e nos scripts:</b></p>
-        <ul>
-          <li><b>Equação do Modelo:</b> Reta calculada exibida dinamicamente no título.</li>
-          <li><b>Coeficientes e Ajuste Global:</b> Tabelas interativas de coeficientes (estimativa, erro padrão, valor t, p-valor) e métricas globais (R-quadrado, erro padrão dos resíduos).</li>
-          <li><b>Diagnóstico Gráfico:</b> Gráficos de Resíduos vs Ajustados e Normal Q-Q Plot integrados, fundamentais para a validação dos pressupostos do modelo estatístico.</li>
-        </ul>
-      ")
-    ),
-    export = list(
-      title = "7. Exportação de Projetos",
-      keywords = "exportar zip comunicacao resultados nome dataset projeto rproj quarto qmd download individual unica",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Tipos de Exportação de Projetos</h4>
-        <p>Na Trilha, você encontrará dois tipos de exportadores de código, com objetivos didáticos distintos:</p>
-
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>1. Projeto R da Comunicação de Resultados</h5>
-        <p>Ideal para quando você conclui sua sessão de estudos ou para a entrega de relatórios e trabalhos práticos completos. No menu <b>Comunicação de Resultados</b>, o botão <b>Baixar Projeto R (.zip)</b> reúne as análises da sessão:</p>
-        <ul>
-          <li><b>Execuções registradas:</b> O Projeto R preserva todas as execuções que você registrou; o relatório segue a seleção editorial que você fez na tela.</li>
-          <li><b>Dependências em dia:</b> A tela avisa quando alguma execução precisa ser atualizada antes da exportação.</li>
-          <li><b>Relatório no RStudio:</b> O projeto traz o script de análise e o relatório Quarto (.qmd) na pasta <i>relatorios/</i>; o Word nasce no seu RStudio, quando você clica em Render.</li>
-        </ul>
-
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>2. Exportação de Análise Única (Dentro de cada aba/análise específica)</h5>
-        <p>Perfeita para quando você deseja focar exclusivamente no estudo isolado de uma única técnica estatística (ex: apenas o boxplot ou apenas a regressão linear), sem carregar códigos de outras análises:</p>
-        <ul>
-          <li><b>Foco Total:</b> Gera um pacote contendo apenas o script específico daquela análise (ex: <i>boxplot.R</i> ou <i>regressao.R</i>) e um relatório Quarto exclusivo daquele gráfico ou modelo.</li>
-          <li><b>Facilidade de Estudo:</b> Excelente para entender a lógica e depurar os andaimes visuais de código passo a passo, sem misturar múltiplos tópicos de estudo.</li>
-        </ul>
-        <p>Ambos os formatos geram a pasta <i>dados/</i> com os seus dados e um arquivo <i>.Rproj</i> para abrir todo o ambiente de forma automática localmente no RStudio.</p>
-      ")
-    ),
-    packages = list(
-      title = "8. Pacotes R & Tidyverse",
-      keywords = "pacotes tidyverse read_csv instalar ggplot2 readr library install.packages programacao r writexl readxl",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Pacotes R e o Ecossistema Tidyverse</h4>
-        <p>A programação moderna em R baseia-se amplamente no <b>Tidyverse</b>, uma coleção de pacotes projetados para ciência de dados. Nossos scripts utilizam ferramentas desse ecossistema para facilitar e padronizar seu aprendizado.</p>
-        
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>Como Instalar os Pacotes Necessários</h5>
-        <p>Para executar os scripts e compilar os relatórios localmente no RStudio, certifique-se de que os pacotes necessários estejam instalados. Execute os comandos abaixo no Console do RStudio:</p>
-        <pre><code class='language-r'># Instalação do Tidyverse completo (inclui readxl, ggplot2, etc.)
-install.packages(\"tidyverse\")
-
-# Pacotes adicionais necessários para manipulação de planilhas e relatórios:
-install.packages(\"readxl\")
-install.packages(\"writexl\")
-install.packages(\"flextable\")
-install.packages(\"officer\")
-install.packages(\"knitr\")</code></pre>
-
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>Principais Pacotes Utilizados no Projeto</h5>
-        <ul>
-          <li><b>readxl:</b> Utilizado para carregar planilhas eletrônicas do Excel (.xlsx) para o ambiente de análise.</li>
-          <li><b>writexl:</b> Utilizado para exportar planilhas Excel organizadas de forma limpa, permitindo criar metadados (como o Dicionário de Variáveis).</li>
-          <li><b>ggplot2:</b> O padrão para criação de gráficos estatísticos e científicos de alta qualidade.</li>
-          <li><b>knitr, flextable e officer:</b> Pacotes utilizados na formatação de tabelas e geração automatizada de relatórios em Word (.docx).</li>
-        </ul>
-      ")
-    ),
-    formats = list(
-      title = "9. Formatos de Dados (CSV, XLSX, RDA)",
-      keywords = "csv xlsx rda formato dados extensao diferença importar exportar dicionario",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Formatos de Dados Exportados</h4>
-        <p>Para que você compreenda o fluxo de trabalho real de um pesquisador, a IDE exporta seus dados limpos e tipados em três formatos diferentes dentro da pasta <code>dados/</code>. Cada um possui vantagens e propósitos específicos:</p>
-        
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>1. Planilha Excel (.xlsx)</h5>
-        <ul>
-          <li><b>O que é:</b> É o formato mais popular no meio científico para visualização e edição manual de dados.</li>
-          <li><b>Como é gerado:</b> A IDE cria duas abas (sheets) neste arquivo:
-            <ul>
-              <li><b>Dados:</b> Os dados propriamente ditos no formato <i>tidy</i> (limpos, onde cada linha é uma observação e cada coluna é uma variável).</li>
-              <li><b>Dicionario_Variaveis:</b> Um dicionário de metadados listando todas as variáveis, seus tipos de dados e explicações sobre o significado ecológico ou experimental de cada coluna.</li>
-            </ul>
-          </li>
-          <li><b>Uso no R:</b> Carregado usando a biblioteca <code>readxl</code>: <code>readxl::read_excel('dados/dados_limpos.xlsx', sheet = 'Dados')</code>.</li>
-        </ul>
-
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>2. Arquivo CSV (.csv)</h5>
-        <ul>
-          <li><b>O que é:</b> Um formato universal, aberto e em texto simples (Comma-Separated Values). É lido por praticamente qualquer ferramenta de banco de dados ou linguagem de programação no mundo.</li>
-          <li><b>Uso no R:</b> Carregado nativamente com <code>read.csv()</code> ou via Tidyverse com <code>readr::read_csv()</code>.</li>
-        </ul>
-
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>3. Arquivo RData (.rda)</h5>
-        <ul>
-          <li><b>O que é:</b> Formato nativo e binário do R. Salva o objeto exatamente como ele estava na memória da IDE. Preserva todas as tipagens finas que outros formatos perdem, como a ordenação interna de fatores categóricos (sexo, tratamentos) e formatos de data.</li>
-          <li><b>Uso no R:</b> Carregado instantaneamente com o comando <code>load('dados/dados_limpos.rda')</code>.</li>
-        </ul>
-      ")
-    )
-  )
-  
-  selected_help_topic <- reactiveVal("flow")
-  
-  filtered_help_topics <- reactive({
-    query <- trimws(tolower(input$help_search))
-    if (is.null(query) || !nzchar(query)) {
-      return(help_topics)
-    }
-    
-    matches <- sapply(help_topics, function(topic) {
-      grepl(query, tolower(topic$title)) || grepl(query, tolower(topic$keywords))
-    })
-    
-    help_topics[matches]
-  })
-  
-  observe({
-    topics <- filtered_help_topics()
-    req(length(topics) > 0)
-    current <- selected_help_topic()
-    if (!(current %in% names(topics))) {
-      selected_help_topic(names(topics)[1])
-    }
-  })
-  
-  observe({
-    lapply(names(help_topics), function(id) {
-      observeEvent(input[[paste0("help_btn_", id)]], {
-        selected_help_topic(id)
-      })
-    })
-  })
-  
-  output$help_topics_list_ui <- renderUI({
-    topics <- filtered_help_topics()
-    if (length(topics) == 0) {
-      return(p("Nenhum tópico encontrado.", style = "color: #dc3545; font-style: italic; margin-top: 10px; font-size: 0.85rem;"))
-    }
-    
-    current <- selected_help_topic()
-    
-    tags$div(
-      class = "list-group help-list-group",
-      style = "margin-top: 10px; border-radius: 8px; overflow: hidden;",
-      lapply(names(topics), function(id) {
-        is_active <- (id == current)
-        actionButton(
-          inputId = paste0("help_btn_", id),
-          label = topics[[id]]$title,
-          class = paste0("list-group-item list-group-item-action", if (is_active) " active" else ""),
-          style = paste0(
-            "text-align: left; border: 1px solid rgba(0,0,0,0.08); font-size: 0.85rem; font-weight: 500; padding: 10px 12px;",
-            if (is_active) " background-color: #0d6efd; color: white;" else " background-color: white; color: #495057;"
-          )
-        )
-      })
-    )
-  })
-  
-  output$help_content_display <- renderUI({
-    topic_id <- selected_help_topic()
-    req(topic_id %in% names(help_topics))
-    
-    topic <- help_topics[[topic_id]]
-    
-    card(
-      card_header(
-        topic$title, 
-        style = "background-color: rgba(13, 110, 253, 0.05); color: #0d6efd; font-weight: 700; font-family: 'Outfit', sans-serif; font-size: 1.1rem; padding: 12px 15px;"
-      ),
-      card_body(
-        style = "padding: 22px; min-height: 400px; line-height: 1.6;",
-        topic$content
-      )
-    )
-  })
-  
-  # ==========================================
-  # 2. SERVIÇOS DO MÓDULO "SOBRE A IDE"
-  # ==========================================
-  
-  about_topics <- list(
-    intro = list(
-      title = "1. Introdução e Filosofia",
-      keywords = "ide_r trilha barreira sintaxe frustracao graducao posgraduacao ufpa estresse origem nome estudio",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>A Barreira da Sintaxe e o Estresse no Aprendizado</h4>
-        <p>O ensino de Estatística Aplicada para cursos de graduação e pós-graduação que não pertencem à área da computação (como Ciências Biológicas, Agronomia, Ciências da Saúde) enfrenta um dilema clássico. O aprendizado da linguagem de programação frequentemente cria uma barreira de entrada muito alta devido a erros de digitação de sintaxe (como parênteses esquecidos, aspas erradas ou caminhos locais incorretos), fazendo com que alunos se frustrem e desistam antes mesmo de conseguirem interpretar os resultados estatísticos.</p>
-        <p>A <b>Trilha</b>, desenvolvida na <b>UFPA (Universidade Federal do Pará)</b>, rompe essa barreira ao colocar o estudante no controle conceitual. Criada especificamente para abrir caminho ao aprendizado e às análises com R, ela visa reduzir drasticamente o estresse e a frustração dos estudantes ao utilizar a metodologia pedagógica de <i>Andaimes Visuais</i> e <i>Engenharia Reversa</i>.</p>
-        
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 20px;'>A Origem do Nome \"Trilha\"</h5>
-        <p>O nome diz o que a ferramenta é: uma trilha de análise, da pergunta ao relatório.</p>
-        <ul>
-          <li><b>Um caminho ordenado:</b> O estudante planeja a coleta, prepara os dados, explora, analisa e comunica, nessa ordem. Cada passo deixa rastro em código R, e o rastro inteiro vira o Projeto R exportado.</li>
-          <li><b>Jeito de estúdio:</b> A Trilha reúne pesquisa, análise e escrita num só lugar, como um estúdio, sem precisar de \"Studio\" no nome.</li>
-          <li><b>O pacote:</b> No R, a Trilha é o pacote <code>trilha</code>, em minúsculas, como se digita em <code>library(trilha)</code>.</li>
-        </ul>
-        <p style='text-align: center; font-style: italic;'>Da pergunta ao relatório, uma só trilha de análise.</p>
-
-        <div style='text-align: center; margin-top: 25px; border-top: 1px solid #dee2e6; padding-top: 15px;'>
-          <span style='font-size: 0.9rem; color: #6c757d; font-weight: 600; margin-right: 12px; vertical-align: middle;'>Desenvolvido com:</span>
-          <a href='https://shiny.posit.co/' target='_blank' style='text-decoration: none;'>
-            <img src='https://shiny.posit.co/images/shiny-logo.png' height='42px' style='vertical-align: middle; opacity: 0.95;'
-                 onerror='this.onerror=null; this.src=\"https://raw.githubusercontent.com/rstudio/shiny/main/man/figures/logo.png\";'>
-          </a>
-        </div>
-      ")
-    ),
-    scaffolding = list(
-      title = "2. Andaimes Visuais",
-      keywords = "paradigma visual scaffolding passos exploracao visual engenharia reversa",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>O Paradigma dos Andaimes Visuais</h4>
-        <p>O modelo pedagógico da Trilha baseia-se em 3 passos essenciais:</p>
-        <ol>
-          <li><b>Passo 1: Exploração Visual.</b> O estudante carrega os dados e ajusta modelos estatísticos e gráficos de forma imediata na tela, validando suas hipóteses visualmente e sem erros de código.</li>
-          <li><b>Passo 2: Geração de Código Limpo.</b> A IDE gera de forma automática e transparente os scripts correspondentes a cada decisão tomada em tela.</li>
-          <li><b>Passo 3: Engenharia Reversa e Consolidação.</b> O estudante baixa o Projeto R (.zip) e abre no RStudio local, executando linha a linha o código estruturado e modificando os códigos já prontos para observar os resultados correspondentes.</li>
-        </ol>
-      ")
-    ),
-    revolutionary = list(
-      title = "3. Por que a Trilha?",
-      keywords = "revolucionaria tradicional comparacao paradigma tabela ufpa estresse",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Por que essa abordagem é Revolucionária?</h4>
-        <p>Veja como o paradigma dos Andaimes Visuais da Trilha inverte a frustração e diminui o estresse do aprendizado de R:</p>
-        <table class='table table-striped table-bordered table-sm' style='margin-top: 15px; font-size: 0.9rem;'>
-          <thead>
-            <tr>
-              <th>Aspecto</th>
-              <th>Abordagem Tradicional</th>
-              <th>O Paradigma da Trilha (UFPA)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><b>Ponto de Partida</b></td>
-              <td>Tela preta/prompt vazio.</td>
-              <td>Exploração visual com geração de código correspondente.</td>
-            </tr>
-            <tr>
-              <td><b>Lidando com Erros</b></td>
-              <td>Foco em depurar sintaxe e erros de digitação.</td>
-              <td>Código garantido livre de erros, pronto para rodar.</td>
-            </tr>
-            <tr>
-              <td><b>Nível de Estresse</b></td>
-              <td>Alto (sensação de impotência frente a erros de código).</td>
-              <td>Baixo (foco na lógica científica e interpretação de dados).</td>
-            </tr>
-            <tr>
-              <td><b>Estrutura de Trabalho</b></td>
-              <td>Arquivos desorganizados e soltos.</td>
-              <td>Estrutura profissional de pastas (dados/, scripts/, relatorios/).</td>
-            </tr>
-          </tbody>
-        </table>
-      ")
-    ),
-    structure = list(
-      title = "4. Estrutura do Pacote",
-      keywords = "estrutura arquivos rproj rda csv script qmd quarto rstudio",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Estrutura de Cada Componente Gerado</h4>
-        <p>Os projetos baixados na Trilha possuem uma estrutura padronizada e profissional:</p>
-        <ul>
-          <li><b>projeto_analise.Rproj:</b> Dando duplo clique neste arquivo, o RStudio abre automaticamente configurado com a pasta de trabalho correta, dispensando comandos complicados como <i>setwd()</i>.</li>
-          <li><b>dados/dados_limpos.rda e csv:</b> Arquivos de dados limpos gerados nativamente pela IDE, garantindo formatação correta de decimais e evitando problemas de importação.</li>
-          <li><b>scripts/descrever.R / regressao.R:</b> Scripts R com sintaxe limpa e amplamente comentada para reproduzir localmente os resultados da tela.</li>
-          <li><b>relatorios/relatorio.qmd:</b> Relatório estruturado em Quarto Markdown (.qmd) pronto para gerar apresentações em HTML, Word ou PDF com um clique.</li>
-        </ul>
-      ")
-    ),
-    deployment = list(
-      title = "5. Como Rodar e Implantar",
-      keywords = "rodar executar implantar rstudio pacote instalar shiny server nuvem deploy local",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>Como Rodar e Implantar a Trilha</h4>
-        <p>Como uma ferramenta pedagógica, existem três formas principais de disponibilizar a Trilha para estudantes e pesquisadores, cada uma atendendo a um nível de maturidade técnica:</p>
-        
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>1. Nuvem/Servidor Web (A mais elegante e sem barreiras)</h5>
-        <p>A melhor abordagem de todas é hospedar o aplicativo em um servidor web (como <b>Shiny Server</b>, <b>Shinyapps.io</b> ou <b>Posit Connect</b>).</p>
-        <ul>
-          <li><b>Como funciona:</b> A instituição de ensino hospeda a IDE em seu servidor. Os alunos acessam diretamente pelo navegador através de um link (ex: <i>https://trilha.suauniversidade.edu</i>).</li>
-          <li><b>Vantagem pedagógica:</b> <b>Zero instalação inicial.</b> O estudante não precisa ter R ou RStudio instalado no primeiro dia de aula. Ele carrega seus dados e explora conceitos estatísticos de imediato. Após validar suas análises visualmente, baixa o arquivo ZIP e inicia o estudo local no RStudio.</li>
-        </ul>
-
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>2. Empacotamento em Pacote R (A mais portátil e offline)</h5>
-        <p>A Trilha já é distribuída como pacote de R, chamado <code>trilha</code>, no GitHub.</p>
-        <ul>
-          <li><b>Como funciona:</b> O usuário instala o pacote uma vez e, depois, abre a IDE com um comando:
-            <pre style='background: #f1f3f5; padding: 8px; border-radius: 6px; font-size: 0.85rem;'>install.packages(\"pak\")
-pak::pkg_install(\"cluberufpa/trilha\", upgrade = FALSE)
-trilha::run_app(launch.browser = TRUE)</pre>
-          </li>
-          <li><b>Vantagem pedagógica:</b> Serve como um excelente passo intermediário de transição, onde o aluno executa um comando simples para abrir a interface em sua própria máquina, offline, familiarizando-se com o terminal do RStudio.</li>
-        </ul>
-
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>3. Execução Direta via RStudio (A melhor para desenvolvimento)</h5>
-        <p>Baixar a pasta do projeto (ou clonar via Git) e abrir diretamente no RStudio local.</p>
-        <ul>
-          <li><b>Como funciona:</b> O usuário abre a pasta no RStudio, abre o arquivo <code>app.R</code> e clica no botão <b>\"Run App\"</b> no canto superior direito do editor, ou executa no console:
-            <pre style='background: #f1f3f5; padding: 8px; border-radius: 6px; font-size: 0.85rem;'>shiny::runApp()</pre>
-          </li>
-          <li><b>Vantagem pedagógica:</b> Ideal para professores ou alunos interessados em entender a arquitetura do próprio Shiny, permitindo que eles editem o código e customizem novos módulos ou estilos para a Trilha.</li>
-        </ul>
-
-        <hr>
-        <p><b>Recomendação Pedagógica:</b> A abordagem híbrida é a mais elegante. Disponibilize a <b>Trilha na nuvem (Opção 1)</b> para as aulas teóricas e práticas iniciais. À medida que os alunos ganham autonomia executando localmente os códigos do ZIP exportado, incentive-os a instalar a ferramenta em suas próprias máquinas usando as <b>Opções 2 ou 3</b>.</p>
-      ")
-    ),
-    pedagogical_cycle = list(
-      title = "6. O Ciclo Científico e os Três Tripés",
-      keywords = "ciclo cientifico tripe pedagogico tripes planejamento experimental amostral script comunicacao artigo relatorio quarto qmd",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>O Ciclo Científico e os Três Tripés Pedagógicos</h4>
-        <p>A Trilha foi concebida não apenas como uma ferramenta para gerar códigos de forma automática, mas como um elemento de integração para um ciclo completo de aprendizado científico, estruturado sobre <b>três pilares essenciais (os três tripés)</b>:</p>
-        
-        <ol style='line-height: 1.6; margin-top: 15px;'>
-          <li><b>Pilar 1: Obtenção Rigorosa de Dados (Planejamento)</b>
-            <br>Toda pesquisa de qualidade começa antes da análise de dados propriamente dita. O estudante deve desenhar e executar um rigoroso <b>Planejamento de Coleta Amostral</b> ou um sólido <b>Planejamento Experimental</b>. Esta etapa de coleta estruturada constitui a base metodológica de seu artigo ou relatório de pesquisa.
-          </li>
-          <li style='margin-top: 10px;'><b>Pilar 2: Análise Estatística Rigorosa com Scripts R (Execução)</b>
-            <br>Utilizando a IDE, o estudante realiza explorações visuais interativas, obtendo como resultado um projeto R completo contendo scripts R limpos e comentados. O aluno abre esse projeto localmente no RStudio e executa os scripts linha a linha, testando os pressupostos do modelo estatístico (ex: normalidade, resíduos, homocedasticidade) de forma rigorosa e reprodutível.
-          </li>
-          <li style='margin-top: 10px;'><b>Pilar 3: Comunicação Científica de Resultados (Divulgação)</b>
-            <br>A ciência só está completa quando comunicada de forma clara. Utilizando o relatório Quarto (.qmd) que acompanha o Projeto R exportado, o estudante produz um <b>Relatório Científico Final</b> elegante no formato de um artigo, contendo a contextualização, a metodologia de amostragem/experimento, o código R com a análise de dados e a interpretação científica dos principais resultados.
-          </li>
-        </ol>
-        
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 20px;'>Fechando o Ciclo Pedagógico e Científico</h5>
-        <p>A produção do <b>Projeto R</b> exportado integra-se de forma direta com a <b>Comunicação de Resultados</b>. Ao abrir o relatório Quarto da pasta <code>relatorios/</code> no RStudio local, o estudante é encorajado a preencher as seções de Metodologia (detalhando o Planejamento Amostral/Experimental do Pilar 1) e Introdução ao lado das saídas automáticas do Pilar 2. Isso simula com fidelidade o fluxo real de redação de um artigo científico em revistas de alto impacto, consolidando a ponte entre o planejamento rigoroso, a análise de dados e a comunicação acadêmica.</p>
-      ")
-    ),
-    t_dist_visual = list(
-      title = "7. Visualização de Regiões Críticas",
-      keywords = "distribuicao t student regiao critica rejeicao t calculado critico p-valor hipóteses didatico plus curva caudas",
-      content = HTML("
-        <h4 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 700;'>O Plus Didático: Curva de Distribuição Teórica Interativa</h4>
-        <p>No ensino clássico de bioestatística e testes de hipóteses, um dos maiores desafios pedagógicos é a abstraction da tomada de decisão. Alunos frequentemente decoram regras como <i>\"p-valor menor que alfa rejeita H0\"</i> ou <i>\"t calculado maior que t tabelado rejeita H0\"</i>, mas sem compreender o significado geométrico e probabilístico dessas relações.</p>
-        <p>Para preencher essa lacuna, a Trilha introduz uma ferramenta visual avançada: a <b>Visualização Gráfica da Distribuição t de Student Teórica</b>, permitindo o confronto imediato entre a teoria probabilística e os dados observados.</p>
-
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>1. Objetivos Pedagógicos</h5>
-        <ul>
-          <li><b>Geometrizar a Decisão Estatística:</b> O aluno observa fisicamente onde a estatística amostral está localizada na curva de distribuição de probabilidade sob a hipótese nula.</li>
-          <li><b>Compreensão Visual de Hipóteses Unilaterais e Bilaterais:</b> A área sombreada se ajusta instantaneamente caso o teste seja bilateral (duas caudas vermelhas de tamanho &alpha;/2) ou unilateral (uma cauda vermelha à esquerda ou à direita de tamanho &alpha;).</li>
-          <li><b>Entendimento Intuitivo do p-valor:</b> Se a linha vertical azul (t experimental) cair na área vermelha (região de rejeição), fica evidente que a probabilidade de obter um valor tão extremo ou mais extremo sob a hipótese nula é menor que a significância adotada (&alpha;).</li>
-        </ul>
-
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>2. Como Foi Desenvolvido (Lógica Técnica no R)</h5>
-        <p>Em vez de depender de pacotes externos complexos (como o <i>vistributions</i>, que pode exigir compilação ou falhar em ambientes restritos), a visualização foi programada utilizando a biblioteca principal <code>ggplot2</code> combinada com funções internas de probabilidade do R:</p>
-        <ul>
-          <li><b>Cálculo da Densidade:</b> A curva de densidade t é calculada dinamicamente com base nos graus de liberdade (df) do teste através da função de densidade <code>dt(x, df)</code>.</li>
-          <li><b>Determinação dos Limites Críticos:</b> Os pontos de corte exatos que definem a fronteira da região de rejeição (t<sub>crit</sub>) são encontrados de forma dinâmica por meio da função de quantil <code>qt(p, df)</code>, onde p depende do nível de significância &alpha; e do sentido da hipótese alternativa.</li>
-          <li><b>Sombreamento da Região de Rejeição:</b> A área crítica sob a curva é preenchida em vermelho translúcido utilizando a função <code>geom_area()</code> aplicada a subconjuntos filtrados de dados (ex: x &le; t<sub>crit</sub> ou x &ge; t<sub>crit</sub>).</li>
-          <li><b>Plote do t Experimental (Amostral):</b> Uma linha azul sólida espessa (<code>geom_vline()</code>) marca o valor exato do t calculado, identificada com uma etiqueta branca (<code>annotate(\"label\")</code>) contendo o valor exato da estatística.</li>
-          <li><b>Escalonamento Automático dos Eixos:</b> Para evitar que valores extremamente elevados de t calculado fiquem de fora do gráfico, a escala do eixo X é ajustada dinamicamente com base no valor de t<sub>calc</sub>: <code>max(4.5, abs(t_calc) + 1.5)</code>.</li>
-        </ul>
-
-        <h5 class='text-primary' style='font-family: \"Outfit\", sans-serif; font-weight: 600; margin-top: 15px;'>3. Integração com a Filosofia da Trilha</h5>
-        <p>Mantendo o paradigma dos <i>Andaimes Visuais</i>, toda essa lógica de plotagem não é apenas exibida na tela. O código completo do ggplot2 que desenha a curva, calcula as caudas e adiciona as marcações críticas é <b>gerado automaticamente e exportado</b> como parte do script R do teste t. Isso permite que o aluno execute o código em seu próprio RStudio local, estude como manipular funções de densidade em gráficos e personalize a curva para seus próprios relatórios.</p>
-      ")
-    )
-  )
-  
-  selected_about_topic <- reactiveVal("intro")
-  
-  filtered_about_topics <- reactive({
-    query <- trimws(tolower(input$about_search))
-    if (is.null(query) || !nzchar(query)) {
-      return(about_topics)
-    }
-    
-    matches <- sapply(about_topics, function(topic) {
-      grepl(query, tolower(topic$title)) || grepl(query, tolower(topic$keywords))
-    })
-    
-    about_topics[matches]
-  })
-  
-  observe({
-    topics <- filtered_about_topics()
-    req(length(topics) > 0)
-    current <- selected_about_topic()
-    if (!(current %in% names(topics))) {
-      selected_about_topic(names(topics)[1])
-    }
-  })
-  
-  observe({
-    lapply(names(about_topics), function(id) {
-      observeEvent(input[[paste0("about_btn_", id)]], {
-        selected_about_topic(id)
-      })
-    })
-  })
-  
-  output$about_topics_list_ui <- renderUI({
-    topics <- filtered_about_topics()
-    if (length(topics) == 0) {
-      return(p("Nenhum tópico encontrado.", style = "color: #dc3545; font-style: italic; margin-top: 10px; font-size: 0.85rem;"))
-    }
-    
-    current <- selected_about_topic()
-    
-    tags$div(
-      class = "list-group about-list-group",
-      style = "margin-top: 10px; border-radius: 8px; overflow: hidden;",
-      lapply(names(topics), function(id) {
-        is_active <- (id == current)
-        actionButton(
-          inputId = paste0("about_btn_", id),
-          label = topics[[id]]$title,
-          class = paste0("list-group-item list-group-item-action", if (is_active) " active" else ""),
-          style = paste0(
-            "text-align: left; border: 1px solid rgba(0,0,0,0.08); font-size: 0.85rem; font-weight: 500; padding: 10px 12px;",
-            if (is_active) " background-color: #0d6efd; color: white;" else " background-color: white; color: #495057;"
-          )
-        )
-      })
-    )
-  })
-  
-  output$about_content_display <- renderUI({
-    topic_id <- selected_about_topic()
-    req(topic_id %in% names(about_topics))
-    
-    topic <- about_topics[[topic_id]]
-    
-    card(
-      card_header(
-        topic$title, 
-        style = "background-color: rgba(13, 110, 253, 0.05); color: #0d6efd; font-weight: 700; font-family: 'Outfit', sans-serif; font-size: 1.1rem; padding: 12px 15px;"
-      ),
-      card_body(
-        style = "padding: 22px; min-height: 400px; line-height: 1.6;",
-        topic$content
-      )
-    )
-  })
+  # Ajuda e Sobre: os textos vivem em modules/mod_ajuda.R.
+  mod_ajuda_server("ajuda", ajuda_topicos())
+  mod_ajuda_server("sobre", sobre_topicos())
 
   # Valores Reativos para carregar e converter o dataset
   raw_data <- reactiveVal(NULL)
@@ -1989,596 +1435,31 @@ trilha::run_app(launch.browser = TRUE)</pre>
   restaurando_rv <- reactiveVal(FALSE)   # as entradas estão voltando ao conjunto em uso
   projeto_novo_rv <- reactiveVal(0L)     # muda a cada troca de conjunto
   col_types_rv <- reactiveVal(list())
-  selected_cols_rv <- reactiveVal(character(0))
-  # Filtros de niveis para variaveis fator: lista nomeada col -> niveis mantidos.
-  # Ausencia de entrada (ou todos os niveis) = sem filtro.
-  level_filters_rv <- reactiveVal(list())
-  # Filtros de faixa para variaveis numericas/inteiras: lista nomeada col -> c(min, max).
-  # Ausencia de entrada (ou faixa completa) = sem filtro.
-  range_filters_rv <- reactiveVal(list())
-  # Mapeamento para recodificação/agrupamento de fatores
-  col_recodes_rv <- reactiveVal(list())
-  # Renomeação opcional de colunas: vetor nomeado nome_antigo -> nome_novo.
-  # Vazio por padrão => sem efeito (comportamento idêntico ao anterior).
-  col_renames_rv <- reactiveVal(character(0))
-  # Ordem das colunas exibidas no modal de renomeação (para ler os inputs).
-  rn_import_cols <- reactiveVal(character(0))
-  # Registro de observadores criados dinamicamente (evita duplicatas no re-render).
-  lvl_obs_registry <- new.env()
 
-  # Observador para abrir o modal de seleção de variáveis
-  observeEvent(input$select_vars_btn, {
-    df <- raw_data()
-    req(df)
-    all_cols <- names(df)
-    selected_cols <- selected_cols_rv()
-    if (length(selected_cols) == 0) {
-      selected_cols <- all_cols
-    }
-    
-    showModal(modalDialog(
-      title = "Selecionar Variáveis do Conjunto",
-      tags$p(
-        style = "font-size: 0.85rem; color: #6c757d;",
-        "Marque as variáveis que deseja manter no conjunto de dados. As desmarcadas serão ocultadas de todas as análises e da tabela de tipagem."
-      ),
-      checkboxGroupInput(
-        inputId = "modal_selected_cols",
-        label = NULL,
-        choices = all_cols,
-        selected = selected_cols
-      ),
-      footer = tagList(
-        actionButton("modal_vars_all", "Selecionar todas",
-                     class = "btn btn-sm btn-outline-secondary"),
-        modalButton("Cancelar"),
-        actionButton("modal_vars_apply", "Aplicar",
-                     class = "btn btn-sm btn-primary")
-      ),
-      easyClose = TRUE,
-      size = "s"
-    ))
-  })
-  
-  # Observador para marcar todas as variáveis no modal
-  observeEvent(input$modal_vars_all, {
-    df <- raw_data()
-    req(df)
-    all_cols <- names(df)
-    updateCheckboxGroupInput(session, "modal_selected_cols", selected = all_cols)
-  })
-  
-  # Observador para aplicar a seleção de variáveis do modal
-  observeEvent(input$modal_vars_apply, {
-    req(input$modal_selected_cols)
-    selected_cols_rv(input$modal_selected_cols)
-    removeModal()
-  })
-
-  # --- Renomear colunas (import) : modal com "nome atual -> nome novo" ---
-  observeEvent(input$rename_cols_btn, {
-    df <- raw_data(); req(df)
-    all_cols <- names(df)
-    sel <- intersect(selected_cols_rv(), all_cols)
-    cols <- if (length(sel) > 0) sel else all_cols
-    rn_import_cols(cols)
-    ren <- col_renames_rv()
-    atual <- cols
-    if (length(ren)) for (o in names(ren)) atual[cols == o] <- unname(ren[o])
-    showModal(modalDialog(
-      title = "Renomear Colunas", size = "l", easyClose = TRUE,
-      tags$p(style = "font-size: 0.85rem; color: #6c757d;",
-             "Ajuste os nomes à direita. A tipagem e os filtros continuam usando os dados originais; a renomeação vale para a prévia, as análises e as exportações."),
-      div(style = "max-height: 430px; overflow-y: auto; padding-right: 6px;",
-        lapply(seq_along(cols), function(i)
-          div(style = "display:flex; gap:10px; align-items:center; margin-bottom:6px;",
-            div(style = "flex:1; font-size:0.82rem; color:#666; word-break:break-word;", cols[i]),
-            div(style = "flex:0 0 20px; text-align:center; color:#aaa;", "→"),
-            div(style = "flex:1;", textInput(paste0("rename_in_", i), NULL, value = atual[i], width = "100%"))))),
-      footer = tagList(
-        actionButton("rename_reset", "Restaurar originais", class = "btn btn-sm btn-outline-secondary"),
-        modalButton("Cancelar"),
-        actionButton("rename_apply", "Aplicar", class = "btn btn-sm btn-primary"))
-    ))
-  })
-
-  observeEvent(input$rename_reset, {
-    cols <- rn_import_cols(); req(length(cols) > 0)
-    for (i in seq_along(cols)) updateTextInput(session, paste0("rename_in_", i), value = cols[i])
-  })
-
-  observeEvent(input$rename_apply, {
-    cols <- rn_import_cols(); req(length(cols) > 0)
-    novos <- vapply(seq_along(cols), function(i) {
-      v <- input[[paste0("rename_in_", i)]]; if (is.null(v)) cols[i] else trimws(v)
-    }, character(1))
-    if (any(!nzchar(novos))) { showNotification("Os nomes não podem ficar vazios.", type = "error"); return() }
-    if (anyDuplicated(novos)) { showNotification("Há nomes de coluna duplicados.", type = "error"); return() }
-    mudou <- novos != cols
-    col_renames_rv(stats::setNames(novos[mudou], cols[mudou]))
-    removeModal()
-    showNotification(if (any(mudou)) sprintf("%d coluna(s) renomeada(s).", sum(mudou)) else "Nenhuma alteração de nome.",
-                     type = "message", duration = 3)
-  })
-
-  # Observador para capturar mudanças nos inputs de tipagem dinâmica gerados
-  observe({
-    df <- raw_data()
-    req(df)
-    types <- col_types_rv()
-    req(length(types) > 0)
-    
-    updated <- FALSE
-    for (col_name in names(df)) {
-      input_id <- paste0("col_type_", sanitize_id(col_name))
-      val <- input[[input_id]]
-      if (length(val) == 1L && !is.na(val) &&
-          !identical(val, types[[col_name]])) {
-        if (identical(val, "Date")) {
-          erro <- tryCatch({ preparo_converter_data(df[[col_name]]); NULL }, error = conditionMessage)
-          if (!is.null(erro)) {
-            showNotification(paste(col_name, "—", erro), id = paste0("data_", sanitize_id(col_name)),
-                             type = "error", duration = NULL)
-            updateSelectInput(session, input_id, selected = types[[col_name]])
-            next
-          }
-        }
-        removeNotification(paste0("data_", sanitize_id(col_name)))
-        types[[col_name]] <- val
-        updated <- TRUE
-      }
-    }
-    if (updated) {
-      col_types_rv(types)
-    }
-  })
-  
-  # Dataset atualizado reativamente com os tipos selecionados
+  # Os dados importados, com o tipo reconhecido em cada coluna. Escolher, renomear,
+  # recodificar e filtrar são etapas de Preparar Base Compartilhada, não daqui.
   current_data <- reactive({
     df <- raw_data()
     req(df)
     types <- col_types_rv()
     req(length(types) > 0)
-    
-    # Filtrar colunas selecionadas pelo usuário (só as que existem no dataset atual —
-    # evita erro/dado velho ao trocar de aba/dataset com colunas diferentes)
-    cols_to_keep <- intersect(selected_cols_rv(), names(df))
-    if (length(cols_to_keep) > 0) {
-      df <- df[, cols_to_keep, drop = FALSE]
+    for (col_name in intersect(names(df), names(types))) {
+      df[[col_name]] <- tryCatch(switch(types[[col_name]],
+        numeric = as.numeric(gsub(",", ".", as.character(df[[col_name]]))),
+        integer = as.integer(gsub(",", ".", as.character(df[[col_name]]))),
+        character = as.character(df[[col_name]]),
+        factor = as.factor(df[[col_name]]),
+        logical = as.logical(df[[col_name]]),
+        Date = preparo_converter_data(df[[col_name]]),
+        df[[col_name]]
+      ), error = function(e) {
+        if (identical(types[[col_name]], "Date")) validate(need(FALSE, paste(col_name, "—", conditionMessage(e))))
+        df[[col_name]]
+      })
     }
-    
-    # Recodificar colunas se houver mapeamento/agrupamento registrado
-    recodes <- col_recodes_rv()
-    for (col_name in names(df)) {
-      if (!is.null(recodes[[col_name]])) {
-        col_map <- recodes[[col_name]]
-        map_vec <- unlist(col_map)
-        val_vec <- as.character(df[[col_name]])
-        mapped_vec <- map_vec[val_vec]
-        # Onde a busca falhar (e o original não era NA), mantém o original
-        fallback_mask <- is.na(mapped_vec) & !is.na(val_vec)
-        mapped_vec[fallback_mask] <- val_vec[fallback_mask]
-        df[[col_name]] <- unname(mapped_vec)
-      }
-    }
-    
-    for (col_name in names(df)) {
-      target_type <- types[[col_name]]
-      if (!is.null(target_type)) {
-        df[[col_name]] <- tryCatch({
-          if (target_type == "numeric") {
-            cleaned <- gsub(",", ".", as.character(df[[col_name]]))
-            as.numeric(cleaned)
-          } else if (target_type == "character") {
-            as.character(df[[col_name]])
-          } else if (target_type == "factor") {
-            as.factor(df[[col_name]])
-          } else if (target_type == "integer") {
-            cleaned <- gsub(",", ".", as.character(df[[col_name]]))
-            as.integer(cleaned)
-          } else if (target_type == "logical") {
-            as.logical(df[[col_name]])
-          } else if (target_type == "Date") {
-            preparo_converter_data(df[[col_name]])
-          } else {
-            df[[col_name]]
-          }
-        }, error = function(e) {
-          if (identical(target_type, "Date"))
-            validate(need(FALSE, paste(col_name, "—", conditionMessage(e))))
-          df[[col_name]]
-        })
-      }
-    }
-
-    # Aplica os filtros de niveis (fatores): mantem apenas as linhas cujos
-    # valores estejam entre os niveis selecionados e remove niveis vazios.
-    filtros <- level_filters_rv()
-    if (length(filtros) > 0) {
-      for (col_name in names(filtros)) {
-        manter <- filtros[[col_name]]
-        if (!is.null(manter) && length(manter) > 0 && col_name %in% names(df) &&
-            identical(types[[col_name]], "factor")) {
-          valores <- as.character(df[[col_name]])
-          df <- df[!is.na(valores) & valores %in% manter, , drop = FALSE]
-          if (is.factor(df[[col_name]])) {
-            df[[col_name]] <- droplevels(df[[col_name]])
-          }
-        }
-      }
-    }
-
-    # Aplica os filtros de faixa (numericas/inteiras): mantem apenas as linhas
-    # cujos valores estejam dentro do intervalo [min, max] selecionado.
-    faixas <- range_filters_rv()
-    if (length(faixas) > 0) {
-      for (col_name in names(faixas)) {
-        faixa <- faixas[[col_name]]
-        if (!is.null(faixa) && length(faixa) == 2 && col_name %in% names(df) &&
-            identical(types[[col_name]], "factor") == FALSE &&
-            (identical(types[[col_name]], "numeric") || identical(types[[col_name]], "integer"))) {
-          valores <- suppressWarnings(as.numeric(df[[col_name]]))
-          df <- df[!is.na(valores) & valores >= faixa[1] & valores <= faixa[2], , drop = FALSE]
-        }
-      }
-    }
-
-    # Renomeação opcional de colunas — SEMPRE por último, para não interferir na
-    # seleção/tipagem/filtros (que operam sobre os nomes originais). Mapa vazio =
-    # sem efeito, então o comportamento padrão fica idêntico ao anterior.
-    ren <- col_renames_rv()
-    if (length(ren) > 0) {
-      nm <- names(df)
-      for (o in names(ren)) nm[nm == o] <- unname(ren[o])
-      names(df) <- nm
-    }
-
     df
   })
-  
-  # Renderiza a interface de alteração de tipos
-  output$variable_type_converter_ui <- renderUI({
-    df <- raw_data()
-    req(df)
-    # Só mantém colunas que existem no dataset atual (evita "colunas indefinidas
-    # selecionadas" ao trocar/abrir um conjunto com colunas diferentes das do estado
-    # anterior). Espelha a proteção usada em current_data().
-    cols_to_keep <- intersect(selected_cols_rv(), names(df))
-    if (length(cols_to_keep) > 0) {
-      df <- df[, cols_to_keep, drop = FALSE]
-    }
-    types <- col_types_rv()
-    req(length(types) > 0)
-    lvlf <- level_filters_rv()
-    rngf <- range_filters_rv()
 
-    card(
-      card_header("Tipagem de Variáveis", style = "font-size: 0.95rem; font-weight: 700; color: #0d6efd;"),
-      card_body(
-        style = "padding: 10px 15px; max-height: 250px; overflow-y: auto;",
-        tags$table(class = "table table-sm table-borderless align-middle", style = "margin-bottom: 0; font-size: 0.85rem;",
-          tags$thead(
-            tags$tr(
-              tags$th("Coluna", style = "width: 38%; color: #495057; font-weight: 600;"),
-              tags$th("Tipo de Dado", style = "width: 37%; color: #495057; font-weight: 600;"),
-              tags$th("Filtro", style = "width: 25%; color: #495057; font-weight: 600;")
-            )
-          ),
-          tags$tbody(
-            lapply(names(df), function(col_name) {
-              current_type <- types[[col_name]]
-              if (is.null(current_type)) current_type <- "character"
-
-              tags$tr(
-                tags$td(
-                  style = "padding: 4px 0; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;",
-                  tags$b(col_name)
-                ),
-                tags$td(
-                  style = "padding: 4px 4px;",
-                  selectInput(
-                    inputId = paste0("col_type_", sanitize_id(col_name)),
-                    label = NULL,
-                    choices = c("character" = "character",
-                                "numeric" = "numeric",
-                                "factor" = "factor",
-                                "integer" = "integer",
-                                "logical" = "logical",
-                                "Date" = "Date"),
-                    selected = current_type,
-                    width = "100%"
-                  )
-                ),
-                tags$td(
-                  style = "padding: 4px 0; text-align: right; white-space: nowrap;",
-                  if (identical(current_type, "factor") || identical(current_type, "character")) {
-                    fobj <- lvlf[[col_name]]
-                    ativo <- !is.null(fobj) && length(fobj) > 0
-                    n_total <- length(levels(as.factor(df[[col_name]])))
-                    rotulo <- if (ativo) sprintf("%d/%d", length(fobj), n_total) else "Filtrar"
-                    
-                    col_recode <- col_recodes_rv()[[col_name]]
-                    ativo_r <- !is.null(col_recode) && any(names(col_recode) != unlist(col_recode))
-                    n_recoded <- if (!is.null(col_recode)) length(unique(unlist(col_recode))) else n_total
-                    rotulo_r <- if (ativo_r) sprintf("Agrupado (%d)", n_recoded) else "Agrupar"
-                    
-                    tags$div(
-                      style = "display: flex; gap: 4px; justify-content: flex-end;",
-                      actionButton(
-                        inputId = paste0("col_filter_btn_", sanitize_id(col_name)),
-                        label = tagList(icon("filter"), rotulo),
-                        class = if (ativo) "btn btn-sm btn-primary" else "btn btn-sm btn-outline-secondary",
-                        style = "font-size: 0.72rem; padding: 2px 6px;"
-                      ),
-                      actionButton(
-                        inputId = paste0("col_recode_btn_", sanitize_id(col_name)),
-                        label = tagList(icon("object-group"), rotulo_r),
-                        class = if (ativo_r) "btn btn-sm btn-primary" else "btn btn-sm btn-outline-secondary",
-                        style = "font-size: 0.72rem; padding: 2px 6px;"
-                      )
-                    )
-                  } else if (current_type %in% c("numeric", "integer")) {
-                    robj <- rngf[[col_name]]
-                    ativo <- !is.null(robj) && length(robj) == 2
-                    rotulo <- if (ativo) "Faixa" else "Filtrar"
-                    actionButton(
-                      inputId = paste0("col_filter_btn_", sanitize_id(col_name)),
-                      label = tagList(icon(if (ativo) "sliders" else "filter"), rotulo),
-                      class = if (ativo) "btn btn-sm btn-primary" else "btn btn-sm btn-outline-secondary",
-                      style = "font-size: 0.72rem; padding: 2px 6px;"
-                    )
-                  } else {
-                    tags$span("—", style = "color: #adb5bd;")
-                  }
-                )
-              )
-            })
-          )
-        )
-      )
-    )
-  })
-
-  # ---- Filtro de niveis de fatores: modal + observadores dinamicos -----------
-  abrir_modal_niveis <- function(col_name) {
-    df <- raw_data()
-    if (is.null(df) || !(col_name %in% names(df))) return(invisible(NULL))
-    id <- sanitize_id(col_name)
-    todos <- levels(as.factor(df[[col_name]]))
-    atual <- level_filters_rv()[[col_name]]
-    selecionados <- if (is.null(atual)) todos else atual
-    showModal(modalDialog(
-      title = paste0("Filtrar níveis — ", col_name),
-      tags$p(
-        style = "font-size: 0.85rem; color: #6c757d;",
-        "Mantenha apenas os níveis desejados. As linhas dos níveis desmarcados ",
-        "serão removidas de todas as análises."
-      ),
-      checkboxGroupInput(
-        inputId = paste0("col_levels_", id),
-        label = NULL,
-        choices = todos,
-        selected = selecionados
-      ),
-      footer = tagList(
-        actionButton(paste0("col_levels_all_", id), "Selecionar todos",
-                     class = "btn btn-sm btn-outline-secondary"),
-        modalButton("Cancelar"),
-        actionButton(paste0("col_levels_apply_", id), "Aplicar",
-                     class = "btn btn-sm btn-primary")
-      ),
-      easyClose = TRUE,
-      size = "s"
-    ))
-  }
-
-  # ---- Agrupamento/Recodificação de categorias/fatores ------------------------
-  abrir_modal_agrupar <- function(col_name) {
-    df <- raw_data()
-    if (is.null(df) || !(col_name %in% names(df))) return(invisible(NULL))
-    id <- sanitize_id(col_name)
-    niveis <- sort(unique(as.character(df[[col_name]])))
-    recode_atual <- col_recodes_rv()[[col_name]]
-    
-    inputs_ui <- lapply(niveis, function(niv) {
-      val_def <- if (!is.null(recode_atual[[niv]])) recode_atual[[niv]] else niv
-      tags$tr(
-        tags$td(style = "padding: 5px; font-weight: bold; width: 45%; vertical-align: middle;", niv),
-        tags$td(style = "padding: 5px; width: 10%; text-align: center; vertical-align: middle;", icon("arrow-right")),
-        tags$td(style = "padding: 5px; width: 45%; vertical-align: middle;",
-                textInput(
-                  inputId = paste0("recode_val_", id, "_", sanitize_id(niv)),
-                  label = NULL,
-                  value = val_def,
-                  width = "100%"
-                )
-        )
-      )
-    })
-    
-    showModal(modalDialog(
-      title = paste0("Agrupar / Recodificar categorias — ", col_name),
-      tags$p(
-        style = "font-size: 0.85rem; color: #6c757d; margin-bottom: 15px;",
-        "Redefina os nomes das categorias para agrupar níveis. ",
-        "Por exemplo, mapeie múltiplos níveis originais para '0' e '1' (para regressão logística) ou para nomes comuns de sua escolha."
-      ),
-      tags$div(
-        style = "max-height: 250px; overflow-y: auto; padding-right: 5px;",
-        tags$table(
-          style = "width: 100%; border-collapse: collapse;",
-          tags$tbody(inputs_ui)
-        )
-      ),
-      footer = tagList(
-        actionButton(paste0("col_recode_reset_", id), "Restaurar Padrão",
-                     class = "btn btn-sm btn-outline-secondary"),
-        modalButton("Cancelar"),
-        actionButton(paste0("col_recode_apply_", id), "Aplicar",
-                     class = "btn btn-sm btn-primary")
-      ),
-      easyClose = TRUE,
-      size = "m"
-    ))
-  }
-
-  abrir_modal_faixa <- function(col_name) {
-    df <- raw_data()
-    if (is.null(df) || !(col_name %in% names(df))) return(invisible(NULL))
-    id <- sanitize_id(col_name)
-    valores <- suppressWarnings(as.numeric(gsub(",", ".", as.character(df[[col_name]]))))
-    if (all(is.na(valores))) {
-      showNotification("A coluna não possui valores numéricos para filtrar.", type = "warning")
-      return(invisible(NULL))
-    }
-    lim_min <- min(valores, na.rm = TRUE)
-    lim_max <- max(valores, na.rm = TRUE)
-    atual <- range_filters_rv()[[col_name]]
-    valor <- if (is.null(atual)) c(lim_min, lim_max) else atual
-    passo <- signif((lim_max - lim_min) / 100, 2)
-    if (!is.finite(passo) || passo <= 0) passo <- NULL
-    showModal(modalDialog(
-      title = paste0("Filtrar faixa — ", col_name),
-      tags$p(
-        style = "font-size: 0.85rem; color: #6c757d;",
-        "Mantenha apenas os valores dentro do intervalo. As linhas fora dele ",
-        "serão removidas de todas as análises."
-      ),
-      sliderInput(
-        inputId = paste0("col_range_", id),
-        label = NULL,
-        min = lim_min, max = lim_max, value = valor,
-        step = passo, width = "100%"
-      ),
-      footer = tagList(
-        actionButton(paste0("col_range_full_", id), "Faixa completa",
-                     class = "btn btn-sm btn-outline-secondary"),
-        modalButton("Cancelar"),
-        actionButton(paste0("col_range_apply_", id), "Aplicar",
-                     class = "btn btn-sm btn-primary")
-      ),
-      easyClose = TRUE,
-      size = "s"
-    ))
-  }
-
-  # Registra (uma unica vez por coluna) os observadores de filtro. O botao de
-  # cada coluna decide, no clique, qual modal abrir conforme o tipo atual.
-  observe({
-    df <- raw_data()
-    req(df)
-    for (col_name in names(df)) {
-      id <- sanitize_id(col_name)
-      if (is.null(lvl_obs_registry[[paste0("reg_", id)]])) {
-        local({
-          cn <- col_name
-          i <- id
-          # Abrir o modal apropriado conforme o tipo atual da coluna
-          lvl_obs_registry[[paste0("open_", i)]] <- observeEvent(
-            input[[paste0("col_filter_btn_", i)]], {
-              tp <- col_types_rv()[[cn]]
-              if (identical(tp, "factor")) {
-                abrir_modal_niveis(cn)
-              } else if (identical(tp, "numeric") || identical(tp, "integer")) {
-                abrir_modal_faixa(cn)
-              }
-            }, ignoreInit = TRUE)
-          # --- Fator: selecionar todos / aplicar niveis ---
-          lvl_obs_registry[[paste0("all_", i)]] <- observeEvent(
-            input[[paste0("col_levels_all_", i)]], {
-              todos <- levels(as.factor(raw_data()[[cn]]))
-              updateCheckboxGroupInput(session, paste0("col_levels_", i), selected = todos)
-            }, ignoreInit = TRUE)
-          lvl_obs_registry[[paste0("apply_", i)]] <- observeEvent(
-            input[[paste0("col_levels_apply_", i)]], {
-              sel <- input[[paste0("col_levels_", i)]]
-              todos <- levels(as.factor(raw_data()[[cn]]))
-              f <- level_filters_rv()
-              if (is.null(sel) || length(sel) == 0 || setequal(sel, todos)) {
-                f[[cn]] <- NULL
-              } else {
-                f[[cn]] <- sel
-              }
-              level_filters_rv(f)
-              removeModal()
-            }, ignoreInit = TRUE)
-          # --- Numerica: faixa completa / aplicar faixa ---
-          lvl_obs_registry[[paste0("rfull_", i)]] <- observeEvent(
-            input[[paste0("col_range_full_", i)]], {
-              valores <- suppressWarnings(as.numeric(gsub(",", ".", as.character(raw_data()[[cn]]))))
-              if (!all(is.na(valores))) {
-                updateSliderInput(session, paste0("col_range_", i),
-                                  value = c(min(valores, na.rm = TRUE), max(valores, na.rm = TRUE)))
-              }
-            }, ignoreInit = TRUE)
-          lvl_obs_registry[[paste0("rapply_", i)]] <- observeEvent(
-            input[[paste0("col_range_apply_", i)]], {
-              sel <- input[[paste0("col_range_", i)]]
-              valores <- suppressWarnings(as.numeric(gsub(",", ".", as.character(raw_data()[[cn]]))))
-              rf <- range_filters_rv()
-              if (is.null(sel) || length(sel) != 2 || all(is.na(valores))) {
-                rf[[cn]] <- NULL
-              } else {
-                lim_min <- min(valores, na.rm = TRUE)
-                lim_max <- max(valores, na.rm = TRUE)
-                if (isTRUE(all.equal(sel[1], lim_min)) && isTRUE(all.equal(sel[2], lim_max))) {
-                  rf[[cn]] <- NULL
-                } else {
-                  rf[[cn]] <- c(sel[1], sel[2])
-                }
-              }
-              range_filters_rv(rf)
-              removeModal()
-            }, ignoreInit = TRUE)
-          
-          # --- Recodificação/Agrupamento de Fator ---
-          lvl_obs_registry[[paste0("recode_open_", i)]] <- observeEvent(
-            input[[paste0("col_recode_btn_", i)]], {
-              abrir_modal_agrupar(cn)
-            }, ignoreInit = TRUE)
-            
-          lvl_obs_registry[[paste0("recode_reset_", i)]] <- observeEvent(
-            input[[paste0("col_recode_reset_", i)]], {
-              niveis <- sort(unique(as.character(raw_data()[[cn]])))
-              for (niv in niveis) {
-                updateTextInput(session, paste0("recode_val_", i, "_", sanitize_id(niv)), value = niv)
-              }
-            }, ignoreInit = TRUE)
-            
-          lvl_obs_registry[[paste0("recode_apply_", i)]] <- observeEvent(
-            input[[paste0("col_recode_apply_", i)]], {
-              niveis <- sort(unique(as.character(raw_data()[[cn]])))
-              mapa <- list()
-              for (niv in niveis) {
-                novo_val <- input[[paste0("recode_val_", i, "_", sanitize_id(niv))]]
-                if (!is.null(novo_val) && nzchar(novo_val)) {
-                  mapa[[niv]] <- novo_val
-                } else {
-                  mapa[[niv]] <- niv
-                }
-              }
-              
-              # Grava o mapeamento
-              recodes <- col_recodes_rv()
-              recodes[[cn]] <- mapa
-              col_recodes_rv(recodes)
-              
-              # Reseta filtros de niveis se houver, pois os niveis mudaram
-              f <- level_filters_rv()
-              if (!is.null(f[[cn]])) {
-                f[[cn]] <- NULL
-                level_filters_rv(f)
-              }
-              
-              removeModal()
-            }, ignoreInit = TRUE)
-            
-          lvl_obs_registry[[paste0("reg_", i)]] <- TRUE
-        })
-      }
-    }
-  })
-  
   # Indicador do status do dataset
   output$dataset_status_indicator <- renderUI({
     df <- current_data()
@@ -2586,7 +1467,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
       div(
         class = "alert alert-warning",
         style = "padding: 10px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 0;",
-        icon("triangle-exclamation"), " Nenhum dataset carregado no momento."
+        icon("triangle-exclamation"), " Nenhum conjunto de dados carregado."
       )
     } else {
       div(
@@ -2636,39 +1517,6 @@ trilha::run_app(launch.browser = TRUE)</pre>
   })
   
   # --- IMPORTAÇÃO DE DADOS LOCAL E DE PACOTE ---
-  
-  # Gera seletor dinâmico de variáveis do dataset (Botão de Abertura de Modal)
-  output$dataset_vars_selector <- renderUI({
-    df <- raw_data()
-    req(df)
-    
-    all_cols <- names(df)
-    selected_cols <- selected_cols_rv()
-    if (length(selected_cols) == 0) {
-      selected_cols <- all_cols
-    }
-    
-    ativo <- length(selected_cols) < length(all_cols)
-    rotulo <- sprintf("Selecionar Variáveis (%d/%d)", length(selected_cols), length(all_cols))
-
-    n_ren <- length(col_renames_rv())
-    rotulo_ren <- if (n_ren > 0) sprintf("Renomear Colunas (%d)", n_ren) else "Renomear Colunas"
-
-    tagList(
-      actionButton(
-        "select_vars_btn",
-        label = tagList(icon("list-check"), rotulo),
-        class = if (ativo) "btn btn-sm btn-primary w-100" else "btn btn-sm btn-outline-secondary w-100",
-        style = "font-size: 0.85rem; padding: 4px 10px; margin-top: 0px; margin-bottom: 0px;"
-      ),
-      actionButton(
-        "rename_cols_btn",
-        label = tagList(icon("i-cursor"), rotulo_ren),
-        class = if (n_ren > 0) "btn btn-sm btn-primary w-100" else "btn btn-sm btn-outline-secondary w-100",
-        style = "font-size: 0.85rem; padding: 4px 10px; margin-top: 6px; margin-bottom: 0px;"
-      )
-    )
-  })
   
   # As opções de leitura do arquivo enviado. Os nomes das entradas levam o número
   # do arquivo (e da aba): o que foi escolhido para um não vale para o seguinte.
@@ -2785,9 +1633,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
   # instante em que a tela tem a planilha nova com as colunas da antiga.
   trocar_conjunto <- function(novo) {
     df <- novo$df
-    level_filters_rv(list()); range_filters_rv(list()); col_recodes_rv(list()); col_renames_rv(character(0))
     col_types_rv(if (is.null(df)) list() else lapply(df, detect_col_type))
-    selected_cols_rv(names(df) %||% character(0))
     dataset_ativo_rv(NULL); base_externa_rv(NULL); pipeline_rv(list())
     registro_bases_rv(bases_vazio()); cache_bases_rv(bases_cache_vazio())
     registro_execucoes_rv(execucoes_vazio()); contador_execucoes_rv(0L)
@@ -3071,11 +1917,9 @@ trilha::run_app(launch.browser = TRUE)</pre>
   import_info <- reactive({
     c(fonte_rv()$info %||% list(source = "local"), list(
       preparo_importacao = list(
-        colunas = selected_cols_rv(), tipos = col_types_rv(),
+        colunas = names(raw_data()), tipos = col_types_rv(),
         colunas_originais = names(raw_data()),
-        classes_originais = lapply(raw_data(), function(x) class(x)[[1]]),
-        recodificacoes = col_recodes_rv(), filtros_niveis = level_filters_rv(),
-        filtros_faixas = range_filters_rv(), renomes = col_renames_rv()
+        classes_originais = lapply(raw_data(), function(x) class(x)[[1]])
       )
     ))
   })

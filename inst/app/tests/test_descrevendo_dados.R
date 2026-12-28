@@ -1,6 +1,8 @@
 # Cálculo, código independente, tipagem e limites das quinze sub-abas.
 source("../../R/descrevendo_dados.R", encoding = "UTF-8")
 source("../../R/analises.R", encoding = "UTF-8")
+source("../../R/anova_experimentos.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 abalone_adultos <- as.data.frame(clara::carregar_dados("abalone_adultos"))
 dados <- abalone_adultos
 stopifnot(nrow(dados) == 2641L)

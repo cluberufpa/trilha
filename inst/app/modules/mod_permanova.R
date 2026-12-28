@@ -53,13 +53,11 @@ permanova_unidade_provavel <- function(df, grupo, variaveis) {
 mod_permanova_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1), fill = FALSE, fillable = FALSE,
-      style = "grid-template-columns: 3fr 6fr 2.5fr !important; align-items:start !important;",
+    colunas_analise(
       div(
         card(fill = FALSE, card_header("Configuração — PERMANOVA"),
           card_body(style = "padding: 12px 15px;",
-            selectInput(ns("grupo"), "Grupos a comparar:", choices = NULL),
+            selectInput(ns("grupo"), "Grupos:", choices = NULL),
             selectInput(ns("unidade"), "Quem é independente (a réplica)?", choices = c("(cada linha é uma unidade)" = "")),
             helpText("Se várias linhas vêm do mesmo local, tanque ou indivíduo, escolha a coluna dele: cada um entra com a sua média."),
             hr(),
@@ -110,7 +108,7 @@ mod_permanova_ui <- function(id) {
           tags$ul(style = "padding-left:16px; margin:4px 0 0 0;",
             tags$li("Uma variável só: use a ANOVA ou o Kruskal-Wallis."),
             tags$li("Os mesmos indivíduos ou locais em todos os grupos (medidas repetidas, blocos): o sorteio teria de ser outro, e esta tela não o faz."),
-            tags$li("Dois fatores e a interação: ainda não. Junte-os numa coluna, em Calcular Variável, para comparar as combinações."),
+            tags$li("Dois fatores e a interação: ainda não. Junte-os numa coluna, em Preparar Base Compartilhada, para comparar as combinações."),
             tags$li("Grupos que o agrupamento formou com as mesmas variáveis: eles foram feitos para diferir."))))
     )
   )

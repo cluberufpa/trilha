@@ -3,6 +3,7 @@
 # Error(), o engano do erro único aparece marcado, os dados que não servem são
 # explicados, e a análise sai pela rota ClaRa e pelo projeto com várias análises.
 source("app.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 recifes <- as.data.frame(clara::carregar_dados("recifes_ostras_heatmap"))
 enobieta <- as.data.frame(clara::carregar_dados("enobieta_baci"))

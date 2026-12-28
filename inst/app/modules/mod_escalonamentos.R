@@ -24,9 +24,7 @@ escalonamento_clara_figura <- function(r) clara_tela_figura(
 mod_escalonamentos_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1), fill = FALSE, fillable = FALSE,
-      style = "grid-template-columns: 3fr 6fr 2.5fr !important; align-items:start !important;",
+    colunas_analise(
       div(
         card(fill = FALSE, card_header("Configuração — PCoA e NMDS"),
           card_body(style = "padding: 12px 15px;",

@@ -3,76 +3,61 @@
 mod_parametric_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      style = "grid-template-columns: 2.5fr 7fr 2.5fr !important;",
+    colunas_analise(
       
       # COLUNA 1: CONFIGURAÇÃO DO TESTE
       div(
         card(
-          card_header("Configuração do Teste t"),
+          card_header("Configuração — Teste t"),
           card_body(
             style = "padding: 12px 15px;",
-            selectInput(ns("test_type"), "Tipo de Teste t:",
-                        choices = c("Uma Amostra" = "one_val",
-                                    "Duas Amostras Independentes" = "two_ind",
-                                    "Amostras Pareadas (Antes vs Depois)" = "paired")),
+            selectInput(ns("test_type"), "Tipo de teste t:",
+                        choices = c("Uma amostra" = "one_val",
+                                    "Dois grupos independentes" = "two_ind",
+                                    "Pareado (antes e depois)" = "paired")),
             
             # Condicionais para seleção de variáveis
             conditionalPanel(
               condition = sprintf("input['%s'] == 'one_val'", ns("test_type")),
-              selectInput(ns("one_var_y"), "Variável Numérica:", choices = NULL),
-              numericInput(ns("one_mu"), "Média Hipotética (μ0):", value = 0, step = 0.5)
+              selectInput(ns("one_var_y"), "Resposta (numérica):", choices = NULL),
+              numericInput(ns("one_mu"), "Média de referência:", value = 0, step = 0.5)
             ),
             
             conditionalPanel(
               condition = sprintf("input['%s'] == 'two_ind'", ns("test_type")),
-              selectInput(ns("two_var_y"), "Variável Dependente (Numérica):", choices = NULL),
-              selectInput(ns("two_var_x"), "Variável de Agrupamento (Categórica):", choices = NULL),
-              checkboxInput(ns("two_var_equal"), "Assumir Variâncias Iguais (Homocedasticidade)", value = FALSE)
+              selectInput(ns("two_var_y"), "Resposta (numérica):", choices = NULL),
+              selectInput(ns("two_var_x"), "Grupos (dois):", choices = NULL),
+              checkboxInput(ns("two_var_equal"), "Supor variâncias iguais (Student)", value = FALSE)
             ),
             
             conditionalPanel(
               condition = sprintf("input['%s'] == 'paired'", ns("test_type")),
-              selectInput(ns("pair_var_y1"), "Variável 1 (Antes):", choices = NULL),
-              selectInput(ns("pair_var_y2"), "Variável 2 (Depois):", choices = NULL),
+              selectInput(ns("pair_var_y1"), "Primeira medida (antes):", choices = NULL),
+              selectInput(ns("pair_var_y2"), "Segunda medida (depois):", choices = NULL),
               helpText("Uma linha por indivíduo, com as duas medidas. A diferença",
-                       "de cada par é Depois menos Antes.")
+                       "de cada par é depois menos antes.")
             ),
             
             hr(style = "margin: 8px 0;"),
             
             # Opções compartilhadas do teste
-            selectInput(ns("alternative"), "Hipótese Alternativa (H1):",
+            selectInput(ns("alternative"), "Hipótese alternativa:",
                         choices = c("Bilateral (≠)" = "two.sided",
-                                    "Unilateral Direita (>)" = "greater",
-                                    "Unilateral Esquerda (<)" = "less")),
+                                    "Unilateral: maior (>)" = "greater",
+                                    "Unilateral: menor (<)" = "less")),
             
-            numericInput(ns("conf_level"), "Nível de Confiança (%):", value = 95, min = 80, max = 99, step = 1),
+            numericInput(ns("conf_level"), "Nível de confiança (%):", value = 95, min = 80, max = 99, step = 1),
             execucao_explicita_controles_ui(ns)
           )
         ),
-        card(
-          card_header("Relatório e Projeto R"),
-          card_body(
-            style = "padding: 12px 15px;",
-            div(
-              class = "alert alert-light border small mb-0",
-              icon("file-export"), " ",
-              "Baixe o Projeto R em ",
-              strong("Comunicação de Resultados"), ". Execute a análise, clique em ",
-              strong("Adicionar ao Projeto R"), " e escolha lá os componentes do relatório. ",
-              "No RStudio, abra o projeto e use Render para gerar o caderno HTML e o Word."
-            )
-          )
-        )
+        escolha_card_projeto()
       ),
       
       # COLUNA 2: RESULTADOS (TABELA PRINCIPAL / GRÁFICOS)
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         id = ns("active_tab"),
         nav_panel(
-          title = "Tabela de Resultados",
+          title = "Resultado",
           icon = icon("table"),
           card_body(
             verbatimTextOutput(ns("hypothesis_text")),
@@ -82,7 +67,7 @@ mod_parametric_ui <- function(id) {
           )
         ),
         nav_panel(
-          title = "Gráfico do Teste",
+          title = "Figura",
           icon = icon("chart-line"),
           card_body(
             conditionalPanel(
@@ -112,55 +97,59 @@ mod_parametric_ui <- function(id) {
           )
         ),
         nav_panel(
-          title = "Verificação de Pressupostos",
+          title = "Diagnósticos",
           icon = icon("check-double"),
           card_body(
-            h6("Teste de Normalidade (Shapiro-Wilk)", style = "font-weight: 700; color: #0d6efd; margin-bottom: 5px;"),
+            h6("Normalidade (Shapiro-Wilk)", style = "font-weight: 700; color: #0d6efd; margin-bottom: 5px;"),
             verbatimTextOutput(ns("normality_test_out")),
             hr(style = "margin: 10px 0; border-color: #dee2e6;"),
             conditionalPanel(
               condition = sprintf("input['%s'] == 'two_ind'", ns("test_type")),
-              h6("Teste de Igualdade de Variâncias (Levene)", style = "font-weight: 700; color: #0d6efd; margin-bottom: 5px;"),
+              h6("Igualdade das variâncias (Levene)", style = "font-weight: 700; color: #0d6efd; margin-bottom: 5px;"),
               verbatimTextOutput(ns("levene_test_out")),
               hr(style = "margin: 10px 0; border-color: #dee2e6;")
             ),
-            h6("Gráfico de Normalidade (Q-Q Plot)", style = "font-weight: 700; color: #0d6efd; margin-bottom: 10px;"),
+            h6("Gráfico dos quantis (Q-Q)", style = "font-weight: 700; color: #0d6efd; margin-bottom: 10px;"),
             plotOutput(ns("qq_plot"), height = "300px")
           )
         )
       )),
       
-      # COLUNA 3: PERSONALIZAÇÃO DA ABA ATIVA
-      card(
-        card_header("Configurações de Exibição"),
-        card_body(
-          # Controles de customização visual para gráficos
-          conditionalPanel(
-            condition = sprintf("input['%s'] != 'Tabela de Resultados'", ns("active_tab")),
-            textInput(ns("custom_title"), "Título do Gráfico:", value = ""),
-            textInput(ns("custom_label_x"), "Rótulo Eixo X:", value = ""),
-            textInput(ns("custom_label_y"), "Rótulo Eixo Y:", value = ""),
-            selectInput(ns("graph_theme"), "Tema do Gráfico:",
-                        choices = c("Mínimo" = "minimal",
-                                    "Clássico" = "classic",
-                                    "Preto e Branco" = "bw",
-                                    "Cinza" = "gray",
-                                    "Light" = "light"),
-                        selected = "minimal")
-          ),
-          
-          # Mensagem informativa para a Tabela de Resultados
-          conditionalPanel(
-            condition = sprintf("input['%s'] == 'Tabela de Resultados'", ns("active_tab")),
-            helpText(HTML(
-              "<h5>Interpretação do Teste t</h5>
-              <p>O Teste t de Student compara a média observada com uma média de referência (ou entre grupos) para verificar se a diferença é estatisticamente significativa.</p>
-              <ul>
-                <li><b>p-valor < α (normalmente 0.05):</b> Rejeita-se H0. A diferença é estatisticamente significativa.</li>
-                <li><b>p-valor ≥ α:</b> Não se rejeita H0. Não há evidência suficiente de diferença significativa.</li>
-                <li><b>Intervalo de Confiança:</b> Se contiver zero (nos testes de comparação de grupos ou de diferenças), sugere que a diferença média pode ser nula.</li>
-              </ul>"
-            ))
+      # COLUNA 3: COMO LER, E OS RÓTULOS DA CURVA t
+      # A figura principal é a da ClaRa, sem título nem rótulos da tela: só a
+      # aba da distribuição t usa estes campos.
+      div(
+        card(
+          fill = FALSE,
+          card_header("Como ler"),
+          card_body(
+            tags$ol(style = "padding-left:16px; margin:0;",
+              tags$li(strong("A diferença"), " vem primeiro: ela é grande o bastante para importar na sua pesquisa?"),
+              tags$li(strong("O intervalo de confiança"), " mostra os valores da diferença compatíveis com os dados. Se ele contém o zero (ou, numa amostra só, a referência), os dados não permitem afirmar que há diferença."),
+              tags$li(strong("O p"), " menor que 0,05 indica evidência de diferença. Um p maior não prova que as médias são iguais."),
+              tags$li(strong("Os pressupostos"), " ficam na aba própria. Com variâncias diferentes, deixe desmarcada a caixa das variâncias iguais: a conta é a de Welch.")),
+            hr(style = "margin: 10px 0;"),
+            strong("Quando não é o caso"),
+            tags$ul(style = "padding-left:16px; margin:0;",
+              tags$li("Três ou mais grupos: use ANOVA de um fator."),
+              tags$li("Várias medidas em cada tanque ou local: use ANOVA com subamostras."),
+              tags$li("Medida muito assimétrica, com poucos dados: use Mann-Whitney ou Wilcoxon."))
+          )
+        ),
+        conditionalPanel(
+          condition = sprintf("input['%s'] == 'Distribuição t'", ns("active_tab")),
+          card(
+            fill = FALSE,
+            card_header("Rótulos da distribuição t"),
+            card_body(
+              textInput(ns("custom_title"), "Título do gráfico (opcional):", value = "Distribuição t de Student e regiões críticas"),
+              textInput(ns("custom_label_x"), "Rótulo do eixo horizontal (opcional):", value = "Valores de t"),
+              textInput(ns("custom_label_y"), "Rótulo do eixo vertical (opcional):", value = "Densidade de probabilidade"),
+              selectInput(ns("graph_theme"), "Tema do gráfico:",
+                          choices = c("Mínimo" = "minimal", "Clássico" = "classic",
+                                      "Preto e branco" = "bw", "Cinza" = "gray", "Claro" = "light"),
+                          selected = "minimal")
+            )
           )
         )
       )
@@ -364,38 +353,6 @@ mod_parametric_server <- function(id, data_rv, import_info) {
       )
     })
     
-    # Atualiza títulos e eixos automaticamente dependendo do teste e da aba ativa
-    observeEvent(list(input$active_tab, input$test_type, input$one_var_y, input$two_var_y, input$two_var_x, input$pair_var_y1, input$pair_var_y2, input$one_mu), {
-      req(input$active_tab, input$test_type)
-      
-      if (input$active_tab == "Gráfico do Teste") {
-        if (input$test_type == "one_val") {
-          req(input$one_var_y)
-          updateTextInput(session, "custom_title", value = paste("Distribuição de", input$one_var_y, "vs Média Hipotética (μ0 =", input$one_mu, ")"))
-          updateTextInput(session, "custom_label_x", value = "")
-          updateTextInput(session, "custom_label_y", value = input$one_var_y)
-        } else if (input$test_type == "two_ind") {
-          req(input$two_var_y, input$two_var_x)
-          updateTextInput(session, "custom_title", value = paste("Comparação de", input$two_var_y, "por", input$two_var_x))
-          updateTextInput(session, "custom_label_x", value = input$two_var_x)
-          updateTextInput(session, "custom_label_y", value = input$two_var_y)
-        } else if (input$test_type == "paired") {
-          req(input$pair_var_y1, input$pair_var_y2)
-          updateTextInput(session, "custom_title", value = paste("Comparação Pareada:", input$pair_var_y1, "vs", input$pair_var_y2))
-          updateTextInput(session, "custom_label_x", value = "Condição")
-          updateTextInput(session, "custom_label_y", value = "Valores")
-        }
-      } else if (input$active_tab == "Distribuição t") {
-        updateTextInput(session, "custom_title", value = "Distribuição t de Student e Regiões Críticas")
-        updateTextInput(session, "custom_label_x", value = "Valores de t")
-        updateTextInput(session, "custom_label_y", value = "Densidade de Probabilidade")
-      } else if (input$active_tab == "Verificação de Pressupostos") {
-        updateTextInput(session, "custom_title", value = "Normal Q-Q Plot (Resíduos/Diferenças)")
-        updateTextInput(session, "custom_label_x", value = "Quantis Teóricos")
-        updateTextInput(session, "custom_label_y", value = "Resíduos Padronizados")
-      }
-    }, ignoreInit = FALSE)
-    
     # O teste só é calculado após confirmação explícita.
     test_results <- eventReactive(gatilho_execucao(), {
       df <- data_rv()
@@ -446,11 +403,11 @@ mod_parametric_server <- function(id, data_rv, import_info) {
       } else if (input$test_type == "two_ind") {
         validate(
           need(!is.null(input$two_var_y) && nzchar(input$two_var_y),
-               "Selecione a variável dependente numérica."),
+               "Escolha a resposta, uma coluna de números."),
           need(!is.null(input$two_var_x) && nzchar(input$two_var_x),
                "Selecione a variável de agrupamento."),
           need(input$two_var_y %in% names(df),
-               "A variável dependente selecionada não existe na base utilizada."),
+               "A resposta escolhida não está na base utilizada. Escolha outra coluna."),
           need(input$two_var_x %in% names(df),
                "A variável de agrupamento selecionada não existe na base utilizada.")
         )
@@ -705,9 +662,9 @@ mod_parametric_server <- function(id, data_rv, import_info) {
       alternative_val <- input$alternative
       alpha_val <- 1 - (input$conf_level / 100)
       
-      title_val <- if (nzchar(input$custom_title)) input$custom_title else "Distribuição t de Student e Regiões Críticas"
+      title_val <- if (nzchar(input$custom_title)) input$custom_title else "Distribuição t de Student e regiões críticas"
       x_label <- if (nzchar(input$custom_label_x)) input$custom_label_x else "Valores de t"
-      y_label <- if (nzchar(input$custom_label_y)) input$custom_label_y else "Densidade de Probabilidade"
+      y_label <- if (nzchar(input$custom_label_y)) input$custom_label_y else "Densidade de probabilidade"
       
       g_theme <- switch(input$graph_theme,
                         "minimal" = theme_minimal(base_size = 14),
@@ -740,7 +697,7 @@ mod_parametric_server <- function(id, data_rv, import_info) {
                   width = 78, prefix = "  "), sep = "\n")
     })
     
-    # Teste de Igualdade de Variâncias (Levene), apenas duas amostras
+    # Igualdade das variâncias (Levene), apenas duas amostras
     output$levene_test_out <- renderPrint({
       res <- test_results()
       req(res, res$type == "two_ind")
@@ -781,164 +738,6 @@ mod_parametric_server <- function(id, data_rv, import_info) {
       clara::grafico_qq(res$clara$resultado)
     })
     
-    # --- EXPORTAÇÃO INDIVIDUAL DO PROJETO ZIP ---
-    
-    # Código R para download
-    r_code_text <- reactive({
-      req(input$test_type, import_info())
-      info <- import_info()
-      
-      # Pacotes
-      code <- c(
-        "# --- Código de Reprodutibilidade: Teste t de Student ---",
-        "# Instalação de pacotes recomendados no RStudio:",
-        "# install.packages(c('ggplot2', 'readxl', 'writexl'))",
-        "library(ggplot2)",
-        ""
-      )
-      
-      # Carregar dados
-      code <- c(code,
-        "# 1. CARREGAR OS DADOS LIMPOS",
-        "# (Carrega o arquivo RDA que preserva fatores e formatação)",
-        "load('dados/dados_limpos.rda')",
-        "dados <- df_clean",
-        "",
-        "# Alternativa em formato aberto Excel (se preferir):",
-        "# library(readxl)",
-        "# dados <- as.data.frame(read_excel('dados/dados_limpos.xlsx', sheet = 'Dados'))",
-        "",
-        "# Alternativa em formato aberto CSV:",
-        "# dados <- read.csv('dados/dados_limpos.csv', stringsAsFactors = TRUE, check.names = FALSE)",
-        ""
-      )
-      
-      # Ajuste e saída do teste t
-      conf_level_decimal <- input$conf_level / 100
-      alt_val <- input$alternative
-      
-      if (input$test_type == "one_val") {
-        req(input$one_var_y)
-        code <- c(code,
-          "# 1. Teste t de Uma Amostra",
-          sprintf("resultado <- t.test(dados$`%s`, mu = %s, alternative = '%s', conf.level = %s)", 
-                  input$one_var_y, input$one_mu, alt_val, conf_level_decimal),
-          "print(resultado)",
-          "",
-          "# 2. Gráfico do Teste",
-          sprintf("ggplot(dados, aes(x = '', y = `%s`)) +", input$one_var_y),
-          "  geom_boxplot(fill = '#cfe2ff', color = '#0d6efd', alpha = 0.7, outlier.color = NA) +",
-          "  geom_jitter(color = '#495057', width = 0.15, alpha = 0.5) +",
-          sprintf("  geom_hline(aes(yintercept = mean(`%s`, na.rm=TRUE), color = 'Média Amostral'), linewidth = 1.2) +", input$one_var_y),
-          sprintf("  geom_hline(aes(yintercept = %s, color = 'Média Hipotética'), linetype = 'dashed', linewidth = 1.2) +", input$one_mu),
-          "  scale_color_manual(name = 'Referências', values = c('Média Amostral'='#0d6efd', 'Média Hipotética'='#dc3545')) +",
-          "  theme_minimal() +",
-          sprintf("  labs(title = 'Teste t de Uma Amostra: %s', y = '%s', x = '')", input$one_var_y, input$one_var_y)
-        )
-      } else if (input$test_type == "two_ind") {
-        req(input$two_var_y, input$two_var_x)
-        code <- c(code,
-          "# 1. Teste t de Duas Amostras Independentes",
-          sprintf("dados$`%s` <- as.factor(dados$`%s`)", input$two_var_x, input$two_var_x),
-          sprintf("resultado <- t.test(`%s` ~ `%s`, data = dados, alternative = '%s', conf.level = %s, var.equal = %s)",
-                  input$two_var_y, input$two_var_x, alt_val, conf_level_decimal, as.character(input$two_var_equal)),
-          "print(resultado)",
-          "",
-          "# 2. Gráfico de Comparação",
-          sprintf("ggplot(dados, aes(x = `%s`, y = `%s`, fill = `%s`)) +", input$two_var_x, input$two_var_y, input$two_var_x),
-          "  geom_boxplot(alpha = 0.7, outlier.color = NA) +",
-          "  geom_jitter(color = '#495057', width = 0.15, alpha = 0.5) +",
-          "  stat_summary(fun = mean, geom = 'point', shape = 23, size = 4, fill = 'white') +",
-          "  theme_minimal() +",
-          sprintf("  labs(title = 'Comparação de Médias: %s por %s', x = '%s', y = '%s')", 
-                  input$two_var_y, input$two_var_x, input$two_var_x, input$two_var_y)
-        )
-      } else if (input$test_type == "paired") {
-        req(input$pair_var_y1, input$pair_var_y2)
-        code <- c(code,
-          "# 1. Teste t Pareado",
-          sprintf("resultado <- t.test(dados$`%s`, dados$`%s`, paired = TRUE, alternative = '%s', conf.level = %s)",
-                  input$pair_var_y1, input$pair_var_y2, alt_val, conf_level_decimal),
-          "print(resultado)",
-          "",
-          "# 2. Gráfico Pareado",
-          "df_clean <- na.omit(dados[, c(names(dados)[sapply(dados, is.numeric)])])", # Simplificado
-          "df_long <- data.frame(",
-          sprintf("  ID = rep(1:nrow(dados), 2),"),
-          sprintf("  Condicao = factor(rep(c('%s', '%s'), each = nrow(dados)), levels = c('%s', '%s')),", 
-                  input$pair_var_y1, input$pair_var_y2, input$pair_var_y1, input$pair_var_y2),
-          sprintf("  Valores = c(dados$`%s`, dados$`%s`)", input$pair_var_y1, input$pair_var_y2),
-          ")",
-          "ggplot(df_long, aes(x = Condicao, y = Valores, group = ID)) +",
-          "  geom_line(color = 'gray70', alpha = 0.6) +",
-          "  geom_point(aes(color = Condicao), size = 2.5) +",
-          "  geom_boxplot(aes(group = Condicao), fill = NA, outlier.color = NA, width = 0.3) +",
-          "  theme_minimal() +",
-          sprintf("  labs(title = 'Comparação Pareada: %s vs %s', x = 'Condição', y = 'Valores')", 
-                  input$pair_var_y1, input$pair_var_y2)
-        )
-      }
-      
-      # 3. Gráfico da Distribuição t de Student Teórica
-      code <- c(code,
-        "",
-        "# 3. Gráfico da Distribuição t de Student Teórica",
-        "df_val <- resultado$parameter",
-        "t_calc <- resultado$statistic",
-        sprintf("alpha <- 1 - %s", conf_level_decimal),
-        "x_limit <- max(4.5, abs(t_calc) + 1.5)",
-        "x_seq <- seq(-x_limit, x_limit, length.out = 500)",
-        "y_seq <- dt(x_seq, df = df_val)",
-        "df_dist <- data.frame(x = x_seq, y = y_seq)",
-        "p_dist <- ggplot(df_dist, aes(x = x, y = y)) +",
-        "  geom_line(color = 'gray30', linewidth = 1)",
-        "",
-        "if (resultado$alternative == 'two.sided') {",
-        "  t_crit_up <- qt(1 - alpha/2, df = df_val)",
-        "  t_crit_low <- qt(alpha/2, df = df_val)",
-        "  p_dist <- p_dist +",
-        "    geom_area(data = subset(df_dist, x <= t_crit_low), aes(x = x, y = y), fill = '#dc3545', alpha = 0.4) +",
-        "    geom_area(data = subset(df_dist, x >= t_crit_up), aes(x = x, y = y), fill = '#dc3545', alpha = 0.4) +",
-        "    geom_vline(xintercept = c(t_crit_low, t_crit_up), linetype = 'dashed', color = '#dc3545') +",
-        "    annotate('text', x = t_crit_up + 0.35, y = max(y_seq)*0.7, label = paste('t(crit) =', round(t_crit_up, 3)), color = '#dc3545', fontface = 'bold')",
-        "} else if (resultado$alternative == 'greater') {",
-        "  t_crit <- qt(1 - alpha, df = df_val)",
-        "  p_dist <- p_dist +",
-        "    geom_area(data = subset(df_dist, x >= t_crit), aes(x = x, y = y), fill = '#dc3545', alpha = 0.4) +",
-        "    geom_vline(xintercept = t_crit, linetype = 'dashed', color = '#dc3545') +",
-        "    annotate('text', x = t_crit + 0.4, y = max(y_seq)*0.7, label = paste('t(crit) =', round(t_crit, 3)), color = '#dc3545', fontface = 'bold')",
-        "} else if (resultado$alternative == 'less') {",
-        "  t_crit <- qt(alpha, df = df_val)",
-        "  p_dist <- p_dist +",
-        "    geom_area(data = subset(df_dist, x <= t_crit), aes(x = x, y = y), fill = '#dc3545', alpha = 0.4) +",
-        "    geom_vline(xintercept = t_crit, linetype = 'dashed', color = '#dc3545') +",
-        "    annotate('text', x = t_crit - 0.4, y = max(y_seq)*0.7, label = paste('t(crit) =', round(t_crit, 3)), color = '#dc3545', fontface = 'bold')",
-        "}",
-        "p_dist <- p_dist +",
-        "  geom_vline(xintercept = t_calc, color = '#0d6efd', linewidth = 1.2) +",
-        "  annotate('label', x = t_calc, y = max(y_seq)*0.9, label = paste('t(calc) =', round(t_calc, 3)), fill = 'white', color = '#0d6efd', fontface = 'bold') +",
-        "  theme_minimal() +",
-        "  labs(title = 'Distribuição t de Student e Regiões Críticas', x = 't', y = 'Densidade')",
-        "print(p_dist)"
-      )
-      
-      # Pressupostos
-      code <- c(code,
-        "",
-        "# 4. Teste de Normalidade dos Resíduos (Shapiro-Wilk)",
-        if (input$test_type == "one_val") {
-          sprintf("shapiro.test(dados$`%s`)", input$one_var_y)
-        } else if (input$test_type == "two_ind") {
-          sprintf("shapiro.test(residuals(lm(`%s` ~ `%s`, data = dados)))", input$two_var_y, input$two_var_x)
-        } else if (input$test_type == "paired") {
-          sprintf("shapiro.test(dados$`%s` - dados$`%s`)", input$pair_var_y1, input$pair_var_y2)
-        }
-      )
-      
-      paste(code, collapse = "\n")
-    })
-    
-
     estado_execucao <- reactive({
       req(exec_ctrl$atualizada())
       res <- test_results()
@@ -978,7 +777,8 @@ mod_parametric_server <- function(id, data_rv, import_info) {
           p_valor = t_out$p.value,
           intervalo_confianca = unname(t_out$conf.int)
         ),
-        codigo_r = paste(r_code_text(), collapse = "\n")
+        # A chamada da ClaRa que rodou na tela: a mesma que o projeto escreve.
+        codigo_r = paste(res$clara$chamada, collapse = "\n")
       )
     })
 

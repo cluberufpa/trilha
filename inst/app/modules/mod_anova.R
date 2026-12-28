@@ -26,7 +26,7 @@ anova_validar_entrada <- function(df, dep_var, ind_var) {
   if (is.null(df) || !is.data.frame(df) || !nrow(df))
     return("Importe uma base com observações antes de executar a ANOVA.")
   if (is.null(dep_var) || is.null(ind_var) || !nzchar(dep_var) || !nzchar(ind_var))
-    return("Escolha a variável resposta (Y) e o fator (X).")
+    return("Escolha a resposta e os grupos.")
   if (identical(dep_var, ind_var))
     return("A resposta e o fator precisam ser variáveis diferentes. Escolha outra coluna para um dos dois.")
   ausentes <- setdiff(c(dep_var, ind_var), names(df))
@@ -121,19 +121,17 @@ anova_clara_resumo <- function(r) {
 mod_anova_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      style = "grid-template-columns: 2.5fr 7fr 2.5fr !important;",
+    colunas_analise(
 
       # COLUNA 1: CONFIGURAÇÃO DO MODELO
       div(
         card(
-          card_header("Configuração da ANOVA"),
+          card_header("Configuração — ANOVA de um fator"),
           card_body(
             style = "padding: 12px 15px;",
             uiOutput(ns("aviso_ficha")),
-            selectInput(ns("var_y"), "Variável resposta (Y — numérica):", choices = NULL),
-            selectInput(ns("var_x"), "Fator / grupo (X — categórico):", choices = NULL),
+            selectInput(ns("var_y"), "Resposta (numérica):", choices = NULL),
+            selectInput(ns("var_x"), "Grupos:", choices = NULL),
             selectInput(ns("metodo"), "Método da ANOVA:",
               choices = c("Automático, conforme Levene" = "auto",
                 "Clássica com Tukey" = "classica", "Welch com Games-Howell" = "welch"),
@@ -149,27 +147,14 @@ mod_anova_ui <- function(id) {
             execucao_explicita_controles_ui(ns)
           )
         ),
-        card(
-          card_header("Relatório e Projeto R"),
-          card_body(
-            style = "padding: 12px 15px;",
-            div(
-              class = "alert alert-light border small mb-0",
-              icon("file-export"), " ",
-              "Baixe o Projeto R em ",
-              strong("Comunicação de Resultados"), ". Execute a análise, clique em ",
-              strong("Adicionar ao Projeto R"), " e escolha lá os componentes do relatório. ",
-              "No RStudio, abra o projeto e use Render para gerar o Word."
-            )
-          )
-        )
+        escolha_card_projeto()
       ),
 
       # COLUNA 2: RESULTADOS (divulgação progressiva)
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         id = ns("active_tab"),
         nav_panel(
-          title = "Resultado principal",
+          title = "Resultado",
           icon = icon("square-poll-vertical"),
           card_body(uiOutput(ns("principal_ui")))
         ),
@@ -179,12 +164,12 @@ mod_anova_ui <- function(id) {
           card_body(uiOutput(ns("tukey_ui")))
         ),
         nav_panel(
-          title = "Pressupostos e diagnósticos",
+          title = "Diagnósticos",
           icon = icon("circle-check"),
           card_body(uiOutput(ns("pressupostos_ui")))
         ),
         nav_panel(
-          title = "Código e console",
+          title = "Script",
           icon = icon("terminal"),
           card_body(uiOutput(ns("codigo_ui")))
         )
@@ -192,12 +177,12 @@ mod_anova_ui <- function(id) {
 
       # COLUNA 3: CONFIGURAÇÕES DE EXIBIÇÃO
       card(
-        card_header("Configurações de exibição"),
+        card_header("Rótulos"),
         card_body(
           style = "padding: 10px 12px;",
-          textInput(ns("custom_title"), "Título do gráfico:", value = ""),
-          textInput(ns("custom_label_x"), "Nome dos grupos (eixo X):", value = ""),
-          textInput(ns("custom_label_y"), "Nome da resposta (eixo Y):", value = ""),
+          textInput(ns("custom_title"), "Título do gráfico (opcional):", value = ""),
+          textInput(ns("custom_label_x"), "Rótulo dos grupos (opcional):", value = ""),
+          textInput(ns("custom_label_y"), "Rótulo da resposta (opcional):", value = ""),
           helpText(
             "Os nomes entram nas figuras, nas tabelas e nas frases, e vão escritos",
             "na chamada da ClaRa do Projeto R. Mudar um campo deixa a execução",
@@ -303,7 +288,7 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
       gatilho_rv = gatilho_execucao
     )
 
-    # ---- 1. Resultado principal ----------------------------------------------
+    # ---- 1. Resultado ----------------------------------------------
     output$principal_ui <- renderUI({
       r <- result_rv()
       req(r)
@@ -392,7 +377,7 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
       if (identical(r$analise, "teste_t")) {
         return(tagList(
           helpText("Com dois grupos há uma comparação só: o próprio teste t, na aba",
-                   "Resultado principal."),
+                   "Resultado."),
           plotOutput(ns("tukey_pares_plot"), height = "300px")
         ))
       }
@@ -423,7 +408,7 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
       clara::grafico_pares(r$resultado)
     })
 
-    # ---- 3. Pressupostos e diagnósticos --------------------------------------
+    # ---- 3. Diagnósticos --------------------------------------
     output$pressupostos_ui <- renderUI({
       r <- result_rv()
       req(r)
@@ -463,7 +448,7 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
       clara::grafico_qq(r$resultado)
     })
 
-    # ---- 4. Código e console --------------------------------------------------
+    # ---- 4. Script --------------------------------------------------
     # A chamada é a que vai escrita no Projeto R; abaixo dela, o que a ClaRa
     # imprime no console e o R comum que rodou por baixo.
     output$codigo_ui <- renderUI({

@@ -63,14 +63,7 @@ contagem_validar <- function(df, p) {
 mod_regressao_contagem_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      fill = FALSE,
-      fillable = FALSE,
-      style = paste(
-        "grid-template-columns: 3fr 6fr 2.5fr !important;",
-        "align-items:start !important;"
-      ),
+    colunas_analise(
 
       # Coluna 1: as variáveis, a família e os rótulos.
       div(
@@ -106,21 +99,7 @@ mod_regressao_contagem_ui <- function(id) {
             execucao_explicita_controles_ui(ns)
           )
         ),
-        card(
-          fill = FALSE,
-          card_header("Relatório e Projeto R"),
-          card_body(
-            style = "padding: 12px 15px;",
-            div(
-              class = "alert alert-light border small mb-0",
-              icon("file-export"), " ",
-              "Baixe o Projeto R em ",
-              strong("Comunicação de Resultados"), ". Execute a análise, clique em ",
-              strong("Adicionar ao Projeto R"), " e escolha lá os componentes do relatório. ",
-              "No RStudio, abra o projeto e use Render para gerar o relatório em Word."
-            )
-          )
-        )
+        escolha_card_projeto()
       ),
 
       # Coluna 2: os resultados.

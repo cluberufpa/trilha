@@ -233,3 +233,25 @@ body.bslib-page-navbar.trilha-sidebar-collapsed { padding-left: 0 !important; }
 @media (max-width: 600px) {
   body.bslib-page-navbar { --trilha-rail-width: min(300px, 40vw); }
 }
+
+/* As três colunas das telas de análise (colunas_analise(), em paineis_sob_demanda.R).
+   A medida é a da área ao lado do menu, e não a da janela: com o menu aberto, uma
+   janela de 1200 px deixa só 900 para a tela. */
+.trilha-colunas-area { container-type: inline-size; min-width: 0; }
+.trilha-colunas { grid-template-columns: minmax(0,3fr) minmax(0,6.5fr) minmax(0,2.5fr) !important; align-items: start !important; }
+.trilha-colunas > * { min-width: 0; }
+@container (max-width: 900px) {
+  .trilha-colunas { grid-template-columns: minmax(0,1fr) !important; }
+}
+
+/* Ajuda e Sobre (mod_ajuda.R): lista de assuntos e texto numa largura de leitura. */
+.ajuda-lista { margin-top: 6px; }
+.ajuda-lista .btn.list-group-item { font-size: .9rem; padding: 9px 12px; white-space: normal; background: #fff none !important; color: #34495a !important; box-shadow: none; transform: none; }
+.ajuda-lista .btn.list-group-item:hover { background: #edf5f7 none !important; }
+.ajuda-lista .btn.list-group-item.active { background: #0F3B5F none !important; border-color: #0F3B5F; color: #fff !important; }
+.ajuda-texto { max-width: 52rem; line-height: 1.6; }
+.ajuda-texto li { margin-bottom: 5px; }
+.ajuda-texto pre { white-space: pre-wrap; background: #f1f5f7; padding: 10px 12px; border-radius: 6px; font-size: .85rem; }
+.ajuda-caminho { color: #0F3B5F; }
+/* O botão de escolher arquivo: texto escuro sobre cinza-escuro não se lia. */
+.btn.btn-default.btn-file { background: #fff none !important; border-color: #9abec8; color: #0F3B5F !important; }

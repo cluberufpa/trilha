@@ -3,6 +3,8 @@
 
 Sys.setlocale("LC_CTYPE", "Portuguese_Brazil.utf8")
 source("../../R/analises.R", encoding = "UTF-8")
+source("../../R/anova_experimentos.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 set.seed(42)
 repetidas <- expand.grid(
@@ -39,7 +41,7 @@ stopifnot(
     tipo = "qui_quadrado_variancia",
     parametros = list(variavel = "comprimento", desvio_hipotetico = 2,
                       alternativa = "two.sided", nivel_confianca = 0.95)
-  ), uma_variancia), "resultado_catalyser")
+  ), uma_variancia), "resultado_trilha")
 )
 
 codigo_app <- paste(readLines("app.R", encoding = "UTF-8"), collapse = "\n")

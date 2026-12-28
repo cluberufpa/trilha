@@ -82,12 +82,7 @@ tendencia_aviso_ui <- function(x, coluna) {
 mod_tendencia_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    # Três colunas; em janela estreita, uma embaixo da outra, sem rolar para o lado.
-    tags$style(HTML(paste(
-      ".tendencia-colunas { grid-template-columns: minmax(0,3fr) minmax(0,6fr) minmax(0,2.5fr) !important; align-items: start !important; }",
-      "@media (max-width: 1000px) { .tendencia-colunas { grid-template-columns: minmax(0,1fr) !important; } }"))),
-    layout_columns(
-      col_widths = c(1, 1, 1), fill = FALSE, fillable = FALSE, class = "tendencia-colunas",
+    colunas_analise(
 
       # Coluna 1: a resposta, a data, os pontos e a unidade da mudança.
       div(
@@ -106,8 +101,8 @@ mod_tendencia_ui <- function(id) {
             selectInput(ns("confianca"), "Nível de confiança:",
                         choices = c("90%" = "0.9", "95%" = "0.95", "99%" = "0.99"), selected = "0.95"),
             hr(),
-            textInput(ns("rotulo_resposta"), "Nome da resposta (opcional):", placeholder = "ex.: Captura (kg)"),
-            textInput(ns("rotulo_pontos"), "Nome dos pontos (opcional):", placeholder = "ex.: Porto"),
+            textInput(ns("rotulo_resposta"), "Rótulo da resposta (opcional):", placeholder = "ex.: Captura (kg)"),
+            textInput(ns("rotulo_pontos"), "Rótulo dos pontos (opcional):", placeholder = "ex.: Porto"),
             textInput(ns("titulo_grafico"), "Título do gráfico (opcional):", placeholder = ""),
             execucao_explicita_controles_ui(ns))),
         escolha_card_projeto()),

@@ -1,4 +1,4 @@
-# Executar a partir de catalyser/inst/app.
+# Executar a partir de TRILHA/inst/app.
 # Contrato 1 do ARQUITETURA.md: a ficha é um objeto só, com dez campos,
 # preenchida por partes e levada à planilha e ao Projeto R.
 library(shiny)

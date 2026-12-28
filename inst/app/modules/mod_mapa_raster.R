@@ -18,9 +18,7 @@
 mod_mapa_raster_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      style = "grid-template-columns: 2.8fr 7fr 2.8fr !important;",
+    colunas_analise(
 
       # COLUNA 1: DADOS
       div(

@@ -174,7 +174,7 @@ mod_planejamento_variaveis_ui <- function(id, experimental = FALSE,
     card_body(style = "padding: 10px; overflow-x: auto;", uiOutput(ns("form_variaveis")))
   )
   previa_ui <- navset_card_tab(
-    nav_panel("Planilha tidy", icon = icon("table"), card_body(DTOutput(ns("planilha")))),
+    nav_panel("Planilha de coleta", icon = icon("table"), card_body(DTOutput(ns("planilha")))),
     nav_panel("Dicionário e guia de análise", icon = icon("book-open"), card_body(DTOutput(ns("dicionario"))))
   )
   tagList(
@@ -246,9 +246,9 @@ mod_planejamento_variaveis_downloads_ui <- function(id, modo = "experimental") {
     helpText(if (identical(modo, "sorteio")) {
       "A planilha de coleta tem duas famílias de coluna: as do marco, já preenchidas pelo sorteio, e as de resposta, em branco para o campo. O dicionário vai numa segunda aba e o projeto R inclui o código que refaz o sorteio."
     } else if (identical(modo, "experimental")) {
-      "O projeto reúne a planilha tidy, o dicionário de dados e um roteiro de análise. Tratamento, bloco e repetição entram depois que o croqui é gerado."
+      "O projeto reúne a planilha de coleta, o dicionário de dados e um roteiro de análise. Tratamento, bloco e repetição entram depois que o croqui é gerado."
     } else {
-      "O projeto reúne a planilha tidy, o dicionário de dados e a ficha de planejamento em dados/. Eixos e hierarquia entram quando a ficha do delineamento foi enviada; n e sorteio, quando foram calculados e feitos."
+      "O projeto reúne a planilha de coleta, o dicionário de dados e a ficha de planejamento em dados/. Eixos e hierarquia entram quando a ficha do delineamento foi enviada; n e sorteio, quando foram calculados e feitos."
     }, style = "font-size: .84rem;")
   )
 }
@@ -928,7 +928,7 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
           "# Unidade amostral", "", "Cada linha da planilha representa uma unidade amostral e, portanto, uma réplica do estudo.", "",
           secao_sorteio,
           "# Dicionário de dados", "", "```{r}", "#| echo: false", "dicionario <- read.csv('dicionario.csv', check.names = FALSE)", "knitr::kable(dicionario)", "```", "",
-          "# Modelo da planilha tidy", "", "```{r}", "#| echo: false", "planilha <- read.csv('planilha.csv', check.names = FALSE)", "knitr::kable(utils::head(planilha, 20))", "```", "",
+          "# Modelo da planilha de coleta", "", "```{r}", "#| echo: false", "planilha <- read.csv('planilha.csv', check.names = FALSE)", "knitr::kable(utils::head(planilha, 20))", "```", "",
           "# Próximos passos", "", "Use o guia do dicionário para localizar, na Trilha, o caminho de análise adequado a cada variável."
         ), file.path(pasta, "relatorio.qmd"), useBytes = TRUE)
         setwd(pasta)

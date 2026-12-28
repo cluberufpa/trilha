@@ -1,7 +1,7 @@
 # Laboratório de Conceitos — catálogo e Visão geral
 # Este catálogo é a única fonte para a lista de opções e para o mapa pedagógico.
 # Cada item pode ter `grupo`; os cabeçalhos do menu nascem daí.
-# PENDENCIA-V2: os itens com status "Em construção" (placeholders) viram visualizadores; ver Pendencias_CatalyseR.md.
+# PENDENCIA-V2: os itens com status "Em construção" (placeholders) viram visualizadores.
 
 # Números dos simuladores no padrão da Trilha: vírgula decimal e p como no relatório.
 lab_num <- function(x, casas = 2) formatC(x, format = "f", digits = casas, decimal.mark = ",")
@@ -609,7 +609,7 @@ mod_laboratorio_ui <- function(id) {
     ),
     shiny::div(style = "padding: 6px 2px 12px;",
       shiny::h4("Laboratório de Conceitos", style = "font-family:'Outfit',sans-serif; font-weight:700; color:#0F3B5F; margin-bottom:2px;"),
-      shiny::p(style = "color:#495057; font-size:0.92rem; margin:0;", "Um ", shiny::strong("laboratório visual"), " para aprender fundamentos da estatística com situações artificiais. Nada daqui altera a pesquisa, entra em Inserir análise, Comunicação de Resultados ou Projeto R."),
+      shiny::p(style = "color:#495057; font-size:0.92rem; margin:0;", "Um ", shiny::strong("laboratório visual"), " para aprender fundamentos da estatística com situações artificiais. Nada daqui muda os seus dados nem vai ao Projeto R."),
       shiny::tags$hr(style = "margin:12px 0 10px;"), shiny::uiOutput(ns("conceito_ui"))
     )
   )

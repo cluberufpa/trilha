@@ -2,11 +2,11 @@
 mod_preparar_compartilhada_ui <- function(id) {
   ns <- NS(id)
   nt <- NS("tratar")
-  controles <- mod_tratar_ui("tratar", separar_controles = TRUE)
+  controles <- mod_tratar_ui("tratar")
   tratamento <- sprintf("input['%s'] != 'variaveis'", ns("grupo"))
   variaveis <- sprintf("input['%s'] == 'variaveis'", ns("grupo"))
   tagList(
-    tags$link(rel = "stylesheet", href = "preparo.css"),
+    tags$link(rel = "stylesheet", href = "preparo.css?v=2"),
     div(class = "compartilhada-cabecalho d-flex justify-content-between align-items-center gap-3 flex-wrap mb-3",
       div(h4("Preparar Base Compartilhada", class = "mb-1"),
           p(class = "small text-muted mb-0", "Esta base alimenta as análises e dá origem a cada base derivada.")),
@@ -29,7 +29,7 @@ mod_preparar_compartilhada_ui <- function(id) {
                   conditionalPanel(condition = tratamento, controles$parametros, controles$adicionar,
                     helpText("Ao adicionar, a Base Compartilhada é atualizada. Confira a aba Dados preparados.")),
                   conditionalPanel(condition = variaveis,
-                    mod_organizar_variaveis_ui("organizar_variaveis", somente_controles = TRUE))),
+                    mod_organizar_variaveis_ui("organizar_variaveis"))),
                 div(class = "compartilhada-trilha",
               h5("Etapas do Preparo", class = "mb-2"),
               div(class = "compartilhada-lista-etapas",

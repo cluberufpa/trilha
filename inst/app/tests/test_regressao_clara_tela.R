@@ -13,7 +13,7 @@ entradas <- function(session, grupo = "none", por_grupo = FALSE, autocorrelacao 
     var_y = y, var_x = x, var_group = grupo, grp_reg = por_grupo,
     avaliar_autocorrelacao = autocorrelacao, conf_level = 95, show_eq = TRUE,
     custom_title = "", custom_label_x = "Carapaça (mm)", custom_label_y = "Largura (mm)",
-    rotulo_grupo = "Grupo medido", active_tab = "Tabela de Resultados"
+    rotulo_grupo = "Grupo medido", active_tab = "Resultado"
   )
   session$setInputs(executar_analise = 1)
 }
@@ -92,7 +92,7 @@ siris$codigo <- seq_len(nrow(siris))
 stopifnot(is.null(regressao_validar(siris, p())),
   grepl("200 categorias", regressao_validar(siris, p(grupo = "codigo")), fixed = TRUE),
   is.null(regressao_validar(siris, p(grupo = "codigo", regressao_por_grupo = FALSE))),
-  grepl("numérica", regressao_validar(siris, p(resposta = "sexo"))),
+  grepl("coluna de números", regressao_validar(siris, p(resposta = "sexo"))),
   grepl("diferentes", regressao_validar(siris, p(preditor = "largura_posterior_mm"))),
   is.element("sexo", regressao_colunas_grupo(siris)),
   !is.element("largura_posterior_mm", regressao_colunas_grupo(siris)))

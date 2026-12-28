@@ -56,7 +56,7 @@ for (area in names(descricao_catalogo())) {
               grepl("Mapa de ausentes", html, fixed = TRUE),
               grepl("Ficha de variáveis", html, fixed = TRUE),
               grepl("Inserir análise", html, fixed = TRUE),
-              grepl("catalyser-base-selector-compact", html, fixed = TRUE))
+              grepl("trilha-seletor-base-compact", html, fixed = TRUE))
     next
   }
   # A página começa pelo conteúdo, sem repetir o nome já presente na navegação.
@@ -69,10 +69,10 @@ for (area in names(descricao_catalogo())) {
   conteudo <- xml2::xml_find_first(doc, sprintf("//*[@id='teste_%s-conteudo']", area))
   stopifnot(identical(xml2::xml_attr(conteudo, "class"), "descricao-conteudo"))
   # Todas as perguntas usam a faixa curta, sem cartão ou status repetido da base.
-  seletor_compacto <- xml2::xml_find_all(conteudo, ".//*[contains(@class, 'catalyser-base-selector-compact')]")
+  seletor_compacto <- xml2::xml_find_all(conteudo, ".//*[contains(@class, 'trilha-seletor-base-compact')]")
   status_base <- xml2::xml_find_all(conteudo, sprintf(".//*[@id='teste_%s-base-status']", area))
   stopifnot(length(seletor_compacto) >= 1L, length(status_base) == 0L,
-            !grepl("catalyser-base-selector card", html, fixed = TRUE))
+            !grepl("trilha-seletor-base card", html, fixed = TRUE))
   laterais <- xml2::xml_find_all(conteudo, ".//*[contains(@class, 'bslib-sidebar-layout')]")
   stopifnot(length(laterais) == length(descricao_catalogo()[[area]]),
             !any(grepl("html-fill-item|html-fill-container", xml2::xml_attr(laterais, "class"))))

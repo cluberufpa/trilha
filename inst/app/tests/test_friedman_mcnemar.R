@@ -3,6 +3,8 @@
 
 Sys.setlocale("LC_CTYPE", "Portuguese_Brazil.utf8")
 source("../../R/analises.R", encoding = "UTF-8")
+source("../../R/anova_experimentos.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 friedman_dados <- data.frame(
   bloco = rep(paste0("tanque_", 1:6), each = 3),
@@ -47,7 +49,7 @@ stopifnot(
       resposta = "crescimento", condicao = "condicao", bloco = "bloco",
       ajuste_p = "holm", nivel_confianca = 0.95
     )), friedman_dados
-  ), "resultado_catalyser")
+  ), "resultado_trilha")
 )
 
 cat("OK: Friedman, pós-teste, bloco incompleto e McNemar validados.\n")

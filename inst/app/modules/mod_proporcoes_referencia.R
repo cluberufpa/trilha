@@ -93,11 +93,7 @@ mod_referencia_ui <- function(id, tipo) {
   ns <- NS(id)
   uma <- identical(tipo, "uma")
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      fill = FALSE,
-      fillable = FALSE,
-      style = "grid-template-columns: 3fr 6fr 2.5fr !important; align-items:start !important;",
+    colunas_analise(
 
       # Coluna 1: a fonte dos dados, a referência, o teste e os rótulos.
       div(

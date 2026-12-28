@@ -16,7 +16,7 @@ for (alternativa in c("two.sided", "greater", "less")) {
       test_type = "two_ind", two_var_y = "peso_g", two_var_x = "racao",
       two_var_equal = TRUE, alternative = alternativa, conf_level = 95,
       graph_theme = "minimal", custom_title = "", custom_label_x = "", custom_label_y = "",
-      active_tab = "Tabela de Resultados"
+      active_tab = "Resultado"
     )
     session$setInputs(executar_analise = 1)
     res <- test_results()
@@ -59,7 +59,7 @@ for (alternativa in c("two.sided", "greater", "less")) {
       pair_var_y1 = "inicio", pair_var_y2 = "fim",
       alternative = alternativa, conf_level = 95,
       graph_theme = "minimal", custom_title = "", custom_label_x = "", custom_label_y = "",
-      active_tab = "Tabela de Resultados"
+      active_tab = "Resultado"
     )
     session$setInputs(executar_analise = 1)
     res <- test_results()

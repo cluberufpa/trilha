@@ -1,4 +1,5 @@
 source(file.path("tests", "carregar_trilha.R"), chdir = FALSE)
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 dados <- data.frame(
   x = 1:12,
@@ -90,7 +91,7 @@ resultados <- list(
 
 stopifnot(
   length(resultados) == 18L,
-  all(vapply(resultados, inherits, logical(1), "resultado_catalyser")),
+  all(vapply(resultados, inherits, logical(1), "resultado_trilha")),
   inherits(resultados[[2]]$objeto, "lm"),
   is.list(resultados[[3]]$objeto),
   all(vapply(resultados[[3]]$objeto, inherits, logical(1), "lm")),

@@ -5,6 +5,7 @@
 # registra os parâmetros de cada delineamento.
 
 source("app.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 quase <- function(a, b, tol = 1e-8) isTRUE(all.equal(unname(a), unname(b), tolerance = tol))
 
@@ -145,8 +146,7 @@ stopifnot(
   identical(r_dbc$efeito$Efeito, c("Blocos (tanque)", "Tratamentos (racao)")),
   inherits(r_dbc$grafico, "ggplot"), inherits(r_dbc$grafico_combinacoes, "ggplot"),
   grepl("blocos", r_dbc$narrativa, fixed = TRUE),
-  quase(trilha_anova_experimento(dbc, p_dbc_antigo)$tabela$F, r_dbc$tabela$F),
-  quase(trilha_anova_dbc(dbc, p_dbc_antigo)$tabela$F, r_dbc$tabela$F)
+  quase(trilha_anova_experimento(dbc, p_dbc_antigo)$tabela$F, r_dbc$tabela$F)
 )
 replay_dbc <- trilha_executar(execucao("execucao_0002", p_dbc_antigo), dbc)
 stopifnot(identical(replay_dbc$celulas$Letras, r_dbc$celulas$Letras))

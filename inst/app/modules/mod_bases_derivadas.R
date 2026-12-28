@@ -11,7 +11,7 @@ library(DT)
 mod_bases_derivadas_ui <- function(id) {
   ns <- NS(id)
   div(class = "derivadas-fluxo",
-    tags$link(rel = "stylesheet", href = "preparo.css"),
+    tags$link(rel = "stylesheet", href = "preparo.css?v=2"),
     h4("Preparar Bases Derivadas", class = "mb-1"),
     p(class = "small text-muted mb-2", "Uma base derivada parte da Base Compartilhada para uma análise específica. Seus ajustes não alteram a base de origem."),
     conditionalPanel(condition = sprintf("output['%s'] == 'sim'", ns("tem_bases")),
@@ -168,7 +168,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
       updateTextInput(session, "nome_r", value = "base_derivada")
       updateTextAreaInput(session, "descricao", value = "")
       bslib::nav_select("bases_derivadas_subabas", "etapas", session = session)
-      showNotification(sprintf("Base '%s' criada como rascunho.", nova$nome_r),
+      showNotification(sprintf("Base '%s' criada. Monte a receita e finalize o preparo.", nova$nome_r),
                        type = "message", duration = 5)
     })
 
@@ -176,7 +176,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
     tabela_atual <- reactive({ bases_tabela(registros(), caches(), revisao_atual()) })
 
     output$gestao_vazia <- renderUI({
-      if (!nrow(tabela_atual())) p(class = "alert alert-info mt-3", "Nenhuma derivada criada. Use o formulário ao lado para criar a primeira.")
+      if (!nrow(tabela_atual())) p(class = "alert alert-info mt-3", "Nenhuma derivada criada. Use o formulário desta tela para criar a primeira.")
     })
     output$preview_compartilhada <- renderDT({
       d <- dados_raiz()
@@ -541,7 +541,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
               choices = categoricas, selected = coluna
             ),
             radioButtons(
-              ns("ramo_cont_percentual"), "Percentual na base tidy:",
+              ns("ramo_cont_percentual"), "Percentual na tabela:",
               choices = c(
                 "Somente contagens" = "none",
                 "Percentual da linha" = "row",
@@ -569,7 +569,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
       if (is.null(base)) return(NULL)
       etapas <- base$etapas %||% list()
       if (!length(etapas))
-        return(div(class = "alert alert-light border", "Receita vazia: o ramo ainda é idêntico à Base Compartilhada (dados_analise)."))
+        return(div(class = "alert alert-light border", "Receita vazia: esta base ainda é igual à Base Compartilhada."))
       tags$ol(
         class = "preparo-etapas preparo-etapas-finas mb-3",
         lapply(seq_along(etapas), function(i) {
@@ -745,31 +745,31 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
       i <- indice_etapa()
       if (is.na(i) || i <= 1L) return()
       executar_edicao(function(rs, base) bases_mover_etapa(rs, base$id, i, "subir"),
-                       "Etapa movida. Recalcule o ramo quando terminar.", i - 1L)
+                       "Etapa movida. Clique em Recalcular quando terminar.", i - 1L)
     })
     observeEvent(input$etapa_descer, {
       i <- indice_etapa(); base <- base_selecionada()
       if (is.null(base) || is.na(i) || i >= length(base$etapas %||% list())) return()
       executar_edicao(function(rs, base) bases_mover_etapa(rs, base$id, i, "descer"),
-                       "Etapa movida. Recalcule o ramo quando terminar.", i + 1L)
+                       "Etapa movida. Clique em Recalcular quando terminar.", i + 1L)
     })
     observeEvent(input$etapa_alternar, {
       i <- indice_etapa(); if (is.na(i)) return()
       executar_edicao(function(rs, base) bases_alternar_etapa(rs, base$id, i),
-                       "Estado da etapa alterado. Recalcule o ramo quando terminar.", i)
+                       "Estado da etapa alterado. Clique em Recalcular quando terminar.", i)
     })
     observeEvent(input$etapa_remover, {
       i <- indice_etapa(); if (is.na(i)) return()
       executar_edicao(function(rs, base) bases_remover_etapa(rs, base$id, i),
-                       "Etapa removida. Recalcule o ramo quando terminar.", max(1L, i - 1L))
+                       "Etapa removida. Clique em Recalcular quando terminar.", max(1L, i - 1L))
     })
     observeEvent(input$etapas_limpar, {
       base <- base_selecionada()
       if (is.null(base) || !length(base$etapas %||% list())) return()
       showModal(modalDialog(
-        title = "Limpar a receita deste ramo?",
+        title = "Limpar a receita desta base?",
         tags$p("Todas as etapas específicas de ", tags$code(base$nome_r), " serão removidas."),
-        tags$p("A Base Compartilhada (dados_analise) e os outros ramos não serão alterados."),
+        tags$p("A Base Compartilhada e as outras bases derivadas não mudam."),
         footer = tagList(modalButton("Cancelar"),
                          actionButton(ns("confirmar_limpar_etapas"), "Limpar receita",
                                       icon = icon("broom"), class = "btn-danger"))
@@ -777,7 +777,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
     })
     observeEvent(input$confirmar_limpar_etapas, {
       concluido <- executar_edicao(function(rs, base) bases_limpar_etapas(rs, base$id),
-                                    "Receita limpa. O ramo voltou a ser equivalente à Base Compartilhada (dados_analise).")
+                                    "Receita limpa. Esta base voltou a ser igual à Base Compartilhada.")
       if (isTRUE(concluido)) removeModal()
     })
 
@@ -878,15 +878,15 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
         ),
         if (identical(estado_cache, "Desatualizada"))
           div(class = "alert alert-warning mt-2 mb-0", style = "font-size:0.82rem; padding:8px 10px;",
-              "A Base Compartilhada (dados_analise) ou a receita mudou. A última prévia foi preservada, mas esta base não poderá alimentar análises antes de ser recalculada."),
+              "A Base Compartilhada ou a receita mudou. Clique em Recalcular antes de usar esta base numa análise. A prévia abaixo é a anterior."),
         if (identical(estado_cache, "Com erro"))
           div(class = "alert alert-danger mt-2 mb-0", style = "font-size:0.82rem; padding:8px 10px;",
-              strong("Erro isolado neste ramo: "), paste(unlist(entrada$erros), collapse = "; "),
+              strong("Erro só nesta base: "), paste(unlist(entrada$erros), collapse = "; "),
               if (isTRUE(entrada$preview_anterior))
                 tags$span(" A tabela exibida é a última prévia válida e não poderá alimentar análises.")),
         if (!length(base$etapas %||% list()))
           div(class = "alert alert-warning mt-2 mb-0", style = "font-size:0.82rem; padding:8px 10px;",
-              "Este ramo ainda é idêntico à Base Compartilhada (dados_analise). Use o editor de receita para adicionar preparo específico.")
+              "Esta base ainda é igual à Base Compartilhada. Acrescente à receita o preparo que só ela precisa.")
       )
     })
 
@@ -900,7 +900,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
       cache_bases_rv(bases_cache_gravar(caches(), base$id, entrada))
       if (length(entrada$erros)) {
         showNotification(
-          paste("O ramo foi isolado com erro:", paste(unlist(entrada$erros), collapse = "; ")),
+          paste("Esta base ficou com erro, e as outras seguem funcionando:", paste(unlist(entrada$erros), collapse = "; ")),
           type = "error", duration = 12
         )
       } else {
@@ -926,10 +926,10 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
       if (!identical(base$estado, "rascunho")) return(tagList(
         p(class = "small text-muted", "Preparo finalizado. Clique em Reabrir Preparo para editar."),
         tags$fieldset(disabled = "disabled", class = "preparo-somente-leitura",
-          mod_organizar_variaveis_ui(ns("organizar_final"), somente_controles = TRUE))))
+          mod_organizar_variaveis_ui(ns("organizar_final")))))
       if (!identical(bases_estado_cache(base, cache_selecionado(), revisao_atual()), "Atualizada"))
         return(tagList(p("Recalcule para editar as variáveis atuais."), actionButton(ns("recalcular_receita"), "Recalcular", class = "btn-primary")))
-      mod_organizar_variaveis_ui(ns("organizar_final"), somente_controles = TRUE)
+      mod_organizar_variaveis_ui(ns("organizar_final"))
     })
     organizacao_final <- mod_organizar_variaveis_server("organizar_final", reactive({
       base <- base_selecionada(); req(base)
@@ -972,7 +972,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
       if (is.null(base)) { showNotification("Selecione uma base.", type = "warning"); return() }
       registro_bases_rv(bases_reabrir(registros(), base$id))
       bslib::nav_select("bases_derivadas_subabas", "etapas", session = session)
-      showNotification(sprintf("Base '%s' reaberta como rascunho.", base$nome_r), type = "message")
+      showNotification(sprintf("Base '%s' reaberta para edição.", base$nome_r), type = "message")
     })
 
     observeEvent(input$renomear, {
@@ -1010,8 +1010,8 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
       if (is.null(base)) { showNotification("Selecione uma base.", type = "warning"); return() }
       showModal(modalDialog(
         title = "Excluir base derivada?",
-        tags$p("Esta ação remove apenas o ramo ", tags$code(base$nome_r),
-               ". A Base Compartilhada (dados_analise) não será alterada."),
+        tags$p("Esta ação remove só a base ", tags$code(base$nome_r),
+               ". A Base Compartilhada não muda."),
         tags$p(strong("A exclusão não pode ser desfeita nesta sessão.")),
         footer = tagList(modalButton("Cancelar"),
                          actionButton(ns("confirmar_excluir"), "Excluir base",

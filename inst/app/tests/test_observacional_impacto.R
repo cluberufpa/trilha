@@ -1,4 +1,4 @@
-# Executar a partir de catalyser/inst/app.
+# Executar a partir de TRILHA/inst/app.
 # Antes/depois são períodos; A01/D01 identificam as campanhas em cada período.
 # A coleta preserva sítio × campanha × subamostra, inclusive no CI (só depois).
 library(shiny)

@@ -23,14 +23,12 @@ humaniza_rotulo <- function(x) {
 mod_mapa_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1),
-      style = "grid-template-columns: 2.8fr 7fr 2.8fr !important;",
+    colunas_analise(
 
       # COLUNA 1: CONFIGURAÇÃO
       div(
         card(
-          card_header("Configuração do Mapa"),
+          card_header("Configuração — Coroplético"),
           card_body(
             style = "padding: 12px 15px;",
             helpText(HTML("Preencha em 3 passos:<br>1) coluna com a <b>sigla do estado</b> (UF: PR, SP…);<br>2) a <b>variável numérica</b> a mapear;<br>3) se houver vários anos, escolha um em <b>Filtrar por</b>."),
@@ -48,15 +46,15 @@ mod_mapa_ui <- function(id) {
             conditionalPanel(
               condition = sprintf("input['%s'] == 'classes'", ns("map_mode")),
               numericInput(ns("n_classes"), "Nº de classes:", value = 5, min = 3, max = 8, step = 1),
-              checkboxInput(ns("isolar_outlier"), "Isolar outliers (faixa própria no topo)", value = TRUE)
+              checkboxInput(ns("isolar_outlier"), "Separar os valores muito altos numa faixa própria", value = TRUE)
             )
           )
         ),
         card(
-          card_header("Pacote de Estudo R/Quarto"),
+          card_header("Projeto R do mapa"),
           card_body(
             style = "padding: 12px 15px;",
-            downloadButton(ns("download_project_zip"), "Exportar Projeto R (.zip)", class = "btn-primary w-100"),
+            downloadButton(ns("download_project_zip"), "Baixar o projeto do mapa (.zip)", class = "btn-primary w-100"),
             helpText("Gera um pacote com o código geobr + ggplot2 do mapa.", style = "margin-top: 10px; font-size: 0.85rem;")
           )
         )
@@ -74,7 +72,7 @@ mod_mapa_ui <- function(id) {
 
       # COLUNA 3: PERSONALIZAÇÃO
       card(
-        card_header("Personalização Visual"),
+        card_header("Rótulos e aparência"),
         card_body(
           style = "padding: 12px 15px;",
           textInput(ns("custom_title"), "Título:", value = ""),
@@ -158,9 +156,9 @@ mod_mapa_server <- function(id, data_rv, import_info) {
                     paste0(
                       "Para usar os mapas, instale os pacotes 'sf' e 'geobr':\n",
                       "    install.packages(c('sf','geobr'))\n\n",
-                      "Atencao: sf e geobr dependem de bibliotecas de fonte. No Windows pode ",
-                      "ser necessario instalar o Rtools antes (https://cran.r-project.org/bin/windows/Rtools/ ",
-                      "ou o tutorial do curso). As demais analises da Trilha NAO precisam desses pacotes."
+                      "Rode a linha acima no Console do RStudio e abra a Trilha de novo. ",
+                      "No Windows, eles vêm prontos do CRAN. ",
+                      "As outras telas da Trilha não precisam desses pacotes."
                     )))
       out <- tryCatch(geobr::read_state(code_state = "all", year = 2020, showProgress = FALSE),
                       error = function(e) e)

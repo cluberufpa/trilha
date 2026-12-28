@@ -11,12 +11,12 @@
 # =============================================================================
 
 localizar_descricao <- function() {
-  candidatos <- file.path(c(".", "catalyser", "..", file.path("..", "..")), "DESCRIPTION")
+  candidatos <- file.path(c(".", "TRILHA", "..", file.path("..", "..")), "DESCRIPTION")
   encontrado <- candidatos[file.exists(candidatos)]
   if (!length(encontrado)) {
     stop(paste0(
       "Nao encontrei o DESCRIPTION a partir de '", getwd(), "'.\n",
-      "  Solucao: rode este script a partir da pasta do pacote catalyser."
+      "  Solucao: rode este script a partir da pasta do pacote trilha."
     ), call. = FALSE)
   }
   encontrado[[1]]

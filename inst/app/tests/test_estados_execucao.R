@@ -2,6 +2,7 @@
 # Executar a partir de inst/app.
 
 source("app.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 dados_teste <- data.frame(
   ano = rep(2021:2025, each = 4),
@@ -41,21 +42,6 @@ dados_sexo_inconsistente$sexo <- c("F", "F", "F", "M", "M", "M")
 stopifnot(is.null(teste_t_validar_duas_amostras(
   dados_sexo_inconsistente, "cpue", "sexo"
 )))
-
-testServer(mod_descr_stats_server, args = list(data_rv = dados_rv, import_info = info_rv), {
-  session$setInputs(
-    vars_selected = c("captura_t", "cpue"), var_group = "sexo",
-    show_n = TRUE, show_nas = TRUE, show_mean = TRUE, show_median = TRUE,
-    show_sd = TRUE, show_var = FALSE, show_minmax = TRUE, show_quartiles = TRUE
-  )
-  session$setInputs(executar_analise = 1)
-  estado <- estado_execucao()
-  stopifnot(
-    identical(estado$analise_id, "descr_stats"),
-    identical(estado$parametros$grupo, "sexo"),
-    "tabela" %in% estado$saidas_disponiveis
-  )
-})
 
 testServer(mod_regression_server, args = list(data_rv = dados_rv, import_info = info_rv), {
   session$setInputs(

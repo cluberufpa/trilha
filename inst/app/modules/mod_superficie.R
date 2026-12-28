@@ -48,9 +48,7 @@ superficie_validar <- function(df, p) {
 mod_superficie_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(
-      col_widths = c(1, 1, 1), fill = FALSE, fillable = FALSE,
-      style = paste("grid-template-columns: 3fr 6fr 2.5fr !important;", "align-items:start !important;"),
+    colunas_analise(
 
       # Coluna 1: a resposta, os dois preditores e as repetições.
       div(

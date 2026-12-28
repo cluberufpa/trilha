@@ -182,20 +182,7 @@ mod_experimental_design_ui_legado <- function(id, variaveis_ui = NULL, tipo_fixo
           card_body(if (identical(tipo_fixo, "DIC")) conceitos_dic_ui() else if (layout_integrado) conceitos_experimentais_ui(tipo_fixo) else conceitos_planejamento_apoio_ui("experimental")))
       ))
   exportacao_ui <- div(
-        card(
-          card_header("Relatório e Projeto R"),
-          card_body(
-            style = "padding: 12px 15px;",
-            div(
-              class = "alert alert-light border small mb-0",
-              icon("file-export"), " ",
-              "Baixe o Projeto R em ",
-              strong("Comunicação de Resultados"), ". Execute a análise, clique em ",
-              strong("Adicionar ao Projeto R"), " e escolha lá os componentes do relatório. ",
-              "No RStudio, abra o projeto e use Render para gerar o caderno HTML e o Word."
-            )
-          )
-        )
+        escolha_card_projeto()
       )
   div(class = if (layout_integrado) paste("exp-estudio exp-padrao", if (identical(tipo_fixo, "DIC")) "exp-dic" else paste0("exp-", tolower(tipo_fixo))) else "exp-estudio",
     `data-experimental-tipo` = tipo_fixo,

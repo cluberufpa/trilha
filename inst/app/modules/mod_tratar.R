@@ -1,4 +1,4 @@
-# Módulo "Adicionar Tratamentos à Base" para a Trilha (Fase 2)
+# As etapas de limpeza e de cálculo da Base Compartilhada
 # ---------------------------------------------------------------------------
 # Edita o PIPELINE de preparo GLOBAL (pipeline_rv, criado no app). O dados_analise
 # do app e o REPLAY desse pipeline sobre a base_resolvida (ordem LOGICA); a trilha
@@ -10,7 +10,8 @@ library(shiny)
 library(bslib)
 library(DT)
 
-mod_tratar_ui <- function(id, checagem_ui = NULL, somente_controles = FALSE, separar_controles = FALSE) {
+# Devolve as partes do formulário; Preparar Base Compartilhada as distribui na tela.
+mod_tratar_ui <- function(id) {
   ns <- NS(id)
   selecao <- tagList(
             tags$style(HTML(sprintf(
@@ -169,106 +170,7 @@ mod_tratar_ui <- function(id, checagem_ui = NULL, somente_controles = FALSE, sep
   )
   adicionar <- actionButton(ns("add_etapa"), "Adicionar etapa do preparo",
     icon = icon("plus"), class = "btn-primary mt-2")
-  # Permite distribuir os mesmos controles na aba de preparo, sem duplicar entradas.
-  if (isTRUE(separar_controles)) return(list(selecao = selecao, colunas = colunas, parametros = parametros, adicionar = adicionar))
-  controles <- card(card_header("Adicionar etapa do preparo"),
-    card_body(style = "padding: 12px 15px;", selecao, colunas, parametros, adicionar))
-  if (isTRUE(somente_controles)) return(controles)
-
-  conteudo_tratamentos <- layout_columns(
-      col_widths = c(1, 1, 1),
-      style = "grid-template-columns: 3.4fr 6.1fr 2.5fr !important;",
-
-      div(
-        controles,
-
-        card(
-          card_header("2. Tratamentos adicionados"),
-          card_body(
-            style = "padding: 12px 15px;",
-            uiOutput(ns("trilha_display")),
-            hr(style = "margin: 8px 0;"),
-            selectInput(ns("etapa_sel"), "Etapa selecionada:", choices = NULL),
-            div(class = "d-flex gap-2",
-              actionButton(ns("subir"), NULL, icon = icon("arrow-up"),
-                           class = "btn-outline-secondary btn-sm", title = "Subir"),
-              actionButton(ns("descer"), NULL, icon = icon("arrow-down"),
-                           class = "btn-outline-secondary btn-sm", title = "Descer"),
-              actionButton(ns("ativar"), NULL, icon = icon("power-off"),
-                           class = "btn-outline-secondary btn-sm", title = "Ativar/Desativar"),
-              actionButton(ns("remover"), NULL, icon = icon("trash"),
-                           class = "btn-outline-danger btn-sm", title = "Remover"),
-              actionButton(ns("limpar"), NULL, icon = icon("broom"),
-                           class = "btn-outline-danger btn-sm", title = "Limpar toda a trilha")),
-            helpText("Reordenar re-deriva os dados como se a etapa sempre estivesse ali.")
-          )
-        )
-      ),
-
-      navset_card_tab(
-        nav_panel(
-          title = "Resultado", icon = icon("table"),
-          card_body(style = "padding: 10px 15px;", DTOutput(ns("preview_depois")))
-        ),
-        nav_panel(
-          title = "Original", icon = icon("table-list"),
-          card_body(style = "padding: 10px 15px;", DTOutput(ns("preview_antes")))
-        ),
-        nav_panel(
-          title = "Script de preparo", icon = icon("code"),
-          card_body(style = "padding: 10px 15px;",
-            tags$pre(style = "white-space: pre-wrap; font-size: 0.82rem;",
-                     verbatimTextOutput(ns("script_preview"))))
-        )
-      ),
-
-      div(
-        card(
-          card_header("Exportar"),
-          card_body(
-            style = "padding: 12px 15px;",
-            uiOutput(ns("status_indicador")),
-            hr(style = "margin: 10px 0;"),
-            downloadButton(ns("baixar_script"), "Baixar script de preparo (.R)",
-                           class = "btn-outline-secondary btn-sm w-100 mb-2"),
-            downloadButton(ns("baixar_dados"), "Baixar dados preparados (.xlsx)",
-                           class = "btn-outline-primary btn-sm w-100 mb-2"),
-            hr(style = "margin: 10px 0;"),
-            div(class = "alert alert-info", style = "padding:8px 10px; font-size:0.82rem; margin-bottom:0;",
-                icon("wand-magic-sparkles"),
-                " As análises já usam esta trilha automaticamente (é a camada mais externa do dataset ativo).")
-          )
-        ),
-        card(
-          card_header("Sobre a trilha"),
-          card_body(
-            style = "padding: 12px 15px; font-size: 0.8rem; line-height: 1.4;",
-            tags$p(style = "margin: 0 0 6px;", "A trilha é a ", strong("ordem lógica"),
-                   " do preparo — não a ordem em que você clicou."),
-            tags$p(style = "margin: 0 0 6px;",
-                   "Na Base Compartilhada, a redução de linhas fica restrita à remoção de duplicatas ou ao tratamento de dados faltantes."),
-            tags$p(style = "margin: 0;", "Ela gera o script reprodutível e, no futuro, a seção ",
-                   strong("Preparação dos dados"), " do relatório.")
-          )
-        )
-      )
-    )
-
-  if (is.null(checagem_ui)) {
-    return(tagList(conteudo_tratamentos))
-  }
-
-  tagList(
-    tags$style(HTML(sprintf(
-      "#%s > .nav { margin-bottom: 10px; }",
-      ns("tratamentos_subabas")
-    ))),
-    tabsetPanel(
-      id = ns("tratamentos_subabas"),
-      tabPanel("Tratamentos e trilha", conteudo_tratamentos),
-      tabPanel("Checagem Final da Base Compartilhada", checagem_ui)
-    )
-  )
+  list(selecao = selecao, colunas = colunas, parametros = parametros, adicionar = adicionar)
 }
 
 mod_tratar_server <- function(id, base_rv, replay_rv, pipeline_rv, import_info, base_externa_rv = NULL, grupo_rv = NULL) {
@@ -461,37 +363,6 @@ mod_tratar_server <- function(id, base_rv, replay_rv, pipeline_rv, import_info, 
           }))
       )
     })
-
-    output$preview_antes <- renderDT({
-      req(base_data())
-      datatable(head(base_data(), 100), options = list(scrollX = TRUE, pageLength = 10), rownames = FALSE)
-    })
-    output$preview_depois <- renderDT({
-      validate(need(length(pipeline_rv()) > 0, "Adicione uma etapa para ver o resultado aqui."))
-      datatable(head(df_res(), 200), options = list(scrollX = TRUE, pageLength = 12), rownames = FALSE)
-    })
-    output$script_preview <- renderText({ gerar_script_preparo(pipeline_rv(), import_info(), base_extra = base_ext()$codigo) })
-
-    output$status_indicador <- renderUI({
-      ps <- pipeline_rv()
-      if (!length(ps)) return(div(style = "color:#888; font-size:0.85rem;", "Nenhum tratamento adicionado."))
-      r <- df_res(); n_ativas <- sum(vapply(ps, function(e) isTRUE(e$ativa), logical(1)))
-      n_erros <- length(resultado()$erros)
-      div(style = "font-size:0.85rem;",
-          span(style = "color:#2E7D8F; font-weight:600;", "Tratamentos adicionados"), br(),
-          sprintf("%d etapa(s) - %d ativa(s) - %d linhas x %d colunas", length(ps), n_ativas, nrow(r), ncol(r)),
-          if (n_erros > 0) tagList(br(), span(style = "color:#E76F51; font-weight:600;",
-                                              sprintf("%d etapa(s) com erro", n_erros))))
-    })
-
-    output$baixar_script <- downloadHandler(
-      filename = function() paste0("preparo_dados_", Sys.Date(), ".R"),
-      content  = function(file) writeLines(gerar_script_preparo(pipeline_rv(), import_info(), base_extra = base_ext()$codigo), file)
-    )
-    output$baixar_dados <- downloadHandler(
-      filename = function() paste0("dados_preparados_", Sys.Date(), ".xlsx"),
-      content  = function(file) { req(length(pipeline_rv()) > 0); writexl::write_xlsx(df_res(), file) }
-    )
   })
 }
 

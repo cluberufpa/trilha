@@ -4,6 +4,7 @@
 # marcado, os dados que não servem são explicados, e a análise sai pela rota
 # ClaRa e pelo projeto com várias análises.
 source("app.R", encoding = "UTF-8")
+source("tests/apoio_contas_r_comum.R", encoding = "UTF-8")
 
 dados_clara <- function(nome) {
   ambiente <- new.env()
