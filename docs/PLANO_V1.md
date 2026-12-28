@@ -79,7 +79,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 22 | ~~Importar, preparar e bases derivadas, com uma planilha suja~~ (feita) |
 | 23 | ~~Planejamentos e Laboratório de Conceitos~~ (feita) |
 | 23A | ~~Planejar um experimento para superfície de resposta: o fatorial 3 × 3 com repetições, e só ele (decisão 11)~~ (feita). A figura em 3D espera o script do professor |
-| 23B | Trazer de volta o planejamento de Monitoramento (acompanhamento no tempo), guardado em `PROJETOS_FUTUROS/` (decisão de 28/12/2026) |
+| 23B | ~~Trazer de volta o planejamento de Monitoramento (acompanhamento no tempo), guardado em `PROJETOS_FUTUROS/` (decisão de 28/12/2026)~~ (feita) |
 | 23C | "Tendência no tempo", uma análise simples em Regressões Lineares e MLG, da tela ao Projeto R (decisão de 28/12/2026) |
 | 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
 | 25 | Balanço geral: rever as funções da ClaRa e a integração com a Trilha, com o que se aprendeu em todas as sessões, e decidir com o professor como continuar (ver "O balanço geral") |
@@ -588,37 +588,46 @@ não podem mudar.
   - com resposta simulada, a planilha sorteada devolve o ótimo conhecido e a falta de ajuste é testada;
   - de passagem, em todos os planejamentos: o artigo da resposta sai da primeira palavra ("o ganho de massa"), e a
     tabela da ficha está em português.
-- **Próxima: sessão 23B.** Prompt:
+- 28/12/2026, **sessão 23B feita** (Trilha 0.3.56, ClaRa 0.43.0, sem mudança nela): o planejamento de Monitoramento
+  voltou. Como ficou, em `PLANEJAR_E_LABORATORIO.md`; o teste do professor, em
+  `testes/TESTE_PLANEJAR_MONITORAMENTO.md`. Em resumo:
+  - a escolha do delineamento separa várias unidades em poucas ocasiões (longitudinal) de um ou poucos pontos em
+    muitas ocasiões seguidas (monitoramento): são 14 percursos e 12 delineamentos;
+  - a planilha volta pela importação sem ponto a corrigir, nos três tipos, com datas e números com tipo;
+  - a tela, o texto e o Word dizem quem é a unidade, e que mais datas não são mais locais;
+  - a tela avisa quando o dia da coleta deixa um mês de fora e quando a série tem menos de dois anos;
+  - saíram das figuras e dos textos os métodos que a Trilha não tem (STL, GAM, ARIMA, GLS, correlação cruzada).
+- **Para o balanço (sessão 25):** na série com covariável, a tela diz que a Trilha não testa se a resposta acompanha a
+  covariável. A 23C responde só pela tendência. Ver se a covariável entra depois, na 1.1.
+- **Próxima: sessão 23C.** Prompt:
 
 ```text
-Sessão 23B: Planejar um acompanhamento no tempo
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 23B: Planejar um acompanhamento no tempo".
+Sessão 23C: Tendência no tempo
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 23C: Tendência no tempo".
 
-Leia TRILHA/docs/PLANO_V1.md, TRILHA/docs/PLANEJAR_E_LABORATORIO.md e
-PROJETOS_FUTUROS/estoques-series-temporais/README.md, com os documentos e a skill da pasta da-trilha/, e siga a rotina
-de uma sessão. Ela traz de volta o planejamento de Monitoramento, que saiu pronto na 0.3.28 (commit 0efb50b): série
-única, séries paralelas e série com covariável. Não cria análise: a tendência no tempo é da sessão 23C.
-
+Leia TRILHA/docs/PLANO_V1.md (o que está decidido para a 23C) e TRILHA/docs/PLANEJAR_E_LABORATORIO.md, e siga a
+rotina de uma sessão. Ela cria uma análise só, da ClaRa ao Projeto R, para uma pergunta só: a resposta aumenta ou
+diminui ao longo do tempo, descontado o mês?
 Os meus testes ficam para o fim da fila: não espere por eles.
 
-1. Copie de volta a tela, as figuras e os testes, e religue ao menu dos observacionais, montada só quando aberta. A
-   análise antiga (mod_series_temporais.R) não volta.
-2. Na escolha do delineamento, separe o longitudinal (várias unidades, poucas ocasiões) do monitoramento (um ou poucos
-   pontos, muitas ocasiões em sequência). Os outros caminhos não mudam.
-3. Passe pela conferência da sessão 23: texto, figura e tabela dizem o mesmo; fica claro quem é a unidade, e que mais
-   datas não são mais locais; a planilha preenchida volta pela importação sem ponto a corrigir; níveis sem hífen, datas e
-   números com tipo; janela estreita.
-4. Pelo registro modules/planejamento_analises.R, indique só o que existe no menu. Até a 23C, diga que a tendência
-   ainda não está na Trilha.
+1. Na ClaRa, uma função própria, com as escolhas escritas na chamada. Proposta a conferir: regressão com tendência e
+   mês, com autocorrelação entre medidas vizinhas (nlme::gls), e a mudança por ano com intervalo. Confira os números
+   contra o R comum e com séries simuladas de tendência conhecida, inclusive nenhuma. Diga o que fazer com mês
+   faltando, série curta e mais de um ponto.
+2. Ao lado, só na tela e no roteiro, nunca no Word, o que daria ignorar a autocorrelação.
+3. Na Trilha, a tela "Tendência no tempo" em Regressões Lineares e MLG, no fluxo Executar e Adicionar ao Projeto R, e o
+   molde do projeto com o Word, com a mesma chamada da tela.
+4. Em modules/planejamento_analises.R, troque o "ainda não faz" do Monitoramento pela tela nova, com o teste. A
+   planilha do Monitoramento, preenchida, tem de chegar ao Word sem preparo além do que a tela pedir.
+5. Sem previsão, sem ARIMA e sem menu próprio. A análise antiga (mod_series_temporais.R) não volta.
 
-Acrescente o desenho aos testes da sessão 23 (caminhos e planilhas). Os números das análises não mudam. Na pasta
-PROJETOS_FUTUROS, anote o que voltou, sem apagar nada.
+Escolha o conjunto de exemplo e me proponha, com a razão; anchova_norte_california era o da tela antiga. Os números das
+outras análises não mudam.
+Faça o máximo sem me esperar. Antes de fechar, veja cada tela no navegador, também em janela estreita, e abra o Word.
+Tudo em português do Brasil.
 
-Faça o máximo sem me esperar. Antes de fechar, veja cada tela no navegador, também em janela estreita. Tudo em
-português do Brasil.
-
-Para fechar: testes passando, commits, plano atualizado, um roteiro curto para eu testar e o prompt da sessão 23C
-("Sessão 23C: Tendência no tempo"), a partir do que está decidido abaixo. Pergunte antes de enviar ao GitHub.
+Para fechar: testes passando, commits nos dois repositórios, plano atualizado, um roteiro curto para eu testar e o
+prompt da sessão 24 ("Sessão 24: Limpeza do menu, da ajuda e dos textos"). Pergunte antes de enviar ao GitHub.
 ```
 
 - **O que está decidido para a 23C** (28/12/2026): uma pergunta só, "a resposta aumenta ou diminui ao longo do tempo,
@@ -627,7 +636,7 @@ Para fechar: testes passando, commits, plano atualizado, um roteiro curto para e
   com autocorrelação entre medidas vizinhas (`nlme::gls`, que a ClaRa já usa); a mudança por ano com intervalo; ao
   lado, só na tela e no roteiro, o que daria ignorar a autocorrelação. Sem previsão nem ARIMA. Escolher o conjunto de
   exemplo com o professor; `anchova_norte_california` era o da tela antiga.
-- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (112
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (121
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o
   `test_relatorio_rds.R`, que pede a pasta de um projeto.

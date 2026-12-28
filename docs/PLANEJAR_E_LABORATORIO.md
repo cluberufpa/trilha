@@ -9,7 +9,7 @@ delineamento, e os números das análises não mudaram.
 
 - O fatorial em blocos existia no menu, mas nenhuma resposta levava a ele. Agora os dez delineamentos têm caminho, e
   nenhum caminho termina sem saída. A sessão 23A acrescentou o décimo primeiro, o fatorial 3 × 3 para superfície de
-  resposta (ver `SUPERFICIE_DE_RESPOSTA.md`).
+  resposta (ver `SUPERFICIE_DE_RESPOSTA.md`); a 23B, o décimo segundo, o Monitoramento.
 - As telas citavam análises com nomes que não estão no menu. Um registro só, `modules/planejamento_analises.R`, diz
   que análise cada delineamento indica, e o teste confere cada nome contra o menu. Entraram as novas: doses,
   superfície de resposta, PERMANOVA, regressão múltipla e medidas repetidas.
@@ -42,6 +42,21 @@ delineamento, e os números das análises não mudaram.
 - Em janela estreita, o croqui não se espreme e os dois painéis dos observacionais se empilham.
 - "Quanto amostrar" diz o que fazer antes do primeiro cálculo.
 
+## Monitoramento: o acompanhamento no tempo (sessão 23B, Trilha 0.3.56)
+
+A tela que saiu na 0.3.28 voltou, com série única, séries paralelas e série com covariável.
+
+- **Longitudinal ou monitoramento?** Várias unidades em poucas ocasiões é longitudinal: a pergunta é se elas ou os
+  grupos evoluem de forma diferente. Um ou poucos pontos em muitas ocasiões seguidas é monitoramento: a pergunta é
+  sobre a série. A escolha do delineamento faz essa pergunta; os outros caminhos não mudaram.
+- **Quem é a unidade.** O ponto. Sessenta meses num porto não são 60 locais, e a frase sai no esboço, no texto e no Word.
+- **O calendário.** A tela avisa quando o dia da coleta deixa de fora o primeiro ou o último mês, e quando a série tem
+  menos de dois anos, porque aí não se separa a tendência da época do ano.
+- **A planilha.** Só a aba `dados` se analisa. A covariável medida em cada linha entra nela; a que vale para várias
+  linhas, como a chuva do mês em toda a região, fica em aba própria, para um valor só não parecer várias medições.
+- **As análises.** A série se vê em "Linhas para eixo ordenado". Até a sessão 23C, a tela diz que a tendência ainda não
+  está na Trilha e pede para não usar a regressão linear simples no lugar.
+
 ## O que fica para a 1.1
 
 - Os visualizadores do Laboratório que ainda não existem: Lei dos Grandes Números, intervalo de confiança,
@@ -64,4 +79,5 @@ mostra o que funciona (decisão do professor, 28/12/2026; Trilha 0.3.54). O cód
 |---|---|
 | `test_planejamento_analises.R` | todos os caminhos da escolha e o nome de cada análise no menu |
 | `test_planilhas_coleta_experimentais.R` e `test_planilhas_coleta_observacionais.R` | a planilha de cada delineamento, preenchida com dados inventados, na conferência da importação |
+| `test_monitoramento*.R` | calendário, contagens, textos, planilha e Word do Monitoramento |
 | `test_lab_contas.R` | as contas dos simuladores contra o R comum e simulações, também nos extremos dos controles |

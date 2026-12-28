@@ -1,5 +1,13 @@
 # Arquitetura da CatalyseR — mapa de entrada
 
+### O planejamento de Monitoramento voltou (0.3.56, 28/12/2026)
+
+`mod_monitoramento.R` está de novo no menu dos observacionais, montado quando aberto. O guia de escolha tem 14
+percursos e 12 delineamentos. A análise antiga (`mod_series_temporais.R`) não voltou. A tela usa as funções comuns
+da planilha (`ficha_planejamento.R`) e o registro `planejamento_analises.R`. A covariável medida em cada linha fica
+na aba `dados`; as outras, nas abas `cov_n`. O que está escrito abaixo sobre a saída vale até a 0.3.55. Decisões em
+`docs/PLANEJAR_E_LABORATORIO.md`.
+
 ### Monitoramento e séries temporais saíram (0.3.28, 24/12/2026)
 
 O planejamento Monitoramento e o menu Séries Temporais saíram da Trilha por decisão
