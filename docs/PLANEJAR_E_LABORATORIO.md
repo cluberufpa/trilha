@@ -52,9 +52,10 @@ delineamento, e os números das análises não mudaram.
 
 ## O que repete outra tela
 
-Nenhuma tela que funciona repete outra. O que pode sair são os itens "em construção" do Laboratório e os três de
+Nenhuma tela que funciona repete outra. Saíram do menu até a 1.1 os itens "em construção" do Laboratório e os três de
 Mapear e Analisar (Densidade de ocorrências, Dependência espacial e Ambiente nos pontos): o plano diz que o menu só
-mostra o que funciona. **Espera a decisão do professor;** nada foi retirado.
+mostra o que funciona (decisão do professor, 28/12/2026; Trilha 0.3.54). O código ficou guardado em
+`laboratorio_catalogo(todos = TRUE)` e em `mapas_itens_guardados()`, no `app.R`.
 
 ## Testes
 

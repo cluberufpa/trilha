@@ -265,6 +265,39 @@ mapas_em_preparacao <- function(titulo, pergunta, texto) {
   )
 }
 
+# Itens fora do menu até a 1.1 (decisão do professor, 28/12/2026): o menu só mostra o
+# que funciona. Quando um ficar pronto, ele volta ao menu Mapear e Analisar.
+mapas_itens_guardados <- function() list(
+  nav_panel(
+    title = "Densidade de ocorrências",
+    icon = icon("fire"),
+    mapas_em_preparacao(
+      "Densidade de ocorrências",
+      "Onde se concentram os registros de ocorrência ou de captura?",
+      "Mostra as áreas com mais registros quando há muitos pontos. A concentração também reflete onde houve mais esforço de coleta, então a leitura deve considerar o esforço. O módulo já existe (mod_mapa_densidade.R) e será ligado aqui."
+    )
+  ),
+  nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Analisando o espaço")),
+  nav_panel(
+    title = "Dependência espacial",
+    icon = icon("circle-nodes"),
+    mapas_em_preparacao(
+      "Dependência espacial",
+      "Pontos vizinhos se parecem? Posso tratar as observações como independentes?",
+      "Calcula o índice de Moran, com teste por permutação, e mostra o variograma empírico. Se os vizinhos se parecem, tratar os pontos como independentes subestima a variação, o que é uma forma de pseudorreplicação."
+    )
+  ),
+  nav_panel(
+    title = "Ambiente nos pontos",
+    icon = icon("temperature-half"),
+    mapas_em_preparacao(
+      "Ambiente nos pontos",
+      "O ambiente (temperatura, clorofila, profundidade) ajuda a explicar a variação?",
+      "Coloca a camada ambiental como contexto dos pontos de coleta e extrai o valor em cada estação, criando uma coluna nova para uma análise seguinte (regressão ou ANOVA). Aproveitará o módulo mod_mapa_raster.R."
+    )
+  )
+)
+
 # O mesmo cartão serve a qualquer item de menu ainda em preparação.
 em_preparacao <- mapas_em_preparacao
 
@@ -1267,9 +1300,9 @@ ui <- page_navbar(
     )
   ),
 
-  # 11. Mapear e Analisar (antigo "Mapas"): mesma posição na barra, dois grupos.
+  # 11. Mapear e Analisar (antigo "Mapas"): mesma posição na barra.
   # O mapa de estações foi para Planejando a Pesquisa > Onde amostrar.
-  # Itens marcados "em preparação" guardam o lugar dos módulos que ainda virão.
+  # Os três itens que ainda virão estão guardados em mapas_itens_guardados().
   nav_menu(
     title = HTML("Mapear e<br>Analisar"),
     icon = icon("map", class = "cor-menu-mapas"),
@@ -1281,34 +1314,6 @@ ui <- page_navbar(
     painel_sob_demanda("mapa_bolhas",
       title = "Bolhas proporcionais", icon = icon("circle-dot"),
       conteudo = function() mod_mapa_pontos_ui("mapa_bolhas", "bolhas")
-    ),
-    nav_panel(
-      title = "Densidade de ocorrências",
-      icon = icon("fire"),
-      mapas_em_preparacao(
-        "Densidade de ocorrências",
-        "Onde se concentram os registros de ocorrência ou de captura?",
-        "Mostra as áreas com mais registros quando há muitos pontos. A concentração também reflete onde houve mais esforço de coleta, então a leitura deve considerar o esforço. O módulo já existe (mod_mapa_densidade.R) e será ligado aqui."
-      )
-    ),
-    nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Analisando o espaço")),
-    nav_panel(
-      title = "Dependência espacial",
-      icon = icon("circle-nodes"),
-      mapas_em_preparacao(
-        "Dependência espacial",
-        "Pontos vizinhos se parecem? Posso tratar as observações como independentes?",
-        "Calcula o índice de Moran, com teste por permutação, e mostra o variograma empírico. Se os vizinhos se parecem, tratar os pontos como independentes subestima a variação, o que é uma forma de pseudorreplicação."
-      )
-    ),
-    nav_panel(
-      title = "Ambiente nos pontos",
-      icon = icon("temperature-half"),
-      mapas_em_preparacao(
-        "Ambiente nos pontos",
-        "O ambiente (temperatura, clorofila, profundidade) ajuda a explicar a variação?",
-        "Coloca a camada ambiental como contexto dos pontos de coleta e extrai o valor em cada estação, criando uma coluna nova para uma análise seguinte (regressão ou ANOVA). Aproveitará o módulo mod_mapa_raster.R."
-      )
     )
   ),
 

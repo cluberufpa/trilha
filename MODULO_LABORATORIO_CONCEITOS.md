@@ -1,6 +1,6 @@
 # Laboratório de Conceitos — visualizadores pedagógicos (apoio ao professor)
 
-**Verificado em:** Trilha 0.3.53, 28/12/2026. A revisão está em `docs/PLANEJAR_E_LABORATORIO.md`.
+**Verificado em:** Trilha 0.3.54, 28/12/2026. A revisão está em `docs/PLANEJAR_E_LABORATORIO.md`.
 
 > Repurpose do menu **"Calculando Probabilidades" → "Laboratório de Conceitos"**
 > (decidido jul/2026). Um QUARTO pilar pedagógico do ecossistema: **visualizar**
@@ -19,7 +19,9 @@ As peças comuns (sorteio, escolha do teste, figuras, textos) e a lista do menu 
 simuladores não dependem da base importada nem vão ao relatório ou ao Projeto R. `test_lab_contas.R` confere as contas
 contra o R comum.
 
-Os demais itens aparecem como "em construção". Se saem do menu até a 1.1 é decisão do professor.
+Os demais itens estão fora do menu até a 1.1 (decisão do professor, 28/12/2026). As ideias continuam no código, em
+`laboratorio_catalogo(todos = TRUE)`; ao ficar pronto, o item volta ao trocar o `lab_placeholder()` pela tela e o
+status por "Disponível".
 
 ## Objetivo
 Menu-laboratório com visualizadores INTERATIVOS (sliders + gráfico reativo) de

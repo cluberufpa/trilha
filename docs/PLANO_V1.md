@@ -31,7 +31,7 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 | **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples, retas por grupo, regressão linear múltipla e superfície de resposta, doses (polinômios ortogonais), logística binária, Poisson e binomial negativa, PCA, agrupamento hierárquico, k-means, PCoA, NMDS, PERMANOVA, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
 | **Várias análises num projeto só** | Sai em ClaRa desde a sessão 21, com um roteiro e um relatório. Os moldes antigos não existem mais |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
-| **Só anunciado no menu** | Densidade, dependência espacial, ambiente nos pontos |
+| **Guardado para a 1.1, fora do menu** | Densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
@@ -570,7 +570,9 @@ não podem mudar.
   - a planilha de coleta de cada delineamento volta pela importação sem ponto a corrigir (eram 31);
   - a correção de população pequena saiu de duas proporções e da correlação, onde tirava poder do teste;
   - as contas do Laboratório estavam certas; mudaram textos, eixos e a leitura em janela estreita.
-  Espera a decisão do professor: os itens "em construção" do Laboratório e de Mapear e Analisar saem do menu até a 1.1?
+- 28/12/2026, por decisão do professor, os itens "em construção" do Laboratório e os três de Mapear e Analisar **saíram
+  do menu até a 1.1** (Trilha 0.3.54). O código ficou guardado, e `test_menu_sem_construcao.R` confere que o menu só
+  mostra o que funciona.
 - **Próxima: sessão 23A,** planejar um experimento para superfície de resposta. Prompt da sessão:
 
 ```text

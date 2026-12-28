@@ -451,15 +451,17 @@ lab_simulador_saidas <- function(input, output, cenario, semente, cores, titulo)
   simulacao
 }
 
+# Guarda a ideia de um visualizador que ainda não existe. Nada marcado assim aparece
+# no menu nem nas abas: ao ficar pronto, troque a tela, e ele volta sozinho.
 lab_placeholder <- function(titulo, desc, icone = "flask") {
-  bslib::card(
+  structure(class = c("lab_em_construcao", "shiny.tag"), bslib::card(
     bslib::card_header(shiny::tagList(shiny::icon(icone), " ", titulo)),
     bslib::card_body(
       shiny::div(class = "alert alert-info", style = "margin-bottom:10px;", shiny::icon("hammer"), " Visualizador em construção."),
       shiny::p(desc),
       shiny::helpText("Quando for implementado, continuará autocontido: controles, gráfico e explicação, sem acessar dados de pesquisa.")
     )
-  )
+  ))
 }
 
 lab_item <- function(id, titulo, icone, status, classe, descricao, observar, tela, grupo = NULL) {
@@ -470,7 +472,7 @@ lab_item <- function(id, titulo, icone, status, classe, descricao, observar, tel
 # Um item do menu que reúne variações do mesmo conceito em abas (segunda faixa,
 # como nos resultados das análises). Cada aba é um par c(título, conteúdo).
 lab_abas <- function(id, titulo, ...) {
-  abas <- list(...)
+  abas <- Filter(function(a) !inherits(a$tela, "lab_em_construcao"), list(...))
   paineis <- lapply(abas, function(a) {
     bslib::nav_panel(title = a$titulo, icon = if (!is.null(a$icone)) shiny::icon(a$icone), a$tela)
   })
@@ -481,8 +483,9 @@ lab_aba <- function(titulo, tela, icone = NULL) list(titulo = titulo, tela = tel
 
 # A ordem daqui é a ordem usada tanto na lista do menu quanto no mapa pedagógico.
 # Os grupos seguem a pergunta que o aluno faz, não o nome da técnica.
-laboratorio_catalogo <- function() {
-  list(
+# Só entra o que está pronto; `todos = TRUE` devolve também o que está em construção.
+laboratorio_catalogo <- function(todos = FALSE) {
+  itens <- list(
     lab_item("lab_visao_geral", "Visão geral", "compass", "Disponível", "success",
       "Um mapa pedagógico para escolher o conceito antes de experimentar.",
       "Escolha um item na barra lateral para entender a pergunta e o que observar.",
@@ -495,7 +498,7 @@ laboratorio_catalogo <- function() {
       function() lab_placeholder("Lei dos Grandes Números", "A média amostral converge para o valor esperado à medida que n aumenta.", "arrow-trend-up"),
       grupo = "Da amostra à população"),
     lab_item("lab_tlc", "Teorema do Limite Central", "bell", "Disponível", "success",
-      "Mostra por que as médias de muitas amostras tendem a formar uma distribuição aproximadamente normal, mesmo quando a população não tem formato de sino. A aba Média está pronta; a aba Proporção virá depois.",
+      "Mostra por que as médias de muitas amostras tendem a formar uma distribuição aproximadamente normal, mesmo quando a população não tem formato de sino.",
       "Varie n e veja as médias se concentrarem perto do valor verdadeiro.",
       function() lab_abas("lab_tabs_tlc", "Teorema do Limite Central",
         lab_aba("Média", mod_lab_tlc_ui("lab_tlc"), "bell"),
@@ -534,7 +537,7 @@ laboratorio_catalogo <- function() {
       function() lab_placeholder("Erros e poder do teste", "Erro tipo I, erro tipo II e poder, variando efeito, n e alfa.", "scale-balanced"),
       grupo = "Testando hipóteses"),
     lab_item("lab_simulador_testes", "Simulador de testes", "flask-vial", "Disponível", "success",
-      "Reúne simuladores para ver como diferença, variação e tamanho amostral se combinam em cada teste. Teste t e ANOVA estão prontos; qui-quadrado e correlação virão depois.",
+      "Reúne simuladores para ver como diferença, variação e tamanho amostral se combinam em cada teste. Há um para o teste t e outro para a ANOVA.",
       "Mude as médias, n e o desvio-padrão; p alto não equivale a ausência de efeito.",
       function() lab_abas("lab_tabs_simulador", "Simulador de testes",
         lab_aba("Teste t", mod_lab_teste_t_ui("lab_teste_t"), "arrows-left-right"),
@@ -545,7 +548,7 @@ laboratorio_catalogo <- function() {
 
     # ---- O modelo por trás dos testes ---------------------------------------
     lab_item("lab_modelo_linear", "Um modelo, vários testes", "shapes", "Disponível", "success",
-      "Mostra que o teste t, a ANOVA e a regressão são o mesmo modelo linear, lm(), mudando só o tipo de x. Com dois grupos codificados 0 e 1, a inclinação da reta é a diferença entre as médias; com vários grupos, cada coeficiente é o salto da média de um grupo em relação à referência. As abas Dois grupos e Vários grupos estão prontas; x contínuo, ANCOVA e dois fatores virão depois.",
+      "Mostra que o teste t, a ANOVA e a regressão são o mesmo modelo linear, lm(), mudando só o tipo de x. Com dois grupos codificados 0 e 1, a inclinação da reta é a diferença entre as médias; com vários grupos, cada coeficiente é o salto da média de um grupo em relação à referência.",
       "Troque o grupo de referência: os saltos mudam, mas as médias e o F continuam os mesmos.",
       function() lab_abas("lab_tabs_modelo_linear", "Um modelo, vários testes",
         lab_aba("Dois grupos", mod_lab_ml_dois_ui("lab_ml_dois"), "arrows-left-right"),
@@ -572,6 +575,7 @@ laboratorio_catalogo <- function() {
       function() lab_placeholder("Correlação e dispersão", "Formas de dispersão, valores extremos e o coeficiente de correlação.", "chart-line"),
       grupo = "Olhando os dados")
   )
+  if (todos) itens else Filter(function(item) !identical(item$status, "Em construção"), itens)
 }
 
 # Monta os itens do menu, com um cabeçalho cada vez que o grupo muda.
@@ -593,8 +597,9 @@ laboratorio_paineis <- function() {
 mod_laboratorio_ui <- function(id) {
   ns <- shiny::NS(id)
   catalogo <- laboratorio_catalogo()
-  escolhas <- vapply(catalogo, `[[`, character(1), "titulo")
-  names(escolhas) <- vapply(catalogo, `[[`, character(1), "id")
+  # O aluno lê o título (o nome do vetor); o servidor recebe o código.
+  escolhas <- vapply(catalogo, `[[`, character(1), "id")
+  names(escolhas) <- vapply(catalogo, `[[`, character(1), "titulo")
   bslib::layout_sidebar(
     fill = FALSE,
     sidebar = bslib::sidebar(
