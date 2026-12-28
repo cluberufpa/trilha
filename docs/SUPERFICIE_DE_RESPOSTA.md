@@ -3,8 +3,8 @@
 **Situação em 27/12/2026 (Trilha 0.3.49, ClaRa 0.42.0, sessão 19):** da tela ao Projeto R em
 ClaRa, com duas funções novas, `modelar_superficie()` e `grafico_contornos()`. A tela é
 `modules/mod_superficie.R`, o tipo e o `analise_id` são `superficie`, e o molde é
-`templates/superficie_clara/`. É só o modelo: o planejamento (composto central, Box-Behnken) fica
-para o projeto de quimiometria.
+`templates/superficie_clara/`. É só o modelo. Um desenho simples de experimento
+entra na sessão 23A (ver o fim deste documento); os outros ficam para o projeto de quimiometria.
 
 ```r
 base |>
@@ -94,6 +94,36 @@ Nenhum conjunto da ClaRa tem um máximo a relatar com intervalo. Esse caso só �
 **simulados**, assim declarados nos testes. Um segundo conjunto aberto fica como reserva, fora da ClaRa: o
 crescimento da alga *Protoceratium reticulatum* por temperatura e salinidade (Zenodo,
 https://zenodo.org/records/22286950, CC BY 4.0). No dia 21 (n 71), F(3, 65) = 6,98, e o máximo também é impreciso.
+
+## O planejamento: um desenho simples (sessão 23A)
+
+Pedido do professor em 28/12/2026: a V1 deve ter um planejamento experimental para superfície de resposta, só um,
+e simples. Os candidatos, com dois fatores numéricos:
+
+| Desenho | Unidades | Níveis por fator | GL do erro entre repetições | Erro padrão médio da previsão |
+|---|---|---|---|---|
+| Fatorial 3 × 3, 2 repetições | 18 | 3 | 9 | 0,48 σ |
+| Fatorial 3 × 3, 3 repetições | 27 | 3 | 18 | 0,39 σ |
+| Composto central nas faces, 5 centros | 13 | 3 | 4 | 0,54 σ |
+
+O erro padrão é a média na região medida, com σ igual ao desvio padrão entre unidades. O Box-Behnken pede três
+fatores, e a `modelar_superficie()` aceita dois.
+
+**Proposta, a confirmar com o professor: o fatorial 3 × 3 com repetições.** O aluno já conhece o fatorial; a Trilha
+já sorteia um; todas as combinações têm repetições, e a falta de ajuste se testa bem. O composto central gasta
+menos unidades, mas quase todo o erro vem do ponto central, com só 4 graus de liberdade.
+
+O que a sessão faz:
+
+1. Um desenho novo no planejamento, sobre o sorteio do fatorial (`gerar_delineamento_fatorial()`): para cada
+   fator, o menor e o maior valor; o do meio sai sozinho. Nome, unidade e repetições, 2 ou mais.
+2. O croqui, a planilha de campo e a ficha, como nos outros. Na planilha, os níveis são números, e não A1, A2.
+3. Os textos: escolher a faixa de modo que o ótimo esperado fique no meio; cada repetição é outra unidade
+   (outro tanque), sorteada, e não outra medida do mesmo tanque, como as repetições do centro na artêmia;
+   o ótimo se confirma com um novo ensaio.
+4. A indicação da análise: "Superfície de Resposta", com a falta de ajuste marcada. A ficha não precisa chegar à
+   análise, como nos outros planejamentos.
+5. O teste: uma planilha sorteada, com resposta simulada e declarada assim, passa pela `modelar_superficie()`.
 
 ## Para a revisão do professor: a superfície em 3D
 
