@@ -27,7 +27,11 @@ clara_tela_avaliar <- function(chamada, objetos) {
 # `...` acrescenta campos próprios de uma tela (o tipo, o método usado). Na
 # descrição dos dados e nas curvas não há tamanho de efeito: efeito = FALSE.
 clara_tela_rodar <- function(chamada, df, parametros = NULL, ..., efeito = TRUE, casas = 2) {
-  resultado <- clara_tela_avaliar(chamada, list(base = df))
+  resultado <- tryCatch(clara_tela_avaliar(chamada, list(base = df)), error = function(e) {
+    # A ClaRa diz o problema; o caminho na Trilha é este.
+    if (!grepl("hífen|hífens", conditionMessage(e))) stop(e)
+    stop(paste(conditionMessage(e), "Na Trilha: Preparar Base Compartilhada > Limpeza > Padronizar texto > Trocar hífen por espaço; depois, execute de novo."), call. = FALSE)
+  })
   c(list(
     parametros = parametros,
     chamada = chamada,

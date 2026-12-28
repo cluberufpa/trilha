@@ -64,7 +64,7 @@ stopifnot(identical(as.data.frame(amb2$dados), as.data.frame(r4$df)))
 tt <- tratamentos$sortear_amostra
 stopifnot(
   grepl("excede", tt$validar(base, list(coluna = "sexo", n = 5000, semente = 42))),
-  grepl("nao existe", tt$validar(base, list(coluna = "sexo2", n = 10, semente = 42))),
+  grepl("Não existe", tt$validar(base, list(coluna = "sexo2", n = 10, semente = 42))),
   grepl("excede", tt$validar(base, list(coluna = "", n = 99999, semente = 42))),
   !is.null(tt$validar(base, list(coluna = "", n = NULL, semente = 42))),
   is.null(tt$validar(base, list(coluna = "sexo", n = 200, semente = 42)))

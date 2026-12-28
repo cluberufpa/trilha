@@ -27,7 +27,8 @@ mod_tratar_ui <- function(id, checagem_ui = NULL, somente_controles = FALSE, sep
                   "Padronizar / Escalar"          = "padronizar",
                   "Classes de tamanho (binning)"  = "binning",
                   "Remover duplicatas"            = "remover_duplicatas",
-                  "Padronizar texto"              = "padronizar_texto"
+                  "Padronizar texto"              = "padronizar_texto",
+                  "Marcar valor como ausente"     = "marcar_ausente"
                 ),
                 options = list(maxOptions = 10)
               )
@@ -52,6 +53,8 @@ mod_tratar_ui <- function(id, checagem_ui = NULL, somente_controles = FALSE, sep
         options = list(placeholder = "vazio = linhas idênticas", plugins = list("remove_button")))),
     conditionalPanel(condition = sprintf("input['%s'] == 'padronizar_texto'", ns("tipo")),
       selectInput(ns("txt_col"), "Coluna de texto:", choices = NULL)),
+    conditionalPanel(condition = sprintf("input['%s'] == 'marcar_ausente'", ns("tipo")),
+      selectInput(ns("mar_col"), "Coluna:", choices = NULL)),
     conditionalPanel(condition = sprintf("input['%s'] == 'calcular'", ns("tipo")),
       textInput(ns("calc_nome"), "Nome da nova variável:", placeholder = "Ex.: peso_kg"),
       conditionalPanel(condition = sprintf("input['%s'] == 'guiado'", ns("calc_modo")),
@@ -131,9 +134,16 @@ mod_tratar_ui <- function(id, checagem_ui = NULL, somente_controles = FALSE, sep
                 choices = c("Remover espaços extras" = "squish",
                             "minúsculas" = "minusculas",
                             "MAIÚSCULAS" = "maiusculas",
-                            "Iniciais Maiúsculas" = "titulo"),
+                            "Iniciais Maiúsculas" = "titulo",
+                            "Trocar hífen por espaço" = "hifen"),
                 selected = "squish"),
-              helpText("Reescreve a própria coluna (uniformiza nomes).")
+              helpText("Reescreve a própria coluna (uniformiza nomes). O hífen precisa sair dos grupos antes de um Tukey.")
+            ),
+
+            conditionalPanel(
+              condition = sprintf("input['%s'] == 'marcar_ausente'", ns("tipo")),
+              textInput(ns("mar_valor"), "Valor que quer dizer ausência:", placeholder = "Ex.: 0, 999 ou n/i"),
+              helpText("Use quando o zero, o 999 ou um código foi escrito no lugar de \"não medi\". O valor vira vazio (NA) e deixa de entrar nas contas.")
             ),
 
             conditionalPanel(
@@ -271,7 +281,8 @@ mod_tratar_server <- function(id, base_rv, replay_rv, pipeline_rv, import_info, 
 
     if (is.function(grupo_rv)) observeEvent(grupo_rv(), {
       escolhas <- if (identical(grupo_rv(), "limpeza")) c(
-        "Tratar dados faltantes" = "tratar_na", "Remover duplicatas" = "remover_duplicatas", "Padronizar texto" = "padronizar_texto"
+        "Tratar dados faltantes" = "tratar_na", "Remover duplicatas" = "remover_duplicatas", "Padronizar texto" = "padronizar_texto",
+        "Marcar valor como ausente" = "marcar_ausente"
       ) else c(
         "Calcular variável" = "calcular", "Reescalar unidades" = "reescalar",
         "Padronizar valores" = "padronizar", "Criar classes" = "binning", "Dicotomizar (0/1)" = "dicotomizar"
@@ -314,6 +325,7 @@ mod_tratar_server <- function(id, base_rv, replay_rv, pipeline_rv, import_info, 
       updateSelectInput(session, "bin_col", choices = num, selected = isolate(input$bin_col))
       updateSelectInput(session, "txt_col",
         choices = if (length(cat_cols)) cat_cols else names(df), selected = isolate(input$txt_col))
+      updateSelectInput(session, "mar_col", choices = names(df), selected = isolate(input$mar_col))
       updateSelectizeInput(session, "dup_cols", choices = names(df),
         selected = isolate(input$dup_cols), server = TRUE)
     })
@@ -368,7 +380,9 @@ mod_tratar_server <- function(id, base_rv, replay_rv, pipeline_rv, import_info, 
         binning = list(coluna = input$bin_col, n = input$bin_n, metodo = input$bin_metodo,
                        nome = trimws(input$bin_nome %||% "")),
         remover_duplicatas = list(colunas = input$dup_cols),
-        padronizar_texto = list(coluna = input$txt_col, metodo = input$txt_metodo)
+        padronizar_texto = list(coluna = input$txt_col, metodo = input$txt_metodo),
+        marcar_ausente = list(coluna = input$mar_col, valor = input$mar_valor %||% "",
+                              numerica = is.numeric(df[[input$mar_col %||% ""]]))
       )
       msg <- tratamentos[[tipo]]$validar(df, params)
       if (!is.null(msg)) { showNotification(msg, type = "error", duration = 8); return() }
@@ -382,27 +396,37 @@ mod_tratar_server <- function(id, base_rv, replay_rv, pipeline_rv, import_info, 
     })
 
     sel_idx <- reactive({ i <- suppressWarnings(as.integer(input$etapa_sel)); if (length(i)) i else NA_integer_ })
+    # A etapa que fica escolhida depois de a trilha mudar; NULL: a mesma posição.
+    escolher_depois <- NULL
+    falta_etapa <- function(i, ps) {
+      if (!is.na(i) && i >= 1 && i <= length(ps)) return(FALSE)
+      showNotification(if (length(ps)) "Escolha a etapa em \"Etapa selecionada\" e clique de novo." else
+        "Ainda não há etapas nesta trilha.", type = "warning", duration = 5)
+      TRUE
+    }
 
     observeEvent(input$subir, {
       i <- sel_idx(); ps <- pipeline_rv()
-      if (is.na(i) || i <= 1 || i > length(ps)) return()
+      if (falta_etapa(i, ps)) return()
+      if (i == 1L) { showNotification("Esta já é a primeira etapa.", type = "message", duration = 4); return() }
+      escolher_depois <<- i - 1L
       ps[c(i - 1L, i)] <- ps[c(i, i - 1L)]; pipeline_rv(ps)
-      updateSelectInput(session, "etapa_sel", selected = as.character(i - 1L))
     })
     observeEvent(input$descer, {
       i <- sel_idx(); ps <- pipeline_rv()
-      if (is.na(i) || i < 1 || i >= length(ps)) return()
+      if (falta_etapa(i, ps)) return()
+      if (i == length(ps)) { showNotification("Esta já é a última etapa.", type = "message", duration = 4); return() }
+      escolher_depois <<- i + 1L
       ps[c(i, i + 1L)] <- ps[c(i + 1L, i)]; pipeline_rv(ps)
-      updateSelectInput(session, "etapa_sel", selected = as.character(i + 1L))
     })
     observeEvent(input$ativar, {
       i <- sel_idx(); ps <- pipeline_rv()
-      if (is.na(i) || i < 1 || i > length(ps)) return()
+      if (falta_etapa(i, ps)) return()
       ps[[i]]$ativa <- !isTRUE(ps[[i]]$ativa); pipeline_rv(ps)
     })
     observeEvent(input$remover, {
       i <- sel_idx(); ps <- pipeline_rv()
-      if (is.na(i) || i < 1 || i > length(ps)) return()
+      if (falta_etapa(i, ps)) return()
       pipeline_rv(ps[-i])
     })
     observeEvent(input$limpar, {
@@ -419,7 +443,8 @@ mod_tratar_server <- function(id, base_rv, replay_rv, pipeline_rv, import_info, 
                 sprintf("%d. %s%s", i, if (isTRUE(ps[[i]]$ativa)) "" else "[Inativa] ", tratamentos[[ps[[i]]$tipo]]$rotulo(ps[[i]]$params)),
                 character(1))) else character(0)
       updateSelectInput(session, "etapa_sel", choices = ch,
-                        selected = isolate(input$etapa_sel))
+                        selected = if (is.null(escolher_depois)) isolate(input$etapa_sel) else as.character(escolher_depois))
+      escolher_depois <<- NULL
     }, ignoreNULL = FALSE)
 
     output$trilha_display <- renderUI({

@@ -442,7 +442,7 @@ exportacao_varias_script <- function(pecas, montagem, contexto, titulo) {
   corpo <- c(contexto$auxiliares, blocos, analises)
   fixas <- c("here", "clara")
   extras <- setdiff(exportacao_molde_pacotes(corpo), c(fixas, "flextable", "lubridate"))
-  preparar <- preparar[!grepl("^library\\((dplyr|ggplot2|readxl)\\)", preparar)]
+  preparar <- preparar[!grepl("^library\\(", preparar) | grepl("^library\\((here|clara)\\)", preparar)]
   posicao <- grep("^library\\(clara\\)", preparar)
   preparar <- append(preparar, paste0("library(", sort(unique(c("dplyr", "ggplot2", "readxl", extras))), ")"),
                      posicao - 1L)

@@ -64,14 +64,15 @@ exportacao_validar_manifesto <- function(manifesto, exigir_word = FALSE) {
   execucoes <- manifesto$execucoes %||% list()
   sem_molde <- Filter(function(x) !exportacao_item_em_clara(x), execucoes)
   if (length(sem_molde)) mensagens <- c(mensagens, exportacao_mensagem_sem_molde(sem_molde))
-  desatualizadas <- names(Filter(
+  desatualizadas <- vapply(Filter(
     function(x) !identical(x$estado_dependencia, "Atualizada"), execucoes
-  ))
+  ), function(x) paste0(x$titulo %||% "análise", if (identical(x$estado_dependencia, "Base excluída")) " (a base dela foi excluída)"), character(1))
   if (length(desatualizadas)) {
     mensagens <- c(
       mensagens,
       sprintf(
-        "Atualize as execuções dependentes antes de exportar: %s.",
+        paste("Atualize as execuções que usam dados que mudaram: %s. Abra a tela de cada uma, clique em Executar análise e",
+          "depois em Atualizar Resultado Anterior. Se ela usa uma base derivada, antes recalcule e finalize a base em Preparar Bases Derivadas."),
         paste(desatualizadas, collapse = ", ")
       )
     )
@@ -359,6 +360,9 @@ exportacao_encadear_preparo <- function(linhas, entrada = "dados_brutos", saida 
   receita <- receitas[[saida]]
   if (is.null(receita)) return(linhas)
   descricoes <- grep("^# (Etapa |Manter |Renomear |Definir |Colunas |Recodifica|Níveis |Faixa )", linhas, value = TRUE)
+  # Os títulos soltos e as listas longas de ajustes já estão nos comentários da cadeia.
+  descricoes <- descricoes[!descricoes %in% c("# Renomear variáveis", "# Recodificar categorias", "# Definir tipos das variáveis") &
+                             nchar(descricoes) <= 100L]
   if (any(grepl("^# Etapa ", descricoes))) descricoes <- grep("^# Etapa ", descricoes, value = TRUE)
   comentar <- function(x) {
     funcao <- sub("^.*::", "", paste(deparse(x[[1]]), collapse = ""))
@@ -371,7 +375,22 @@ exportacao_encadear_preparo <- function(linhas, entrada = "dados_brutos", saida 
       mutate = {
         fator <- length(args) == 1L && is.call(args[[1]]) &&
           as.character(args[[1]][[1]])[1] %in% c("as.factor", "factor")
-        if (fator && nzchar(colunas)) paste0("Define ", colunas, " como fator (categorias).")
+        texto <- paste(vapply(args, function(a) paste(deparse(a, width.cutoff = 500L), collapse = " "), ""), collapse = " ")
+        # Um comentário para cada tratamento da Trilha que se reconhece no código.
+        conhecidos <- c(
+          "str_replace_all\\(.*\"-\", \" \"\\)" = "Troca o hífen por espaço em %s.",
+          "^stringr::str_squish\\(as" = "Retira os espaços a mais em %s.",
+          "^stringr::str_to_lower" = "Escreve %s em minúsculas.",
+          "^stringr::str_to_upper" = "Escreve %s em maiúsculas.",
+          "^stringr::str_to_title" = "Escreve %s com iniciais maiúsculas.",
+          "^replace\\(.*%in%.*, NA\\)$" = "Em %s, um valor que quer dizer ausência vira NA.",
+          "^replace\\(.*is\\.na\\(" = "Preenche os valores ausentes de %s.",
+          "^recode\\(|^dplyr::recode\\(" = "Corrige a grafia ou o nome das categorias: %s.",
+          "^cut\\(" = "Divide a medida em classes: %s.",
+          "as\\.numeric\\(gsub|as\\.integer\\(gsub|converter_datas\\(" = "Define o tipo de cada coluna: %s.")
+        achado <- which(vapply(names(conhecidos), grepl, logical(1), x = texto))
+        if (length(achado) && nzchar(colunas)) sprintf(conhecidos[[achado[1]]], colunas)
+        else if (fator && nzchar(colunas)) paste0("Define ", colunas, " como fator (categorias).")
         else if (nzchar(colunas)) paste0("Calcula ou transforma: ", colunas, ".")
         else "Aplica a transformação às colunas selecionadas."
       },
@@ -6948,6 +6967,16 @@ exportacao_clara_importar <- function(import_info = list()) {
   if (identical(tools::file_path_sans_ext(origem), tools::file_path_sans_ext(planilha))) {
     linhas <- linhas[!grepl("^# Arquivo de origem: ", linhas)]
   }
+  # A planilha do projeto é a tabela como a Trilha a leu; diz o que ficou de fora.
+  mudou <- c(if (isTRUE(import_info$linha_cabecalho > 1)) sprintf("sem o que estava acima da linha %d", as.integer(import_info$linha_cabecalho)),
+    if (isTRUE(import_info$retirar_vazias) || isTRUE(import_info$retirar_linhas)) "sem as linhas e colunas vazias",
+    if (isTRUE(import_info$marcas > 0)) "com o traço e o NA escritos já como células vazias")
+  if (length(mudou)) linhas <- c(
+    if (!any(grepl("^# Arquivo de origem: ", linhas))) sprintf("# Arquivo de origem: %s.", origem),
+    linhas[grepl("^# Arquivo de origem: ", linhas)],
+    strwrap(paste0("A planilha deste projeto é a tabela como a Trilha a leu: ", paste(mudou, collapse = ", "),
+      ". O arquivo original fica com você."), 76L, prefix = "# "),
+    linhas[!grepl("^# Arquivo de origem: ", linhas)])
   # Sem linha em branco no começo nem no fim: o molde já separa as seções.
   while (length(linhas) && !nzchar(trimws(linhas[1]))) linhas <- linhas[-1]
   while (length(linhas) && !nzchar(trimws(linhas[length(linhas)]))) linhas <- linhas[-length(linhas)]
@@ -7721,6 +7750,7 @@ exportacao_criar_projeto <- function(destino, nome_projeto, dados_brutos,
     item$resultado_resumo$grupos <- length(unique(as.character(base[[p$fator]][completos])))
     item
   })
+  exportacao_conferir_etapas(dados_brutos, pipeline, base_externa)
   # Uma análise só, marcada para o relatório: o molde dela. Várias (ou uma que não
   # vai ao Word): as peças dos mesmos moldes, montadas num projeto (exportacao_varias.R).
   molde <- exportacao_molde_projeto_entrada(manifesto)
@@ -7771,6 +7801,17 @@ exportacao_criar_projeto <- function(destino, nome_projeto, dados_brutos,
 }
 
 
+# Uma etapa com erro fica sem efeito na tela; no roteiro, ela pararia tudo. Diz qual é.
+exportacao_conferir_etapas <- function(dados_brutos, pipeline = list(), base_externa = NULL) {
+  if (!length(pipeline) || !is.null(base_externa) || !is.data.frame(dados_brutos)) return(invisible(TRUE))
+  erros <- replay_pipeline(dados_brutos, pipeline)$erros
+  if (!length(erros)) return(invisible(TRUE))
+  i <- as.integer(names(erros)[1])
+  stop(sprintf(paste("A etapa %d da Base Compartilhada (%s) tem um erro: %s",
+    "Corrija, desative ou remova essa etapa em Preparar Base Compartilhada e gere o projeto de novo."),
+    i, tratamentos[[pipeline[[i]]$tipo]]$rotulo(pipeline[[i]]$params), sub("[. ]*$", ".", erros[[1]])), call. = FALSE)
+}
+
 exportacao_empacotar_projeto <- function(file, ...) {
   raiz <- tempfile("trilha_projeto_")
   dir.create(raiz, recursive = TRUE)
@@ -7793,18 +7834,7 @@ preparo_idioma_tabela <- function(colunas = NULL) {
     paginate = list(first = "Primeira", previous = "Anterior", "next" = "Próxima", last = "Última"))
 }
 
-preparo_leitura_entrada <- function(info) {
-  q <- function(x) encodeString(as.character(x), quote = '"')
-  arquivo <- info$file_name %||% "dados.xlsx"
-  if (identical(info$source, "package")) {
-    c("library(clara)",
-      sprintf("dados_brutos <- as.data.frame(carregar_dados(%s))", q(info$package_dataset)))
-  } else if (tolower(tools::file_ext(arquivo)) %in% c("csv", "txt", "tsv")) {
-    preparo_leitura_csv(info, "dados_brutos")
-  } else {
-    sprintf("dados_brutos <- as.data.frame(readxl::read_excel(%s, sheet = %s))", q(arquivo), if (is.null(info$excel_sheet)) "1" else q(info$excel_sheet))
-  }
-}
+preparo_leitura_entrada <- function(info) preparo_leitura_linhas(info, "dados_brutos")
 
 # A aba de importação e a sequência completa usam a mesma leitura.
 preparo_codigo_importacao <- function(info) {

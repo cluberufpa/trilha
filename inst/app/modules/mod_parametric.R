@@ -252,7 +252,7 @@ teste_t_validar_duas_amostras <- function(df, resposta, grupo) {
       paste0(
         "O teste t independente exige exatamente duas categorias em '%s'. ",
         "Foram encontradas %d: %s. Padronize ou recodifique essa variável ",
-        "em Criar e Editar Variáveis e Níveis e recalcule a Base Derivada."
+        "em Preparar Base Compartilhada > Variáveis e categorias > Recodificar categorias."
       ),
       grupo, length(niveis), encontrados
     ))

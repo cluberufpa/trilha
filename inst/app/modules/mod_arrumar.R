@@ -152,14 +152,73 @@ preparo_converter_data <- local({
 # Conserva no script as escolhas de leitura usadas na tela.
 preparo_leitura_csv <- function(info, objeto = "dados") {
   q <- function(x) encodeString(as.character(x), quote = '"')
-  sprintf("%s <- read.csv(%s, header = %s, sep = %s, dec = %s, check.names = FALSE, stringsAsFactors = FALSE)",
+  linha <- as.integer(info$linha_cabecalho %||% 1L)
+  opcoes <- c(
+    if (linha > 1L) sprintf("skip = %d", linha - 1L),
+    if (isTRUE(info$vazios)) sprintf("na.strings = c(%s)", paste(q(importacao_marcas_vazio), collapse = ", ")),
+    if (isTRUE(info$aparar)) "strip.white = TRUE",
+    if (nzchar(info$codificacao %||% "")) sprintf("fileEncoding = %s", q(info$codificacao)))
+  sprintf("%s <- read.csv(%s, header = %s, sep = %s, dec = %s, %scheck.names = FALSE, stringsAsFactors = FALSE)",
     objeto, q(info$file_name), if (isFALSE(info$csv_header)) "FALSE" else "TRUE",
-    q(info$csv_sep %||% ","), q(info$csv_dec %||% "."))
+    q(info$csv_sep %||% ","), q(info$csv_dec %||% "."),
+    paste(paste0(opcoes, ", ", recycle0 = TRUE), collapse = ""))
+}
+
+preparo_leitura_excel <- function(info, objeto = "dados") {
+  q <- function(x) encodeString(as.character(x), quote = '"')
+  linha <- as.integer(info$linha_cabecalho %||% 1L)
+  sprintf("%s <- as.data.frame(readxl::read_excel(%s, sheet = %s%s%s))", objeto,
+    q(info$file_name %||% "SEU_ARQUIVO.xlsx"), if (is.null(info$excel_sheet)) "1" else q(info$excel_sheet),
+    if (linha > 1L) sprintf(", skip = %d", linha - 1L) else "",
+    if (isTRUE(info$vazios)) sprintf(", na = c(%s)", paste(q(importacao_marcas_vazio), collapse = ", ")) else "")
+}
+
+# A leitura inteira, com os ajustes que a planilha pediu (importacao_ler).
+preparo_leitura_linhas <- function(info, objeto = "dados") {
+  if (identical(info$source, "package")) return(pacote_leitura_linhas(info, objeto))
+  texto <- tolower(tools::file_ext(info$file_name %||% "")) %in% c("csv", "txt", "tsv")
+  reparo <- sprintf('names(%1$s) <- vctrs::vec_as_names(names(%1$s), repair = "unique")', objeto)
+  c(if (texto) preparo_leitura_csv(info, objeto) else preparo_leitura_excel(info, objeto),
+    # No CSV, os nomes repetidos se resolvem antes de tirar colunas; depois, a
+    # posição no nome se acerta, como a leitura da planilha do projeto faz.
+    if (isTRUE(info$reparar_nomes) && (texto || !isTRUE(info$retirar_vazias)))
+      c("# Colunas de mesmo nome ganham a posição no fim: Peso...7, Peso...8.", reparo),
+    if (isTRUE(info$retirar_vazias)) c("# Deixa de fora a coluna sem nome e sem dados.",
+      sprintf('%1$s <- %1$s[, !(grepl("^([.]{3}[0-9]+)?$", names(%1$s)) & colSums(!is.na(%1$s)) == 0), drop = FALSE]', objeto),
+      if (isTRUE(info$reparar_nomes)) c("# A posição no nome acompanha as colunas que ficaram.", reparo)),
+    if (isTRUE(info$retirar_linhas)) c("# Deixa de fora as linhas em branco.",
+      sprintf("%1$s <- %1$s |> dplyr::filter(rowSums(!is.na(%1$s)) > 0)", objeto)))
 }
 
 # Tokens de tipo -> função de conversão (para o script .R).
 arrumar_tipo_fun <- c(texto = "as.character", numero = "as.numeric",
                       inteiro = "as.integer", fator = "as.factor", data = "trilha::converter_datas")
+
+# A conversão de uma coluna, como o código a escreve. No número, a vírgula
+# decimal vira ponto; as.numeric("12,5") daria um valor vazio, sem erro.
+arrumar_tipo_expressao <- function(coluna, tipo) {
+  if (tipo %in% c("numero", "inteiro"))
+    coluna <- sprintf('gsub(",", ".", as.character(%s), fixed = TRUE)', coluna)
+  sprintf("%s(%s)", arrumar_tipo_fun[[tipo]], coluna)
+}
+
+# O que impede a conversão de uma coluna, ou NULL. Converter assim mesmo
+# apagaria valores em silêncio.
+arrumar_impede_tipo <- function(x, tipo, nome = "Esta coluna") {
+  if (identical(tipo, "data")) return(tryCatch({ preparo_converter_data(x); NULL },
+    error = function(e) paste(nome, "—", conditionMessage(e))))
+  if (!tipo %in% c("numero", "inteiro")) return(NULL)
+  texto <- trimws(as.character(x))
+  valor <- importacao_ler_numero(texto)
+  ruins <- unique(texto[!is.na(texto) & !texto %in% c("", "NA") & is.na(valor)])
+  if (length(ruins)) return(sprintf(paste(
+    "%s — %d valor(es) não são números: %s. Deixe só o número na célula, no Excel, e importe de novo; ou troque o valor",
+    "em Recodificar categorias. Para um código de falta, como n/i, use Limpeza > Marcar valor como ausente.",
+    "Nada foi convertido."), nome, length(ruins), importacao_lista(ruins, 6L)))
+  if (identical(tipo, "inteiro") && any(valor %% 1 != 0, na.rm = TRUE)) return(sprintf(
+    "%s — há valores com casas decimais, que o tipo Inteiro cortaria. Escolha Número.", nome))
+  NULL
+}
 
 # Rótulos amigáveis para o seletor de tipo.
 arrumar_tipo_choices <- c("Texto" = "texto", "Número" = "numero",
@@ -179,8 +238,8 @@ arrumar_converter_tipo <- function(x, tipo) {
   if (identical(tipo, "data")) return(preparo_converter_data(x))
   tryCatch(switch(tipo,
     texto   = as.character(x),
-    numero  = as.numeric(as.character(x)),
-    inteiro = as.integer(as.character(x)),
+    numero  = importacao_ler_numero(x),
+    inteiro = as.integer(importacao_ler_numero(x)),
     fator   = as.factor(x),
     data    = as.Date(x),
     x), error = function(e) x)
@@ -322,6 +381,9 @@ arrumar_validar <- function(cfg, df) {
 }
 
 # Aplica a transformação. Warnings viram avisos amigáveis, mas não abortam.
+# Número escrito com vírgula decimal: as.numeric("12,5") daria um valor vazio.
+arrumar_numero_com_virgula <- function(x) as.numeric(gsub(",", ".", x, fixed = TRUE))
+
 arrumar_aplicar <- function(cfg, df, on_warn = NULL, on_err = NULL) {
   withCallingHandlers(
     tryCatch({
@@ -351,7 +413,7 @@ arrumar_aplicar <- function(cfg, df, on_warn = NULL, on_err = NULL) {
           names_pattern = if (identical(cfg$metodo, "delim")) NULL else cfg$regex,
           values_to     = cfg$values_to,
           values_transform = if (cfg$como_numero)
-            stats::setNames(list(as.numeric), cfg$values_to) else NULL
+            stats::setNames(list(if (isTRUE(cfg$virgula)) arrumar_numero_com_virgula else as.numeric), cfg$values_to) else NULL
         )
         if (identical(cfg$saida, "largo")) {
           long <- tidyr::pivot_wider(long, names_from = tidyselect::all_of(cfg$wider_names),
@@ -416,7 +478,8 @@ arrumar_codigo_transformacao <- function(cfg, n, esc, q) {
       sprintf("    names_to = c(%s),", q(cfg$novas)),
       sep_linha,
       sprintf('    values_to = "%s"%s', cfg$values_to, if (cfg$como_numero) "," else ""),
-      if (cfg$como_numero) sprintf("    values_transform = list(%s = as.numeric)", cfg$values_to) else NULL,
+      if (cfg$como_numero) sprintf("    values_transform = list(%s = %s)", arrumar_bt(cfg$values_to),
+        if (isTRUE(cfg$virgula)) '\\(x) as.numeric(gsub(",", ".", x, fixed = TRUE))' else "as.numeric") else NULL,
       "  )")
     if (identical(cfg$saida, "largo")) {
       linhas <- c(linhas,
@@ -439,25 +502,13 @@ arrumar_gerar_codigo <- function(passos, info, renomear = character(0),
   esc <- function(s) gsub("\\", "\\\\", s, fixed = TRUE)
   q   <- function(v) paste(sprintf('"%s"', v), collapse = ", ")
 
-  if (!is.null(info) && identical(info$source, "package")) {
-    leitura <- pacote_leitura_linhas(info, "dados_largo")
-    usa_readxl <- FALSE
-  } else if (!is.null(info) && identical(tolower(tools::file_ext(info$file_name)), "csv")) {
-    leitura <- preparo_leitura_csv(info, "dados_largo")
-    usa_readxl <- FALSE
-  } else {
-    fn  <- if (!is.null(info)) info$file_name   else "SEU_ARQUIVO.xlsx"
-    abn <- if (!is.null(info)) info$excel_sheet else "SUA_ABA"
-    leitura <- sprintf('dados_largo <- read_excel("%s", sheet = "%s")', fn, abn)
-    usa_readxl <- TRUE
-  }
+  leitura <- preparo_leitura_linhas(info %||% list(excel_sheet = "SUA_ABA"), "dados_largo")
 
   linhas <- c(
-    "# Script gerado pela Trilha — Arrumacao dos dados",
+    "# Script gerado pela Trilha — Arrumação dos dados",
     "library(tidyverse)",
-    if (usa_readxl) "library(readxl)" else NULL,
     "",
-    "# 1. Dados de entrada (ajuste o caminho/aba se necessario)",
+    "# 1. Dados de entrada (ajuste o caminho/aba se necessário)",
     leitura,
     "dados_arrumados <- dados_largo",
     ""
@@ -476,7 +527,7 @@ arrumar_gerar_codigo <- function(passos, info, renomear = character(0),
   }
   if (length(recodes)) {
     linhas <- c(linhas, "",
-      "# Padronizar (recodificar) niveis de fator",
+      "# Padronizar (recodificar) níveis de fator",
       "dados_arrumados <- dados_arrumados |>",
       "  mutate(")
     cols <- names(recodes)
@@ -495,12 +546,11 @@ arrumar_gerar_codigo <- function(passos, info, renomear = character(0),
     if ("data" %in% unlist(tipos)) linhas <- c(linhas, "", preparo_codigo_data())
     cols <- names(tipos)
     pares <- vapply(seq_along(cols), function(i) {
-      f <- arrumar_tipo_fun[[ tipos[[cols[i]]] ]]
-      sprintf("    %s = %s(%s)%s", arrumar_bt(cols[i]), f, arrumar_bt(cols[i]),
+      sprintf("    %s = %s%s", arrumar_bt(cols[i]), arrumar_tipo_expressao(arrumar_bt(cols[i]), tipos[[cols[i]]]),
               if (i < length(cols)) "," else "")
     }, character(1))
     linhas <- c(linhas, "",
-      "# Tipar colunas (definir o tipo de cada variavel)",
+      "# Tipar colunas (definir o tipo de cada variável)",
       "dados_arrumados <- dados_arrumados |>",
       "  mutate(", pares, "  )")
   }
@@ -948,6 +998,8 @@ mod_arrumar_server <- function(id, data_rv, import_info, modo_fixo = NULL, on_us
       # Valida e aplica sobre a ENTRADA ATUAL (resultado acumulado), não o original.
       entrada <- entrada_atual()
       msg <- arrumar_validar(cfg, entrada)
+      medidas <- if (identical(cfg$modo, "empilhar")) intersect(cfg$cols_medida, names(entrada))
+      cfg$virgula <- any(vapply(entrada[medidas], function(x) any(grepl(",", as.character(x), fixed = TRUE)), logical(1)))
       if (!is.null(msg)) { showNotification(msg, type = "error", duration = 9); return() }
 
       res <- arrumar_aplicar(
@@ -959,10 +1011,11 @@ mod_arrumar_server <- function(id, data_rv, import_info, modo_fixo = NULL, on_us
 
       # Aviso informativo de coerção numérica (só no modo empilhar)
       if (identical(cfg$modo, "empilhar") && cfg$como_numero && cfg$values_to %in% names(res)) {
-        n_na <- sum(is.na(res[[cfg$values_to]]))
+        # Só os que a conversão perdeu; os que já estavam vazios não contam.
+        n_na <- sum(is.na(res[[cfg$values_to]])) - sum(is.na(entrada[medidas]))
         if (n_na > 0)
-          showNotification(sprintf("%d valor(es) não puderam ser convertidos para número (viraram NA).", n_na),
-                           type = "warning", duration = 9)
+          showNotification(sprintf(paste("%d valor(es) não são números e ficaram vazios. Desfaça a última etapa, corrija esses valores no Excel ou em",
+            "Recodificar categorias, e empilhe de novo."), n_na), type = "warning", duration = 12)
       }
       # Aviso se o padrão não casou (coluna extraída toda NA)
       if (length(cfg$novas) && cfg$novas[1] %in% names(res) && all(is.na(res[[cfg$novas[1]]])))

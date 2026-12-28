@@ -1,6 +1,6 @@
 # Rodar a partir de inst/app. Exercita as saídas e os estados afetados pelo feedback.
 library(shiny)
-for (arquivo in c("utils_export", "mod_arrumar", "mod_organizar_variaveis",
+for (arquivo in c("importacao_conferencia", "utils_export", "mod_arrumar", "mod_organizar_variaveis",
                   "registro_tratamentos", "registro_bases", "registro_execucoes",
                   "registro_comunicacao", "exportacao_comunicacao", "mod_bases_derivadas")) {
   source(paste0("modules/", arquivo, ".R"), encoding = "UTF-8")

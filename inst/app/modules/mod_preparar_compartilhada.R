@@ -63,7 +63,7 @@ mod_preparar_compartilhada_server <- function(id, dados_analise, replay_res, pip
     grupo <- reactive(input$grupo %||% "variaveis")
     output$resumo <- renderUI({
       d <- dados_analise(); req(d)
-      span(class = "badge text-bg-light border p-2", sprintf("%d linhas · %d variáveis · %d etapas", nrow(d), ncol(d), length(pipeline_rv())))
+      span(class = "badge text-bg-light border p-2", sprintf("%d linhas · %d variáveis · %d %s", nrow(d), ncol(d), length(pipeline_rv()), if (length(pipeline_rv()) == 1L) "etapa" else "etapas"))
     })
     output$aviso <- renderUI({
       erros <- replay_res()$erros
@@ -122,7 +122,7 @@ mod_preparar_compartilhada_server <- function(id, dados_analise, replay_res, pip
         linhas <- c(linhas, "", paste0("# ", tr$rotulo(et$params)), tr$codigo(et$params))
       }
       if (any(grepl("trat_moda", linhas, fixed = TRUE))) linhas <- c(
-        "trat_moda <- function(x) { valores <- unique(x[!is.na(x)]); if (!length(valores)) return(NA); valores[which.max(tabulate(match(x, valores)))] }", linhas)
+        "trat_moda <- function(x) { v <- sort(unique(x[!is.na(x)])); if (!length(v)) return(NA); v[which.max(tabulate(match(x, v)))] }", linhas)
       paste(c(linhas, "", "dados_analise <- dados"), collapse = "\n")
     })
     output$codigo <- renderText(codigo())

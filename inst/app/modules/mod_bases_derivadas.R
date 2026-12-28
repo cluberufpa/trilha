@@ -120,7 +120,8 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
     })
     observeEvent(input$grupo_acoes, {
       escolhas <- switch(input$grupo_acoes,
-        limpeza = c("Tratar dados faltantes" = "tratar_na", "Remover duplicatas" = "remover_duplicatas", "Padronizar texto" = "padronizar_texto"),
+        limpeza = c("Tratar dados faltantes" = "tratar_na", "Remover duplicatas" = "remover_duplicatas", "Padronizar texto" = "padronizar_texto",
+                    "Marcar valor como ausente" = "marcar_ausente"),
         recortes = c("Filtrar linhas" = "filtrar", "Sortear subamostra" = "sortear_amostra", "Agrupar e sumarizar" = "agrupar_sumarizar", "Construir contingência" = "contingencia"),
         c("Calcular variável" = "calcular", "Reescalar unidades" = "reescalar", "Padronizar valores" = "padronizar", "Criar classes" = "binning", "Dicotomizar (0/1)" = "dicotomizar"))
       updateSelectInput(session, "ramo_tipo", choices = escolhas, selected = unname(escolhas[[1]]))
@@ -371,7 +372,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
               ) else
               selectizeInput(ns("ramo_dic_niveis"), "Níveis que viram 1:",
                              choices = niveis_coluna(col, info), multiple = TRUE,
-                             selected = intersect(isolate(input$ramo_fil_niveis) %||% character(), niveis_coluna(col, info))),
+                             selected = intersect(isolate(input$ramo_dic_niveis) %||% character(), niveis_coluna(col, info))),
             textInput(ns("ramo_dic_nome"), "Nome da variável 0/1:",
                       value = isolate(input$ramo_dic_nome) %||% paste0(col, "_bin"))
           )
@@ -412,8 +413,16 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
                       selected = valor_selecionado("ramo_txt_col", texto)),
           radioButtons(ns("ramo_txt_metodo"), "Ação:",
             choices = c("Remover espaços extras" = "squish", "minúsculas" = "minusculas",
-                        "MAIÚSCULAS" = "maiusculas", "Iniciais Maiúsculas" = "titulo"),
+                        "MAIÚSCULAS" = "maiusculas", "Iniciais Maiúsculas" = "titulo",
+                        "Trocar hífen por espaço" = "hifen"),
             selected = "squish")
+        ),
+        marcar_ausente = tagList(
+          selectInput(ns("ramo_mar_col"), "Coluna:", choices = todas,
+                      selected = valor_selecionado("ramo_mar_col", todas)),
+          textInput(ns("ramo_mar_valor"), "Valor que quer dizer ausência:", placeholder = "Ex.: 0, 999 ou n/i",
+                    value = isolate(input$ramo_mar_valor) %||% ""),
+          helpText("O valor vira vazio (NA) e deixa de entrar nas contas.")
         ),
         calcular = tagList(
           textInput(ns("ramo_calc_nome"), "Nome da variável nova:", value = "nova_variavel"),
@@ -613,6 +622,8 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
                        nome = trimws(input$ramo_bin_nome %||% "")),
         remover_duplicatas = list(colunas = input$ramo_dup_cols),
         padronizar_texto = list(coluna = input$ramo_txt_col, metodo = input$ramo_txt_metodo),
+        marcar_ausente = list(coluna = input$ramo_mar_col, valor = input$ramo_mar_valor %||% "",
+                              numerica = (input$ramo_mar_col %||% "") %in% colunas_editor()$numericas),
         calcular = list(nome = trimws(input$ramo_calc_nome %||% ""),
                         expr = input$ramo_calc_expr %||% ""),
         reescalar = list(coluna = input$ramo_re_col, simbolo = input$ramo_re_prefixo,
@@ -796,7 +807,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
         "# Antes de executar: dados_analise deve conter a Base Compartilhada."
       ramo <- bases_codigo(base)
       if (grepl("trat_moda", ramo, fixed = TRUE)) origem <- paste(origem,
-        "trat_moda <- function(x) { v <- unique(x[!is.na(x)]); if (!length(v)) return(NA); v[which.max(tabulate(match(x, v)))] }", sep = "\n")
+        "trat_moda <- function(x) { v <- sort(unique(x[!is.na(x)])); if (!length(v)) return(NA); v[which.max(tabulate(match(x, v)))] }", sep = "\n")
       paste(origem, ramo, sep = "\n\n")
     })
     output$codigo <- renderText(codigo_completo())

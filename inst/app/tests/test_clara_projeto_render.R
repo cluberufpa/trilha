@@ -7,7 +7,7 @@
 # Uma rota ClaRa nova no registro (entrada com clara = TRUE) pede casos
 # aqui; sem eles, o teste para e diz qual falta.
 grDevices::pdf(NULL)
-for (arquivo in c("registro_tratamentos.R", "registro_bases.R", "registro_execucoes.R",
+for (arquivo in c("importacao_conferencia.R", "mod_arrumar.R", "mod_organizar_variaveis.R", "registro_tratamentos.R", "registro_bases.R", "registro_execucoes.R",
                   "registro_comunicacao.R", "exportacao_comunicacao.R", "exportacao_r_comum.R",
                   "exportacao_varias.R", "mod_agrupar_sumarizar.R", "clara_tela.R")) {
   source(file.path("modules", arquivo), encoding = "UTF-8")
@@ -1594,6 +1594,8 @@ tabelas_de <- function(x) {
   unlist(lapply(unclass(x)[setdiff(names(x), c("base", "dados", "modelo"))], tabelas_de), recursive = FALSE)
 }
 if (nzchar(Sys.getenv("CLARA_ROTAS")) && !grepl(Sys.getenv("CLARA_ROTAS"), "varias_clara")) casos_varios <- list()
+# CLARA_CASO, uma expressão regular, deixa só alguns dos projetos com várias análises.
+if (nzchar(Sys.getenv("CLARA_CASO"))) casos_varios <- casos_varios[grepl(Sys.getenv("CLARA_CASO"), names(casos_varios))]
 for (nome_caso in names(casos_varios)) {
   ordem_caso <- ordem_caso + 1L
   if (ordem_caso %% parte[2] != parte[1] %% parte[2]) next

@@ -93,6 +93,7 @@ source("modules/mod_viz_extra.R", encoding = "UTF-8")
 source("modules/mod_exploracao_visual.R", encoding = "UTF-8")
 source("modules/mod_mapa.R", encoding = "UTF-8")
 source("modules/mod_mapa_pontos.R", encoding = "UTF-8")
+source("modules/importacao_conferencia.R", encoding = "UTF-8")
 source("modules/mod_arrumar.R", encoding = "UTF-8")
 source("modules/mod_organizar_variaveis.R", encoding = "UTF-8")
 source("modules/mod_calcular.R", encoding = "UTF-8")
@@ -323,8 +324,27 @@ ui <- page_navbar(
     tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=16"),
     tags$script(src = "layout-sidebar.js?v=12", defer = NA),
     tags$script(src = "paineis-sob-demanda.js?v=2", defer = NA),
+    # Ao cancelar a troca de conjunto, o campo do arquivo volta ao nome anterior.
+    # Esvaziar o campo permite escolher de novo o mesmo arquivo depois.
+    tags$script(HTML("$(document).on('shiny:connected', function() {
+      Shiny.addCustomMessageHandler('trilha-restaurar-arquivo', function(m) {
+        var campo = document.getElementById('file_upload');
+        if (campo) {
+          campo.value = '';
+          $(campo).closest('.input-group').find('input[type=text]').val(m.nome);
+          $('#file_upload_progress').css('visibility', 'hidden');
+        }
+        setTimeout(function() { Shiny.setInputValue('troca_restaurada', m.vez); }, 1500);
+      });
+    });")),
     tags$link(rel = "stylesheet", href = "https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap"),
     tags$style(HTML("
+      /* O Shiny escreve 'Upload complete', em inglês: fica só a barra. */
+      .shiny-file-input-progress .progress-bar { font-size: 0; }
+      /* Nas janelas, os botões secundários ficam claros: cinza-escuro não deixa ler. */
+      .modal-footer .btn-default:not(.btn-primary):not(.btn-danger):not(.btn-success) { background: #fff; background-image: none; border-color: #9abec8; color: #0F3B5F; }
+      .modal-footer .btn-default.btn-outline-danger { border-color: #c0392b !important; color: #b02a1c !important; }
+      .modal-footer .btn-default:not(.btn-primary):not(.btn-danger):not(.btn-success):hover { background: #edf5f7; }
       body {
         font-family: 'Inter', sans-serif !important;
         background-color: #f8f9fa;
@@ -682,22 +702,10 @@ ui <- page_navbar(
               conditionalPanel(
                 condition = "input.data_source == 'local'",
                 fileInput("file_upload", "Escolha o arquivo (.csv, .xlsx, .xls):",
-                          accept = c(".csv", ".xlsx", ".xls")),
-                conditionalPanel(
-                  condition = "output.arquivo_csv == 'sim'",
-                  checkboxInput("csv_header", "Cabeçalho na primeira linha", TRUE),
-                  radioButtons("csv_sep", "Separador de Coluna:",
-                               choices = c("Vírgula (,)" = ",",
-                                           "Ponto e Vírgula (;)" = ";",
-                                           "Tabulação (Tab)" = "\t"),
-                               selected = ","),
-                  radioButtons("csv_dec", "Separador de Decimal:",
-                               choices = c("Ponto (.)" = ".",
-                                           "Vírgula (,)" = ","),
-                               selected = "."),
-                  helpText("Confira a prévia: se tudo ficar em uma coluna, troque o separador de coluna. Para valores como 12,5, escolha decimal Vírgula.")
-                ),
-                uiOutput("excel_sheet_selector")
+                          accept = c(".csv", ".xlsx", ".xls"),
+                          buttonLabel = "Procurar...", placeholder = "Nenhum arquivo escolhido"),
+                uiOutput("opcoes_leitura"),
+                uiOutput("opcao_linha")
               ),
               conditionalPanel(
                 condition = "input.data_source == 'package'",
@@ -740,6 +748,7 @@ ui <- page_navbar(
             icon = icon("table"),
             card_body(
               style = "padding: 10px 15px;",
+              uiOutput("conferencia_importacao"),
               DTOutput("data_preview_table")
             )
           ),
@@ -1943,6 +1952,14 @@ trilha::run_app(launch.browser = TRUE)</pre>
 
   # Valores Reativos para carregar e converter o dataset
   raw_data <- reactiveVal(NULL)
+  # De onde vieram os dados em uso (rótulo, leitura, conferência). As entradas da
+  # tela dizem o que se pede; só depois de lido e confirmado o pedido chega aqui.
+  fonte_rv <- reactiveVal(NULL)
+  arquivo_rv <- reactiveVal(NULL)        # último arquivo enviado
+  contador_arquivos <- 0L
+  troca_pendente_rv <- reactiveVal(NULL) # conjunto lido, à espera da confirmação
+  restaurando_rv <- reactiveVal(FALSE)   # as entradas estão voltando ao conjunto em uso
+  projeto_novo_rv <- reactiveVal(0L)     # muda a cada troca de conjunto
   col_types_rv <- reactiveVal(list())
   selected_cols_rv <- reactiveVal(character(0))
   # Filtros de niveis para variaveis fator: lista nomeada col -> niveis mantidos.
@@ -1961,23 +1978,6 @@ trilha::run_app(launch.browser = TRUE)</pre>
   # Registro de observadores criados dinamicamente (evita duplicatas no re-render).
   lvl_obs_registry <- new.env()
 
-  # Quando raw_data muda, inicializamos os tipos de coluna
-  observeEvent(raw_data(), {
-    df <- raw_data()
-    # Reinicia os filtros (niveis e faixas) e agrupamentos a cada novo dataset.
-    level_filters_rv(list())
-    range_filters_rv(list())
-    col_recodes_rv(list())
-    if (!is.null(df)) {
-      initial_types <- lapply(df, detect_col_type)
-      col_types_rv(initial_types)
-      selected_cols_rv(names(df))
-    } else {
-      col_types_rv(list())
-      selected_cols_rv(character(0))
-    }
-  })
-  
   # Observador para abrir o modal de seleção de variáveis
   observeEvent(input$select_vars_btn, {
     df <- raw_data()
@@ -2579,13 +2579,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
             ),
             tags$tr(
               tags$td(tags$b("Origem:")),
-              tags$td(if (input$data_source == "local") {
-                if (is.null(input$file_upload)) "Arquivo Padrão" else input$file_upload$name
-              } else {
-                paste0(switch(input$package_origem %||% exemplos_origem_inicial,
-                              outros = "Outros pacotes", "ClaRa"),
-                       ": ", input$package_dataset)
-              })
+              tags$td(fonte_rv()$rotulo)
             )
           )
         ),
@@ -2648,97 +2642,230 @@ trilha::run_app(launch.browser = TRUE)</pre>
     )
   })
   
-  # Gera seletor de sheets dinâmico se for planilha Excel
-  # O upload chega ao servidor; usar sua confirmação também funciona após trocar o arquivo.
-  output$arquivo_csv <- renderText({
-    if (!is.null(input$file_upload) &&
-        identical(tolower(tools::file_ext(input$file_upload$name)), "csv")) "sim" else "nao"
+  # As opções de leitura do arquivo enviado. Os nomes das entradas levam o número
+  # do arquivo (e da aba): o que foi escolhido para um não vale para o seguinte.
+  # A Trilha já chega com o que reconheceu no arquivo; o pesquisador pode mudar.
+  output$opcoes_leitura <- renderUI({
+    arq <- arquivo_rv(); req(arq)
+    antes <- isolate(fonte_rv()$chave)
+    if (!identical(antes$n, arq$n)) antes <- list()
+    id <- function(nome) paste0(nome, "_", arq$n)
+    tagList(
+      if (length(arq$abas)) selectizeInput(id("leitura_aba"), "Selecione a Aba (Sheet):",
+        choices = setNames(arq$abas, paste0(seq_along(arq$abas), " - ", arq$abas)),
+        # Um arquivo enviado começa pela primeira aba; o pesquisador pode trocá-la.
+        selected = antes$excel_sheet %||% arq$abas[1],
+        options = list(placeholder = "Digite ou escolha a aba...", openOnFocus = TRUE, dropdownParent = "body",
+          onDropdownOpen = I("function($dropdown) { $dropdown.addClass('origem-lista-ampla'); }"))),
+      if (identical(arq$tipo, "csv")) tagList(
+        radioButtons(id("leitura_sep"), "Separador de Coluna:",
+          choices = c("Vírgula (,)" = ",", "Ponto e Vírgula (;)" = ";", "Tabulação (Tab)" = "\t"),
+          selected = antes$csv_sep %||% arq$csv$sep),
+        radioButtons(id("leitura_dec"), "Separador de Decimal:",
+          choices = c("Ponto (.)" = ".", "Vírgula (,)" = ","), selected = antes$csv_dec %||% arq$csv$dec),
+        checkboxInput(id("leitura_cabecalho"), "A tabela tem uma linha com os nomes das colunas", antes$csv_header %||% TRUE),
+        helpText("Confira a prévia: se tudo ficar em uma coluna, troque o separador de coluna. Para valores como 12,5, escolha decimal Vírgula.")),
+      if (arq$tipo %in% c("csv", "excel"))
+        checkboxInput(id("leitura_vazios"), "Ler traço (-), NA e n/d como vazio", antes$vazios %||% TRUE)
+    )
   })
-  outputOptions(output, "arquivo_csv", suspendWhenHidden = FALSE)
 
-  output$excel_sheet_selector <- renderUI({
-    req(input$file_upload)
-    ext <- tolower(tools::file_ext(input$file_upload$name))
-    if (ext %in% c("xlsx", "xls")) {
-      sheets <- excel_sheets(input$file_upload$datapath)
-      # Cria opções formatadas mostrando o índice (Ex: "3 - regressao")
-      sheet_choices <- setNames(sheets, paste0(1:length(sheets), " - ", sheets))
-      # Um arquivo enviado começa pela primeira aba; o pesquisador pode trocá-la.
-      selected_sheet <- sheets[1]
-      selectizeInput("excel_sheet", "Selecione a Aba (Sheet):", choices = sheet_choices, selected = selected_sheet,
-        options = list(placeholder = "Digite ou escolha a aba...", openOnFocus = TRUE,
-          dropdownParent = "body",
-          onDropdownOpen = I("function($dropdown) { $dropdown.addClass('origem-lista-ampla'); }")))
-    } else {
-      NULL
-    }
+  # A aba em uso, só quando ela já é a do arquivo atual.
+  aba_leitura <- reactive({
+    arq <- arquivo_rv(); req(arq)
+    if (!length(arq$abas)) return(NULL)
+    aba <- input[[paste0("leitura_aba_", arq$n)]]
+    req(aba, aba %in% arq$abas)
+    aba
   })
-  
-  # Observador reativo para atualizar o dataset com base nas entradas
+  id_linha <- function(arq, aba) paste0("leitura_linha_", arq$n, "_", if (is.null(aba)) 1L else match(aba, arq$abas))
+  output$opcao_linha <- renderUI({
+    arq <- arquivo_rv(); req(arq, arq$tipo %in% c("csv", "excel"))
+    aba <- aba_leitura()
+    antes <- isolate(fonte_rv()$chave)
+    linha <- if (identical(antes$n, arq$n) && identical(antes$excel_sheet, aba)) antes$linha_cabecalho else NULL
+    if (is.null(linha)) linha <- importacao_linha_sugerida(list(datapath = arq$datapath, file_name = arq$name,
+      excel_sheet = aba, csv_sep = arq$csv$sep))
+    tagList(
+      numericInput(id_linha(arq, aba), "Linha dos nomes das colunas:", value = linha, min = 1, step = 1),
+      helpText("O número da linha na planilha. O que estiver acima dela (título, data, responsável) fica de fora."))
+  })
+  # Dentro do conditionalPanel estes dois campos medem 0 × 0 (display: contents), e
+  # o Shiny os dá por escondidos quando se volta a esta tela: sem isto, o segundo
+  # arquivo não mostrava as suas opções e não era lido.
+  outputOptions(output, "opcoes_leitura", suspendWhenHidden = FALSE)
+  outputOptions(output, "opcao_linha", suspendWhenHidden = FALSE)
+
+  # Um arquivo novo: guarda uma cópia, porque o Shiny apaga a anterior, e quem
+  # cancela a troca precisa dela.
+  observeEvent(input$file_upload, {
+    arq <- input$file_upload
+    contador_arquivos <<- contador_arquivos + 1L
+    ext <- tolower(tools::file_ext(arq$name))
+    pasta <- file.path(tempfile("importacao_")); dir.create(pasta)
+    copia <- file.path(pasta, paste0("arquivo.", ext)); file.copy(arq$datapath, copia)
+    novo <- list(n = contador_arquivos, name = arq$name, datapath = copia,
+      tipo = if (ext == "csv") "csv" else if (ext %in% c("xlsx", "xls")) "excel" else "outro")
+    if (novo$tipo == "excel") novo$abas <- tryCatch(excel_sheets(copia), error = function(e) character())
+    if (novo$tipo == "csv") novo$csv <- importacao_csv_sugerido(copia)
+    arquivo_rv(novo)
+  })
+
+  # O que as entradas da tela pedem agora. NULL: nada (ou ainda chegando).
+  fonte_desejada <- reactive({
+    if (identical(input$data_source, "package")) {
+      origem <- input$package_origem %||% exemplos_origem_inicial
+      req(input$package_dataset, input$package_dataset %in% exemplos_escolhas(origem))   # só um conjunto válido
+      return(list(source = "package", package_dataset = input$package_dataset, package_origem = origem))
+    }
+    arq <- arquivo_rv(); req(arq)
+    if (identical(arq$tipo, "outro") || (identical(arq$tipo, "excel") && !length(arq$abas)))
+      return(list(source = "local", n = arq$n))
+    id <- function(nome) input[[paste0(nome, "_", arq$n)]]
+    aba <- aba_leitura()
+    linha <- input[[id_linha(arq, aba)]]
+    req(linha, linha >= 1, !is.null(id("leitura_vazios")))
+    csv <- identical(arq$tipo, "csv")
+    if (csv) req(id("leitura_sep"), id("leitura_dec"), !is.null(id("leitura_cabecalho")))
+    c(list(source = "local", n = arq$n, linha_cabecalho = as.integer(linha), vazios = isTRUE(id("leitura_vazios"))),
+      if (!csv) list(excel_sheet = aba),
+      if (csv) list(csv_sep = id("leitura_sep"), csv_dec = id("leitura_dec"), csv_header = isTRUE(id("leitura_cabecalho"))))
+  })
+
+  # Lê o que foi pedido, sem mudar nada no trabalho atual.
+  abrir_fonte <- function(chave) {
+    if (identical(chave$source, "package")) {
+      df <- as.data.frame(clara::carregar_dados(chave$package_dataset))
+      info <- chave[c("source", "package_dataset", "package_origem")]
+      return(list(df = df, info = info, chave = chave, conferencia = importacao_conferir(df, info = info),
+        rotulo = paste0(if (identical(chave$package_origem, "outros")) "Outros pacotes" else "ClaRa", ": ", chave$package_dataset)))
+    }
+    arq <- arquivo_rv()
+    if (identical(arq$tipo, "outro")) stop("A Trilha lê planilhas .xlsx e .xls e arquivos .csv. Abra o seu no Excel, use Salvar como, escolha Pasta de Trabalho do Excel (.xlsx) e importe de novo.", call. = FALSE)
+    if (identical(arq$tipo, "excel") && !length(arq$abas)) stop("O arquivo não abriu como planilha do Excel: pode estar com senha, incompleto ou ter outro formato por dentro. Abra-o no Excel, salve como .xlsx, sem senha, e importe de novo.", call. = FALSE)
+    lido <- tryCatch(importacao_ler(c(list(file_name = arq$name, datapath = arq$datapath), chave[setdiff(names(chave), "n")])),
+      error = function(e) stop(if (identical(arq$tipo, "csv"))
+        "As linhas do CSV não formam uma tabela com essas opções. Confira, à esquerda, o Separador de Coluna e a Linha dos nomes das colunas."
+        else "A aba não pôde ser lida com essas opções. Confira, à esquerda, a aba e a Linha dos nomes das colunas.",
+        " (Mensagem do R: ", conditionMessage(e), ")", call. = FALSE))
+    list(df = lido$df, info = lido$info, chave = chave, arquivo = arq,
+      conferencia = importacao_conferir(lido$df, lido$relato, lido$info),
+      rotulo = paste0(arq$name, if (length(arq$abas) > 1L) sprintf(" (aba %s)", chave$excel_sheet)))
+  }
+
+  # O único lugar que muda o conjunto de dados. Tudo muda junto: não há um
+  # instante em que a tela tem a planilha nova com as colunas da antiga.
+  trocar_conjunto <- function(novo) {
+    df <- novo$df
+    level_filters_rv(list()); range_filters_rv(list()); col_recodes_rv(list()); col_renames_rv(character(0))
+    col_types_rv(if (is.null(df)) list() else lapply(df, detect_col_type))
+    selected_cols_rv(names(df) %||% character(0))
+    dataset_ativo_rv(NULL); base_externa_rv(NULL); pipeline_rv(list())
+    registro_bases_rv(bases_vazio()); cache_bases_rv(bases_cache_vazio())
+    registro_execucoes_rv(execucoes_vazio()); contador_execucoes_rv(0L)
+    revisao_dados_analise_rv(1L)
+    novo$df <- NULL
+    novo["arquivo"] <- list(arquivo_rv())
+    fonte_rv(novo)
+    raw_data(df)
+    # A Comunicação recomeça os textos mesmo que a planilha nova seja igual à antiga.
+    projeto_novo_rv(projeto_novo_rv() + 1L)
+  }
+
+  # O que se perde se outro conjunto entrar agora.
+  perdas_da_troca <- function() importacao_perdas(
+    reestruturacao = dataset_ativo_rv()$fonte, pipeline = pipeline_rv(),
+    bases = registro_bases_rv(), execucoes = registro_execucoes_rv(),
+    textos = any(vapply(c("autores_documento", "introducao", "metodos", "discussao", "conclusao"), function(campo)
+      nzchar(trimws(input[[paste0("comunicacao-", campo)]] %||% "")), logical(1))))
+
   observe({
-    if (input$data_source == "local") {
-      req(input$file_upload)
-      path <- input$file_upload$datapath
-      ext <- tolower(tools::file_ext(input$file_upload$name))
-      
-      # A escolha da aba pode chegar depois do arquivo; aguarde sem emitir erro.
-      if (ext %in% c("xlsx", "xls")) req(input$excel_sheet, nzchar(input$excel_sheet))
-      tryCatch({
-        if (ext == "csv") {
-          df <- read.csv(path, 
-                         header = input$csv_header, 
-                         sep = input$csv_sep, 
-                         dec = input$csv_dec,
-                         stringsAsFactors = FALSE,
-                         check.names = FALSE)
-          raw_data(df)
-          removeNotification("erro_leitura")
-        } else if (ext %in% c("xlsx", "xls")) {
-          if (!input$excel_sheet %in% excel_sheets(path)) return()
-          df <- as.data.frame(read_excel(path, sheet = input$excel_sheet))
-          raw_data(df)
-          removeNotification("erro_leitura")
-        }
-      }, error = function(e) {
-        showNotification(paste("Não foi possível ler este arquivo.",
-          if (ext == "csv") "Confira o separador de coluna e o decimal.", e$message),
+    chave <- fonte_desejada()
+    isolate({
+      if (identical(chave, fonte_rv()$chave)) {
+        # A tela voltou ao que está em uso (é o que faz o Cancelar).
+        restaurando_rv(FALSE); troca_pendente_rv(NULL); removeNotification("erro_leitura")
+        return()
+      }
+      if (restaurando_rv()) return()
+      perdas <- perdas_da_troca()
+      novo <- tryCatch(abrir_fonte(chave), error = function(e) e)
+      if (inherits(novo, "error")) {
+        # Com trabalho feito, os dados atuais ficam. Sem ele, a tela esvazia, para
+        # não mostrar o arquivo anterior como se fosse o novo.
+        ficam <- length(perdas) > 0
+        showNotification(paste("Não foi possível ler este arquivo.", conditionMessage(novo),
+          if (ficam) paste0("Os dados que já estavam abertos continuam em uso: ", fonte_rv()$rotulo, ".")),
           type = "error", duration = NULL, id = "erro_leitura")
-        # Não apresentar os dados do arquivo anterior como se fossem os novos.
-        raw_data(NULL)
-      })
-      
-    } else if (input$data_source == "package") {
-      req(input$package_dataset, nzchar(input$package_dataset))
-      origem_exemplo <- input$package_origem %||% exemplos_origem_inicial
-      req(input$package_dataset %in% exemplos_escolhas(origem_exemplo))   # só carrega um conjunto válido
-      # Conjuntos da ClaRa (e os de FSAdata/MASS, que ela lê na hora e traduz).
-      tryCatch({
-        raw_data(as.data.frame(clara::carregar_dados(input$package_dataset)))
-      }, error = function(e) {
-        # NÃO zera raw_data: mantém o último conjunto válido.
-        showNotification(paste("Não foi possível carregar o conjunto:", conditionMessage(e)),
-                         type = "error", duration = NULL, id = "erro_exemplo")
-      })
-    }
+        if (!ficam) trocar_conjunto(list(df = NULL))
+        return()
+      }
+      removeNotification("erro_leitura")
+      if (!length(perdas)) { trocar_conjunto(novo); return() }
+      troca_pendente_rv(novo)
+      showModal(importacao_modal_troca(perdas,
+        if (!is.null(chave$n) && identical(chave$n, fonte_rv()$chave$n)) paste(novo$rotulo, "com outra leitura") else novo$rotulo,
+        tem_analises = length(registro_execucoes_rv()) > 0))
+    })
   })
-  
-  # Caso o usuário tenha colocado o arquivo 'datasets-projetos.xlsx' diretamente na pasta dados
-  # Vamos pré-carregar ele por padrão se nenhum arquivo for carregado
+
+  # Cancelar: as entradas voltam ao conjunto em uso; o trabalho não é tocado.
+  desfazer_troca <- function() {
+    fonte <- fonte_rv(); chave <- fonte$chave
+    troca_pendente_rv(NULL); restaurando_rv(TRUE); removeModal()
+    updateRadioButtons(session, "data_source", selected = if (identical(chave$source, "package")) "package" else "local")
+    if (identical(chave$source, "package")) {
+      updateRadioButtons(session, "package_origem", selected = chave$package_origem)
+      updateSelectizeInput(session, "package_dataset", choices = exemplos_escolhas(chave$package_origem),
+        selected = chave$package_dataset)
+    }
+    arq <- fonte$arquivo
+    arquivo_rv(arq)
+    if (identical(chave$source, "local") && !is.null(arq)) {
+      id <- function(nome) paste0(nome, "_", arq$n)
+      if (length(arq$abas)) updateSelectizeInput(session, id("leitura_aba"), selected = chave$excel_sheet)
+      updateNumericInput(session, id_linha(arq, chave$excel_sheet), value = chave$linha_cabecalho)
+      updateCheckboxInput(session, id("leitura_vazios"), value = chave$vazios)
+      if (identical(arq$tipo, "csv")) {
+        updateRadioButtons(session, id("leitura_sep"), selected = chave$csv_sep)
+        updateRadioButtons(session, id("leitura_dec"), selected = chave$csv_dec)
+        updateCheckboxInput(session, id("leitura_cabecalho"), value = chave$csv_header)
+      }
+    }
+    # O navegador repõe o nome do arquivo no campo e avisa quando terminou.
+    session$sendCustomMessage("trilha-restaurar-arquivo", list(nome = arq$name %||% "", vez = as.numeric(Sys.time())))
+  }
+  observeEvent(input$troca_restaurada, restaurando_rv(FALSE))
+  observeEvent(input$troca_cancelar, {
+    desfazer_troca()
+    showNotification("Nada mudou: os dados e o trabalho continuam os mesmos.", type = "message", duration = 5)
+  })
+  observeEvent(input$troca_projeto, {
+    desfazer_troca()
+    bslib::nav_select("main_navbar", "Projeto de Comunicação", session = session)
+  })
+  observeEvent(input$troca_confirmar, {
+    novo <- troca_pendente_rv(); req(novo)
+    troca_pendente_rv(NULL); removeModal()
+    trocar_conjunto(novo)
+  })
+
+  # Sem nenhum arquivo, abre a planilha de exemplo que vem com a Trilha.
   observe({
-    default_excel_path <- "dados/datasets-projetos.xlsx"
-    if (is.null(raw_data()) && is.null(input$file_upload) && file.exists(default_excel_path)) {
+    padrao <- "dados/datasets-projetos.xlsx"
+    if (is.null(raw_data()) && is.null(arquivo_rv()) && !identical(input$data_source, "package") && file.exists(padrao)) {
       tryCatch({
-        sheets <- excel_sheets(default_excel_path)
-        # Prefere a sheet 3 como padrão
-        selected_sheet <- if (length(sheets) >= 3) sheets[3] else sheets[1]
-        df <- as.data.frame(read_excel(default_excel_path, sheet = selected_sheet))
-        raw_data(df)
-      }, error = function(e) {
-        # Ignora erro silenciosamente no setup inicial
-      })
+        abas <- excel_sheets(padrao)
+        info <- list(source = "local", file_name = basename(padrao), datapath = padrao,
+          excel_sheet = if (length(abas) >= 3) abas[3] else abas[1])
+        trocar_conjunto(list(df = as.data.frame(read_excel(padrao, sheet = info$excel_sheet)), info = info,
+          chave = list(source = "padrao"), rotulo = "Arquivo Padrão", conferencia = list()))
+      }, error = function(e) NULL)
     }
   })
-  
+
+  output$conferencia_importacao <- renderUI(importacao_conferencia_ui(fonte_rv()$conferencia %||% list()))
+
   # Exibe a tabela de dados
   output$data_preview_table <- renderDT({
     df <- current_data()
@@ -2876,13 +3003,11 @@ trilha::run_app(launch.browser = TRUE)</pre>
     pct <- function(a, b) if (b == 0) "0%" else paste0(resumo_num(100 * a / b, 3), "%")
     linha <- function(rotulo, valor) tags$tr(tags$td(tags$b(rotulo)), tags$td(valor))
 
-    titulo <- if (identical(input$data_source, "package") &&
-                  isTRUE(input$package_dataset %in% names(clara_titulos))) {
-      clara_titulos[[input$package_dataset]]
-    }
+    conjunto <- fonte_rv()$info$package_dataset
+    titulo <- if (isTRUE(conjunto %in% names(clara_titulos))) clara_titulos[[conjunto]]
 
     avisos <- list(
-      if (duplicadas > 0) tags$li(sprintf("%d linha(s) repetida(s): veja Remover duplicatas na Trilha de Preparo.", duplicadas)),
+      if (duplicadas > 0) tags$li(sprintf("%d linha(s) repetida(s): em Preparar Base Compartilhada, use Limpeza > Remover duplicatas.", duplicadas)),
       if (length(na_col)) tags$li(sprintf("Ausentes em: %s.",
         paste(sprintf("%s (%d)", utils::head(names(na_col), 4), utils::head(na_col, 4)), collapse = ", "))),
       if (length(constantes)) tags$li(sprintf("Coluna(s) com um só valor: %s.", paste(constantes, collapse = ", "))),
@@ -2895,7 +3020,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
       if (!is.null(titulo)) p(style = "font-size:0.85rem; margin-bottom:6px;",
         icon("book"), " ", em(titulo), br(),
         span(class = "text-muted small", "Documentação: ",
-             code(paste0("?clara::", input$package_dataset)))),
+             code(paste0("?clara::", conjunto)))),
       tags$table(class = "table table-sm table-borderless", style = "margin-bottom: 6px; font-size: 0.85rem;",
         tags$tbody(
           linha("Numéricas:", n_num),
@@ -2916,18 +3041,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
   })
   # Informações de importação reativas para exportação de código
   import_info <- reactive({
-    list(
-      source = input$data_source,
-      file_name = if (!is.null(input$file_upload)) input$file_upload$name else "datasets-projetos.xlsx",
-      datapath = if (!is.null(input$file_upload)) input$file_upload$datapath else "dados/datasets-projetos.xlsx",
-      # CSV não tem aba: não carregar o nome deixado pela planilha anterior.
-      excel_sheet = if (tolower(tools::file_ext(input$file_upload$name %||% "")) %in% c("csv", "txt", "tsv")) NULL
-        else if (!is.null(input$excel_sheet)) input$excel_sheet else "regressao",
-      csv_sep = if (!is.null(input$csv_sep)) input$csv_sep else ",",
-      csv_dec = if (!is.null(input$csv_dec)) input$csv_dec else ".",
-      csv_header = if (!is.null(input$csv_header)) input$csv_header else TRUE,
-      package_dataset = input$package_dataset,
-      package_origem = if (identical(input$data_source, "package")) input$package_origem %||% exemplos_origem_inicial,
+    c(fonte_rv()$info %||% list(source = "local"), list(
       preparo_importacao = list(
         colunas = selected_cols_rv(), tipos = col_types_rv(),
         colunas_originais = names(raw_data()),
@@ -2935,7 +3049,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
         recodificacoes = col_recodes_rv(), filtros_niveis = level_filters_rv(),
         filtros_faixas = range_filters_rv(), renomes = col_renames_rv()
       )
-    )
+    ))
   })
 
   codigo_importacao <- reactive({
@@ -2987,6 +3101,8 @@ trilha::run_app(launch.browser = TRUE)</pre>
   # Na Fase 3C, análises registradas usarão o mesmo número para pedir atualização.
   observeEvent(list(current_data(), dataset_ativo_rv(), pipeline_rv()), {
     revisao_dados_analise_rv(revisao_dados_analise_rv() + 1L)
+    aviso <- importacao_aviso_mudanca(registro_bases_rv(), registro_execucoes_rv())
+    if (length(aviso)) showNotification(aviso, type = "warning", duration = 10, id = "compartilhada_mudou")
   }, ignoreInit = TRUE)
 
   # Callback usado pelos módulos estruturais ao confirmar a mudança compartilhada.
@@ -3033,18 +3149,6 @@ trilha::run_app(launch.browser = TRUE)</pre>
     dataset_ativo_rv(NULL); base_externa_rv(NULL)
     showNotification("Análises voltaram aos dados importados.", type = "message", duration = 4)
   })
-
-  # Trocar de arquivo/fonte descarta a promoção E a trilha (evita dado velho)
-  observeEvent(raw_data(), {
-    dataset_ativo_rv(NULL)
-    pipeline_rv(list())
-    base_externa_rv(NULL)
-    registro_bases_rv(bases_vazio())
-    cache_bases_rv(bases_cache_vazio())
-    registro_execucoes_rv(execucoes_vazio())
-    contador_execucoes_rv(0L)
-    revisao_dados_analise_rv(1L)
-  }, ignoreInit = TRUE)
 
   # --- CHAMADA DO MÓDULO DE REGRESSÃO ---
   # Fase 3B.3: um resolvedor leve por análise. Ele só oferece a base
@@ -3221,7 +3325,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
   comunicacao_resultados <- mod_comunicacao_server(
     "comunicacao", dados_analise, import_info,
     registro_execucoes_rv, registro_bases_rv, cache_bases_rv,
-    revisao_dados_analise_rv, projeto_rv = raw_data,
+    revisao_dados_analise_rv, projeto_rv = projeto_novo_rv,
     dados_brutos_rv = raw_data,
     base_resolvida_rv = base_resolvida,
     pipeline_rv = pipeline_rv,
@@ -3606,11 +3710,6 @@ trilha::run_app(launch.browser = TRUE)</pre>
     })
   })
   
-  # Zera as renomeações de colunas ao carregar ou trocar o conjunto de dados
-  observeEvent(raw_data(), {
-    col_renames_rv(character(0))
-  }, ignoreInit = FALSE)
-
 }
 
 # Página pronta, feita uma vez só.

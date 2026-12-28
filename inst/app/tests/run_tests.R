@@ -351,6 +351,8 @@ cat("[OK] Sintaxe de ", length(arquivos_r) - length(modelos),
 # =============================================================================
 testes <- c(
   "test_motor_app_instalado.R",
+  "test_importacao_mensagens.R",
+  "test_preparo_planilha_suja.R",
   "test_bases_derivadas.R",
   "test_sortear_amostra.R",
   "test_sortear_marco.R",

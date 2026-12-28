@@ -9,6 +9,15 @@ library(shiny)
 library(bslib)
 library(DT)
 
+# De "Peso total (g)" a peso_total_g: sem espaço, acento nem sinal, o nome entra
+# nas fórmulas e no código sem crases.
+organizar_nomes_simples <- function(nomes) {
+  simples <- vapply(gsub("[ºª°]", "", nomes), bases_slug, character(1), USE.NAMES = FALSE)
+  simples[!nzchar(simples)] <- "coluna"
+  simples <- ifelse(grepl("^[0-9]", simples), paste0("x", simples), simples)
+  make.unique(simples, sep = "_")
+}
+
 organizar_variaveis_codigo <- function(renomear = character(0),
                                        tipos = list(),
                                        recodes = list(),
@@ -69,12 +78,9 @@ organizar_variaveis_codigo <- function(renomear = character(0),
     colunas <- names(tipos)
     pares <- vapply(seq_along(colunas), function(i) {
       coluna <- colunas[[i]]
-      funcao <- arrumar_tipo_fun[[tipos[[coluna]]]]
-      entrada <- arrumar_bt(coluna)
-      if (tipos[[coluna]] %in% c("numero", "inteiro")) entrada <- sprintf("as.character(%s)", entrada)
       sprintf(
-        "    %s = %s(%s)%s",
-        arrumar_bt(coluna), funcao, entrada,
+        "    %s = %s%s",
+        arrumar_bt(coluna), arrumar_tipo_expressao(arrumar_bt(coluna), tipos[[coluna]]),
         if (i < length(colunas)) "," else ""
       )
     }, character(1))
@@ -558,6 +564,8 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
           })
         ),
         footer = tagList(
+          actionButton(session$ns("nomes_simples"), "Sugerir nomes simples", icon = icon("wand-magic-sparkles"),
+            class = "btn-light border me-auto"),
           modalButton("Cancelar"),
           actionButton(
             session$ns("confirmar_renomear"), "Aplicar",
@@ -565,6 +573,13 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
           )
         )
       ))
+    })
+
+    # Só preenche os campos; quem decide é o Aplicar.
+    observeEvent(input$nomes_simples, {
+      colunas <- colunas_renomear_rv(); req(length(colunas))
+      simples <- organizar_nomes_simples(colunas)
+      for (i in seq_along(colunas)) updateTextInput(session, paste0("renomear_", i), value = simples[[i]])
     })
 
     observeEvent(input$confirmar_renomear, {
@@ -579,7 +594,7 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
         return()
       }
       if (anyDuplicated(novos)) {
-        showNotification("Há nomes de variável duplicados.", type = "error")
+        showNotification(sprintf("Duas colunas ficariam com o mesmo nome: %s. Mude um deles.", paste(unique(novos[duplicated(novos)]), collapse = ", ")), type = "error")
         return()
       }
       mudou <- novos != colunas
@@ -656,16 +671,16 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
       for (i in seq_along(colunas)) {
         escolhido <- input[[paste0("tipo_", i)]]
         if (is.null(escolhido)) next
-        if (identical(escolhido, "data")) {
-          erro <- tryCatch({ preparo_converter_data(dados[[colunas[[i]]]]); NULL }, error = conditionMessage)
-          if (!is.null(erro)) {
-            showNotification(paste(colunas[[i]], "—", erro), type = "error", duration = NULL)
-            return()
-          }
-        }
         natural <- arrumar_detectar_tipo(dados[[colunas[[i]]]])
-        if (!identical(escolhido, natural)) novos[[colunas[[i]]]] <- escolhido
+        if (identical(escolhido, natural)) next
+        erro <- arrumar_impede_tipo(dados[[colunas[[i]]]], escolhido, colunas[[i]])
+        if (!is.null(erro)) {
+          showNotification(erro, id = session$ns("erro_tipo"), type = "error", duration = NULL)
+          return()
+        }
+        novos[[colunas[[i]]]] <- escolhido
       }
+      removeNotification(session$ns("erro_tipo"))
       tipos_rv(novos)
       removeModal()
       showNotification(

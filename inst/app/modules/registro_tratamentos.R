@@ -21,7 +21,45 @@ trat_num_txt <- function(x) {
   format(x, scientific = FALSE, trim = TRUE)
 }
 
-trat_q <- function(v) paste(sprintf('"%s"', v), collapse = ", ")
+trat_q <- function(v) paste(encodeString(as.character(v), quote = '"'), collapse = ", ")
+
+# Mensagens comuns: dizem o que aconteceu e o que fazer.
+trat_sem_coluna <- function(nomes) sprintf(paste(
+  "Não existe a coluna '%s' nesta altura do preparo: outra etapa mudou o nome dela ou a retirou.",
+  "Mude a ordem das etapas, ou remova esta e faça de novo com o nome atual."), paste(nomes, collapse = "', '"))
+trat_nao_numerica <- function(nome) sprintf(
+  "A coluna '%s' é de texto. Antes, use Variáveis e categorias > Definir tipos e escolha Número.", nome)
+# O que impede usar a coluna como número, ou NULL.
+trat_exigir_numero <- function(df, nome) {
+  if (is.null(nome) || !length(nome) || !nzchar(nome)) return("Escolha uma coluna numérica.")
+  if (!nome %in% names(df)) return(trat_sem_coluna(nome))
+  if (!is.numeric(df[[nome]])) return(trat_nao_numerica(nome))
+  if (all(is.na(df[[nome]]))) return(sprintf("A coluna '%s' só tem valores ausentes.", nome))
+  NULL
+}
+trat_exigir_nome <- function(nome) if (is.null(nome) || !nzchar(trimws(nome))) "Dê um nome à coluna nova."
+
+# Roda o código que vai para o projeto e devolve a base. Os tratamentos cujo
+# resultado depende de detalhes (acento, ordem alfabética) usam esta função: a
+# tela e o projeto não têm como divergir.
+trat_rodar_codigo <- function(df, codigo) {
+  ambiente <- new.env(parent = asNamespace("stats"))
+  ambiente$dados <- df
+  eval(parse(text = codigo), envir = ambiente)
+  as.data.frame(ambiente$dados)
+}
+
+# O erro de uma fórmula, em português.
+trat_erro_formula <- function(erro) {
+  m <- conditionMessage(erro)
+  nome <- sub(".*['‘’\"“]([^'‘’\"”]+)['‘’\"”].*", "\\1", m)
+  if (grepl("object|objeto", m) && grepl("not found|não encontrado", m)) return(sprintf(
+    "Não existe a coluna '%s'. Confira a escrita; nomes com espaço, acento ou parênteses vão entre crases: `Peso (g)`.", nome))
+  if (grepl("could not find function|não foi possível encontrar a função", m)) return(sprintf("Não existe a função %s() no R básico. Confira a escrita.", nome))
+  if (grepl("non-numeric|não-numérico|não numérico", m)) return("A fórmula usa uma coluna de texto. Antes, use Variáveis e categorias > Definir tipos e escolha Número.")
+  if (grepl("unexpected|inesperado", m)) return("A fórmula está incompleta ou tem um sinal fora do lugar. Confira parênteses e operações; o decimal da fórmula é com ponto (0.5).")
+  paste("A fórmula não pôde ser calculada:", m)
+}
 
 # O valor mais frequente. No empate, o menor (na ordem do sort(): números do
 # menor para o maior, textos em ordem alfabética, fatores na ordem dos
@@ -64,40 +102,11 @@ trat_filtro_op <- function(x, op, v) {
             "<" = x < v, "==" = x == v, "!=" = x != v, x == v)
 }
 
-trat_contingencia_tidy <- function(df, linha, coluna, percentual = "none") {
-  dados <- df[!is.na(df[[linha]]) & !is.na(df[[coluna]]), c(linha, coluna), drop = FALSE]
-  tab <- table(
-    factor(dados[[linha]], levels = unique(dados[[linha]])),
-    factor(dados[[coluna]], levels = unique(dados[[coluna]]))
-  )
-  tidy <- as.data.frame(tab, responseName = "n", stringsAsFactors = FALSE)
-  names(tidy)[1:2] <- c(linha, coluna)
-  tidy$n <- as.integer(tidy$n)
-
-  if (!identical(percentual, "none")) {
-    denominador <- switch(
-      percentual,
-      row = ave(tidy$n, tidy[[linha]], FUN = sum),
-      col = ave(tidy$n, tidy[[coluna]], FUN = sum),
-      total = rep(sum(tidy$n), nrow(tidy))
-    )
-    tidy$percentual <- ifelse(denominador > 0, 100 * tidy$n / denominador, 0)
-  }
-
-  attr(tidy, "trilha_contingencia") <- list(
-    var_row = linha,
-    var_col = coluna,
-    freq = "n",
-    percentual = percentual
-  )
-  tidy
-}
-
 trat_contingencia_codigo <- function(p) {
   linha <- trat_bt(p$linha)
   coluna <- trat_bt(p$coluna)
   linhas <- c(
-    sprintf("dados <- dados |> dplyr::filter(!is.na(%s), !is.na(%s))", linha, coluna),
+    sprintf("dados <- dados |> dplyr::filter(!is.na(%s), !is.na(%s)) |> droplevels()", linha, coluna),
     sprintf(
       "dados <- dados |> dplyr::count(%s, %s, name = \"n\") |> tidyr::complete(%s, %s, fill = list(n = 0))",
       linha, coluna, linha, coluna
@@ -164,7 +173,7 @@ tratamentos <- list(
 
   tratar_na = list(
     rotulo = function(p) {
-      alvo <- if (identical(p$coluna, "__num__")) "colunas numericas" else p$coluna
+      alvo <- if (identical(p$coluna, "__num__")) "colunas numéricas" else p$coluna
       met <- c(remover = "remover linhas", media = "imputar media",
                mediana = "imputar mediana", moda = "imputar moda",
                constante = "valor constante")[p$metodo]
@@ -173,15 +182,15 @@ tratamentos <- list(
     },
     validar = function(df, p) {
       if (identical(p$coluna, "__num__")) {
-        if (!length(trat_cols_num(df))) return("Nao ha colunas numericas para tratar.")
+        if (!length(trat_cols_num(df))) return("Não há coluna numérica para tratar. Se há números lidos como texto, use Definir tipos e escolha Número.")
       } else if (!p$coluna %in% names(df)) {
-        return(sprintf("A coluna '%s' nao existe neste ponto do pipeline.", p$coluna))
+        return(trat_sem_coluna(p$coluna))
       }
       if (identical(p$metodo, "constante") && (is.null(p$valor) || is.na(p$valor)))
-        return("Informe o valor constante para imputacao.")
+        return("Escreva o valor que vai no lugar dos ausentes.")
       if (p$metodo %in% c("media", "mediana") && !identical(p$coluna, "__num__") &&
           !is.numeric(df[[p$coluna]]))
-        return("Media/mediana exigem coluna numerica.")
+        return(trat_nao_numerica(p$coluna))
       NULL
     },
     # Aviso que não impede a etapa (opcional no contrato): a moda numa
@@ -242,15 +251,14 @@ tratamentos <- list(
         sprintf("Dicotomizar %s = (%s em {%s})", p$nome, p$coluna, paste(p$niveis_1, collapse = ", "))
     },
     validar = function(df, p) {
-      if (is.null(p$nome) || !nzchar(trimws(p$nome))) return("De um nome a variavel 0/1.")
+      if (!is.null(trat_exigir_nome(p$nome))) return("Dê um nome à variável 0/1.")
       if (!p$coluna %in% names(df))
-        return(sprintf("A coluna '%s' nao existe neste ponto do pipeline.", p$coluna))
+        return(trat_sem_coluna(p$coluna))
       if (identical(p$origem, "numerica")) {
-        if (is.null(p$limiar) || is.na(p$limiar)) return("Informe o limiar numerico.")
-        if (!is.numeric(suppressWarnings(as.numeric(df[[p$coluna]]))))
-          return("Dicotomizacao por limiar exige coluna numerica.")
+        if (is.null(p$limiar) || is.na(p$limiar)) return("Escreva o limiar, em número.")
+        return(trat_exigir_numero(df, p$coluna))
       } else {
-        if (is.null(p$niveis_1) || !length(p$niveis_1)) return("Escolha ao menos um nivel para virar 1.")
+        if (is.null(p$niveis_1) || !length(p$niveis_1)) return("Escolha ao menos uma categoria para virar 1.")
       }
       NULL
     },
@@ -259,7 +267,9 @@ tratamentos <- list(
         x <- suppressWarnings(as.numeric(df[[p$coluna]]))
         df[[p$nome]] <- as.integer(trat_aplica_op(x, p$operador, p$limiar))
       } else {
-        df[[p$nome]] <- as.integer(as.character(df[[p$coluna]]) %in% p$niveis_1)
+        # Quem está sem a categoria continua ausente; não vira 0.
+        x <- as.character(df[[p$coluna]])
+        df[[p$nome]] <- ifelse(is.na(x), NA_integer_, as.integer(x %in% p$niveis_1))
       }
       df
     },
@@ -269,8 +279,8 @@ tratamentos <- list(
         sprintf("dados <- dados |> dplyr::mutate(%s = as.integer(%s %s %s))",
                 nome, col, p$operador, trat_num_txt(p$limiar))
       else
-        sprintf("dados <- dados |> dplyr::mutate(%s = as.integer(%s %%in%% c(%s)))",
-                nome, col, trat_q(p$niveis_1))
+        sprintf("dados <- dados |> dplyr::mutate(%s = ifelse(is.na(%s), NA_integer_, as.integer(%s %%in%% c(%s))))",
+                nome, col, col, trat_q(p$niveis_1))
     }
   ),
 
@@ -282,14 +292,12 @@ tratamentos <- list(
       sprintf("Padronizar '%s' (%s) -> %s", p$coluna, met, p$nome)
     },
     validar = function(df, p) {
-      if (is.null(p$nome) || !nzchar(trimws(p$nome))) return("De um nome a coluna nova.")
-      if (!p$coluna %in% names(df)) return(sprintf("A coluna '%s' nao existe neste ponto.", p$coluna))
-      x <- suppressWarnings(as.numeric(df[[p$coluna]]))
-      if (all(is.na(x))) return("A coluna precisa ser numerica.")
-      if (identical(p$metodo, "zscore") && stats::sd(x, na.rm = TRUE) == 0)
-        return("Desvio-padrao zero: nao da para calcular o z-score.")
+      if (!is.null(m <- trat_exigir_nome(p$nome) %||% trat_exigir_numero(df, p$coluna))) return(m)
+      x <- df[[p$coluna]]
+      if (identical(p$metodo, "zscore") && !isTRUE(stats::sd(x, na.rm = TRUE) > 0))
+        return("Todos os valores são iguais: não dá para calcular o escore z.")
       if (identical(p$metodo, "normalizar") && diff(range(x, na.rm = TRUE)) == 0)
-        return("Maximo igual ao minimo: nao da para normalizar 0-1.")
+        return("Todos os valores são iguais: não dá para normalizar de 0 a 1.")
       NULL
     },
     aplicar = function(df, p) {
@@ -316,10 +324,10 @@ tratamentos <- list(
       sprintf("Classes de '%s' (%d, %s) -> %s", p$coluna, as.integer(p$n), met, p$nome)
     },
     validar = function(df, p) {
-      if (is.null(p$nome) || !nzchar(trimws(p$nome))) return("De um nome a coluna de classes.")
-      if (!p$coluna %in% names(df)) return(sprintf("A coluna '%s' nao existe neste ponto.", p$coluna))
-      if (all(is.na(suppressWarnings(as.numeric(df[[p$coluna]]))))) return("A coluna precisa ser numerica.")
+      if (!is.null(m <- trat_exigir_nome(p$nome) %||% trat_exigir_numero(df, p$coluna))) return(m)
       if (is.null(p$n) || is.na(p$n) || p$n < 2) return("Escolha ao menos 2 classes.")
+      if (length(unique(df[[p$coluna]][!is.na(df[[p$coluna]])])) < 2L)
+        return("Todos os valores são iguais: não há o que dividir em classes.")
       NULL
     },
     aplicar = function(df, p) {
@@ -335,7 +343,7 @@ tratamentos <- list(
     codigo = function(p) {
       col <- trat_bt(p$coluna); nome <- trat_bt(p$nome); n <- as.integer(p$n)
       if (identical(p$metodo, "quantil"))
-        sprintf("dados <- dados |> dplyr::mutate(%s = cut(%s, breaks = quantile(%s, probs = seq(0, 1, length.out = %d), na.rm = TRUE), include.lowest = TRUE))",
+        sprintf("dados <- dados |> dplyr::mutate(%s = cut(%s, breaks = unique(quantile(%s, probs = seq(0, 1, length.out = %d), na.rm = TRUE)), include.lowest = TRUE))",
                 nome, col, col, n + 1L)
       else
         sprintf("dados <- dados |> dplyr::mutate(%s = cut(%s, breaks = %d, include.lowest = TRUE))",
@@ -345,12 +353,12 @@ tratamentos <- list(
 
   remover_duplicatas = list(
     rotulo = function(p) {
-      if (is.null(p$colunas) || !length(p$colunas)) "Remover duplicatas (linhas identicas)"
+      if (is.null(p$colunas) || !length(p$colunas)) "Remover duplicatas (linhas idênticas)"
       else sprintf("Remover duplicatas por %s", paste(p$colunas, collapse = ", "))
     },
     validar = function(df, p) {
       falta <- setdiff(p$colunas %||% character(0), names(df))
-      if (length(falta)) return(paste("Colunas inexistentes:", paste(falta, collapse = ", ")))
+      if (length(falta)) return(trat_sem_coluna(falta))
       NULL
     },
     aplicar = function(df, p) {
@@ -366,25 +374,19 @@ tratamentos <- list(
 
   padronizar_texto = list(
     rotulo = function(p) {
-      met <- c(squish = "remover espacos extras", minusculas = "minusculas",
-               maiusculas = "MAIUSCULAS", titulo = "Iniciais Maiusculas")[p$metodo]
+      met <- c(squish = "remover espaços extras", minusculas = "minúsculas", maiusculas = "MAIÚSCULAS",
+               titulo = "Iniciais Maiúsculas", hifen = "trocar hífen por espaço")[p$metodo]
       sprintf("Padronizar texto de '%s' (%s)", p$coluna, met)
     },
     validar = function(df, p) {
-      if (!p$coluna %in% names(df)) return(sprintf("A coluna '%s' nao existe neste ponto.", p$coluna))
+      if (!p$coluna %in% names(df)) return(trat_sem_coluna(p$coluna))
       NULL
     },
-    aplicar = function(df, p) {
-      x <- as.character(df[[p$coluna]])
-      df[[p$coluna]] <- switch(p$metodo,
-        squish     = trimws(gsub("\\s+", " ", x)),
-        minusculas = tolower(x),
-        maiusculas = toupper(x),
-        titulo     = gsub("(^|[[:space:]])([[:alpha:]])", "\\1\\U\\2", tolower(x), perl = TRUE))
-      df
-    },
+    aplicar = function(df, p) trat_rodar_codigo(df, tratamentos$padronizar_texto$codigo(p)),
     codigo = function(p) {
       col <- trat_bt(p$coluna)
+      if (identical(p$metodo, "hifen")) return(sprintf(
+        'dados <- dados |> dplyr::mutate(%s = stringr::str_squish(stringr::str_replace_all(as.character(%s), "-", " ")))', col, col))
       fun <- switch(p$metodo,
         squish = "stringr::str_squish", minusculas = "stringr::str_to_lower",
         maiusculas = "stringr::str_to_upper", titulo = "stringr::str_to_title")
@@ -392,20 +394,44 @@ tratamentos <- list(
     }
   ),
 
-  # ---- Calcular variavel (expressao livre sobre as colunas) ------------------
+  # ---- Um valor que quer dizer "não medido" (0, 999, n/i) vira ausente --------
+  marcar_ausente = list(
+    rotulo = function(p) sprintf("Marcar como ausente o valor %s em %s", p$valor, p$coluna),
+    validar = function(df, p) {
+      if (is.null(p$coluna) || !p$coluna %in% names(df)) return(trat_sem_coluna(p$coluna %||% ""))
+      if (is.null(p$valor) || !nzchar(trimws(p$valor))) return("Escreva o valor que quer dizer ausência: 0, 999, n/i...")
+      x <- df[[p$coluna]]
+      if (inherits(x, c("Date", "POSIXt"))) return("Este tratamento serve a números e textos. Numa data errada, corrija a planilha.")
+      if (is.numeric(x) && is.na(importacao_ler_numero(p$valor))) return(sprintf("A coluna '%s' é numérica: escreva um número.", p$coluna))
+      achou <- if (is.numeric(x)) x == importacao_ler_numero(p$valor) else as.character(x) == p$valor
+      if (!any(achou, na.rm = TRUE)) return(sprintf("O valor %s não aparece em '%s' nesta altura do preparo.", p$valor, p$coluna))
+      # O código não vê os dados: a etapa guarda se a coluna é numérica.
+      if (!identical(isTRUE(p$numerica), is.numeric(x))) return("O tipo da coluna mudou depois desta etapa. Remova-a e faça de novo.")
+      NULL
+    },
+    aplicar = function(df, p) trat_rodar_codigo(df, tratamentos$marcar_ausente$codigo(p)),
+    codigo = function(p) {
+      col <- trat_bt(p$coluna)
+      if (isTRUE(p$numerica)) sprintf("dados <- dados |> dplyr::mutate(%s = replace(%s, %s %%in%% %s, NA))",
+        col, col, col, trat_num_txt(importacao_ler_numero(p$valor)))
+      else sprintf("dados <- dados |> dplyr::mutate(%s = replace(as.character(%s), %s %%in%% %s, NA))", col, col, col, trat_q(p$valor))
+    }
+  ),
+
+  # ---- Calcular variável (expressão livre sobre as colunas) ------------------
   calcular = list(
     rotulo = function(p) sprintf("Calcular %s = %s", p$nome, p$expr),
     validar = function(df, p) {
-      if (is.null(p$nome) || !nzchar(trimws(p$nome))) return("De um nome a variavel calculada.")
-      if (is.null(p$expr) || !nzchar(trimws(p$expr))) return("A formula esta vazia.")
-      val <- tryCatch(eval(parse(text = p$expr), envir = df, enclos = baseenv()), error = function(e) e)
-      if (inherits(val, "error")) return(paste0("Formula invalida: ", conditionMessage(val)))
-      if (!is.numeric(val) && !is.logical(val)) return("O resultado precisa ser numerico.")
-      if (length(val) != nrow(df) && length(val) != 1L) return("O resultado nao tem o tamanho dos dados.")
+      if (is.null(p$nome) || !nzchar(trimws(p$nome))) return("Dê um nome à variável calculada.")
+      if (is.null(p$expr) || !nzchar(trimws(p$expr))) return("Escreva ou monte a fórmula.")
+      val <- tryCatch(eval(parse(text = p$expr), envir = df, enclos = asNamespace("stats")), error = function(e) e)
+      if (inherits(val, "error")) return(trat_erro_formula(val))
+      if (!is.numeric(val) && !is.logical(val)) return("O resultado da fórmula precisa ser um número.")
+      if (length(val) != nrow(df) && length(val) != 1L) return("A fórmula precisa dar um valor para cada linha, ou um só para todas.")
       NULL
     },
     aplicar = function(df, p) {
-      val <- eval(parse(text = p$expr), envir = df, enclos = baseenv())
+      val <- eval(parse(text = p$expr), envir = df, enclos = asNamespace("stats"))
       if (length(val) == 1L) val <- rep(val, nrow(df))
       df[[p$nome]] <- val
       df
@@ -421,10 +447,7 @@ tratamentos <- list(
       sprintf("Reescalar %s → %s (÷ %s)", p$coluna, p$nome, divisor)
     },
     validar = function(df, p) {
-      if (is.null(p$nome) || !nzchar(trimws(p$nome))) return("De um nome a coluna reescalada.")
-      if (!p$coluna %in% names(df)) return(sprintf("A coluna '%s' nao existe neste ponto.", p$coluna))
-      if (all(is.na(suppressWarnings(as.numeric(df[[p$coluna]]))))) return("A coluna precisa ser numerica.")
-      NULL
+      trat_exigir_nome(p$nome) %||% trat_exigir_numero(df, p$coluna)
     },
     aplicar = function(df, p) {
       df[[p$nome]] <- suppressWarnings(as.numeric(df[[p$coluna]])) / trat_fator_si(p$simbolo)
@@ -453,11 +476,7 @@ tratamentos <- list(
       )
     },
     aplicar = function(df, p) {
-      resultado <- agrupar_aplicar(df, p$grupos, p$variaveis, p$funcoes)
-      if (isTRUE(p$ordenar) && nrow(resultado))
-        resultado <- resultado[do.call(order, resultado[p$grupos]), , drop = FALSE]
-      rownames(resultado) <- NULL
-      resultado
+      trat_rodar_codigo(df, tratamentos$agrupar_sumarizar$codigo(p))
     },
     codigo = function(p) {
       grupos <- paste(vapply(p$grupos, trat_bt, character(1)), collapse = ", ")
@@ -504,7 +523,10 @@ tratamentos <- list(
       NULL
     },
     aplicar = function(df, p) {
-      trat_contingencia_tidy(df, p$linha, p$coluna, p$percentual)
+      tidy <- trat_rodar_codigo(df, trat_contingencia_codigo(p))
+      # O qui-quadrado reconhece por aqui a base que já é uma contagem.
+      attr(tidy, "trilha_contingencia") <- list(var_row = p$linha, var_col = p$coluna, freq = "n", percentual = p$percentual)
+      tidy
     },
     codigo = trat_contingencia_codigo
   ),
@@ -518,10 +540,11 @@ tratamentos <- list(
         sprintf("Filtrar: manter %s em {%s}", p$coluna, paste(p$niveis, collapse = ", "))
     },
     validar = function(df, p) {
-      if (!p$coluna %in% names(df)) return(sprintf("A coluna '%s' nao existe neste ponto.", p$coluna))
+      if (!p$coluna %in% names(df)) return(trat_sem_coluna(p$coluna))
       if (identical(p$origem, "numerica")) {
-        if (is.null(p$valor) || is.na(p$valor)) return("Informe o valor de comparacao.")
-      } else if (is.null(p$niveis) || !length(p$niveis)) return("Escolha ao menos um nivel para manter.")
+        if (is.null(p$valor) || is.na(p$valor)) return("Escreva o valor de comparação.")
+        return(trat_exigir_numero(df, p$coluna))
+      } else if (is.null(p$niveis) || !length(p$niveis)) return("Escolha ao menos uma categoria para manter.")
       NULL
     },
     aplicar = function(df, p) {
@@ -555,17 +578,17 @@ tratamentos <- list(
     },
     validar = function(df, p) {
       n <- as.integer(p$n)
-      if (is.null(p$n) || is.na(n) || n < 1L) return("Informe quantas linhas sortear (n >= 1).")
-      if (is.null(p$semente) || is.na(as.integer(p$semente))) return("Informe a semente do sorteio.")
+      if (is.null(p$n) || is.na(n) || n < 1L) return("Escreva quantas linhas sortear: 1 ou mais.")
+      if (is.null(p$semente) || is.na(as.integer(p$semente))) return("Escreva a semente do sorteio, um número inteiro. Ex.: 42.")
       if (!is.null(p$coluna) && nzchar(p$coluna)) {
         if (!p$coluna %in% names(df))
-          return(sprintf("A coluna '%s' nao existe neste ponto.", p$coluna))
+          return(trat_sem_coluna(p$coluna))
         if (anyNA(df[[p$coluna]]))
-          return("Ha valores ausentes na coluna de grupos. Trate os dados faltantes antes de sortear.")
+          return("Há valores ausentes na coluna de grupos. Trate os dados faltantes antes de sortear.")
         contagens <- table(df[[p$coluna]])
         # Um filtro pode manter niveis do fator sem nenhuma linha restante.
         contagens <- contagens[contagens > 0L]
-        if (!length(contagens)) return("A coluna de grupos esta vazia.")
+        if (!length(contagens)) return("A coluna de grupos está vazia.")
         pequenos <- contagens[contagens < n]
         if (length(pequenos))
           return(sprintf(
@@ -598,10 +621,10 @@ tratamentos <- list(
         "# Sorteamos apenas grupos presentes; faltantes precisam ser tratados antes.",
         "local({",
         sprintf("  grupos <- dados[[%s]]", encodeString(p$coluna, quote = '"')),
-        '  if (anyNA(grupos)) stop("Ha valores ausentes na coluna de grupos. Trate os dados faltantes antes de sortear.", call. = FALSE)',
+        '  if (anyNA(grupos)) stop("Há valores ausentes na coluna de grupos. Trate os dados faltantes antes de sortear.", call. = FALSE)',
         "  contagens <- table(grupos)",
         "  contagens <- contagens[contagens > 0L]",
-        '  if (!length(contagens)) stop("A coluna de grupos esta vazia.", call. = FALSE)',
+        '  if (!length(contagens)) stop("A coluna de grupos está vazia.", call. = FALSE)',
         sprintf("  pequenos <- contagens[contagens < %d]", n),
         sprintf('  if (length(pequenos)) stop(sprintf("n = %d excede o tamanho do(s) grupo(s): %%s. Reduza n ou escolha outra coluna.",', n),
         '    paste(sprintf("%s (%d)", names(pequenos), as.integer(pequenos)), collapse = ", ")), call. = FALSE)',
@@ -640,31 +663,19 @@ replay_pipeline <- function(base, pipeline, reg = tratamentos) {
 gerar_script_preparo <- function(pipeline, info, reg = tratamentos, base_extra = NULL) {
   if (!is.null(base_extra) && nzchar(base_extra)) {
     linhas <- c(
-      "# Script gerado pela Trilha - Preparacao dos dados (trilha)",
-      "# --- Base preparada externamente (Arrumar) ---",
+      "# Script gerado pela Trilha - Preparação dos dados (trilha)",
+      "# --- Base reorganizada (empilhar, alargar, separar) ---",
       base_extra,
-      "dados <- dados_arrumados   # a base ja vem arrumada",
+      "dados <- dados_arrumados   # a base já vem arrumada",
       ""
     )
   } else {
-    if (!is.null(info) && identical(info$source, "package")) {
-      leitura <- pacote_leitura_linhas(info, "dados")
-      usa_readxl <- FALSE
-    } else if (!is.null(info) && identical(tolower(tools::file_ext(info$file_name)), "csv")) {
-      leitura <- preparo_leitura_csv(info)
-      usa_readxl <- FALSE
-    } else {
-      fn  <- if (!is.null(info)) info$file_name   else "SEU_ARQUIVO.xlsx"
-      abn <- if (!is.null(info)) info$excel_sheet else "SUA_ABA"
-      leitura <- sprintf('dados <- read_excel("%s", sheet = "%s")', fn, abn)
-      usa_readxl <- TRUE
-    }
+    leitura <- preparo_leitura_linhas(info %||% list(excel_sheet = "SUA_ABA"), "dados")
     linhas <- c(
-      "# Script gerado pela Trilha - Preparacao dos dados (trilha)",
+      "# Script gerado pela Trilha - Preparação dos dados (trilha)",
       "library(tidyverse)",
-      if (usa_readxl) "library(readxl)" else NULL,
       "",
-      "# 1. Dados de entrada (ajuste o caminho/aba se necessario)",
+      "# 1. Dados de entrada (ajuste o caminho/aba se necessário)",
       leitura, ""
     )
   }

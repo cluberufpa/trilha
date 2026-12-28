@@ -1471,3 +1471,7 @@ figura em telas estreitas. Estilos limitados à raiz do módulo. Conferência:
 ## Projeto R com várias análises (sessão 21, versão 0.3.51)
 
 A seleção de várias análises entrega um `R/analise.R` e um `relatorio.qmd`, os dois em ClaRa. `exportacao_varias.R` monta os dois arquivos com as peças que a rota de cada análise já escreve; `exportacao_r_comum.R` cuida do gráfico de linhas e dos retratos da exploração. O exportador antigo e os moldes dele saíram. `trilha_executar()` e as `trilha_*()` ficam no pacote, porque os projetos já exportados as chamam. Decisões em `docs/PROJETO_VARIAS_ANALISES.md`.
+
+## Importação e troca de conjunto (sessão 22, versão 0.3.52)
+
+`importacao_conferencia.R` lê o arquivo (`importacao_ler()`), sugere a linha do cabeçalho e os separadores, lista o que conferir (`importacao_conferir()`) e monta o aviso da troca. Em `app.R`, `fonte_desejada()` junta o que a tela pede e `trocar_conjunto()` é o único lugar que muda o conjunto: planilha, trilha, bases e execuções mudam juntas. A conferência só avisa; não muda valores. Decisões em `docs/IMPORTAR_E_PREPARAR.md`.

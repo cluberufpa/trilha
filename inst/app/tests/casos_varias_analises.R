@@ -65,7 +65,26 @@ varios_doses <- caso_doses(varios_camaroes, "sod_u_ml", "saponina_g_kg", "camara
 varios_pca <- caso_pca(varios_camaroes, c("ast_u_l", "alt_u_l", "sod_u_ml", "lisozima_u_ml"), 1L,
   "camarao_saponina.xlsx", "")
 
+# A planilha suja da sessão 22, com todos os tratamentos da Base Compartilhada e
+# duas derivadas: um filtro com sorteio, e a média por porto e espécie.
+source(file.path("tests", "apoio_planilha_suja.R"), encoding = "UTF-8")
+varios_suja <- suja_ler()
+varios_suja_pronta <- replay_pipeline(varios_suja, suja_trilha())$df
+base_sorteio <- varios_base(varios_suja_pronta, "base_0001", "Pescadas sorteadas", "base_sorteio",
+  varios_etapa("filtrar", coluna = "especie", origem = "categorica", niveis = c("Pescada Amarela", "Pescada Gó")),
+  varios_etapa("sortear_amostra", coluna = "especie", n = 12, semente = 42))
+base_porto <- varios_base(varios_suja_pronta, "base_0002", "Média por porto e espécie", "base_porto",
+  varios_etapa("agrupar_sumarizar", grupos = c("porto", "especie"), variaveis = c("peso_g", "comprimento_cm"),
+               funcoes = c("n", "media"), ordenar = TRUE))
+
 casos_varios <- list(
+  suja = list(dados = varios_suja, trilha = suja_trilha(), preparada = varios_suja_pronta,
+    arquivo = "Coleta-suja.xlsx", info = importacao_ler(suja_info())$info, bases = list(base_sorteio, base_porto),
+    nomes = c("condicao", "eviscerado", "correlacao"), itens = list(
+      varios_item(varios_anova("condicao", "especie", "Fator de condição", "Espécie"), 1, "Condição por espécie"),
+      varios_item(varios_t("eviscerado_g", "especie"), 2, "Peso eviscerado das duas pescadas", base_sorteio),
+      varios_item(item_correlacao("comprimento_cm_media", "peso_g_media", "spearman",
+        rotulo_1 = "Comprimento médio (cm)", rotulo_2 = "Peso médio (g)"), 3, "Comprimento e peso médios nos portos", base_porto))),
   # Duas análises, uma base; a mesma resposta nas duas.
   pinguins = list(dados = varios_pinguins, arquivo = "pinguins.xlsx", nomes = c("massa_anova", "massa_t"),
     itens = list(
@@ -136,5 +155,5 @@ varios_projeto <- function(caso, destino, nome, quais = seq_along(caso$itens)) {
     cache_bases = do.call(c, lapply(caso$bases, `[[`, "cache")), registro_execucoes = itens,
     manifesto = list(execucoes = itens, 
                      secoes_globais = if (is.null(caso$secoes)) list() else caso$secoes),
-    revisao_origem = 1L, import_info = list(source = "local", file_name = caso$arquivo), templates_dir = "templates")
+    revisao_origem = 1L, import_info = if (is.null(caso$info)) list(source = "local", file_name = caso$arquivo) else caso$info, templates_dir = "templates")
 }
