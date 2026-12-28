@@ -1,33 +1,39 @@
 # Trilha
 
-<div style="display:flex;align-items:center;margin-bottom:1em">
-<p style="font-size:1.2em;line-height:1.4;">
-<strong>Trilha</strong> é uma IDE R Científica baseada em Shiny desenvolvida para facilitar a análise de dados estatísticos de forma interativa e visual. O aplicativo foi projetado para apoiar estudantes, professores e pesquisadores na aplicação de métodos bioestatísticos e análises multivariadas.
-</p>
-</div>
+A **Trilha** acompanha uma pesquisa inteira na mesma tela: planejar a coleta, importar e preparar a planilha,
+explorar, analisar e levar tudo a um projeto R, que gera o Word. Ela roda no navegador, a partir do R, e foi feita
+para estudantes, professores e pesquisadores da pesca, da aquicultura e das áreas vizinhas.
 
 ---
 
-## 🚀 Funcionalidades Principais
+## O que ela tem de melhor
 
-A plataforma é dividida em módulos analíticos completos e independentes:
+* **Planejamento antes do teste.** A tela ajuda a escolher o delineamento, sorteia, calcula quantas amostras coletar e
+  entrega a planilha de coleta, que volta pela importação pronta para a análise.
+* **Muitas formas de tratar os dados, sem mexer na planilha.** Cada etapa fica registrada, pode ser desligada ou
+  mudada de lugar e vira código em R.
+* **Um projeto só, com várias bases e várias análises.** As análises escolhidas saem num único projeto R, com um
+  roteiro comentado (`R/analise.R`) e um relatório (`relatorios/relatorio.qmd`), que vira Word no RStudio.
+* **O código fala português.** As análises usam a [ClaRa](https://github.com/cluberufpa/ClaRa), com o R comum à vista.
 
-* **Estatística Descritiva:** Sumarização e exploração de variáveis, tabelas de frequência e geração de gráficos descritivos.
-* **Testes Paramétricos:** Comparação de médias usando testes de hipótese (como o Teste t de Student).
-* **Análise de Variância (ANOVA):** ANOVA de um fator e ANOVA de dois fatores com interação, comparações múltiplas de Tukey, tamanho de efeito e diagnósticos.
-* **Regressão Linear:** Ajuste de modelos de regressão, diagnósticos de resíduos e visualização gráfica de ajuste.
-* **Regressão Linear Múltipla:** vários preditores juntos, numéricos e de categorias, com o que cada um acrescenta, a colinearidade e a observação que mais pesa.
-* **Superfície de Resposta:** dois preditores numéricos com curva e interação, o mapa de contornos e o ponto de máximo ou de mínimo, só quando os dados permitem relatá-lo.
-* **Doses (polinômios ortogonais):** um fator com níveis numéricos (doses, densidades, temperaturas), com o efeito dividido em linear, quadrático e cúbico, a curva escolhida e a dose de máxima ou de mínima, quando há.
-* **Tendência no tempo:** um ou poucos pontos acompanhados mês a mês, com a mudança por ano, descontada a época do ano e a semelhança entre meses vizinhos.
-* **Técnicas de Amostragem:** Ferramentas para determinação de tamanho amostral e seleção de amostras.
-* **Análise Multivariada (PCA e agrupamentos):**
-  * **PCA:** Análise de componentes principais, com o mapa das observações e das variáveis, as cargas e a variação explicada.
-  * **Agrupamento hierárquico:** dendrograma, número de grupos pela silhueta e comparação com um grupo conhecido.
-  * **Agrupamento por k-means:** divisão em grupos pelo centro mais próximo, com o mapa, o número de grupos pela silhueta e a comparação com o hierárquico.
-  * **PCoA e NMDS:** o mapa das distâncias entre observações, com medidas (euclidiana, Manhattan) ou espécies (Bray-Curtis, Jaccard).
-  * **PERMANOVA:** comparação de grupos por várias variáveis juntas, com o teste da dispersão, os pares e a unidade independente.
-* **Tabelas de Contingência:** Testes de independência e medidas de associação (como o Teste Qui-Quadrado).
+## O que está no menu
+
+| Menu | O que se faz ali |
+| --- | --- |
+| **Planejando sua Pesquisa** | Conceitos, delineamentos observacionais e experimentais, quanto, como e onde amostrar |
+| **Preparar Dados** | Importar, empilhar, alargar e separar colunas; Base Compartilhada e Bases Derivadas |
+| **Explorar e Visualizar** | Retratos das variáveis, relações, descritiva e frequências, gráficos |
+| **Frequências e Proporções** | Uma e duas proporções, qui-quadrado de aderência e de independência, McNemar |
+| **Testes Paramétricos** | Teste t, ANOVA de um fator, doses, subamostras, medidas repetidas, fatorial, DBC, DQL, parcelas subdivididas, ANCOVA, variâncias |
+| **Testes Não Paramétricos** | Mann-Whitney, Wilcoxon, Kruskal-Wallis, Friedman |
+| **Regressões Lineares e MLG** | Correlação, regressão simples, múltipla e superfície de resposta, tendência no tempo, logística binária, Poisson e binomial negativa |
+| **Regressão Não Linear** | Descobrindo o Modelo; potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial |
+| **Estatística Multivariada** | PCA, PCoA e NMDS, agrupamento hierárquico e k-means, PERMANOVA |
+| **Mapear e Analisar** | Mapa do Brasil por estado e mapa de bolhas |
+| **Comunicação de Resultados** | Escolher as análises, ordenar, escrever e baixar o projeto R |
+| **Laboratório de Conceitos** | Teorema do Limite Central, simulador de testes, um modelo para vários testes |
+
+Os mapas têm um projeto R próprio e não entram no projeto com as outras análises.
 
 ---
 
@@ -107,30 +113,28 @@ Nesse caso, copie para o navegador o endereço local exibido no console.
 
 ## 📚 Documentação do projeto
 
-No caderno HTML do teste t e da regressão linear, a exploração e a avaliação dos pressupostos aparecem antes dos resultados finais. O artigo Word conserva os componentes de resultados escolhidos, sem os gráficos de diagnóstico exclusivos do caderno.
-
 Comece pelo [mapa da arquitetura](ARQUITETURA.md): ele localiza os módulos,
-define os contratos entre telas e identifica as rotas de exportação legadas.
+define os contratos entre telas e separa o que vale hoje do que é histórico.
 
-O [índice da documentação](docs/README.md) reúne as decisões vigentes, o
-pipeline canônico, os roteiros de homologação, o histórico e a skill usada para
-refinar duas análises por ciclo.
+O [índice da documentação](docs/README.md) reúne as decisões de cada análise,
+os roteiros de teste e o histórico. A ordem do trabalho está no
+[plano da V1](docs/PLANO_V1.md).
 
 ---
 
 ## ✅ Testes automatizados
 
-A suíte oficial roda cada arquivo de teste em um processo R próprio e termina
-com o resumo `X/Y OK`. Comando (a partir da raiz do pacote):
+A suíte roda cada arquivo `test_*.R` num processo R próprio, em filas
+simultâneas, e termina com o resumo do que passou. A partir da raiz do pacote:
 
 ```r
 Rscript inst/app/tests/run_tests.R
 ```
 
-Opções: `--diagnostico` (só confere o ambiente) e `--estrito` (lacuna de
-ambiente vira falha). A lista de arquivos vive no próprio `run_tests.R`; o
-contrato do molde de Projeto R (CONTRATO_MOLDE_PROJETO_R.md, seção 9) descreve
-o que a suíte cobre.
+Leva uns 20 minutos. Opções: `--so="clara|estados"` roda só os testes com esses
+nomes; `--filas=N` muda quantos correm juntos; `--diagnostico` só confere o
+ambiente; `--estrito` faz a lacuna de ambiente virar falha. Teste novo na pasta
+entra sozinho.
 
 ---
 

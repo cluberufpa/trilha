@@ -1,5 +1,7 @@
 # Geração do Projeto R — fechamento da v1
 
+> **Documento histórico.** Descreve os moldes antigos, que saíram na 0.3.51. Vale `docs/PROJETO_VARIAS_ANALISES.md`.
+
 ## Roteiro de regressão consolidado — 18/09/2026
 
 O exemplo `EAPACadernos/linear-morfometria-barbo/R/analise.R` incorporou a organização

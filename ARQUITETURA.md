@@ -1,4 +1,31 @@
-# Arquitetura da CatalyseR — mapa de entrada
+# Arquitetura da Trilha — mapa de entrada
+
+**Verificado em:** Trilha 0.3.58, 28/12/2026.
+
+## Como ler este documento
+
+- **O que vale hoje** está nesta primeira parte, em [Onde fica cada responsabilidade](#onde-fica-cada-responsabilidade)
+  e em [Três contratos entre telas](#três-contratos-entre-telas).
+- **As seções com data no título são diário:** contam como cada tela ficou naquele dia, com o nome que a ferramenta tinha
+  (CatalyseR, até 8/10/2026). Quando uma delas contradiz o código, vale o código.
+- As decisões de cada análise ficam em `docs/`, um arquivo por análise; a ordem do trabalho, em `docs/PLANO_V1.md`.
+
+### O que toda tela de análise segue (0.3.58)
+
+- **Três colunas, uma regra só.** `colunas_analise()`, em `paineis_sob_demanda.R`: configuração, resultado, como ler. A
+  regra de empilhar está em `www/layout-sidebar.css` (`.trilha-colunas`) e olha a largura da tela de análise, e não a da
+  janela, porque a barra lateral toma parte dela: com 900 px ou menos, uma coluna embaixo da outra. Tela nova usa a
+  função; não escreve larguras próprias.
+- **As mesmas palavras.** Resposta, Grupos, Preditor, Primeira medida (antes) e Segunda medida (depois); Base
+  Compartilhada e Bases Derivadas; Executar análise; Adicionar ao Projeto R. Nas abas: Resultado, Figura, Diagnósticos, Script.
+- **O cartão "Relatório e Projeto R"** é um só, `escolha_card_projeto()`, em `escolhas_distancia.R`.
+- **Ajuda e Sobre** ficam em `mod_ajuda.R`, um assunto por entrada. Caminho de menu se escreve `[[Menu > Tela]]`, e
+  `test_nomes_e_menus.R` falha se a tela citada não existir. O mesmo teste falha se o nome antigo voltar a uma tela, a um
+  molde, a uma planilha ou a um Word.
+- **As contas de conferência** dos testes, em R comum, ficam em `tests/apoio_contas_r_comum.R`. São o motor antigo, que
+  saiu do pacote na 0.3.58: a Trilha calcula pela ClaRa, e os testes comparam com ele.
+- **Módulo iniciado antes dos campos:** `input$x` pode chegar vazio. Dentro de `reactive()` e `observe()`, comece por
+  `req(input$x)`: um erro em `observe()` derruba a sessão inteira do aluno.
 
 ### Tendência no tempo (0.3.57, 28/12/2026)
 
@@ -342,9 +369,9 @@ desenhos, tabelas, metodologia e saídas usam o mesmo plano canônico.
 
 Estado em 24/09/2026. Leia este mapa antes de alterar um fluxo. Confirme os detalhes no código: `inst/app/app.R` monta os menus e liga os módulos; este documento registra os contratos e as costuras conhecidas.
 
-O roteiro opcional para instalar a CatalyseR localmente ou pelo GitHub no RStudio fica em `../APOIO/instalacoes_catalyser.R`, fora de `R/`. Não salve scripts de uso manual dentro de `R/`: o R os avalia ao instalar e carregar o namespace do pacote.
+Não salve scripts de uso manual dentro de `R/`: o R os avalia ao instalar e carregar o namespace do pacote.
 
-A instalação local usa `install.packages(caminho, repos = NULL, type = "source")`, com as dependências já instaladas, sem consultar o GitHub. A instalação publicada usa `remotes::install_github(build = FALSE)`, com dependências CRAN em binário no Windows; a CatalyseR declara `NeedsCompilation: no`.
+A instalação local usa `install.packages(caminho, repos = NULL, type = "source")`, com as dependências já instaladas, sem consultar o GitHub. A instalação publicada usa `remotes::install_github(build = FALSE)`, com dependências CRAN em binário no Windows; a Trilha declara `NeedsCompilation: no`.
 
 Em 05/10/2026, a instalação com `pak` no Windows/R 4.6.1 falhou na construção
 da CatalyseR 0.1.27 (commit 75aa37a), solicitando ferramentas de compilação.
@@ -457,14 +484,16 @@ grupo não substitui diagnóstico de resíduos nem comprova independência.
 
 | Local | Papel |
 | --- | --- |
-| `R/` | Cálculos e apresentação reconstruíveis pelo pacote; `analises.R` contém `trilha_executar()`. |
+| `R/` | Abertura da IDE (`run_app()`), exploração, planejamento e as poucas funções que as telas chamam. As contas das análises são da ClaRa. |
 | `inst/app/app.R` | Ordem das telas e ligações entre seus estados reativos. |
 | `inst/app/modules/mod_planejamento_*`, `mod_n_poder.R`, `mod_monitoramento.R`, `mod_sampling.R`, `mod_experimental_design.R`, `ficha_planejamento.R` | Delineamento, tamanho, sorteio e ficha de coleta; `ficha_planejamento.R` define o objeto do contrato 1. |
 | `inst/app/modules/mod_preparar_compartilhada.R`, `mod_bases_derivadas.R`, `registro_bases.R` | Base compartilhada, ramos e suas receitas. |
 | `inst/app/modules/mod_descrevendo_dados.R` e módulos de análise | Telas que executam e oferecem uma configuração para registro. |
 | `inst/app/modules/registro_execucoes.R`, `mod_registrar_execucao.R` | Contrato e armazenamento das execuções; não guardam modelos ou gráficos completos. |
 | `inst/app/modules/registro_comunicacao.R`, `mod_comunicacao.R` | Seleção editorial, ordem e textos do relatório. |
-| `inst/app/modules/exportacao_comunicacao.R`, `inst/app/templates/` | Reconstrução e empacotamento do Projeto R integrado. |
+| `inst/app/modules/exportacao_comunicacao.R`, `exportacao_varias.R`, `exportacao_r_comum.R`, `inst/app/templates/` | A chamada da ClaRa de cada análise e o Projeto R, com uma ou várias análises. |
+| `inst/app/modules/clara_tela.R` | O que as telas usam para rodar a ClaRa e mostrar tabelas, figuras e frases. |
+| `inst/app/modules/mod_ajuda.R`, `paineis_sob_demanda.R`, `escolhas_distancia.R` | Ajuda e Sobre; montagem das telas ao abrir e as três colunas; blocos comuns de escolha. |
 | `inst/app/tests/` | Verificações dos contratos e dos fluxos já exercitados. |
 
 ## Três contratos entre telas
@@ -604,8 +633,8 @@ inclusão/exclusão e atualização das saídas).
    - Destinos: aba `ficha_planejamento` da **planilha de coleta**; `dados/ficha_planejamento.rds` + `.csv` no **ZIP de planejamento** e no **Projeto R integrado** (dentro da pasta `dados/` do molde, sem criar pasta nova; a árvore do projeto segue a de `EAPACadernos/linear-morfometria-barbo`) (`exportacao_criar_projeto(ficha_planejamento = )`), com instrução `readRDS()` no README. Na **análise**, ANOVA de um fator e ANOVA com subamostras mostram a sugestão do planejamento e pré-selecionam as colunas previstas.
    - Cada módulo troca só os campos que conhece; os demais permanecem. Testes: `tests/test_ficha_planejamento.R`, `tests/test_monitoramento.R`, `tests/test_observacional_longitudinal.R` e `tests/test_observacional_gradiente.R`.
    - *Fio visível (23/09/2026):* `ficha_cabecalho_ui()` mostra no topo do Quantos coletar, do Como sortear, do Monitoramento e dos delineamentos observacionais o cabeçalho **Planejamento atual** (delineamento, fator, níveis, unidade, n e sorteio já feitos) e, se `analise_sugerida` não for `NULL`, a dica **Análise futura** (`ficha_dica_analise_ui()`). Só leitura; sem delineamento enviado, aparece um aviso para montá-lo antes. O n por poder usa `ficha_niveis()` para preencher o número de grupos, que continua editável.
-2. **Execução de análise.** `analise_id` identifica a tela; `tipo` identifica o método que `trilha_executar()` reconstrói. A lista canônica está em `execucoes_tipos_reconstruiveis`, em `registro_execucoes.R`; ao incluir um novo tipo, atualizar o dispatcher em `R/analises.R` e testar a reconstrução antes de cadastrá-lo. O registro guarda parâmetros, base e saídas disponíveis. A Comunicação só oferece o ZIP se todas as execuções do manifesto tiverem tipo reconstruível e dependências atualizadas. Desmarcar uma execução do relatório não a retira do Projeto R.
-3. **Exportação.** A rota canônica para análises registradas é **Adicionar ao Projeto R → Comunicação de Resultados → Projeto R integrado**. O mesmo projeto contém a receita da base, as execuções e o relatório Quarto; Word e HTML nascem no Render, no RStudio. Downloads próprios de planejamento, séries temporais e outros módulos são produtos locais, fora desse contrato editorial. Não os trocar silenciosamente pelo ZIP integrado.
+2. **Execução de análise.** `analise_id` identifica a tela; `tipo` identifica o método, e o exportador escreve a chamada da ClaRa a partir dele. A lista canônica está em `execucoes_tipos_reconstruiveis`, em `registro_execucoes.R`; ao incluir um novo tipo, escrever a rota no exportador e pôr o caso em `test_clara_projeto_render.R` antes de cadastrá-lo. O registro guarda parâmetros, base e saídas disponíveis. A Comunicação só oferece o ZIP se todas as execuções do manifesto tiverem tipo reconstruível e dependências atualizadas. Desmarcar uma execução do relatório não a retira do Projeto R.
+3. **Exportação.** A rota canônica para análises registradas é **Adicionar ao Projeto R → Comunicação de Resultados → Projeto R integrado**. O mesmo projeto contém a receita das bases, um roteiro e um relatório Quarto; o Word nasce no Render, no RStudio. Downloads próprios de planejamento, mapas e outros módulos são produtos locais, fora desse contrato editorial. Não os trocar silenciosamente pelo ZIP integrado.
 
 ## Costuras isoladas para depois
 
@@ -672,6 +701,8 @@ A metodologia descreve um plano futuro, linha de base, sincronia, manutenção d
 Regra de manutenção: ao mudar uma passagem, confira **origem → campos recebidos → destino → reprodução no Projeto R**. Se a passagem ainda não puder ser feita com segurança, mantenha as rotas separadas e registre aqui a fronteira.
 
 ## Atualização da exportação integrada — 02/10/2026, versão 0.1.16
+
+> **Histórico.** Desde a 0.3.51 o projeto tem um QMD só, em ClaRa. Vale `docs/PROJETO_VARIAS_ANALISES.md`.
 
 A seleção de várias análises entrega dois documentos: relatorio_completo.qmd para HTML e relatorio_artigo.qmd para Word. O _quarto.yml encaminha os produtos do Render para saida/relatorios. Cada QMD da rota integrada ainda conserva os chunks sincronizados com R/analise.R, com conferência explícita de seu próprio arquivo; a migração dos cálculos para o molde nativo permanece pendente. O motor reconstruível do teste t independente usa o padrão de barras transparentes, pontos, IC bilateral da média por grupo e rótulo média ± DP. O IC inferencial da diferença continua na tabela.
 
@@ -1485,7 +1516,7 @@ figura em telas estreitas. Estilos limitados à raiz do módulo. Conferência:
 
 ## Projeto R com várias análises (sessão 21, versão 0.3.51)
 
-A seleção de várias análises entrega um `R/analise.R` e um `relatorio.qmd`, os dois em ClaRa. `exportacao_varias.R` monta os dois arquivos com as peças que a rota de cada análise já escreve; `exportacao_r_comum.R` cuida do gráfico de linhas e dos retratos da exploração. O exportador antigo e os moldes dele saíram. `trilha_executar()` e as `trilha_*()` ficam no pacote, porque os projetos já exportados as chamam. Decisões em `docs/PROJETO_VARIAS_ANALISES.md`.
+A seleção de várias análises entrega um `R/analise.R` e um `relatorio.qmd`, os dois em ClaRa. `exportacao_varias.R` monta os dois arquivos com as peças que a rota de cada análise já escreve; `exportacao_r_comum.R` cuida do gráfico de linhas e dos retratos da exploração. O exportador antigo e os moldes dele saíram. `trilha_executar()` e o motor antigo saíram do pacote na 0.3.58 e só servem aos testes. Decisões em `docs/PROJETO_VARIAS_ANALISES.md`.
 
 ## Importação e troca de conjunto (sessão 22, versão 0.3.52)
 

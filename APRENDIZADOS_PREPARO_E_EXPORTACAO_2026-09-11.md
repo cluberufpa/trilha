@@ -1,5 +1,8 @@
 # Aprendizados da conversa — preparo e exportação da CatalyseR
 
+> **Escrito no tempo da CatalyseR**, o nome da Trilha até 8/10/2026. As ideias valem; nomes de telas e detalhes podem ter
+> mudado. O que vale hoje está em `docs/PROJETO_VARIAS_ANALISES.md`.
+
 ## Encerramento da ANOVA e guia para o ecossistema — 14/09/2026
 
 O autor declarou a ANOVA concluída e anunciou a regressão linear como próxima

@@ -81,7 +81,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 23A | ~~Planejar um experimento para superfície de resposta: o fatorial 3 × 3 com repetições, e só ele (decisão 11)~~ (feita). A figura em 3D espera o script do professor |
 | 23B | ~~Trazer de volta o planejamento de Monitoramento (acompanhamento no tempo), guardado em `PROJETOS_FUTUROS/` (decisão de 28/12/2026)~~ (feita) |
 | 23C | ~~"Tendência no tempo", uma análise simples em Regressões Lineares e MLG, da tela ao Projeto R (decisão de 28/12/2026)~~ (feita): `modelar_tendencia()` |
-| 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
+| 24 | ~~Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR~~ (feita). As mudanças de nome e de lugar no menu estão propostas em "O balanço geral" |
 | 25 | Balanço geral: rever as funções da ClaRa e a integração com a Trilha, com o que se aprendeu em todas as sessões, e decidir com o professor como continuar (ver "O balanço geral") |
 
 ### Etapa 3: entrega
@@ -255,60 +255,90 @@ argumento depois dela quebraria os projetos que os alunos já exportaram.
 professor escolhe; só entra o que for pequeno e passar em todos os testes. Os números das análises
 não podem mudar.
 
-**O que já está anotado** (cada sessão acrescenta o seu):
+**O que já está anotado,** reunido na sessão 24. Entre parênteses, o que eu faria.
 
-- `comparar_medias()` tem 23 argumentos e atende a sete situações: um fator, DBC, DQL, ANCOVA, teste t
-  (duas amostras, uma amostra e pareado), medidas repetidas e subamostras. Ver o que ficaria mais
-  claro em função própria. É a primeira candidata.
-- `comparar_proporcoes()` tem 17 argumentos e `relacionar_variaveis()`, 15: ver se as contagens e o
-  McNemar pedem função própria, como a correlação e a PERMANOVA já ganharam.
-- `grafico_dispersao()` e `grafico_medias()` têm 18 argumentos cada: ver quais só valem para uma análise.
-- `modelar_superficie()` procura a região de confiança do ponto ótimo numa grade de passos de 0,025 (1/80 da faixa de
-  cada preditor). Quando o erro é muito pequeno, a região cabe em poucos passos e os limites saem estreitos demais. Numa
-  simulação de 200 ensaios 3 × 3 com 3 repetições, em que ela tinha uns poucos passos, o intervalo de um dos fatores cobriu o ótimo em
-  menos de 10% das vezes; com erro cinco vezes maior, em 94% e 98%. A estimativa do ponto não muda. Corrigir pede uma
-  grade mais fina em volta do ponto, e muda números: decidir com o professor.
-- A ClaRa recusa grupos com hífen no nome, e um conjunto de exemplo tem sítios assim (OP-CR). Desde a sessão 22 a
-  tela avisa e diz como trocar; ver se a ClaRa pode aceitar o hífen.
-- `exportacao_comunicacao.R` ainda tem uns 7824 linhas, depois de perder o exportador antigo: dividir por
-  família de análise, sem mudar o comportamento.
-- Código que nenhuma tela usa e que não era dos moldes: `mod_description.R`, a tela antiga de `mod_calcular.R` e
-  de `mod_agrupar_sumarizar.R`, `mod_mapa_densidade.R`, `mod_mapa_raster.R` e gráficos de `mod_viz_extra.R`. Ver
-  na sessão 24 o que é parqueado de propósito e o que se apaga.
-- O README do projeto diz que o rótulo da figura traz a média "com duas casas decimais", mas as casas vêm da
-  chamada (`casas = 1`). E o nome sugerido ao registrar usa o nome da coluna ("massa_g por sexo"), mesmo quando
-  há rótulo; ele vira o subtítulo no Word.
-- Os retratos da exploração vão ao Projeto R em R comum. Ver se `descrever_variaveis()` e as figuras da ClaRa já
-  dão conta deles. Os números das figuras ainda saem com ponto decimal.
-- **Tirar o que só servia a projetos antigos (sessão 24):** `trilha_executar()` e as `trilha_*()`. Antes, ver quem
-  ainda usa cada uma: a tela do DBC e do DQL usa `trilha_anova_experimento()`, e vários testes comparam a ClaRa
-  com esse motor; nesses, trocar a comparação pelo R comum (`aov`, `lm`, `car`), sem perder a conferência.
-- Um projeto usa uma planilha só, com quantas bases se queira. Ver se vale juntar planilhas diferentes (1.1).
-- `medir_efeito()`: em casos raros, a conta do pacote `effectsize` (`F_to_eta2()`) falha e devolve um
-  intervalo errado: com F(5, 12) = 79,42, o limite superior saiu 0,962, abaixo do próprio valor, 0,971. Em
-  1.500 sorteios, 2 divergiram. Atinge várias análises: ver se a ClaRa deve fazer essa conta sozinha.
-- `test_longitudinal_navegacao.R` e `test_observacionais_layout_global.R` falham de vez em quando
-  (`!anyDuplicated(ids)`) e passam na rodada seguinte: o
-  Shiny sorteia o número de cada grupo de abas, e dois podem coincidir. A saída é dar um `id` próprio a elas.
-- **O exemplo de `correlacionar()` com Spearman quebra o `R CMD check`:** o "ρ" escrito na figura não existe na
-  fonte do dispositivo `pdf()`. Na tela e no Word sai certo. É preciso resolver antes do CRAN, e
-  conferir os exemplos que vêm depois dele, que o check não chegou a rodar.
-- **Nomes internos da ClaRa:** se o aluno chama o resultado de um nome que a receita também usa por dentro, o R
-  comum mostrado por `mostrar_codigo = TRUE` pode se atrapalhar. Foi evitado em `modelar_doses()`; ver as outras.
-- `ferramentas/preparar_cran.R` perdia a quebra de linha no fim de alguns textos e parava: consertado na sessão 20.
-- Dois Render ao mesmo tempo podem apagar a pasta temporária um do outro ("NotFound: tmpdir", do Quarto). Não
-  gerar Word à parte enquanto a suíte de testes roda.
-- **Superfície de resposta em 3D,** com o ângulo digitado na tela: espera a revisão do professor e o script dele.
-  A proposta e o protótipo estão em `SUPERFICIE_DE_RESPOSTA.md`. Falta também um conjunto com ótimo a relatar.
-- **Reenviar a planilha corrigida apaga a trilha** (com aviso). Se as colunas são as mesmas, daria para manter as
-  etapas e só recalcular. É o caso mais comum: o aluno conserta uma célula no Excel e volta. Candidata forte.
-- `app.R` guarda código antigo de tipos, recodificação e filtros da importação que nenhuma tela usa mais.
-- "Conjuntos de exemplo" já pede a troca ao ser marcado, antes de o aluno escolher qual conjunto quer.
-- Um campo dentro de `conditionalPanel` mede 0 × 0, e o Shiny pode deixar de atualizá-lo quando se volta à tela. Na
-  importação foi corrigido; ver os painéis "Ver detalhes" da exploração, que têm a mesma montagem.
-- As figuras prontas do gradiente e do impacto citam seções de um livro ("sec. 6.5.2.1") sem dizer qual.
-- O transversal ainda cita o `rstatix` no roteiro do planejamento, e outros textos, o `lme4`: ver se cabem.
-- Faltam os exercícios de revisão do professor das sessões 11 em diante.
+*A. Mudam número ou conclusão: decidir primeiro*
+
+1. `modelar_superficie()` procura a região do ponto ótimo numa grade de 0,025 (1/80 da faixa de cada preditor). Com erro
+   muito pequeno, os limites saem estreitos demais: numa simulação de 200 ensaios 3 × 3 com 3 repetições, o intervalo de
+   um dos fatores cobriu o ótimo em menos de 10% das vezes; com erro cinco vezes maior, em 94% e 98%. A estimativa do
+   ponto não muda. (Corrigir, com uma grade mais fina em volta do ponto.)
+2. `medir_efeito()`: em casos raros, `F_to_eta2()`, do `effectsize`, devolve um intervalo errado. Com F(5, 12) = 79,42, o
+   limite superior saiu 0,962, abaixo do próprio valor, 0,971. Em 1.500 sorteios, 2 divergiram. (Fazer a conta na ClaRa.)
+3. Tendência no tempo: com autocorrelação de 0,5, séries de três anos acusam tendência em 10% das vezes. (Subir o mínimo
+   de dois para três anos, ou deixar o aviso que já existe.)
+
+*B. Nomes e funções da ClaRa: só antes da V1*
+
+4. `comparar_medias()` tem 23 argumentos e atende a sete situações: um fator, DBC, DQL, ANCOVA, teste t (três formas),
+   medidas repetidas e subamostras. (É a primeira candidata a se dividir.)
+5. `comparar_proporcoes()` tem 17 argumentos e `relacionar_variaveis()`, 15: ver se o McNemar e as contagens pedem
+   função própria.
+6. `grafico_dispersao()` e `grafico_medias()` têm 18 argumentos cada: ver quais só valem para uma análise.
+7. A ClaRa recusa grupos com hífen no nome (OP-CR). A tela já avisa e diz como trocar; ver se a ClaRa pode aceitar.
+8. Se o aluno chama o resultado de um nome que a receita usa por dentro, o R comum de `mostrar_codigo = TRUE` pode se
+   atrapalhar. Foi evitado em `modelar_doses()`; ver as outras.
+9. O exemplo de `correlacionar()` com Spearman quebra o `R CMD check`: o "ρ" não existe na fonte do `pdf()`. Na tela e no
+   Word sai certo. Resolver antes do CRAN e conferir os exemplos que vêm depois dele.
+
+*C. Menu: propostas da sessão 24, nenhuma feita*
+
+10. **Trocar nomes.** "Explorar Dataset" por "Explorar os dados"; "Descobrindo o Modelo" por "Comparar curvas"; "Projeto de
+    Comunicação" por "Montar o Projeto R"; "Teste F para duas variâncias" por "Comparar duas variâncias"; "Qui-quadrado para
+    variância" por "Uma variância"; "Monitoramento (Séries Temporais)" por "Monitoramento (muitas datas)".
+11. **Uma regra de maiúsculas:** só a primeira letra ("Superfície de resposta", "Linear simples"), menos nas siglas e nomes
+    de pessoas. Hoje as duas formas se misturam.
+12. **Ordem:** o "Fatorial 3 × 3 (Superfície)" está entre os dois fatoriais; levá-lo para o fim dos experimentais.
+13. **Lugar:** a Correlação está em Regressões, e não é uma regressão. Pode ir para Explorar e Visualizar ou ficar e o menu
+    se chamar "Correlação e Regressões".
+14. **Repetições a decidir:** "Conhecer as Variáveis" e "Descritiva e frequências" descrevem as mesmas colunas, uma para
+    explorar e outra para o relatório; "Mapa de calor de correlação" e "Correlação"; as curvas têm uma tela cada, e
+    "Descobrindo o Modelo" compara todas. (Manter; os textos já dizem a diferença.)
+
+*D. Telas*
+
+15. **Reenviar a planilha corrigida apaga a trilha** (com aviso). Se as colunas são as mesmas, daria para manter as etapas e
+    só recalcular. É o caso mais comum: o aluno conserta uma célula no Excel e volta. (Candidata forte.)
+16. "Conjuntos de exemplo" já pede a troca ao ser marcado, antes de o aluno escolher o conjunto.
+17. Um campo dentro de `conditionalPanel` pode deixar de ser atualizado quando se volta à tela. Corrigido na importação;
+    ver os painéis "Ver detalhes" da exploração.
+18. **Projeto dos mapas:** ainda usa um molde antigo, com `dados_limpos`, e o código traz a paleta viridis mesmo quando a tela
+    usa a Ocean. O mapa do aluno sai com outras cores.
+19. As figuras prontas do gradiente e do impacto citam seções de um livro ("sec. 6.5.2.1") sem dizer qual.
+20. O planejamento transversal ainda cita o `rstatix`, e outros textos, o `lme4`: ver se cabem.
+21. A tela do teste t e a da distribuição mostram números com ponto decimal na tabela e com vírgula na frase.
+
+*E. Projeto R*
+
+22. O README do projeto diz que o rótulo da figura traz a média "com duas casas decimais", mas as casas vêm da chamada. E o
+    nome sugerido ao registrar usa o nome da coluna ("massa_g por sexo"), mesmo quando há rótulo.
+23. Os retratos da exploração vão em R comum. Ver se `descrever_variaveis()` e as figuras da ClaRa já dão conta deles.
+
+*F. Casa em ordem, sem efeito para o aluno*
+
+24. `exportacao_comunicacao.R` tem umas 7.800 linhas: dividir por família de análise, sem mudar o comportamento.
+25. `inst/app/www` tem umas 30 imagens que nenhuma tela usa, vários MB, que todo aluno baixa ao instalar. Entre elas,
+    `catalyser_logo.png`, `logo_catalyser.png`, `percurso_catalyser.png` e versões "-original". (Levar para `docs/`, depois
+    de o professor olhar a lista.)
+26. Pacotes pedidos na instalação que nenhum arquivo do app cita: `ggpubr`, `rcompanion`, `readr` e `vistributions`. Citados
+    sem chamada direta, a conferir: `broom`, `effectsize`, `markdown`, `performance` e `shinyWidgets`. Cada um a menos
+    encurta a instalação do aluno.
+27. Guardados de propósito, fora do menu, para a 1.1: `mod_mapa_densidade.R` e `mod_mapa_raster.R`.
+28. `test_longitudinal_navegacao.R` e `test_observacionais_layout_global.R` falham de vez em quando (`!anyDuplicated(ids)`)
+    e passam na rodada seguinte: o Shiny sorteia o número das abas. Dar um `id` próprio a elas.
+29. O atalho `APOIO/scripts/rodar-testes-catalyser.bat`, da pasta-mãe, ainda roda os testes da CatalyseR, já encerrada.
+30. Dois Render ao mesmo tempo podem apagar a pasta temporária um do outro. Não gerar Word enquanto a suíte roda.
+
+*G. Do professor*
+
+31. **A unidade da CPUE** em `cpue_tubarao`, que falta na ficha do conjunto. Perguntar antes de marcar a V1.
+32. **Superfície de resposta em 3D:** espera a revisão e o script do professor. Falta também um conjunto com ótimo a relatar.
+33. Os exercícios de revisão das sessões 11 em diante e os roteiros `testes/TESTE_*.md`.
+
+*H. Para a 1.1, a não ser que o professor diga o contrário*
+
+34. Juntar planilhas diferentes num projeto. Hoje é uma planilha, com quantas bases se queira.
+35. Na tendência, testar se a resposta acompanha a covariável.
 
 ## Andamento
 
@@ -555,7 +585,7 @@ não podem mudar.
 - 28/12/2026, o professor aprovou a forma do projeto com várias análises e decidiu:
   - ele testa tudo no fim da fila; o roteiro desta sessão está em `testes/TESTE_VARIAS_ANALISES.md`;
   - não há projeto de aluno a preservar: quem precisar refaz. `trilha_executar()` e as `trilha_*()` que só
-    servem a projetos antigos podem sair, na sessão 24;
+    servem a projetos antigos podem sair, na sessão 24 (feito);
   - reunir várias bases e várias análises num projeto só é um dos pontos fortes da Trilha, ao lado do
     planejamento e das várias formas de tratar os dados: dizer isso na ajuda e na apresentação (sessão 24).
 - 28/12/2026, **sessão 22 feita** (Trilha 0.3.52, ClaRa 0.43.0, sem mudança nela): da planilha suja à base, na
@@ -611,33 +641,42 @@ não podem mudar.
 - **Exemplo principal aprovado pelo professor** (28/12/2026): `cpue_tubarao`. Falta confirmar a unidade da CPUE na ficha.
 - **Para o balanço (sessão 25):** com autocorrelação de 0,5, séries de três anos ainda acusam tendência em 10% das vezes.
   Ver com o professor se o mínimo de dois anos deve subir para três.
-- **Próxima: sessão 24.** Prompt:
+- 28/12/2026, **sessão 24 feita** (Trilha 0.3.58, ClaRa 0.44.0, sem mudança nela): o que o aluno lê, do menu ao Projeto R.
+  O teste do professor está em `testes/TESTE_LIMPEZA_TEXTOS.md`. Em resumo:
+  - o nome antigo saiu do que o aluno vê e do código; `test_nomes_e_menus.R` falha se ele voltar a uma tela, a um molde, a
+    uma planilha ou a um Word;
+  - a Ajuda e o Sobre foram reescritos (`mod_ajuda.R`), com busca; o teste confere que toda tela citada existe no menu;
+  - as três colunas de todas as telas seguem uma regra só, `colunas_analise()`, e se empilham com 900 px ou menos de tela;
+  - os rótulos, as abas e o cartão "Relatório e Projeto R" ficaram iguais nas telas; as mensagens de erro dizem onde corrigir;
+  - o motor antigo saiu do pacote e só serve aos testes; saiu também o código que nenhuma tela usava;
+  - um erro nos mapas derrubava a sessão inteira em quem abria "Onde amostrar" num computador lento: corrigido;
+  - `README`, `ARQUITETURA`, a matriz e o índice de `docs/` descrevem a Trilha de hoje; o resto está marcado como histórico.
+  O nome CatalyseR fica, de propósito, em: `instalar_catalyser.R` (o endereço antigo leva ao instalador novo), `run.R` (cita
+  um arquivo de `APOIO/` que se chama assim), documentos históricos, `docs/identidade_visual/`, as skills
+  `refinar-*-catalyser` e os testes que procuram o nome para proibi-lo.
+- **Próxima: sessão 25.** Prompt:
 
 ```text
-Sessão 24: Limpeza do menu, da ajuda e dos textos
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 24: Limpeza do menu, da ajuda e dos textos".
+Sessão 25: Balanço geral
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 25: Balanço geral".
 
-Leia TRILHA/docs/PLANO_V1.md e siga a rotina de uma sessão. Ela não cria análise nem muda conta: revê o que o aluno lê
-na Trilha, do menu ao Projeto R. Os meus testes ficam para o fim da fila: não espere por eles.
+Leia TRILHA/docs/PLANO_V1.md, em especial "O balanço geral", e siga a rotina de uma sessão. Esta sessão é comigo: primeiro
+converse, depois mude. Nada de código antes de eu escolher.
 
-1. CatalyseR: ache onde o nome antigo ainda aparece para o usuário (menus, ajuda, Sobre, mensagens, planilhas, Words,
-   README do projeto) e troque por Trilha. O que é histórico, ou nome interno que outra coisa usa, fica: diga quais e por quê.
-2. Menu: abra cada item, um por um. O nome diz o que ele faz? A ordem ajuda um aluno a achar? Alguma tela repete outra?
-   Mudança de nome ou de lugar grande, proponha antes de fazer, numa lista só.
-3. Ajuda: confira se cada texto de "Como ler" e "Quando não é o caso" ainda é verdade, se os nomes de telas citados existem
-   no menu, e se alguma tela diz "a Trilha ainda não faz" algo que ela já faz.
-4. Textos: frases curtas, português do Brasil, a mesma palavra para a mesma coisa em todas as telas (base, planilha,
-   resposta, grupo). As mensagens de erro dizem o que fazer e onde.
-5. Janela estreita: a maioria das telas de análise põe as três colunas lado a lado e obriga a rolar para o lado. Faça-as
-   se empilhar, como já faz a Tendência no tempo (`mod_tendencia.R`), com uma regra só para todas.
-6. README, ARQUITETURA e MATRIZ_TELAS_DADOS: o que ainda descreve o que já saiu, atualize ou marque como histórico.
+1. Traga reunido tudo o que está anotado para o balanço (os itens 1 a 35 do plano), numa lista curta por assunto: o ganho, o
+   risco, o tamanho e o que você faria. Comece pelo que muda número ou conclusão (A) e pelos nomes da ClaRa (B), porque
+   depois da V1 não se trocam mais.
+2. Responda às seis perguntas do balanço, olhando as funções da ClaRa e as telas de hoje, e não de memória.
+3. Menu (C): mostre como ficaria inteiro, antes e depois, para eu aprovar de uma vez.
+4. Pergunte o que só eu sei: a unidade da CPUE dos tubarões, a figura em 3D, as imagens sem uso.
+5. Separe com as minhas respostas: o que entra antes da V1, o que vai para a 1.1 e o que fica como está.
+6. Faça só o que eu aprovar, uma mudança por commit, com os testes. Os números das análises só mudam nos itens de A que eu
+   aprovar, e cada mudança dessas vai dita, com o antes e o depois.
 
-Deixe um teste que falhe se o nome antigo voltar a uma tela. Os números das análises não mudam.
-Faça o máximo sem me esperar. Antes de fechar, veja no navegador as telas que mudaram, também em janela estreita.
-Tudo em português do Brasil.
+Tudo em português do Brasil, em frases curtas.
 
-Para fechar: testes passando, commits nos repositórios que mudarem, plano atualizado, um roteiro curto para eu testar e o
-prompt da sessão 25 ("Sessão 25: Balanço geral"), que é comigo: traga reunido tudo o que está anotado para o balanço.
+Para fechar: testes passando, commits nos repositórios que mudarem, plano atualizado, o que sobrou para a 1.1 anotado e o
+prompt da sessão 26 ("Sessão 26: Instalação limpa e velocidade"). Se for coisa demais para uma sessão, divida em 25A e 25B.
 Pergunte antes de enviar ao GitHub.
 ```
 

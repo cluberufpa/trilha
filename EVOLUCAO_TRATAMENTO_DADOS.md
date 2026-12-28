@@ -1,5 +1,8 @@
 # Preparo de dados atual — contratos da Base Compartilhada e das Bases Derivadas
 
+> **Escrito no tempo da CatalyseR**, o nome da Trilha até 8/10/2026. As ideias valem; nomes de telas e detalhes podem ter
+> mudado. O que vale hoje está em `docs/IMPORTAR_E_PREPARAR.md`.
+
 **Verificado em:** CatalyseR 0.1.5, commit `6aa407a`, 27/07/2026
 **Fontes de verdade:** `inst/app/app.R`, módulos R e testes automatizados
 

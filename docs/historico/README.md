@@ -1,4 +1,4 @@
-# Histórico documental da CatalyseR
+# Histórico documental da Trilha (antiga CatalyseR)
 
 Esta pasta preserva documentos que foram úteis para projetar, testar ou
 refatorar estágios anteriores, mas já não representam sozinhos a implementação

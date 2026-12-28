@@ -1,5 +1,8 @@
 # Contrato de entrada e divisão de responsabilidades no preparo de dados
 
+> **Escrito no tempo da CatalyseR**, o nome da Trilha até 8/10/2026. As ideias valem; nomes de telas e detalhes podem ter
+> mudado. O que vale hoje está em `docs/IMPORTAR_E_PREPARAR.md`.
+
 > Spec de design da CatalyseR (jul/2026). Define **o que o Excel deve entregar** e
 > **o que a CatalyseR faz** de forma assistida e reproduzível. Complementa
 > `EVOLUCAO_TRATAMENTO_DADOS.md` (a Trilha) e `PIPELINE_DADOS_E_RELATORIOS.md`.

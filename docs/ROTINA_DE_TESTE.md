@@ -1,87 +1,32 @@
-# Rotina de teste da CatalyseR
+# Rotina de teste da Trilha
 
-Como rodar a suíte e trazer o resultado para a conversa, com o mínimo de
-atrito. Vale para o Windows 11 do autor — que é o ambiente de teste oficial do
-projeto, conforme `DECISOES_PEDAGOGICAS_E_REFINAMENTO.md` §10.
-
-## O ciclo, em uma linha
-
-Duplo clique em **`APOIO/scripts/rodar-testes-catalyser.bat`** (pasta `APOIO/scripts/` de
-`D:\Claude\EAPA-Ecossistema`),
-escolha o modo, espere. Depois é só dizer "rodei".
-
-O `.bat` grava dois arquivos:
-
-| Arquivo | Para quê |
-|---|---|
-| `ultimo-resultado.txt` | veredito curto: data, modo, PASSOU/FALHOU e as linhas de erro |
-| `saida-testes.txt` | log completo |
-
-O resumo existe para que a primeira leitura seja barata e para evitar o pior
-erro possível: interpretar um log antigo como se fosse da rodada nova. A data
-está sempre no topo.
-
-## Os três modos
-
-| Modo | Quando usar |
-|---|---|
-| **1 — Testes completos** | o de todo dia, depois de qualquer mudança |
-| **2 — Só diagnóstico** | máquina nova, ou quando algo "sumiu" (Quarto, pacote) |
-| **3 — Modo estrito** | antes de homologar: lacuna de ambiente vira falha |
-
-Também funciona sem menu, útil para atalhos:
+Vale para o Windows 11 do autor. Na pasta `TRILHA`:
 
 ```powershell
-.\APOIO\scripts\rodar-testes-catalyser.bat 1
-.\APOIO\scripts\rodar-testes-catalyser.bat 2
-.\APOIO\scripts\rodar-testes-catalyser.bat 3
+& "C:\R\R-4.6.1\bin\Rscript.exe" inst\app\tests\run_tests.R
 ```
 
-## Pelo terminal, se preferir
+| Quando | Comando |
+|---|---|
+| Antes de um commit | a suíte inteira (uns 20 minutos, em filas simultâneas) |
+| No meio do trabalho | `--so="clara\|estados"`: só os testes com esses nomes |
+| Máquina nova, ou quando algo sumiu | `--diagnostico`: confere R, pacotes, Quarto e dados |
+| Antes de marcar uma versão | `--estrito`: lacuna de ambiente vira falha |
 
-Da pasta `catalyser`:
+Todo `test_*.R` da pasta entra sozinho. Uma falha não para os outros, e o resumo lista quem falhou. Não gere Word
+à parte enquanto a suíte roda: dois Render ao mesmo tempo podem apagar a pasta temporária um do outro.
 
-```bash
-"C:/R/R-4.6.1/bin/Rscript.exe" inst/app/tests/run_tests.R > ../saida-testes.txt 2>&1
-```
+Pelo RStudio, não use `source()` no Console: rode o comando no Terminal.
 
-O `run_tests.R` se localiza sozinho, então a pasta de onde você chama não
-importa — mas o destino do log importa: precisa cair em `D:\Claude\EAPA-Ecossistema\`, que
-é a pasta compartilhada.
+O atalho `APOIO/scripts/rodar-testes-catalyser.bat`, da pasta-mãe, aponta para a CatalyseR, já encerrada. Não serve
+para testar a Trilha.
 
-## Pelo RStudio
+## Os testes de navegador
 
-Com `catalyser.Rproj` aberto, no Console:
+Os `.cjs` da mesma pasta pedem Node, `playwright` e a Trilha aberta num endereço, dado no comando. Servem para
+conferir layout e não entram na suíte.
 
-```r
-saida <- system2("C:/R/R-4.6.1/bin/Rscript.exe",
-                 "inst/app/tests/run_tests.R",
-                 stdout = TRUE, stderr = TRUE)
-writeLines(saida, "D:/Claude/EAPA-Ecossistema/saida-testes.txt")
-cat(saida, sep = "\n")
-```
+## O que a suíte não cobre
 
-Não use `source()` direto no Console: o script dispara cada teste como processo
-separado, e o `sink()` não captura a saída desses filhos — você ficaria sem log.
-
-## Depois de mudanças grandes
-
-Antes de commitar, feche o ciclo com build e check:
-
-```bash
-cd D:/Claude/EAPA-Ecossistema
-"C:/R/R-4.6.1/bin/R.exe" CMD build catalyser > saida-check.txt 2>&1
-"C:/R/R-4.6.1/bin/R.exe" CMD check --no-manual catalyser_0.1.6.tar.gz >> saida-check.txt 2>&1
-```
-
-Aceite apenas a nota conhecida — pacotes do `Imports` que o check não vê porque
-são usados dentro de `inst/app/`. Qualquer outra nota merece investigação.
-
-## O que essa rotina não cobre
-
-A suíte protege contra **regressões nossas**. Ela não valida instalação em
-máquina limpa: roda onde tudo já está instalado. O diagnóstico embutido reduz o
-buraco — avisa quando algo falta e recusa passar em modo estrito — mas não
-substitui uma instalação do zero de vez em quando, em VM.
-
-Ver `INSTALACAO_AMBIENTE.md`.
+Ela protege contra regressões nossas, numa máquina em que tudo já está instalado. A instalação do zero se confere
+de vez em quando, num R limpo. Ver `INSTALACAO_AMBIENTE.md`.

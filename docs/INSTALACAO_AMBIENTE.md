@@ -1,4 +1,4 @@
-# Instalação do ambiente da CatalyseR (Windows)
+# Instalação do ambiente da Trilha (Windows)
 
 Receita para uma máquina limpa — VM de teste ou computador novo. Ao final,
 um único comando diz se o ambiente está completo.
@@ -15,7 +15,7 @@ O motivo é que o RStudio traz um Quarto embutido em
 `...\RStudio\resources\app\bin\quarto\bin`, que ele usa internamente mas **não
 coloca no PATH** — é um [problema conhecido](https://github.com/rstudio/rstudio/issues/15127).
 Daí vem a armadilha mais confusa: o relatório renderiza quando você clica em
-Render no RStudio e falha quando a CatalyseR chama o Quarto pelo PATH. O
+Render no RStudio e falha quando os testes chamam o Quarto pelo PATH. O
 sintoma parece um bug da IDE, mas é ambiente.
 
 O instalador autônomo do Quarto, esse sim, adiciona ao PATH — só que a mudança
@@ -34,7 +34,7 @@ Baixe de <https://cran.r-project.org/bin/windows/base/>.
 
 Baixe de <https://posit.co/download/rstudio-desktop/>.
 
-Não é obrigatório — a CatalyseR roda de qualquer sessão R — mas é o ambiente
+Não é obrigatório — a Trilha roda de qualquer sessão R — mas é o ambiente
 que os alunos usam e onde o Projeto R exportado é aberto.
 
 ### 3. Quarto CLI (necessário para o relatório em Word)
@@ -57,7 +57,7 @@ binário para a sua versão do R.
 
 ### 5. Pacotes R
 
-Na pasta do pacote `catalyser`, no Console do R:
+Na pasta do pacote `trilha`, no Console do R:
 
 ```r
 source("instalar_dependencias.R")
@@ -67,25 +67,11 @@ O script lê a lista do `DESCRIPTION` — não há lista paralela para desatuali
 instala o que falta, prefere binários, resolve a `clara` pelo GitHub (ela
 ainda não está no CRAN) e informa o estado do Quarto.
 
-Se preferir a linha única, sem o script:
-
-```r
-install.packages(c(
-  "shiny", "later", "bslib", "ggplot2", "DT", "readxl", "readr",
-  "markdown", "zip", "writexl", "flextable", "ggpubr", "tibble",
-  "stringr", "dplyr", "tidyr", "tidyselect", "scales", "cowplot",
-  "ggrepel", "car", "emmeans", "effectsize", "rstatix", "rcompanion",
-  "vistributions"
-), type = "binary")
-remotes::install_github("cluberufpa/ClaRa")   # ainda não está no CRAN
-```
-
-> Prefira o script: esta lista é uma cópia e cópias envelhecem.
 
 ### 6. Conferir
 
 ```powershell
-cd <pasta do catalyser>
+cd <pasta da trilha>
 & "C:\R\R-4.6.1\bin\Rscript.exe" inst\app\tests\run_tests.R --diagnostico
 ```
 
@@ -196,6 +182,6 @@ Os três precisam responder que não encontraram nada.
 
 ## Por que não um instalador `.exe`
 
-Decisão registrada do projeto: a CatalyseR é **100% R** e roda a partir do
+Decisão registrada do projeto: a Trilha é **100% R** e roda a partir do
 RStudio. Um executável esconderia o ambiente do aluno, que é justamente o que
 o curso quer tornar visível.
