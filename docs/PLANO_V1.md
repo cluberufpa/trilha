@@ -549,6 +549,7 @@ não podem mudar.
   - dois tratamentos novos: marcar um valor como ausente e trocar hífen por espaço;
   - a tela e o código dão a mesma base em 49 preparos, e a planilha suja vai até o Word com três análises;
   - quando a base compartilhada muda, um aviso diz quais derivadas recalcular e quais análises executar de novo.
+  A planilha suja ficou para baixar em Importar Dados (0.3.53), por decisão do professor; não entra na ClaRa.
 - **Próxima: sessão 23,** planejamentos e Laboratório de Conceitos. Prompt da sessão:
 
 ```text

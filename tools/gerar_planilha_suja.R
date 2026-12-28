@@ -3,7 +3,7 @@
 # Dados fictícios: 48 peixes medidos em três portos, com a idade lida por três
 # leitores. A sujeira é de propósito, e cada tipo dela está na aba "anotacoes".
 library(openxlsx)
-destino <- "docs/testes/importar-preparar"
+destino <- "inst/app/dados"
 
 # ---- Os números limpos -------------------------------------------------------
 set.seed(2026)
