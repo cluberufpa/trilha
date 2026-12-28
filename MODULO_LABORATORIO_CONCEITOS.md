@@ -1,45 +1,25 @@
 # Laboratório de Conceitos — visualizadores pedagógicos (apoio ao professor)
 
-**Verificado em:** CatalyseR 0.1.5, commit `6aa407a`, 27/07/2026
+**Verificado em:** Trilha 0.3.53, 28/12/2026. A revisão está em `docs/PLANEJAR_E_LABORATORIO.md`.
 
 > Repurpose do menu **"Calculando Probabilidades" → "Laboratório de Conceitos"**
 > (decidido jul/2026). Um QUARTO pilar pedagógico do ecossistema: **visualizar**
 > os fundamentos da estatística, não só calcular. Apoio direto ao professor em aula.
 
-## Estado implementado
+## O que funciona
 
-O menu **Laboratório de Conceitos** apresenta uma lista de opções; cada escolha
-abre uma única tela. A primeira opção, **Visão geral**, é o mapa pedagógico.
-O primeiro visualizador,
-**Teorema do Limite Central (TLC)**, está implementado em `mod_lab_tlc.R`: ele
-simula populações uniforme, exponencial e binomial, permite variar *n* e o
-número de amostras e compara o histograma das médias à normal teórica.
+| No menu | Módulo | O que mostra |
+|---|---|---|
+| Teorema do Limite Central, aba Média | `mod_lab_tlc.R` | as médias das amostras ganham forma de sino quando n cresce |
+| Simulador de testes, teste t | `mod_lab_teste_t.R` | dois grupos: como a diferença, a variação e n mudam o t e o p |
+| Simulador de testes, ANOVA | `mod_lab_anova.R` | vários grupos: como mudam o F e o p |
+| Um modelo, vários testes, abas Dois grupos e Vários grupos | `mod_lab_modelo_linear.R` | o teste t e a ANOVA como um `lm()` |
 
-O **Simulador da ANOVA**, em `mod_lab_anova.R`, também está implementado. Ele
-gera grupos artificiais independentes da base importada, permitindo variar
-número de grupos, tamanho das amostras, médias e variação dentro dos grupos.
-O simulador antes presente no painel da ANOVA foi movido para cá: aprendizado
-conceitual não entra no resultado, no relatório nem no Projeto R.
-Cada grupo tem média e desvio-padrão lado a lado. Como os desvios podem ser
-diferentes, a rodada usa a ANOVA de Welch. Uma terceira coluna mostra a curva F
-sob H0, com o F crítico teórico (α = 5%) e o F simulado em cores distintas.
+As peças comuns (sorteio, escolha do teste, figuras, textos) e a lista do menu ficam em `mod_laboratorio.R`. Os
+simuladores não dependem da base importada nem vão ao relatório ou ao Projeto R. `test_lab_contas.R` confere as contas
+contra o R comum.
 
-O **Simulador do teste t**, em `mod_lab_teste_t.R`, completa o par de
-comparações de médias com dois grupos artificiais. Permite variar tamanho dos
-grupos, médias e desvio-padrão para observar o estatístico *t* e o p-valor sem
-depender de dados importados. A opção **Visão geral** tem uma barra lateral:
-cada item abre a explicação pedagógica do visualizador e indica a aba onde ele
-é experimentado.
-Cada um dos dois grupos tem média e desvio-padrão próprios. O teste é o *t* de
-Welch; a terceira coluna mostra a curva *t* sob H0, os dois limites críticos
-teóricos de um teste bilateral (α = 5%) e o *t* simulado.
-
-Lei dos Grandes Números, Cobertura do IC, H0/p-valor e Curvas
-z/t/F/qui-quadrado ainda mostram placeholders “em construção”.
-
-**Distribuição Normal** e **Distribuição Binomial** permanecem reservadas como
-opções próprias; as telas atuais são placeholders. Não descrever os outros
-visualizadores como implementados até que haja módulo e teste correspondentes.
+Os demais itens aparecem como "em construção". Se saem do menu até a 1.1 é decisão do professor.
 
 ## Objetivo
 Menu-laboratório com visualizadores INTERATIVOS (sliders + gráfico reativo) de

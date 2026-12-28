@@ -77,8 +77,10 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 |---|---|
 | 21 | ~~Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`~~ (feita). O teste do professor, com duas ou mais análises e bases, fica para o fim da fila |
 | 22 | ~~Importar, preparar e bases derivadas, com uma planilha suja~~ (feita) |
-| 23 | Planejamentos e Laboratório de Conceitos |
+| 23 | ~~Planejamentos e Laboratório de Conceitos~~ (feita) |
 | 23A | Planejar um experimento para superfície de resposta: o fatorial 3 × 3 com repetições, e só ele (decisão 11). Se o script do professor já tiver chegado, a figura em 3D pode vir junto |
+| 23B | Trazer de volta o planejamento de Monitoramento (acompanhamento no tempo), guardado em `PROJETOS_FUTUROS/` (decisão de 28/12/2026) |
+| 23C | "Tendência no tempo", uma análise simples em Regressões Lineares e MLG, da tela ao Projeto R (decisão de 28/12/2026) |
 | 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
 | 25 | Balanço geral: rever as funções da ClaRa e a integração com a Trilha, com o que se aprendeu em todas as sessões, e decidir com o professor como continuar (ver "O balanço geral") |
 
@@ -200,7 +202,9 @@ fila diz onde continuar.
 4. A ClaRa pode ganhar até cinco funções novas até a V1, quando for preciso e a
    função não for complexa (24/12/2026; antes, a decisão era de só dois verbos).
 5. Séries temporais saem da Trilha, inteiras: o menu de análise e o planejamento
-   Monitoramento (24/12/2026, Trilha 0.3.28).
+   Monitoramento (24/12/2026, Trilha 0.3.28). **Revista em 28/12/2026:** o planejamento volta (23B), para o aluno
+   aprender a montar um acompanhamento, e entra uma análise simples de tendência (23C), sem menu próprio. Previsão,
+   ARIMA e modelos de estoque continuam no projeto futuro.
 6. Parcelas subdivididas, NMDS e o modelo de superfície de resposta entram na V1;
    diversidade e redundância, na 1.1 (24/12/2026).
 7. O `EAPADados` sai das dependências da Trilha na sessão 21 (24/12/2026). Antes
@@ -297,6 +301,8 @@ não podem mudar.
 - "Conjuntos de exemplo" já pede a troca ao ser marcado, antes de o aluno escolher qual conjunto quer.
 - Um campo dentro de `conditionalPanel` mede 0 × 0, e o Shiny pode deixar de atualizá-lo quando se volta à tela. Na
   importação foi corrigido; ver os painéis "Ver detalhes" da exploração, que têm a mesma montagem.
+- As figuras prontas do gradiente e do impacto citam seções de um livro ("sec. 6.5.2.1") sem dizer qual.
+- O transversal ainda cita o `rstatix` no roteiro do planejamento, e outros textos, o `lme4`: ver se cabem.
 - Faltam os exercícios de revisão do professor das sessões 11 em diante.
 
 ## Andamento
@@ -557,53 +563,92 @@ não podem mudar.
   - a tela e o código dão a mesma base em 49 preparos, e a planilha suja vai até o Word com três análises;
   - quando a base compartilhada muda, um aviso diz quais derivadas recalcular e quais análises executar de novo.
   A planilha desarrumada é material de aula, em `ATIVIDADES/material_de_aula/planilha-desarrumada-exercicio/`, na pasta-mãe. Não apagar.
-- **Próxima: sessão 23,** planejamentos e Laboratório de Conceitos. Prompt da sessão:
+- 28/12/2026, **sessão 23 feita** (Trilha 0.3.53, ClaRa 0.43.0, sem mudança nela): planejamentos e Laboratório,
+  conferidos como um aluno. As decisões estão em `PLANEJAR_E_LABORATORIO.md`; o teste do professor, em
+  `testes/TESTE_PLANEJAMENTOS_LABORATORIO.md`. Em resumo:
+  - os dez delineamentos têm caminho na escolha (faltava o fatorial em blocos), e as análises indicadas têm o nome do menu;
+  - a planilha de coleta de cada delineamento volta pela importação sem ponto a corrigir (eram 31);
+  - a correção de população pequena saiu de duas proporções e da correlação, onde tirava poder do teste;
+  - as contas do Laboratório estavam certas; mudaram textos, eixos e a leitura em janela estreita.
+  Espera a decisão do professor: os itens "em construção" do Laboratório e de Mapear e Analisar saem do menu até a 1.1?
+- **Próxima: sessão 23A,** planejar um experimento para superfície de resposta. Prompt da sessão:
 
 ```text
-Sessão 23: Planejamentos e Laboratório
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 23: Planejamentos e Laboratório".
+Sessão 23A: Planejar superfície de resposta
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 23A: Planejar superfície de resposta".
 
-Leia TRILHA/docs/PLANO_V1.md, TRILHA/MODULO_LABORATORIO_CONCEITOS.md e TRILHA/docs/METODOLOGIA_DINAMICA.md e siga a
-rotina de uma sessão. Esta sessão não cria análise nem delineamento: ela confere, como um aluno do primeiro
-período, o menu "Planejando sua Pesquisa" e o Laboratório de Conceitos. O planejamento para superfície de resposta é
-da sessão 23A: não faça aqui.
+Leia TRILHA/docs/PLANO_V1.md, TRILHA/docs/SUPERFICIE_DE_RESPOSTA.md (a decisão de 28/12/2026) e
+TRILHA/docs/PLANEJAR_E_LABORATORIO.md e siga a rotina de uma sessão. Ela cria um desenho só no menu "Planejando sua
+Pesquisa": o fatorial 3 × 3 com repetições, para dois fatores numéricos. Composto central, Box-Behnken, fracionados e
+três ou mais fatores não entram.
 
 Os meus testes ficam para o fim da fila: não espere por eles.
 
-Planejamentos, na ordem do aluno:
-1. a página inicial, o caminho da pesquisa e a escolha do delineamento. Cada resposta leva ao delineamento certo?
-   Percorra todos os caminhos e anote os que terminam sem saída;
-2. cada delineamento experimental (DIC, DBC, DQL, fatorial, parcelas subdivididas) e observacional (transversal,
-   longitudinal, gradiente, impacto). Confira se o texto, a figura e a tabela dizem a mesma coisa, e se fica claro
-   quem é a unidade e quem é a réplica;
-3. Quantos coletar e Como sortear. Refaça as contas em R comum. A mesma semente dá o mesmo sorteio, na tela e no
-   código;
-4. a planilha de coleta: baixe uma de cada delineamento, preencha com dados inventados e importe de volta. Ela tem de
-   passar pela conferência da importação sem nenhum ponto a corrigir;
-5. o nome da análise que cada delineamento indica: ela existe no menu, com esse nome? Agora há análises que não havia
-   quando essas telas foram feitas (doses, superfície de resposta, PERMANOVA, regressão múltipla, medidas repetidas).
+O que a tela faz:
+1. para cada fator, pede nome, unidade, menor e maior valor; o do meio sai sozinho. Pede também as repetições, 2 ou
+   mais, a resposta e a semente. Use o sorteio do fatorial, gerar_delineamento_fatorial();
+2. mostra o croqui, a planilha de coleta e a ficha, como nos outros. Na planilha, os níveis são números, e não A1, A2;
+3. explica como escolher a faixa, com o ótimo esperado no meio; que cada repetição é outra unidade sorteada (outro
+   tanque), e não outra medida do mesmo tanque; e que o ótimo se confirma com um novo ensaio;
+4. indica a análise "Superfície de Resposta", com a falta de ajuste marcada, pelo registro
+   modules/planejamento_analises.R. A ficha não precisa chegar à análise.
 
-A ficha do planejamento não precisa chegar às análises nem ser testada nelas.
+Inclua o desenho na escolha do delineamento, com uma pergunta que separe quem quer comparar combinações de quem
+procura a melhor combinação de dois valores numéricos. Os outros caminhos não mudam.
 
-Laboratório de Conceitos, em cada simulador (limite central, teste t, ANOVA, modelo linear e os demais do menu):
-- a conta está certa? Compare com o R comum e com simulações grandes;
-- os valores extremos dos controles funcionam, sem erro nem figura vazia?
-- o texto explica o que mudar e o que olhar? Um aluno entende sem ajuda?
-- os termos e as cores são os mesmos das telas de análise?
+Testes: a mesma semente repete o sorteio, na tela e no código; cada combinação aparece o mesmo número de vezes; a
+planilha preenchida passa pela importação sem ponto a corrigir; e, com resposta simulada (e declarada assim) com ótimo
+conhecido, modelar_superficie() recupera esse ótimo e testa a falta de ajuste. Acrescente o desenho aos testes da
+sessão 23 (caminhos e planilhas). Os números das análises não mudam.
 
-Decida e explique: o que está errado e se conserta agora; o que falta e fica para a 1.1; e o que repete outra tela e
-pode sair. Antes de retirar uma tela inteira, me pergunte.
-
-Testes: um que percorra todos os caminhos da escolha do delineamento; um que gere as planilhas de coleta e as leia pela
-importação; e um com as contas do Laboratório contra o R comum. Os números das análises não mudam.
+A figura em 3D só entra se eu já tiver enviado o meu script: me pergunte por ele no começo e, sem resposta, siga sem ela.
 
 Faça o máximo sem me esperar. Antes de fechar, revise as contas e veja cada tela no navegador, também em janela
 estreita. Tudo em português do Brasil.
 
-Para fechar: testes passando, commits, plano atualizado, um roteiro curto para eu testar e o prompt da sessão 23A
-(planejar um experimento para superfície de resposta, o fatorial 3 × 3 com repetições), começando por "Sessão 23A:
-Planejar superfície de resposta" e pela ordem de renomear. Pergunte antes de enviar ao GitHub.
+Para fechar: testes passando, commits, plano atualizado e um roteiro curto para eu testar. O prompt da sessão 23B já
+está no PLANO_V1.md: ajuste só o que esta sessão mudou. Pergunte antes de enviar ao GitHub.
 ```
+
+- **Depois, sessão 23B.** Prompt:
+
+```text
+Sessão 23B: Planejar um acompanhamento no tempo
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 23B: Planejar um acompanhamento no tempo".
+
+Leia TRILHA/docs/PLANO_V1.md, TRILHA/docs/PLANEJAR_E_LABORATORIO.md e
+PROJETOS_FUTUROS/estoques-series-temporais/README.md, com os documentos e a skill da pasta da-trilha/, e siga a rotina
+de uma sessão. Ela traz de volta o planejamento de Monitoramento, que saiu pronto na 0.3.28 (commit 0efb50b): série
+única, séries paralelas e série com covariável. Não cria análise: a tendência no tempo é da sessão 23C.
+
+Os meus testes ficam para o fim da fila: não espere por eles.
+
+1. Copie de volta a tela, as figuras e os testes, e religue ao menu dos observacionais, montada só quando aberta. A
+   análise antiga (mod_series_temporais.R) não volta.
+2. Na escolha do delineamento, separe o longitudinal (várias unidades, poucas ocasiões) do monitoramento (um ou poucos
+   pontos, muitas ocasiões em sequência). Os outros caminhos não mudam.
+3. Passe pela conferência da sessão 23: texto, figura e tabela dizem o mesmo; fica claro quem é a unidade, e que mais
+   datas não são mais locais; a planilha preenchida volta pela importação sem ponto a corrigir; níveis sem hífen, datas e
+   números com tipo; janela estreita.
+4. Pelo registro modules/planejamento_analises.R, indique só o que existe no menu. Até a 23C, diga que a tendência
+   ainda não está na Trilha.
+
+Acrescente o desenho aos testes da sessão 23 (caminhos e planilhas). Os números das análises não mudam. Na pasta
+PROJETOS_FUTUROS, anote o que voltou, sem apagar nada.
+
+Faça o máximo sem me esperar. Antes de fechar, veja cada tela no navegador, também em janela estreita. Tudo em
+português do Brasil.
+
+Para fechar: testes passando, commits, plano atualizado, um roteiro curto para eu testar e o prompt da sessão 23C
+("Sessão 23C: Tendência no tempo"), a partir do que está decidido abaixo. Pergunte antes de enviar ao GitHub.
+```
+
+- **O que está decidido para a 23C** (28/12/2026): uma pergunta só, "a resposta aumenta ou diminui ao longo do tempo,
+  descontado o mês?". Função própria na ClaRa, tela em Regressões Lineares e MLG, com o nome "Tendência no tempo", e
+  Projeto R com o Word, como as outras análises. Proposta a conferir na sessão: regressão com tendência e mês e
+  com autocorrelação entre medidas vizinhas (`nlme::gls`, que a ClaRa já usa); a mudança por ano com intervalo; ao
+  lado, só na tela e no roteiro, o que daria ignorar a autocorrelação. Sem previsão nem ARIMA. Escolher o conjunto de
+  exemplo com o professor; `anchova_norte_california` era o da tela antiga.
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (112
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o

@@ -1,0 +1,65 @@
+# Planejamentos e Laboratório de Conceitos: revisão da sessão 23
+
+28/12/2026, Trilha 0.3.53. A sessão conferiu as telas como um aluno do primeiro período. Não criou análise nem
+delineamento, e os números das análises não mudaram.
+
+## O que estava errado e foi consertado
+
+**Da escolha do delineamento à análise**
+
+- O fatorial em blocos existia no menu, mas nenhuma resposta levava a ele. Agora os dez delineamentos têm caminho, e
+  nenhum caminho termina sem saída.
+- As telas citavam análises com nomes que não estão no menu. Um registro só, `modules/planejamento_analises.R`, diz
+  que análise cada delineamento indica, e o teste confere cada nome contra o menu. Entraram as novas: doses,
+  superfície de resposta, PERMANOVA, regressão múltipla e medidas repetidas.
+- Quando a Trilha não faz a análise (grupo × tempo num só modelo, BACI com várias campanhas), a tela diz isso.
+
+**Quanto amostrar e Como amostrar**
+
+- A correção para população pequena saiu de duas proporções e da correlação. O teste não usa essa correção na hora
+  de analisar, e o n menor teria menos poder do que o prometido. Ela continua onde vale: estimar média e proporção.
+- As demais contas conferem com o R comum e com simulações. A mesma semente dá o mesmo sorteio na tela e no código.
+
+**A planilha de coleta**
+
+- Baixada, preenchida e importada de volta, a planilha de cada delineamento passa sem ponto a corrigir. Antes eram 31.
+- Datas e números saem como data e número, e não como texto.
+- Os níveis não levam mais hífen, que a ClaRa recusa: "A1-B1" virou "A1 × B1", e "Pescada-amarela", "Pescada amarela".
+- Na importação, "Média" ao lado de "Alta" e "Baixa" é categoria, e não uma linha de total.
+- Campo vazio, uma repetição só ou nível repetido agora dão um aviso claro.
+
+**Laboratório**
+
+- As contas estavam certas. O teste de postos falava em médias: agora fala em ordem.
+- No limite central, a terceira barra se chamava "intervalo de confiança", mas ela mostra onde caem 95% das médias, e
+  um intervalo de confiança sai de uma amostra só. Agora é "Faixa de 95% das médias".
+- Vírgula decimal nos eixos, e escala que não corta a reta nem as barras.
+
+**Aparência**
+
+- No croqui, o número da unidade fica abaixo do símbolo, e não em cima dele.
+- Em janela estreita, o croqui não se espreme e os dois painéis dos observacionais se empilham.
+- "Quanto amostrar" diz o que fazer antes do primeiro cálculo.
+
+## O que fica para a 1.1
+
+- Os visualizadores do Laboratório que ainda não existem: Lei dos Grandes Números, intervalo de confiança,
+  distribuições, p-valor, erros e poder, por que olhar os dados, teste de fila, correlação e dispersão; e as abas
+  Proporção, Qui-quadrado, Correlação, x contínuo, Fator + covariável e Dois fatores.
+- As figuras prontas do gradiente e do impacto citam seções de um livro ("sec. 6.5.2.1") sem dizer qual. Refazer as
+  imagens sem a citação ou com a referência completa.
+- Um modelo para grupo × tempo e para o BACI com várias campanhas.
+
+## O que repete outra tela
+
+Nenhuma tela que funciona repete outra. O que pode sair são os itens "em construção" do Laboratório e os três de
+Mapear e Analisar (Densidade de ocorrências, Dependência espacial e Ambiente nos pontos): o plano diz que o menu só
+mostra o que funciona. **Espera a decisão do professor;** nada foi retirado.
+
+## Testes
+
+| Arquivo | O que confere |
+|---|---|
+| `test_planejamento_analises.R` | todos os caminhos da escolha e o nome de cada análise no menu |
+| `test_planilhas_coleta_experimentais.R` e `test_planilhas_coleta_observacionais.R` | a planilha de cada delineamento, preenchida com dados inventados, na conferência da importação |
+| `test_lab_contas.R` | as contas dos simuladores contra o R comum e simulações, também nos extremos dos controles |
