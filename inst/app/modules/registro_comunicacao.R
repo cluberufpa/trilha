@@ -8,37 +8,6 @@
 
 comunicacao_rotulos_saidas <- execucoes_rotulos_saidas
 
-# Rótulos de uma execução específica. A maioria das análises usa os rótulos
-# gerais acima; a ANOVA de experimentos (tipo "anova_dois_fatores") ganha
-# títulos próprios por delineamento, com os nomes das colunas da planilha:
-# DBC e DQL não têm células nem combinações, e o fatorial tem as médias com
-# letras (efeitos principais ou desdobramento).
-comunicacao_rotulos_execucao <- function(execucao) {
-  rotulos <- comunicacao_rotulos_saidas
-  p <- execucao$parametros %||% list()
-  if (!identical(execucao$tipo, "anova_dois_fatores")) return(rotulos)
-  delineamento <- as.character(p$delineamento %||% "fatorial")
-  tratamento <- as.character(p$fator_a %||% "tratamento")
-  if (delineamento %in% c("dbc", "dql")) {
-    rotulos[["tabela"]] <- if (identical(delineamento, "dql"))
-      "Tabela da ANOVA em quadrado latino (DQL)" else
-      "Tabela da ANOVA em blocos casualizados (DBC)"
-    rotulos[["celulas"]] <- sprintf("Médias dos tratamentos (%s)", tratamento)
-    rotulos[["comparacoes"]] <- sprintf("Comparações entre os tratamentos de %s (Tukey)", tratamento)
-    rotulos[["grafico"]] <- sprintf("Gráfico das médias de %s", tratamento)
-    rotulos[["grafico_combinacoes"]] <- if (identical(delineamento, "dql"))
-      "Croqui do quadrado latino com a resposta" else
-      sprintf("Perfis dos blocos (%s)", as.character(p$bloco %||% p$fator_b %||% "bloco"))
-  } else {
-    fator_b <- as.character(p$fator_b %||% "fator B")
-    rotulos[["tabela"]] <- if (identical(delineamento, "fatorial_dbc"))
-      "Tabela da ANOVA fatorial em blocos casualizados" else "Tabela da ANOVA fatorial"
-    rotulos[["medias"]] <- sprintf("Médias de %s e %s com letras (Tukey)", tratamento, fator_b)
-    rotulos[["comparacoes"]] <- "Comparações de Tukey"
-  }
-  rotulos
-}
-
 # O console cru NAO entra no relatorio. Ele continua existindo na interface,
 # para o aluno reconhecer a saida do R sem a camada da Trilha, e continua no
 # objeto do replay para quem quiser inspecionar. Mas nao e oferecido como

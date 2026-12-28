@@ -19,7 +19,7 @@ Lista com narrativa, tabela, gráfico, pressupostos e o resultado.
 }
 \description{
 Compara as médias de três ou mais ocasiões ou condições medidas na mesma
-unidade. É o motor do projeto com várias análises; os números e as frases são
+unidade. É o motor dos projetos exportados até a 0.3.50; os números e as frases são
 os de \code{clara::comparar_medias()} com \code{individuo}. Os dados devem estar em
 formato longo, com uma linha por unidade e ocasião; a unidade sem todas as
 medidas sai da análise.

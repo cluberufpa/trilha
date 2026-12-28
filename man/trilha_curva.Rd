@@ -18,6 +18,6 @@ potência, o valor de b para comparar), \code{nivel_confianca}, \code{rotulo_res
 Lista com narrativa, tabela, gráfico, pressupostos e o resultado.
 }
 \description{
-Ajusta uma curva com nome. É o motor do projeto com várias análises; os
+Ajusta uma curva com nome. É o motor dos projetos exportados até a 0.3.50; os
 números e as frases são os de \code{clara::modelar_curva()}.
 }

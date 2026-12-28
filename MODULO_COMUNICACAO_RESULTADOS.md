@@ -1,5 +1,8 @@
 # Comunicação de Resultados — especificação atual
 
+> **Documento histórico.** Desde a sessão 21 (Trilha 0.3.51), todo Projeto R sai em ClaRa, com um roteiro
+> e um relatório, e os moldes descritos aqui não existem mais. Vale `docs/PROJETO_VARIAS_ANALISES.md`.
+
 ## Da análise à comunicação — decisão consolidada em 18/09/2026
 
 Nos novos Projetos R, os textos automáticos devem aparecer depois dos objetos

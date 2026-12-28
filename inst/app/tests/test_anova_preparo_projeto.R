@@ -46,7 +46,9 @@ stopifnot(!file.exists(file.path(projeto, "dados/processados/base_resolvida.rds"
 # Cada entrada roda num processo R novo, com a pasta do projeto como local de
 # trabalho, como no RStudio. O roteiro e o relatório (rota ClaRa) devem
 # entregar a mesma base, as mesmas exclusões e os mesmos F, p e Tukey a 99%.
-esperado <- calcular_anova(cache$base_0001$df, "peso_kg", "densidade", .99)
+ajuste <- stats::aov(peso_kg ~ densidade, cache$base_0001$df)
+esperado <- list(fit = ajuste, n = stats::nobs(ajuste), f_anova = summary(ajuste)[[1]][["F value"]][1],
+                 p_anova = summary(ajuste)[[1]][["Pr(>F)"]][1])
 iguais <- function(x, y) isTRUE(all.equal(x, y, check.attributes = FALSE, tolerance = 1e-10))
 stopifnot(identical(list.files(file.path(projeto, "relatorios"), pattern = "[.]qmd$"), "relatorio.qmd"),
           !file.exists(file.path(projeto, "R", "funcoes.R")))

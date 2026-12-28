@@ -51,7 +51,7 @@ testServer(mod_nonparametric_server,
 })
 
 # O Mann-Whitney sai pela rota ClaRa das medianas e passa na validação do
-# manifesto; com a ClaRa desligada (registros antigos), não há rota para ele.
+# manifesto.
 manifesto <- list(secoes_globais = list(), execucoes = list(e = list(
   tipo = "mann_whitney", incluir_word = TRUE, estado_dependencia = "Atualizada",
   saidas_word = c("narrativa", "tabela"),
@@ -59,8 +59,6 @@ manifesto <- list(secoes_globais = list(), execucoes = list(e = list(
                     alternativa = "less", nivel_confianca = .95))))
 stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, "medianas_clara"),
           exportacao_validar_manifesto(manifesto)$ok)
-manifesto$codigo_clara <- FALSE
-stopifnot(is.null(exportacao_molde_projeto_entrada(manifesto)))
 
 # Kruskal-Wallis: as quatro rações dos bagres, nos três ajustes do Dunn.
 bagres <- as.data.frame(EAPADados::isoproteica_bagre)
@@ -167,8 +165,7 @@ testServer(mod_nonparametric_server,
   stopifnot(grepl("duas variáveis diferentes", mensagem, fixed = TRUE))
 })
 
-# O Wilcoxon pareado sai pela sua rota ClaRa; com a ClaRa desligada, não há
-# molde para ele.
+# O Wilcoxon pareado sai pela sua rota ClaRa.
 manifesto_wil <- list(secoes_globais = list(), execucoes = list(e = list(
   tipo = "wilcoxon_pareado", incluir_word = TRUE, estado_dependencia = "Atualizada",
   saidas_word = c("narrativa", "tabela"),
@@ -176,7 +173,5 @@ manifesto_wil <- list(secoes_globais = list(), execucoes = list(e = list(
                     alternativa = "greater", nivel_confianca = .95))))
 stopifnot(identical(exportacao_molde_projeto_entrada(manifesto_wil)$pasta, "medianas_pareadas_clara"),
           exportacao_validar_manifesto(manifesto_wil)$ok)
-manifesto_wil$codigo_clara <- FALSE
-stopifnot(is.null(exportacao_molde_projeto_entrada(manifesto_wil)))
 
 cat("OK: telas do Mann-Whitney e do Wilcoxon pareado (três hipóteses cada) e do Kruskal-Wallis (três ajustes) com a ClaRa.\n")

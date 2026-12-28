@@ -3,18 +3,15 @@
 # O manifesto editorial escolhe o que entra no relatório. O registro central de
 # execuções, por sua vez, sempre é preservado integralmente no Projeto R.
 #
-# Desde a Fase D (set/2026) a Trilha não gera o Word: ela gera só o Projeto
-# R, e o Word (e o caderno HTML) nascem no RStudio, quando o pesquisador clica
-# em Render. O projeto exportado é o par do EAPACaderno:
+# A Trilha não gera o Word: ela gera o Projeto R, e o Word nasce no RStudio,
+# quando o pesquisador clica em Render. Todo projeto sai em ClaRa:
 #
-#   R/analise.R              o código, comentado, em trechos "## ---- nome ----"
-#   relatorios/relatorio.qmd o texto, com o código limpo copiado do script;
-#                            a primeira linha de cada chunk diz "# fonte: ..."
-#   R/funcoes.R              atualizar_codigo() e conferir_codigo(), que ligam
-#                            os dois (template inst/app/templates/funcoes.R)
+#   dados/                    a planilha, como foi importada
+#   R/analise.R               o roteiro comentado, uma seção por análise
+#   relatorios/relatorio.qmd  o relatório, que roda sozinho e vira Word
 #
-# O exportador gera o script, gera o relatório com as cascas dos chunks e
-# chama o MESMO atualizar_codigo() que o pesquisador vai usar depois.
+# Aqui moram as peças de cada análise e o projeto de uma só. O projeto com várias
+# (exportacao_varias.R) é montado com as mesmas peças.
 
 exportacao_nome_seguro <- function(x, padrao = "analise") {
   x <- trimws(as.character(x %||% ""))
@@ -59,62 +56,14 @@ exportacao_sugerir_nome_projeto <- function(info = list()) {
   exportacao_nome_curto(origem)
 }
 
-exportacao_dput_texto <- function(x) {
-  paste(capture.output(dput(x)), collapse = "\n")
-}
-
-# Escreve uma lista de parâmetros como código R legível, um item por linha,
-# com listas aninhadas recuadas. É o que aparece no chunk de apresentação do
-# relatório: os parâmetros exatamente como foram escolhidos na tela.
-exportacao_lista_r <- function(x, recuo = 0L) {
-  espaco <- strrep(" ", recuo)
-  if (!is.list(x) || is.data.frame(x) || !length(x)) {
-    valor <- paste(capture.output(dput(x)), collapse = " ")
-    return(gsub("\\s+", " ", valor))
-  }
-  nomes <- names(x) %||% rep("", length(x))
-  itens <- vapply(seq_along(x), function(i) {
-    valor <- exportacao_lista_r(x[[i]], recuo + 2L)
-    if (nzchar(nomes[[i]])) {
-      sprintf("%s  %s = %s", espaco, nomes[[i]], valor)
-    } else {
-      sprintf("%s  %s", espaco, valor)
-    }
-  }, character(1))
-  paste0("list(\n", paste(itens, collapse = ",\n"), "\n", espaco, ")")
-}
-
-# Nome de objeto R a partir da raiz do chunk: `anova-profundidade-m` vira
-# `anova_profundidade_m`. É o objeto que guarda o resultado de uma análise.
-exportacao_nome_resultado <- function(raiz) {
-  nome <- gsub("-", "_", raiz, fixed = TRUE)
-  if (!grepl("^[A-Za-z]", nome)) nome <- paste0("resultado_", nome)
-  nome
-}
-
 exportacao_validar_manifesto <- function(manifesto, exigir_word = FALSE) {
   mensagens <- character()
   if (!is.list(manifesto) || !length(manifesto$execucoes %||% list())) {
     mensagens <- c(mensagens, "Registre ao menos uma execução antes de exportar.")
   }
   execucoes <- manifesto$execucoes %||% list()
-  # Uma rota ClaRa refaz a análise com a ClaRa, sem trilha_executar(): o
-  # tipo não precisa estar entre os reconstruíveis do caminho antigo.
-  rota_clara <- length(execucoes) > 0L && exportacao_tudo_em_clara(manifesto)
-  sem_replay <- if (rota_clara) integer() else which(!vapply(execucoes, function(x)
-    execucoes_tipo_reconstruivel(x$tipo), logical(1)))
-  if (length(sem_replay)) {
-    ids <- names(execucoes)
-    if (is.null(ids)) ids <- rep("", length(execucoes))
-    detalhes <- vapply(sem_replay, function(i) {
-      id <- if (nzchar(ids[[i]])) ids[[i]] else paste0("item ", i)
-      sprintf("%s (%s)", id, as.character(execucoes[[i]]$tipo %||% "sem tipo"))
-    }, character(1))
-    mensagens <- c(mensagens, sprintf(
-      "Estas execuções não têm reconstrução no Projeto R: %s. Corrija o tipo ou retire a execução do registro antes de exportar.",
-      paste(detalhes, collapse = ", ")
-    ))
-  }
+  sem_molde <- Filter(function(x) !exportacao_item_em_clara(x), execucoes)
+  if (length(sem_molde)) mensagens <- c(mensagens, exportacao_mensagem_sem_molde(sem_molde))
   desatualizadas <- names(Filter(
     function(x) !identical(x$estado_dependencia, "Atualizada"), execucoes
   ))
@@ -130,114 +79,11 @@ exportacao_validar_manifesto <- function(manifesto, exigir_word = FALSE) {
   if (isTRUE(exigir_word)) {
     incluidas <- Filter(function(x) isTRUE(x$incluir_word), execucoes)
     if (!length(incluidas)) mensagens <- c(mensagens, "Selecione ao menos uma execução para o relatório.")
-    sem_conteudo <- names(Filter(
-      function(x) isTRUE(x$incluir_word) && !length(x$saidas_word), execucoes
-    ))
-    if (length(sem_conteudo)) {
-      mensagens <- c(
-        mensagens,
-        sprintf("Escolha o conteúdo do relatório para: %s.", paste(sem_conteudo, collapse = ", "))
-      )
-    }
   }
   list(ok = !length(mensagens), mensagens = mensagens)
 }
 
-# ---- Trechos do script: instalar, pacotes, importar e tratar -----------------
-# O Projeto R exportado segue o EAPACaderno, o projeto-modelo do ecossistema
-# EAPA, em programação literária. Cada função abaixo devolve um TRECHO de
-# R/analise.R: o marcador "## ---- nome ----", os comentários que explicam e o
-# código. O relatório recebe só o código (atualizar_codigo() tira as linhas de
-# comentário), num chunk cuja primeira linha diz de que trecho ele veio.
-# O trecho `importar` lê a planilha e deixa `dados_brutos` na memória; o
-# `tratar` aplica as operações estruturais e a trilha de tratamentos, confere
-# contra a fotografia e deixa `dados_analise`.
-
-exportacao_marcador <- function(nome) sprintf("## ---- %s ----", nome)
-
-# Casca de um chunk do relatório: as opções e a linha "# fonte:". O corpo é
-# preenchido depois, por atualizar_codigo(), a partir do script.
-exportacao_casca_chunk <- function(label, fontes = label, opcoes = character()) {
-  c(
-    "```{r}",
-    sprintf("#| label: %s", label),
-    opcoes,
-    sprintf("# fonte: %s", paste(fontes, collapse = ", ")),
-    "```"
-  )
-}
-
-exportacao_trecho_instalar <- function() {
-  c(
-    exportacao_marcador("instalar"),
-    "# Instala só o que ainda falta. Rode uma única vez, ao preparar um computador",
-    "# novo, antes do primeiro Render (o relatório precisa do here logo no início).",
-    "# No relatório o chunk é eval: false, então nunca instala nada no Render.",
-    "",
-    "# Pacotes do CRAN usados na leitura, no preparo, nas análises e nas saídas.",
-    "pacotes <- c(",
-    "  \"here\", \"readxl\", \"readr\", \"writexl\", \"dplyr\", \"tidyr\", \"tibble\",",
-    "  \"ggplot2\", \"GGally\", \"patchwork\", \"stringr\", \"purrr\", \"lubridate\", \"knitr\", \"rmarkdown\",",
-    "  \"flextable\", \"car\", \"multcompView\", \"effectsize\", \"remotes\",",
-    "  \"broom\", \"performance\"",
-    ")",
-    "",
-    "faltando <- pacotes[!pacotes %in% rownames(installed.packages())]",
-    "",
-    "if (length(faltando)) {",
-    "  install.packages(faltando, repos = \"https://cloud.r-project.org\")",
-    "}",
-    "",
-    "# Os dois pacotes do ecossistema vêm do GitHub. As dependências acompanham.",
-    "if (!\"EAPADados\" %in% rownames(installed.packages()) ||",
-    "    packageVersion(\"EAPADados\") < package_version(\"0.1.10\")) {",
-    "  remotes::install_github(\"astuciasnor/EAPADados\", upgrade = \"never\")",
-    "}",
-    "if (!\"trilha\" %in% rownames(installed.packages()) ||",
-    "    packageVersion(\"trilha\") < package_version(\"0.1.18\")) {",
-    "  remotes::install_github(\"cluberufpa/trilha\", upgrade = \"never\")",
-    "}",
-    "# Depois de instalar ou atualizar, reinicie o R antes de executar a análise.",
-    ""
-  )
-}
-
-exportacao_trecho_pacotes <- function() {
-  c(
-    exportacao_marcador("pacotes"),
-    "# Carrega os pacotes e as funções de apoio.",
-    "# Rode antes de qualquer etapa da análise.",
-    "",
-    "# here() monta os caminhos a partir da raiz do projeto (onde está o .Rproj),",
-    "# permitindo que o mesmo arquivo funcione em computadores diferentes.",
-    "library(here)",
-    "source(here(\"R\", \"funcoes.R\"))",
-    "",
-    "# Leitura da planilha.",
-    "library(readxl)",
-    "library(dplyr)",
-    "library(tidyr)",
-    "library(lubridate)",
-    "library(ggplot2)",
-    "library(GGally)",
-    "library(patchwork)",
-    "library(car)",
-    "library(multcompView)",
-    "library(effectsize)",
-    "library(EAPADados)",
-    "",
-    "# As funções de análise: as mesmas que a Trilha usou na tela, para o",
-    "# resultado ser idêntico. ?trilha_anova mostra a ajuda de qualquer uma.",
-    "if (!requireNamespace(\"trilha\", quietly = TRUE) ||",
-    "    getNamespaceVersion(\"trilha\") < package_version(\"0.1.18\")) {",
-    "  stop(\"Este projeto requer trilha >= 0.1.18. Atualize e reinicie o R: \",",
-    "       \"remotes::install_github('cluberufpa/trilha')\", call. = FALSE)",
-    "}",
-    "library(trilha)",
-    "",
-    "# As receitas das bases estão nos trechos de preparo deste script."
-  )
-}
+# ---- A planilha de entrada ---------------------------------------------------
 
 exportacao_nome_planilha <- function(import_info = list()) {
   origem <- if (identical(import_info$source, "package")) {
@@ -270,1254 +116,13 @@ exportacao_arquivo_origem <- function(import_info, planilha) {
   basename(origem %||% import_info$package_dataset %||% planilha)
 }
 
-# Trecho `importar`: da planilha ao data.frame bruto, sem mexer em nada.
-exportacao_trecho_importar <- function(import_info = list()) {
-  planilha <- exportacao_nome_planilha(import_info)
-  aba <- exportacao_aba_planilha(import_info)
-  c(
-    exportacao_marcador("importar"),
-    "# Lê a planilha como ela veio, sem mexer em nada. Sai dados_brutos.",
-    sprintf("# Entrada: dados/brutos/%s, com somente a aba utilizada.", planilha),
-    sprintf("# Arquivo de origem: %s.", exportacao_arquivo_origem(import_info, planilha)),
-    "",
-    "# Se quiser rodar o projeto com outra planilha de mesma estrutura, troque",
-    "# o caminho e a aba abaixo. A planilha é somente-leitura: nunca a edite.",
-    sprintf("caminho_planilha <- here(\"dados\", \"brutos\", \"%s\")", planilha),
-    sprintf("aba_planilha <- \"%s\"", aba),
-    "",
-    "dados_brutos <- as.data.frame(read_excel(caminho_planilha, sheet = aba_planilha))",
-    "",
-    "# Primeira olhada: quantas linhas e colunas vieram, e o tipo de cada coluna.",
-    "# O QUE CONFERIR: números lidos como texto (chr) são o sinal de problema",
-    "# mais comum, e vêm de vírgula decimal ou de um traço no lugar do vazio.",
-    "str(dados_brutos)",
-    ""
-  )
-}
-
-# Passo 2: operações estruturais (Pivotar/Separar/Organizar).
-#
-# As promoções atuais guardam a sequência executável, sem repetir a importação.
-# Registros antigos sem essa sequência ainda usam a base salva e conservam o
-# código original comentado, com essa limitação explícita no projeto.
-exportacao_bloco_estrutural <- function(base_externa = NULL, import_info = list()) {
-  sequencia <- exportacao_organizacao_anova(base_externa)
-  if (!exportacao_anova_usa_base_resolvida(base_externa) &&
-      (length(sequencia) || length(import_info$preparo_importacao))) {
-    return(c(
-      "# Escolhas da importação e reestruturações, na ordem registrada na IDE.",
-      exportacao_preparo_importacao(import_info),
-      if (length(sequencia)) c("library(dplyr)", "library(tidyr)", sequencia),
-      "base_resolvida <- dados", ""
-    ))
-  }
-  codigo <- trimws(as.character(base_externa$codigo %||% ""))
-  if (!nzchar(codigo)) {
-    return(c(
-      "# -----------------------------------------------------------------------",
-      "# 2. Operações estruturais",
-      "# -----------------------------------------------------------------------",
-      "# Nenhuma mudança estrutural foi promovida: a base resolvida é a própria",
-      "# planilha bruta.",
-      "base_resolvida <- dados_brutos",
-      ""
-    ))
-  }
-  c(
-    "# -----------------------------------------------------------------------",
-    "# 2. Operações estruturais",
-    "# -----------------------------------------------------------------------",
-    "# Houve mudança estrutural promovida na Trilha (Pivotar/Separar ou",
-    "# Criar e Editar Variáveis e Níveis). Para o projeto reproduzir exatamente a base que você",
-    "# viu na tela, o script carrega a fotografia materializada na exportação.",
-    "base_resolvida <- as.data.frame(readRDS(here(\"dados\", \"processados\", \"base_resolvida.rds\")))",
-    "",
-    "# Código registrado da operação estrutural, para estudo. Ele parte da",
-    "# planilha; se houver mais de um bloco, execute um de cada vez.",
-    paste0("# > ", strsplit(codigo, "\n", fixed = TRUE)[[1]]),
-    ""
-  )
-}
-
-# Passo 3: a trilha de tratamentos compartilhados.
-exportacao_bloco_trilha <- function(pipeline, reg = tratamentos) {
-  linhas <- c(
-    "# -----------------------------------------------------------------------",
-    "# 3. Trilha de tratamentos compartilhados",
-    "# -----------------------------------------------------------------------",
-    "# A ordem abaixo é a ordem lógica registrada na Trilha de Preparo.",
-    "dados <- base_resolvida",
-    ""
-  )
-  ativas <- Filter(function(et) isTRUE(et$ativa), pipeline %||% list())
-  if (!length(ativas)) {
-    linhas <- c(linhas, "# Nenhum tratamento compartilhado foi registrado.", "")
-  }
-  for (i in seq_along(ativas)) {
-    etapa <- ativas[[i]]
-    tratamento <- reg[[etapa$tipo]]
-    if (is.null(tratamento)) stop("Há um tratamento sem gerador de código na trilha.", call. = FALSE)
-    linhas <- c(
-      linhas,
-      sprintf("# Etapa %d: %s", i, tratamento$rotulo(etapa$params)),
-      gsub("trat_moda(", "trilha::trilha_moda(", tratamento$codigo(etapa$params), fixed = TRUE),
-      ""
-    )
-  }
-  c(linhas, "dados_analise <- dados", "")
-}
-
-# Trecho `tratar`: da planilha bruta à Base Compartilhada (`dados_analise`).
-exportacao_trecho_tratar <- function(pipeline, base_externa = NULL,
-                                     reg = tratamentos, import_info = list()) {
-  c(
-    exportacao_marcador("tratar"),
-    "# Transforma a planilha na Base Compartilhada, exatamente como aconteceu na",
-    "# Trilha: primeiro as operações estruturais, depois a Trilha de Preparo, na",
-    "# ordem lógica registrada. Sai dados_analise, conferido contra a fotografia da IDE.",
-    "",
-    exportacao_encadear_preparo(c(
-      exportacao_bloco_estrutural(base_externa, import_info),
-      exportacao_bloco_trilha(pipeline, reg)), saida = "dados_analise"),
-    "# -----------------------------------------------------------------------",
-    "# 4. Conferência",
-    "# -----------------------------------------------------------------------",
-    "# A Trilha também exportou uma fotografia de `dados_analise`. A função",
-    "# abaixo compara a base reconstruída com ela e avisa se algo divergir.",
-    "# O QUE CONFERIR: a mensagem deve dizer que a base é idêntica à fotografia.",
-    "trilha_conferir_base(",
-    "  dados_analise,",
-    "  here(\"dados\", \"processados\", \"base_compartilhada.rds\"),",
-    "  rotulo = \"Base Compartilhada\"",
-    ")",
-    ""
-  )
-}
-
-# Nome legível de cada tipo de análise (para textos e rótulos).
-exportacao_tipo_legivel <- function(tipo) {
-  legiveis <- c(
-    anova_um_fator = "anova_um_fator",
-    anova_mista_subamostras = "anova_mista_com_subamostras",
-    anova_medidas_repetidas = "anova_medidas_repetidas",
-    parcelas_subdivididas = "parcelas_subdivididas",
-    friedman = "friedman_grupos_pareados",
-    anova_dois_fatores = "anova_dois_fatores",
-    ancova = "ancova",
-    qui_quadrado_variancia = "qui_quadrado_para_variancia",
-    teste_f_variancias = "teste_f_duas_variancias",
-    grafico_linhas = "grafico_de_linhas",
-    regressao_linear = "regressao_linear",
-    regressao_multipla = "regressao_multipla",
-    superficie = "superficie_de_resposta",
-    doses = "resposta_as_doses",
-    regressao_logistica = "regressao_logistica",
-    correlacao = "correlacao",
-    curva = "curva",
-    regressao_poisson = "regressao_poisson",
-    regressao_binomial_negativa = "regressao_binomial_negativa",
-    teste_t_one_val = "teste_t_uma_amostra",
-    teste_t_two_ind = "teste_t_duas_amostras",
-    teste_t_paired = "teste_t_pareado",
-    estatistica_descritiva = "estatistica_descritiva",
-    qui_quadrado = "qui_quadrado",
-    proporcao_uma = "uma_proporcao",
-    proporcao_duas = "duas_proporcoes",
-    qui_quadrado_aderencia = "qui_quadrado_aderencia",
-    mcnemar = "mcnemar_pares_binarios",
-    pca = "pca",
-    hca = "agrupamentos",
-    kmeans = "agrupamentos_kmeans",
-    escalonamento = "pcoa_nmds",
-    permanova = "permanova"
-  )
-  chave <- as.character(tipo %||% "")
-  if (chave %in% names(legiveis)) return(unname(legiveis[[chave]]))
-  exportacao_nome_seguro(chave, "analise")
-}
-
-#' Frase curta com a pergunta que a análise responde
-#'
-#' Abre a seção de cada análise no relatório, para o leitor saber, na primeira
-#' linha, o que está prestes a ler.
-exportacao_pergunta <- function(execucao) {
-  p <- execucao$parametros %||% list()
-  switch(
-    as.character(execucao$tipo %||% ""),
-    anova_dois_fatores = switch(as.character(p$delineamento %||% "fatorial"),
-      dbc = sprintf("'%s' difere entre os tratamentos de '%s', descontada a variação entre os blocos de '%s'?",
-                    p$resposta, p$fator_a, p$bloco %||% p$fator_b),
-      dql = sprintf("'%s' difere entre os tratamentos de '%s', descontadas as linhas de '%s' e as colunas de '%s'?",
-                    p$resposta, p$fator_a, p$linha, p$coluna),
-      fatorial_dbc = sprintf("'%s' varia conforme '%s' e '%s', descontados os blocos de '%s'?",
-                             p$resposta, p$fator_a, p$fator_b, p$bloco),
-      sprintf("'%s' varia conforme '%s' e '%s'?",
-              p$resposta, p$fator_a, p$fator_b)),
-    parcelas_subdivididas = sprintf(
-      "o efeito de '%s', aplicado à parcela, sobre '%s' depende de '%s', aplicado à subparcela?",
-      p$fator_a, p$resposta, p$fator_b),
-    anova_um_fator = sprintf("a média de '%s' difere entre os grupos de '%s'?",
-                             p$resposta, p$fator),
-    ancova = sprintf("com '%s' no mesmo valor, a média de '%s' difere entre os grupos de '%s'?",
-                     p$covariavel, p$resposta, p$fator),
-    anova_mista_subamostras = sprintf(
-      "a média de '%s' difere entre os grupos de '%s', respeitando '%s' como unidade?",
-      p$resposta, p$fator, p$unidade
-    ),
-    anova_medidas_repetidas = sprintf("a média de '%s' muda entre as ocasiões de '%s' na mesma unidade?",
-                                      p$resposta, p$momento),
-    friedman = sprintf("'%s' difere entre as condições de '%s' nos mesmos blocos de '%s'?",
-                       p$resposta, p$condicao, p$bloco),
-    grafico_linhas = sprintf("como '%s' se comporta ao longo de '%s'?", p$y, p$x),
-    regressao_linear = sprintf("'%s' varia em função de '%s'?", p$resposta, p$preditor),
-    regressao_multipla = sprintf("como '%s' varia com %s, considerados juntos?", p$resposta,
-                                 paste0("'", unlist(p$preditores), "'", collapse = ", ")),
-    superficie = sprintf("que combinação de %s acompanha a maior, ou a menor, resposta em '%s'?",
-                         paste0("'", unlist(p$preditores), "'", collapse = " e "), p$resposta),
-    doses = sprintf("como '%s' muda com as doses de '%s'?", p$resposta, p$doses),
-    regressao_logistica = sprintf("o que prevê a ocorrência de '%s'?", p$resposta),
-    correlacao = sprintf("'%s' e '%s' variam juntas?", p$variavel_1, p$variavel_2),
-    curva = sprintf("que curva descreve '%s' em função de '%s'?", p$resposta, p$preditor),
-    regressao_poisson = sprintf("como a contagem de '%s' varia com %s?", p$resposta,
-                                paste0("'", exportacao_contagem_colunas(p)$preditores, "'", collapse = " e ")),
-    regressao_binomial_negativa = sprintf("como a contagem de '%s' varia com %s?", p$resposta,
-                                          paste0("'", exportacao_contagem_colunas(p)$preditores, "'", collapse = " e ")),
-    teste_t_two_ind = sprintf("a média de '%s' difere entre os dois grupos de '%s'?",
-                              p$resposta, p$grupo),
-    teste_t_one_val = sprintf("a média de '%s' difere do valor de referência?", p$variavel),
-    teste_t_paired = sprintf("houve mudança entre '%s' e '%s'?", p$variavel_1, p$variavel_2),
-    qui_quadrado_variancia = sprintf("o desvio padrão de '%s' difere da referência definida?", p$variavel),
-    teste_f_variancias = sprintf("a variância de '%s' difere entre os grupos de '%s'?", p$resposta, p$grupo),
-    estatistica_descritiva = "como se distribuem as variáveis escolhidas?",
-    pca = "que observações se parecem, e que variáveis as separam?",
-    escalonamento = "que observações se parecem, pela distância escolhida?",
-    permanova = sprintf("os grupos de '%s' diferem quando se olham todas as variáveis juntas?", p$grupo),
-    hca = , kmeans = "que observações se parecem a ponto de formar grupos?",
-    qui_quadrado = sprintf("'%s' e '%s' são independentes?", p$var_row, p$var_col),
-    proporcao_uma = sprintf("a proporção de '%s' difere da referência definida?", p$sucesso),
-    proporcao_duas = sprintf("a proporção de '%s' difere entre os grupos de '%s'?", p$sucesso, p$grupo),
-    qui_quadrado_aderencia = sprintf("as contagens de '%s' seguem as proporções esperadas?", p$variavel),
-    mcnemar = sprintf("a resposta binária muda entre '%s' e '%s' nos mesmos pares?", p$variavel_1, p$variavel_2),
-    execucao$titulo %||% "ver o título acima"
-  )
-}
-
-exportacao_yaml_texto <- function(x) {
-  encodeString(as.character(x %||% ""), quote = '"')
-}
-
-# Identificação preenchida em Comunicação de Resultados, comum aos modelos.
-exportacao_identificacao_documento <- function(globais = list(), titulo_padrao,
-                                                subtitulo_padrao = "") {
-  titulo <- trimws(as.character(globais$titulo %||% ""))
-  if (!nzchar(titulo)) titulo <- titulo_padrao
-  subtitulo <- trimws(as.character(globais$subtitulo %||% subtitulo_padrao))
-  autores <- unlist(strsplit(as.character(globais$autores %||% ""), "\r\n|\r|\n"))
-  autores <- trimws(autores[nzchar(trimws(autores))])
-  author_yaml <- if (length(autores)) c(
-    "author:",
-    unlist(lapply(autores, function(nome) c(
-      paste0("  - name: ", exportacao_yaml_texto(nome)),
-      '    affiliation: ""'
-    )), use.names = FALSE)
-  ) else "author: []"
-  list(titulo = titulo, subtitulo = subtitulo, autores_yaml = author_yaml)
-}
-
-# Código de estudo da ANOVA de experimentos (tipo "anova_dois_fatores"): o
-# que o aluno escreveria no RStudio para cada delineamento. As colunas da
-# planilha ganham nomes curtos de papel (resposta, tratamento, bloco...), para
-# a fórmula do modelo se ler como a do livro.
-exportacao_codigo_anova_experimento <- function(p, texto_r, numero_r) {
-  delineamento <- as.character(p$delineamento %||% "fatorial")
-  fatorial <- delineamento %in% c("fatorial", "fatorial_dbc")
-  bloco <- p$bloco %||% p$fator_b
-  papeis <- switch(delineamento,
-    fatorial = c(fator_a = p$fator_a, fator_b = p$fator_b),
-    fatorial_dbc = c(bloco = p$bloco, fator_a = p$fator_a, fator_b = p$fator_b),
-    dbc = c(bloco = bloco, tratamento = p$fator_a),
-    dql = c(linha = p$linha, coluna = p$coluna, tratamento = p$fator_a)
-  )
-  formula <- switch(delineamento,
-    fatorial = "resposta ~ fator_a * fator_b",
-    fatorial_dbc = "resposta ~ bloco + fator_a * fator_b",
-    dbc = "resposta ~ bloco + tratamento",
-    dql = "resposta ~ linha + coluna + tratamento"
-  )
-  explicacao <- switch(delineamento,
-    fatorial = "#    Fatorial: os dois fatores e a interação entre eles.",
-    fatorial_dbc = "#    Fatorial em blocos: o bloco desconta a variação do local; depois, A, B e A × B.",
-    dbc = "#    DBC: o bloco desconta a variação do local; sem interação (aditividade).",
-    dql = "#    DQL: linha e coluna descontam duas fontes de variação; sem interação."
-  )
-  c(
-    "# 1. Declarar as colunas da planilha e o nível de confiança.",
-    sprintf("variavel_resposta <- %s", texto_r(p$resposta)),
-    vapply(names(papeis), function(papel)
-      sprintf("variavel_%s <- %s", papel, texto_r(papeis[[papel]])), character(1),
-      USE.NAMES = FALSE),
-    sprintf("nivel_confianca <- %s", numero_r(p$nivel_confianca %||% 0.95)),
-    "",
-    "# 2. Manter casos completos e dar a cada coluna o nome do seu papel.",
-    sprintf("colunas_anova <- c(variavel_resposta, %s)",
-            paste0("variavel_", names(papeis), collapse = ", ")),
-    "dados_anova <- dados[stats::complete.cases(dados[colunas_anova]), colunas_anova, drop = FALSE]",
-    sprintf("names(dados_anova) <- %s", texto_r(c("resposta", names(papeis)))),
-    vapply(names(papeis), function(papel)
-      sprintf("dados_anova$%s <- droplevels(as.factor(dados_anova$%s))", papel, papel),
-      character(1), USE.NAMES = FALSE),
-    switch(delineamento,
-      fatorial = "table(dados_anova$fator_a, dados_anova$fator_b)  # repetições por célula",
-      fatorial_dbc = "table(dados_anova$fator_a, dados_anova$fator_b)  # uma parcela por bloco em cada célula",
-      dbc = "table(dados_anova$tratamento, dados_anova$bloco)  # uma parcela por célula",
-      dql = "table(dados_anova$linha, dados_anova$coluna)  # uma parcela por célula do quadrado"),
-    "",
-    "# 3. Ajustar o modelo do delineamento.",
-    explicacao,
-    sprintf("modelo_anova <- stats::aov(%s, data = dados_anova)", formula),
-    "",
-    "# 4. Tabela da ANOVA com somas de quadrados do Tipo II: não dependem da",
-    "#    ordem dos fatores quando faltam parcelas; com dados completos, dão o",
-    "#    mesmo que summary(modelo_anova).",
-    "tabela_anova <- car::Anova(modelo_anova, type = 2)",
-    "",
-    "# 5. Coeficiente de variação: raiz do QM do resíduo sobre a média geral.",
-    "qm_residuo <- tabela_anova['Residuals', 'Sum Sq'] / tabela_anova['Residuals', 'Df']",
-    "cv_percentual <- 100 * sqrt(qm_residuo) / mean(dados_anova$resposta)",
-    "",
-    if (fatorial) c(
-      "# 6. A interação decide como comparar as médias (Tukey pelo emmeans).",
-      "#    Com interação, compara-se um fator dentro de cada nível do outro",
-      "#    (desdobramento); sem ela, cada fator pela média sobre o outro.",
-      "p_interacao <- tabela_anova['fator_a:fator_b', 'Pr(>F)']",
-      "if (p_interacao < 1 - nivel_confianca) {",
-      "  medias_a <- emmeans::emmeans(modelo_anova, ~ fator_a | fator_b, level = nivel_confianca)",
-      "  medias_b <- emmeans::emmeans(modelo_anova, ~ fator_b | fator_a, level = nivel_confianca)",
-      "} else {",
-      "  # O emmeans avisa 'involvement in interactions' porque o modelo tem a",
-      "  # interação; como ela não foi significativa, a média sobre o outro fator vale.",
-      "  medias_a <- emmeans::emmeans(modelo_anova, ~ fator_a, level = nivel_confianca)",
-      "  medias_b <- emmeans::emmeans(modelo_anova, ~ fator_b, level = nivel_confianca)",
-      "}",
-      "tukey_a <- pairs(medias_a, adjust = 'tukey')",
-      "tukey_b <- pairs(medias_b, adjust = 'tukey')"
-    ) else c(
-      "# 6. Médias dos tratamentos, já descontados os efeitos de controle, e",
-      "#    Tukey entre elas (emmeans).",
-      "medias_tratamentos <- emmeans::emmeans(modelo_anova, ~ tratamento, level = nivel_confianca)",
-      "tukey_tratamentos <- pairs(medias_tratamentos, adjust = 'tukey')"
-    ),
-    "",
-    "# 7. Pressupostos: normalidade dos resíduos e variâncias iguais.",
-    "teste_shapiro <- stats::shapiro.test(stats::residuals(modelo_anova))",
-    switch(delineamento,
-      fatorial = "teste_levene <- car::leveneTest(dados_anova$resposta, interaction(dados_anova$fator_a, dados_anova$fator_b), center = stats::median)",
-      fatorial_dbc = "teste_levene <- car::leveneTest(stats::residuals(modelo_anova), interaction(dados_anova$fator_a, dados_anova$fator_b), center = stats::median)",
-      "teste_levene <- car::leveneTest(stats::residuals(modelo_anova), dados_anova$tratamento, center = stats::median)"),
-    if (!fatorial) c(
-      "#    Aditividade de Tukey (1 g.l.): o efeito do tratamento é o mesmo em",
-      "#    todo o experimento? Um p pequeno pede cautela com o modelo aditivo.",
-      "dados_anova$ajustado2 <- stats::fitted(modelo_anova)^2",
-      "teste_aditividade <- stats::anova(",
-      sprintf("  stats::lm(%s, data = dados_anova),", formula),
-      sprintf("  stats::lm(%s + ajustado2, data = dados_anova)", formula),
-      ")"
-    ),
-    "",
-    "tabela_anova",
-    "cv_percentual",
-    if (fatorial) c("medias_a", "medias_b", "tukey_a", "tukey_b") else
-      c("medias_tratamentos", "tukey_tratamentos"),
-    "teste_shapiro",
-    "teste_levene",
-    if (!fatorial) "teste_aditividade"
-  )
-}
-
-exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
-                                     incluir_cabecalho = TRUE) {
-  p <- execucao$parametros %||% list()
-  texto_r <- function(x) exportacao_dput_texto(as.character(x))
-  numero_r <- function(x) exportacao_dput_texto(as.numeric(x))
-  vetor_r <- function(x) exportacao_dput_texto(as.character(x %||% character()))
-  # As contagens de cada categoria: as digitadas na tela, as de uma coluna da
-  # base ou uma observação por linha.
-  contagens_r <- function(p) {
-    if (!is.null(p$contagens)) {
-      sprintf("contagens <- %s", exportacao_referencia_r(p$contagens))
-    } else if (exportacao_clara_escrito(p$frequencia)) {
-      sprintf("contagens <- tapply(dados[[%s]], dados[[%s]], sum, na.rm = TRUE)",
-              texto_r(p$frequencia), texto_r(p$variavel))
-    } else sprintf("contagens <- table(dados[[%s]])", texto_r(p$variavel))
-  }
-  # A tabela 2 x 2 das duas proporções e do McNemar, das mesmas três fontes.
-  tabela_2x2_r <- function(p, linhas, colunas) {
-    digitada <- p$tabela_digitada
-    if (!is.null(digitada)) {
-      m <- stats::xtabs(digitada[[p$frequencia]] ~ digitada[[linhas]] + digitada[[colunas]])
-      nomes <- function(x) paste0("c(", paste(vapply(x, texto_r, ""), collapse = ", "), ")")
-      return(c(sprintf("tabela <- matrix(c(%s), nrow = 2, byrow = TRUE,", paste(t(m), collapse = ", ")),
-               sprintf("                 dimnames = list(%s, %s))", nomes(rownames(m)), nomes(colnames(m)))))
-    }
-    if (exportacao_clara_escrito(p$frequencia))
-      return(sprintf("tabela <- xtabs(dados[[%s]] ~ dados[[%s]] + dados[[%s]], drop.unused.levels = TRUE)",
-                     texto_r(p$frequencia), texto_r(linhas), texto_r(colunas)))
-    sprintf("tabela <- table(droplevels(dados[c(%s, %s)]))", texto_r(linhas), texto_r(colunas))
-  }
-  alternativa_r <- function(p) c(bilateral = "two.sided", maior = "greater", menor = "less")[[p$hipotese %||% "bilateral"]]
-  # A matriz de distâncias, das mesmas escolhas que a ClaRa escreve.
-  distancias_r <- function(p) switch(as.character(p$distancia %||% "euclidiana"),
-    jaccard = c(
-      "# Jaccard: só a presença ou a ausência de cada variável conta.",
-      "distancias <- vegan::vegdist(completos, method = \"jaccard\", binary = TRUE)"),
-    bray_curtis = c(
-      if (identical(as.character(p$transformar), "raiz"))
-        "matriz <- sqrt(completos)  # os valores muito altos pesam menos" else "matriz <- completos",
-      "distancias <- vegan::vegdist(matriz, method = \"bray\")"),
-    c(if (isTRUE(p$padronizar)) "matriz <- scale(completos)  # o mesmo peso para todas" else
-        "matriz <- as.matrix(completos)  # cada variável na sua unidade",
-      sprintf("distancias <- stats::dist(matriz, method = %s)",
-              texto_r(if (identical(as.character(p$distancia), "manhattan")) "manhattan" else "euclidean"))))
-  # Este bloco só aparece quando o código de estudo é lido isolado (fora do
-  # relatório). No relatório a base já está montada pelos chunks anteriores, e
-  # `incluir_carregamento` é FALSE — nada de instrução duplicada.
-  carregar <- if (identical(execucao$base_tipo, "derivada")) {
-    c(
-      "# Antes de rodar este bloco, construa a base desta análise: rode, em",
-      "# R/analise.R, os trechos `pacotes`, `importar`, `tratar` e depois o",
-      sprintf("# trecho '%s-base', que deixa '%s' na memória.",
-              exportacao_raiz_chunk(execucao), execucao$base_objeto),
-      sprintf("dados <- %s", execucao$base_objeto)
-    )
-  } else if (identical(execucao$base_tipo, "compartilhada") ||
-             identical(execucao$base_id, "dados_analise")) {
-    c(
-      "# Antes de rodar este bloco, rode os trechos `pacotes`, `importar` e",
-      "# `tratar` de R/analise.R: eles deixam `dados_analise` na memória.",
-      "dados <- dados_analise"
-    )
-  } else {
-    "# A tabela desta execução está preservada nos parâmetros registrados."
-  }
-
-  # Poisson e Binomial Negativa compartilham a preparação; só muda o motor do ajuste.
-  codigo_contagem <- function(familia) {
-    k <- exportacao_contagem_colunas(p)
-    preditores <- vetor_r(k$preditores)
-    colunas <- vetor_r(c(k$resposta, k$preditores, k$offset))
-    offset <- if (!is.null(k$offset)) c(
-      "# O esforço entra pelo logaritmo, com o coeficiente fixo em 1 (offset).",
-      sprintf("dados_modelo$.trilha_offset_log <- log(dados_modelo[[%s]])", texto_r(k$offset))
-    ) else character()
-    termos <- if (!is.null(k$offset)) {
-      sprintf("c(%s, %s)", preditores, texto_r("offset(.trilha_offset_log)"))
-    } else {
-      preditores
-    }
-    ajuste <- if (identical(familia, "poisson")) {
-      "modelo <- stats::glm(formula_modelo, data = dados_modelo, family = stats::poisson())"
-    } else {
-      "modelo <- MASS::glm.nb(formula_modelo, data = dados_modelo)"
-    }
-    c(
-      sprintf("variaveis_modelo <- %s", colunas),
-      "dados_modelo <- dados[stats::complete.cases(dados[variaveis_modelo]), variaveis_modelo, drop = FALSE]",
-      offset,
-      sprintf("formula_modelo <- stats::reformulate(%s, response = %s)", termos, texto_r(p$resposta)),
-      ajuste,
-      "dispersao_pearson <- sum(stats::residuals(modelo, type = 'pearson')^2) / stats::df.residual(modelo)",
-      "summary(modelo)"
-    )
-  }
-
-  codigo <- switch(
-    execucao$tipo,
-    descricao_exploratoria = trilha_codigo_descricao(p),
-    regressao_linear = c(
-      sprintf(
-        "formula_modelo <- stats::reformulate(%s, response = %s)",
-        texto_r(p$preditor), texto_r(p$resposta)
-      ),
-      "modelo <- stats::lm(formula_modelo, data = dados)",
-      "summary(modelo)"
-    ),
-    regressao_multipla = c(
-      sprintf("variaveis_modelo <- %s", vetor_r(c(p$resposta, unlist(p$preditores)))),
-      "# Só as linhas com a resposta e todos os preditores.",
-      "dados_modelo <- stats::na.omit(as.data.frame(dados)[variaveis_modelo])",
-      if (length(p$referencia)) c(
-        "# A categoria de referência: as outras são comparadas com ela.",
-        sprintf("dados_modelo[[%s]] <- stats::relevel(factor(dados_modelo[[%s]], ordered = FALSE), ref = %s)",
-                vapply(names(p$referencia), texto_r, ""), vapply(names(p$referencia), texto_r, ""),
-                vapply(unlist(p$referencia), texto_r, ""))),
-      sprintf("modelo <- stats::lm(stats::reformulate(%s, response = %s), data = dados_modelo)",
-              vetor_r(unlist(p$preditores)), texto_r(p$resposta)),
-      "summary(modelo)",
-      "stats::drop1(modelo, test = \"F\")  # cada preditor, com os outros no modelo",
-      "car::vif(modelo)                   # os preditores repetem a mesma informação?"
-    ),
-    doses = local({
-      preenchida <- function(x) length(x) > 0L && nzchar(as.character(x)[[1]])
-      blocos <- preenchida(p$blocos); unidade <- preenchida(p$unidade)
-      grau <- as.integer(p$grau_usado %||% 1L)
-      controle <- if (blocos) "bloco + " else ""
-      c(
-        sprintf("variaveis_modelo <- %s", vetor_r(c(p$resposta, p$doses, if (blocos) p$blocos, if (unidade) p$unidade))),
-        "dados_modelo <- stats::na.omit(as.data.frame(dados)[variaveis_modelo])",
-        sprintf("names(dados_modelo) <- %s", vetor_r(c("resposta", "dose", if (blocos) "bloco", if (unidade) "unidade"))),
-        if (blocos) "dados_modelo$bloco <- factor(dados_modelo$bloco)",
-        if (unidade) c(
-          "# A dose foi dada à unidade: entra a média das subamostras de cada uma.",
-          sprintf("dados_modelo <- stats::aggregate(resposta ~ dose + %sunidade, data = dados_modelo, FUN = mean)", controle)),
-        "# A ANOVA, com as doses como fator: o erro vem das repetições.",
-        sprintf("modelo_anova <- stats::aov(resposta ~ %sfactor(dose), data = dados_modelo)", controle),
-        "summary(modelo_anova)",
-        "# O efeito das doses dividido: linear, quadrático, cúbico e o resto. Cada termo",
-        "# entra depois dos anteriores, e todos são testados com o erro da ANOVA.",
-        "maior_grau <- min(3, length(unique(dados_modelo$dose)) - 1)",
-        "termos <- stats::poly(dados_modelo$dose, maior_grau)",
-        sprintf("partes <- c(%ssprintf(\"termos[, %%d]\", seq_len(maior_grau)), \"factor(dose)\")",
-                if (blocos) "\"bloco\", " else ""),
-        "stats::anova(stats::lm(stats::reformulate(partes, \"resposta\"), data = dados_modelo))",
-        sprintf("# A curva de grau %d, na unidade das doses.", grau),
-        sprintf("modelo <- stats::lm(resposta ~ %s%s, data = dados_modelo)", controle,
-                if (grau == 0L) "1" else paste(c("dose", "I(dose^2)", "I(dose^3)")[seq_len(grau)], collapse = " + ")),
-        "stats::coef(modelo)",
-        if (grau == 2L) c(
-          "# A dose em que a parábola vira. Só se relata com o termo quadrático",
-          "# significativo e dentro da faixa testada.",
-          "-stats::coef(modelo)[['dose']] / (2 * stats::coef(modelo)[['I(dose^2)']])")
-      )
-    }),
-    superficie = local({
-      nome <- function(x) if (identical(make.names(x), x)) x else sprintf("`%s`", x)
-      y <- nome(p$resposta); a <- nome(unlist(p$preditores)[1]); b <- nome(unlist(p$preditores)[2])
-      c(
-        sprintf("variaveis_modelo <- %s", vetor_r(c(p$resposta, unlist(p$preditores)))),
-        "# Só as linhas com a resposta e os dois preditores.",
-        "dados_modelo <- stats::na.omit(as.data.frame(dados)[variaveis_modelo])",
-        "# A superfície: os dois preditores, os quadrados e a interação.",
-        sprintf("modelo <- stats::lm(%s ~ %s + %s + I(%s^2) + I(%s^2) + %s:%s, data = dados_modelo, tol = 1e-14)",
-                y, a, b, a, b, a, b),
-        "summary(modelo)",
-        "# A curva é necessária? A superfície contra o plano.",
-        sprintf("plano <- stats::lm(%s ~ %s + %s, data = dados_modelo)", y, a, b),
-        "stats::anova(plano, modelo)",
-        "# O ponto estacionário: máximo, mínimo ou sela? Os sinais dos autovalores dizem",
-        "# (dois negativos, máximo; dois positivos, mínimo; um de cada, sela).",
-        "b <- unname(stats::coef(modelo))",
-        "curvas <- matrix(c(b[4], b[6] / 2, b[6] / 2, b[5]), nrow = 2)",
-        "solve(curvas, -b[2:3] / 2, tol = 0)",
-        "eigen(curvas)$values"
-      )
-    }),
-    regressao_logistica = c(
-      sprintf(
-        "formula_modelo <- stats::reformulate(%s, response = %s)",
-        texto_r(p$preditor), texto_r(p$resposta)
-      ),
-      "modelo <- stats::glm(formula_modelo, data = dados, family = stats::binomial())",
-      "summary(modelo)"
-    ),
-    regressao_poisson = codigo_contagem("poisson"),
-    regressao_binomial_negativa = codigo_contagem("binomial_negativa"),
-    teste_t_one_val = c(
-      sprintf(
-        paste0(
-          "resultado <- stats::t.test(dados[[%s]], mu = %s, ",
-          "alternative = %s, conf.level = %s)"
-        ),
-        texto_r(p$variavel), numero_r(p$media_hipotetica),
-        texto_r(p$alternativa), numero_r(p$nivel_confianca)
-      ),
-      "resultado"
-    ),
-    teste_t_two_ind = c(
-      sprintf(
-        "formula_teste <- stats::reformulate(%s, response = %s)",
-        texto_r(p$grupo), texto_r(p$resposta)
-      ),
-      sprintf(
-        paste0(
-          "resultado <- stats::t.test(formula_teste, data = dados, ",
-          "alternative = %s, conf.level = %s, var.equal = %s)"
-        ),
-        texto_r(p$alternativa), numero_r(p$nivel_confianca),
-        if (isTRUE(p$variancias_iguais)) "TRUE" else "FALSE"
-      ),
-      "resultado"
-    ),
-    teste_t_paired = c(
-      sprintf(
-        paste0(
-          "resultado <- stats::t.test(dados[[%s]], dados[[%s]], paired = TRUE, ",
-          "alternative = %s, conf.level = %s)"
-        ),
-        texto_r(p$variavel_1), texto_r(p$variavel_2),
-        texto_r(p$alternativa), numero_r(p$nivel_confianca)
-      ),
-      "resultado"
-    ),
-    friedman = c(
-      "# 1. Declarar a resposta, a condição e o bloco que se repete.",
-      sprintf("resposta <- %s", texto_r(p$resposta)),
-      sprintf("condicao <- %s", texto_r(p$condicao)),
-      sprintf("bloco <- %s", texto_r(p$bloco)),
-      "",
-      "# 2. Ficar só com os blocos que têm todas as condições.",
-      "dados_friedman <- dados[stats::complete.cases(dados[c(resposta, condicao, bloco)]), c(resposta, condicao, bloco)]",
-      "names(dados_friedman) <- c('valor', 'condicao', 'bloco')",
-      "presencas <- stats::xtabs(~ bloco + condicao, data = dados_friedman) > 0",
-      "blocos_completos <- rownames(presencas)[rowSums(presencas) == ncol(presencas)]",
-      "dados_friedman <- dados_friedman[as.character(dados_friedman$bloco) %in% blocos_completos, ]",
-      "dados_friedman$condicao <- factor(dados_friedman$condicao)",
-      "dados_friedman$bloco <- factor(dados_friedman$bloco)",
-      "",
-      "# 3. Aplicar o teste de Friedman para condições pareadas.",
-      "resultado <- stats::friedman.test(valor ~ condicao | bloco, data = dados_friedman)",
-      "",
-      "# 4. Comparar os pares pelos postos médios (Dunn para medidas repetidas).",
-      "n <- nlevels(dados_friedman$bloco)",
-      "k <- nlevels(dados_friedman$condicao)",
-      "dados_friedman$posto <- stats::ave(dados_friedman$valor, dados_friedman$bloco, FUN = rank)",
-      "postos_medios <- tapply(dados_friedman$posto, dados_friedman$condicao, mean)",
-      "erro <- sqrt(2 * sum((dados_friedman$posto - (k + 1) / 2)^2) / (n^2 * (k - 1)))",
-      "pares <- utils::combn(names(postos_medios), 2)",
-      "z <- (postos_medios[pares[2, ]] - postos_medios[pares[1, ]]) / erro",
-      "posteste <- data.frame(",
-      "  par = paste(pares[2, ], pares[1, ], sep = '-'),",
-      sprintf("  p_ajustado = stats::p.adjust(2 * stats::pnorm(-abs(z)), method = %s)",
-              texto_r(if (identical(p$ajuste_p, "bh")) "BH" else p$ajuste_p %||% "holm")),
-      ")",
-      "resultado",
-      "posteste"
-    ),
-    correlacao = c(
-      "# 1. As observações com as duas medidas.",
-      sprintf("pares <- dados[stats::complete.cases(dados[c(%s, %s)]), ]", texto_r(p$variavel_1), texto_r(p$variavel_2)),
-      sprintf("x <- pares[[%s]]", texto_r(p$variavel_1)),
-      sprintf("y <- pares[[%s]]", texto_r(p$variavel_2)),
-      "",
-      if (identical(p$metodo, "spearman")) c(
-        "# 2. O ρ de Spearman, nos postos. Com valores repetidos, o p é aproximado.",
-        "empates <- anyDuplicated(x) > 0 || anyDuplicated(y) > 0",
-        sprintf("teste <- stats::cor.test(x, y, method = 'spearman', alternative = %s, exact = !empates)",
-                texto_r(alternativa_r(p)))) else c(
-        "# 2. O r de Pearson, com o intervalo de confiança dos dois lados.",
-        sprintf("teste <- stats::cor.test(x, y, method = 'pearson', alternative = %s)", texto_r(alternativa_r(p))),
-        sprintf("teste$conf.int <- stats::cor.test(x, y, conf.level = %s)$conf.int",
-                format(p$nivel_confianca %||% .95, decimal.mark = "."))),
-      "teste"
-    ),
-    curva = c(
-      "# 1. As observações com as duas medidas.",
-      sprintf("y <- dados[[%s]]", texto_r(p$resposta)),
-      sprintf("x <- dados[[%s]]", texto_r(p$preditor)),
-      "medidas <- stats::na.omit(data.frame(x, y))",
-      "",
-      switch(as.character(p$curva %||% "potencia"),
-        potencia = c(
-        "# 2. A curva y = a * x^b é uma reta nos logaritmos.",
-        "modelo <- stats::lm(log(y) ~ log(x), data = medidas)",
-        "reta <- stats::coef(summary(modelo))",
-        "parametros <- c(a = exp(reta[1, 1]), b = reta[2, 1])",
-        if (is.finite(suppressWarnings(as.numeric(p$referencia %||% NA)))) c(
-          "",
-          sprintf("# 3. O b comparado com %s.", format(as.numeric(p$referencia), decimal.mark = ",")),
-          sprintf("t_b <- (reta[2, 1] - %s) / reta[2, 2]", numero_r(p$referencia)),
-          "p_b <- 2 * stats::pt(-abs(t_b), df = stats::df.residual(modelo))",
-          "c(t = t_b, p = p_b)")),
-        von_bertalanffy = c(
-        "# 2. O ponto de partida: com k fixo, a curva vira uma reta em exp(-k * x).",
-        "#    De 100 valores de k, fica o de menor soma dos resíduos ao quadrado.",
-        "amplitude <- diff(range(medidas$x))",
-        "ks <- exp(seq(log(0.01), log(100), length.out = 100)) / amplitude",
-        "reta_com_k <- function(k) stats::lm(y ~ exp(-k * (x - min(x))), data = medidas)",
-        "k_inicial <- ks[which.min(sapply(ks, function(k) stats::deviance(reta_com_k(k))))]",
-        "reta <- stats::coef(reta_com_k(k_inicial))",
-        "inicio <- list(linf = reta[[1]], k = k_inicial,",
-        "               t0 = min(medidas$x) + log(-reta[[2]] / reta[[1]]) / k_inicial)",
-        "",
-        "# 3. A curva de Von Bertalanffy, por mínimos quadrados não lineares.",
-        "modelo <- stats::nls(y ~ linf * (1 - exp(-k * (x - t0))), data = medidas, start = inicio)",
-        "parametros <- stats::coef(modelo)"),
-        exponencial = c(
-        "# 2. A curva y = a * exp(b * x) é uma reta no logaritmo da resposta.",
-        "modelo <- stats::lm(log(y) ~ x, data = medidas)",
-        "reta <- stats::coef(modelo)",
-        "parametros <- c(a = exp(reta[[1]]), b = reta[[2]])",
-        "100 * (exp(parametros[[\"b\"]]) - 1)  # a mudança, em %, a cada unidade do preditor"),
-        logaritmica = c(
-        "# 2. A curva y = a + b * ln(x) é uma reta no logaritmo do preditor.",
-        "modelo <- stats::lm(y ~ log(x), data = medidas)",
-        "parametros <- stats::coef(modelo)",
-        "parametros[[2]] * log(2)  # a mudança da resposta cada vez que o preditor dobra"),
-        polinomial = c(
-        sprintf("# 2. A curva de grau %s: o preditor e as potências dele.", p$grau %||% 2),
-        sprintf("modelo <- stats::lm(y ~ x + I(x^2)%s, data = medidas)", if (identical(as.integer(p$grau %||% 2L), 3L)) " + I(x^3)" else ""),
-        "parametros <- stats::coef(modelo)",
-        "stats::coef(summary(modelo))  # a última linha testa o termo de maior grau"),
-        logistica = c(
-        "# 2. O ponto de partida: com r e o ponto médio fixos, a melhor assíntota sai",
-        "#    de uma reta pela origem. Fica o par de menor soma dos resíduos ao quadrado.",
-        "amplitude <- diff(range(medidas$x))",
-        "pares <- expand.grid(r = exp(seq(log(0.5), log(100), length.out = 30)) / amplitude,",
-        "                     ponto_medio = seq(min(medidas$x) - amplitude, max(medidas$x) + amplitude, length.out = 60))",
-        "reta_com_par <- function(r, ponto_medio) {",
-        "  s <- 1 / (1 + exp(-r * (medidas$x - ponto_medio)))",
-        "  assintota <- sum(medidas$y * s) / sum(s^2)",
-        "  c(assintota = assintota, soma = sum((medidas$y - assintota * s)^2))",
-        "}",
-        "retas <- mapply(reta_com_par, pares$r, pares$ponto_medio)",
-        "melhor <- which.min(retas[\"soma\", ])",
-        "inicio <- list(assintota = retas[[\"assintota\", melhor]], r = pares$r[melhor],",
-        "               ponto_medio = pares$ponto_medio[melhor])",
-        "",
-        "# 3. A curva logística, por mínimos quadrados não lineares.",
-        "modelo <- stats::nls(y ~ assintota / (1 + exp(-r * (x - ponto_medio))), data = medidas, start = inicio)",
-        "parametros <- stats::coef(modelo)")),
-      "",
-      "parametros",
-      sprintf("stats::confint(modelo, level = %s)", format(p$nivel_confianca %||% .95, decimal.mark = "."))
-    ),
-    mcnemar = c(
-      "# 1. A tabela dos pares: a primeira medida nas linhas, a segunda nas colunas.",
-      tabela_2x2_r(p, p$variavel_1, p$variavel_2),
-      "",
-      "# 2. O McNemar, sem correção de continuidade. Só os pares discordantes informam.",
-      "teste <- stats::mcnemar.test(tabela, correct = FALSE)",
-      if (length(p$niveis) == 2L) c(
-        sprintf("ganharam <- tabela[%s, %s]", texto_r(setdiff(p$niveis, p$evento)), texto_r(p$evento)),
-        sprintf("perderam <- tabela[%s, %s]", texto_r(p$evento), texto_r(setdiff(p$niveis, p$evento)))),
-      if (identical(p$teste_usado, "exato")) c(
-        "# Poucos discordantes: o p vem do teste binomial exato.",
-        sprintf("teste$p.value <- binom.test(ganharam, ganharam + perderam, alternative = %s)$p.value",
-                texto_r(alternativa_r(p)))) else
-      if (!identical(p$hipotese %||% "bilateral", "bilateral")) c(
-        "# A hipótese é unilateral: o p vem da raiz do qui-quadrado com sinal.",
-        sprintf("teste$p.value <- pnorm((ganharam - perderam) / sqrt(ganharam + perderam), lower.tail = %s)",
-                if (identical(p$hipotese, "menor")) "TRUE" else "FALSE")),
-      "teste"
-    ),
-    anova_medidas_repetidas = c(
-      sprintf("resposta <- %s", texto_r(p$resposta)),
-      sprintf("sujeito <- %s", texto_r(p$sujeito)),
-      sprintf("momento <- %s", texto_r(p$momento)),
-      "dados_repetidos <- dados[stats::complete.cases(dados[c(resposta, sujeito, momento)]), c(resposta, sujeito, momento)]",
-      "names(dados_repetidos) <- c('valor', 'sujeito', 'momento')",
-      "dados_repetidos$sujeito <- factor(dados_repetidos$sujeito)",
-      "dados_repetidos$momento <- factor(dados_repetidos$momento)",
-      "presencas <- stats::xtabs(~ sujeito + momento, data = dados_repetidos) > 0",
-      "sujeitos_completos <- rownames(presencas)[rowSums(presencas) == ncol(presencas)]",
-      "dados_repetidos <- droplevels(dados_repetidos[dados_repetidos$sujeito %in% sujeitos_completos, ])",
-      "modelo <- stats::aov(valor ~ sujeito + momento, data = dados_repetidos)",
-      "summary(modelo)",
-      if (!isTRUE(p$esfericidade_usada)) c(
-        "",
-        "# A correção de Greenhouse-Geisser: o p está em G-G Pr.",
-        "medidas <- tapply(dados_repetidos$valor, dados_repetidos[c('sujeito', 'momento')], mean)",
-        "anova(stats::lm(medidas ~ 1), X = ~ 1, test = 'Spherical')")
-    ),
-    qui_quadrado_variancia = c(
-      sprintf("variavel <- %s", texto_r(p$variavel)),
-      sprintf("desvio_referencia <- %s", numero_r(p$desvio_hipotetico)),
-      sprintf("alternativa <- %s", texto_r(p$alternativa)),
-      "x <- dados[[variavel]]",
-      "x <- x[is.finite(x)]",
-      "gl <- length(x) - 1L",
-      "qui_quadrado <- gl * stats::var(x) / desvio_referencia^2",
-      "p_inferior <- stats::pchisq(qui_quadrado, gl)",
-      "p_superior <- stats::pchisq(qui_quadrado, gl, lower.tail = FALSE)",
-      "p_valor <- if (alternativa == 'less') p_inferior else if (alternativa == 'greater') p_superior else min(1, 2 * min(p_inferior, p_superior))",
-      "c(qui_quadrado = qui_quadrado, gl = gl, p_valor = p_valor)",
-      "",
-      "# O qui-quadrado supõe distribuição normal, mesmo em amostras grandes.",
-      "stats::shapiro.test(x)"
-    ),
-    teste_f_variancias = c(
-      sprintf("resposta <- %s", texto_r(p$resposta)),
-      sprintf("grupo <- %s", texto_r(p$grupo)),
-      sprintf("alternativa <- %s", texto_r(p$alternativa)),
-      sprintf("nivel_confianca <- %s", numero_r(p$nivel_confianca %||% 0.95)),
-      "formula_teste <- stats::reformulate(grupo, response = resposta)",
-      "resultado <- stats::var.test(formula_teste, data = dados, alternative = alternativa, conf.level = nivel_confianca)",
-      "resultado",
-      "",
-      "# O teste F supõe distribuição normal em cada grupo, mesmo em amostras grandes.",
-      "# O Levene centrado na mediana não a supõe: é a ANOVA das distâncias até ela.",
-      "completas <- stats::complete.cases(dados[c(resposta, grupo)])",
-      "valores <- dados[[resposta]][completas]",
-      "grupos <- droplevels(factor(dados[[grupo]][completas]))",
-      "tapply(valores, grupos, stats::shapiro.test)",
-      "distancias <- abs(valores - stats::ave(valores, grupos, FUN = stats::median))",
-      "levene <- stats::anova(stats::lm(distancias ~ grupos))",
-      "levene"
-    ),
-    anova_um_fator = c(
-      "# 1. Declarar as variáveis e o nível de confiança.",
-      sprintf("variavel_resposta <- %s", texto_r(p$resposta)),
-      sprintf("variavel_fator <- %s", texto_r(p$fator)),
-      sprintf("nivel_confianca <- %s", numero_r(p$nivel_confianca %||% 0.95)),
-      "",
-      "# 2. Manter casos completos e declarar o fator.",
-      "dados_anova <- dados[",
-      "  stats::complete.cases(dados[c(variavel_resposta, variavel_fator)]),",
-      "  ,",
-      "  drop = FALSE",
-      "]",
-      "dados_anova[[variavel_fator]] <- droplevels(as.factor(dados_anova[[variavel_fator]]))",
-      "",
-      "# 3. Resumir a resposta em cada grupo antes do teste.",
-      "resumo_por_grupo <- dados_anova |>",
-      "  dplyr::group_by(.data[[variavel_fator]]) |>",
-      "  dplyr::summarise(",
-      "    n = dplyr::n(),",
-      "    media = mean(.data[[variavel_resposta]]),",
-      "    desvio_padrao = stats::sd(.data[[variavel_resposta]]),",
-      "    .groups = 'drop'",
-      "  )",
-      "",
-      "# 4. Ajustar a ANOVA de um fator.",
-      sprintf(
-        "formula_anova <- stats::reformulate(%s, response = %s)",
-        "variavel_fator", "variavel_resposta"
-      ),
-      "modelo_anova <- stats::aov(formula_anova, data = dados_anova)",
-      "tabela_anova <- summary(modelo_anova)",
-      "",
-      "# 5. Comparar pares e verificar os pressupostos.",
-      "comparacoes_tukey <- stats::TukeyHSD(modelo_anova, conf.level = nivel_confianca)",
-      "teste_levene <- car::leveneTest(",
-      "  dados_anova[[variavel_resposta]],",
-      "  dados_anova[[variavel_fator]],",
-      "  center = stats::median",
-      ")",
-      "teste_shapiro <- stats::shapiro.test(stats::residuals(modelo_anova))",
-      "",
-      "# 6. Calcular tamanhos de efeito.",
-      "eta_quadrado <- effectsize::eta_squared(modelo_anova)",
-      "omega_quadrado <- effectsize::omega_squared(modelo_anova)",
-      "",
-      "# 7. Letras de diferença: grupos com a mesma letra não diferiram.",
-      "#    Ajuda completa: ?trilha_letras_tukey",
-      "combinacoes <- utils::combn(levels(dados_anova[[variavel_fator]]), 2)",
-      "letras_diferenca <- trilha_letras_tukey(",
-      "  pares = combinacoes[c(2, 1), , drop = FALSE],",
-      "  p_ajustado = comparacoes_tukey[[1]][, 'p adj'],",
-      "  medias = tapply(",
-      "    dados_anova[[variavel_resposta]],",
-      "    dados_anova[[variavel_fator]],",
-      "    mean",
-      "  )",
-      ")",
-      "",
-      "# 8. Examinar os objetos principais.",
-      "resumo_por_grupo",
-      "tabela_anova",
-      "comparacoes_tukey",
-      "letras_diferenca",
-      "teste_levene",
-      "teste_shapiro",
-      "eta_quadrado",
-      "omega_quadrado"
-    ),
-    parcelas_subdivididas = c(
-      "# 1. O papel de cada coluna: o fator A é o da parcela inteira; o B, o da subparcela.",
-      sprintf("variavel_resposta <- %s", texto_r(p$resposta)),
-      sprintf("variavel_fator_a <- %s", texto_r(p$fator_a)),
-      sprintf("variavel_fator_b <- %s", texto_r(p$fator_b)),
-      sprintf("variavel_parcela <- %s", texto_r(p$parcela)),
-      if (nzchar(p$bloco %||% "")) sprintf("variavel_bloco <- %s", texto_r(p$bloco)),
-      "",
-      "# 2. Só as linhas completas; a parcela sem alguma das subparcelas sai inteira.",
-      if (nzchar(p$bloco %||% ""))
-        "variaveis_modelo <- c(variavel_resposta, variavel_fator_a, variavel_fator_b, variavel_parcela, variavel_bloco)" else
-        "variaveis_modelo <- c(variavel_resposta, variavel_fator_a, variavel_fator_b, variavel_parcela)",
-      "dados_modelo <- as.data.frame(dados)[variaveis_modelo]",
-      "dados_modelo <- dados_modelo[stats::complete.cases(dados_modelo), , drop = FALSE]",
-      if (nzchar(p$bloco %||% ""))
-        "names(dados_modelo) <- c('resposta', 'fator_a', 'fator_b', 'parcela', 'bloco')" else
-        "names(dados_modelo) <- c('resposta', 'fator_a', 'fator_b', 'parcela')",
-      "dados_modelo[-1] <- lapply(dados_modelo[-1], function(x) droplevels(factor(x)))",
-      "medidas_por_parcela <- table(dados_modelo$parcela)",
-      "completas <- names(medidas_por_parcela)[medidas_por_parcela == nlevels(dados_modelo$fator_b)]",
-      "dados_modelo <- droplevels(dados_modelo[is.element(dados_modelo$parcela, completas), , drop = FALSE])",
-      "",
-      "# 3. A ANOVA com dois erros: Error(parcela) separa o erro entre parcelas, que",
-      "# testa o fator A, do erro entre subparcelas, que testa o B e a interação.",
-      if (nzchar(p$bloco %||% ""))
-        "modelo_parcelas <- stats::aov(resposta ~ bloco + fator_a * fator_b + Error(parcela), data = dados_modelo)" else
-        "modelo_parcelas <- stats::aov(resposta ~ fator_a * fator_b + Error(parcela), data = dados_modelo)",
-      "summary(modelo_parcelas)",
-      "",
-      "# 4. A conferência: o modelo misto, com a parcela como efeito aleatório.",
-      if (nzchar(p$bloco %||% ""))
-        "modelo_misto <- nlme::lme(resposta ~ bloco + fator_a * fator_b, random = ~1 | parcela, data = dados_modelo)" else
-        "modelo_misto <- nlme::lme(resposta ~ fator_a * fator_b, random = ~1 | parcela, data = dados_modelo)",
-      "nlme::anova.lme(modelo_misto)"
-    ),
-    anova_mista_subamostras = c(
-      "# 1. Declarar o que cada coluna representa no estudo.",
-      sprintf("variavel_resposta <- %s", texto_r(p$resposta)),
-      sprintf("variavel_fator <- %s", texto_r(p$fator)),
-      sprintf("variavel_unidade <- %s", texto_r(p$unidade)),
-      "",
-      "# 2. Manter casos completos sem perder os identificadores.",
-      "variaveis_modelo <- c(variavel_resposta, variavel_fator, variavel_unidade)",
-      "dados_modelo <- dados[stats::complete.cases(dados[variaveis_modelo]), variaveis_modelo, drop = FALSE]",
-      "names(dados_modelo) <- c('resposta', 'fator', 'unidade')",
-      "dados_modelo$fator <- factor(dados_modelo$fator)",
-      "dados_modelo$unidade <- factor(dados_modelo$unidade)",
-      "",
-      "# 3. A análise: uma média por unidade independente.",
-      "medias_por_unidade <- stats::aggregate(",
-      "  dados_modelo$resposta,",
-      "  list(unidade = dados_modelo$unidade, fator = dados_modelo$fator),",
-      "  mean",
-      ")",
-      "names(medias_por_unidade)[3] <- 'resposta_media'",
-      "modelo_simples <- stats::aov(resposta_media ~ fator, data = medias_por_unidade)",
-      "",
-      "# 4. A conferência: o modelo misto mantém as subamostras e declara a unidade.",
-      "modelo_misto <- nlme::lme(",
-      "  resposta ~ fator, random = ~1 | unidade,",
-      "  data = dados_modelo, method = 'REML'",
-      ")",
-      "",
-      "# 5. O erro da pseudorreplicação: cada subamostra como réplica. Não use.",
-      "modelo_ingenuo <- stats::aov(resposta ~ fator, data = dados_modelo)",
-      "",
-      "# 6. A conclusão vem das médias por unidade; o modelo misto confere.",
-      "summary(modelo_simples)",
-      "stats::TukeyHSD(modelo_simples)",
-      "nlme::anova.lme(modelo_misto)",
-      "nlme::VarCorr(modelo_misto)",
-      "summary(modelo_ingenuo)"
-    ),
-    anova_dois_fatores = exportacao_codigo_anova_experimento(p, texto_r, numero_r),
-    grafico_linhas = c(
-      "# 1. Declarar as variáveis e os textos do gráfico.",
-      sprintf("variavel_x <- %s", texto_r(p$x)),
-      sprintf("variavel_y <- %s", texto_r(p$y)),
-      sprintf("variavel_grupo <- %s", texto_r(p$grupo %||% "none")),
-      sprintf("titulo_grafico <- %s",
-              texto_r(p$titulo_grafico %||% execucao$titulo %||%
-                        sprintf("%s ao longo de %s", p$y, p$x))),
-      sprintf("rotulo_x <- %s", texto_r(p$rotulo_x %||% p$x)),
-      sprintf("rotulo_y <- %s", texto_r(p$rotulo_y %||% p$y)),
-      "",
-      "# 2. Manter só as observações com os dois eixos preenchidos.",
-      "#    O ggplot2 descartaria as incompletas com um aviso discreto; aqui a",
-      "#    exclusão fica explícita e contada.",
-      if (identical(p$grupo %||% "none", "none")) {
-        "colunas_grafico <- c(variavel_x, variavel_y)"
-      } else {
-        "colunas_grafico <- c(variavel_x, variavel_y, variavel_grupo)"
-      },
-      "dados_grafico <- dados[",
-      "  stats::complete.cases(dados[colunas_grafico]),",
-      "  ,",
-      "  drop = FALSE",
-      "]",
-      "cat(",
-      "  nrow(dados_grafico), 'observações plotadas;',",
-      "  nrow(dados) - nrow(dados_grafico), 'descartadas por dados faltantes.\\n'",
-      ")",
-      "",
-      "# 3. Construir o mapeamento estético.",
-      if (identical(p$grupo %||% "none", "none")) {
-        "mapeamento <- ggplot2::aes(x = .data[[variavel_x]], y = .data[[variavel_y]], group = 1)"
-      } else {
-        c(
-          "dados_grafico[[variavel_grupo]] <- as.factor(dados_grafico[[variavel_grupo]])",
-          "mapeamento <- ggplot2::aes(",
-          "  x = .data[[variavel_x]], y = .data[[variavel_y]],",
-          "  color = .data[[variavel_grupo]], group = .data[[variavel_grupo]]",
-          ")"
-        )
-      },
-      "",
-      "# 4. Montar o gráfico em camadas.",
-      "grafico_linhas <- ggplot2::ggplot(dados_grafico, mapeamento) +",
-      if (identical(p$grupo %||% "none", "none")) {
-        sprintf("  ggplot2::geom_line(linewidth = %s, color = '#0F3B5F') +",
-                numero_r(p$espessura_linha %||% 1))
-      } else {
-        sprintf("  ggplot2::geom_line(linewidth = %s) +",
-                numero_r(p$espessura_linha %||% 1))
-      },
-      if (isTRUE(p$mostrar_pontos)) {
-        if (identical(p$grupo %||% "none", "none")) {
-          "  ggplot2::geom_point(size = 2.4, color = '#2E7D8F') +"
-        } else {
-          "  ggplot2::geom_point(size = 2.4) +"
-        }
-      } else NULL,
-      if (!identical(p$grupo %||% "none", "none"))
-        "  ggplot2::scale_color_manual(values = c('#0F3B5F', '#2E7D8F', '#62B6B7', '#E89B3C', '#E76F51')) +" else NULL,
-      sprintf(
-        "  %s +",
-        switch(
-          as.character(p$tema %||% "minimal"),
-          classic = "ggplot2::theme_classic(base_size = 14)",
-          bw = "ggplot2::theme_bw(base_size = 14)",
-          gray = "ggplot2::theme_gray(base_size = 14)",
-          light = "ggplot2::theme_light(base_size = 14)",
-          "ggplot2::theme_minimal(base_size = 14)"
-        )
-      ),
-      "  ggplot2::theme(",
-      "    plot.title = ggplot2::element_text(face = 'bold', size = 16, color = '#0F3B5F'),",
-      sprintf("    legend.position = %s", texto_r(p$posicao_legenda %||% "right")),
-      "  ) +",
-      "  ggplot2::labs(",
-      "    title = titulo_grafico, x = rotulo_x, y = rotulo_y,",
-      if (identical(p$grupo %||% "none", "none"))
-        "    color = NULL" else "    color = variavel_grupo",
-      "  )",
-      "",
-      "# 5. Exibir o gráfico.",
-      "grafico_linhas"
-    ),
-    estatistica_descritiva = {
-      grupos <- as.character(unlist(p$grupos))
-      amplitude <- suppressWarnings(as.numeric(p$amplitude_classe %||% NA))
-      frequencias <- identical(p$medida, "frequencias")
-      variaveis <- as.character(unlist(p$variaveis))
-      por <- sprintf("dados[%s]", vetor_r(grupos))
-      if (frequencias) c(
-        if (length(grupos)) c("# As linhas com o grupo informado.",
-          sprintf("dados <- dados[stats::complete.cases(%s), ]", por), ""),
-        unlist(lapply(variaveis, function(variavel) c(
-          sprintf("# Contagem e porcentagem de %s.", variavel),
-          if (is.finite(amplitude)) c(
-            sprintf("amplitude <- %s", numero_r(amplitude)),
-            sprintf("categorias <- floor(round(dados[[%s]] / amplitude, 8)) * amplitude  # o limite inferior",
-                    texto_r(variavel))) else
-            sprintf("categorias <- dados[[%s]]", texto_r(variavel)),
-          if (length(grupos)) c(
-            sprintf("contagens <- table(categorias, interaction(%s, drop = TRUE, sep = ', '))", por),
-            "contagens", "round(100 * prop.table(contagens, margin = 2), 1)") else c(
-            "contagens <- table(categorias)",
-            "contagens", "round(100 * prop.table(contagens), 1)"), "")))) else
-      if (!is.null(p$medida)) c(
-        "# n, medida central, dispersão e quartis de uma variável, sem os valores que faltam.",
-        "resumir <- function(x) {",
-        "  x <- x[!is.na(x)]",
-        "  c(n = length(x), media = mean(x), dp = sd(x), mediana = median(x),",
-        "    q1 = quantile(x, 0.25, names = FALSE), q3 = quantile(x, 0.75, names = FALSE))",
-        "}",
-        "",
-        unlist(lapply(variaveis, function(variavel) c(
-          sprintf("# %s", variavel),
-          if (length(grupos)) sprintf("aggregate(dados[%s], by = %s, FUN = resumir)", texto_r(variavel), por) else
-            sprintf("resumir(dados[[%s]])", texto_r(variavel)), "")))) else c(
-        sprintf("variaveis <- %s", vetor_r(p$variaveis)),
-        "summary(dados[variaveis])")
-    },
-    proporcao_uma = c(
-      "# Unidades independentes; ausências na resposta não entram no denominador.",
-      contagens_r(p),
-      sprintf("teste <- binom.test(contagens[[%s]], sum(contagens), p = %s,", texto_r(p$sucesso), numero_r(p$referencia)),
-      sprintf("                    alternative = %s, conf.level = %s)",
-              texto_r(p$alternativa %||% "two.sided"), numero_r(p$confianca %||% .95)),
-      "teste"
-    ),
-    proporcao_duas = c(
-      "# 1. A tabela 2 x 2: os grupos nas linhas, a resposta nas colunas.",
-      tabela_2x2_r(p, p$grupo, p$resposta),
-      sprintf("eventos <- tabela[, %s]", texto_r(p$sucesso)),
-      "totais <- rowSums(tabela)",
-      "",
-      "# 2. A diferença entre as duas proporções, primeiro grupo menos o segundo.",
-      sprintf("teste <- prop.test(eventos, totais, correct = %s, alternative = %s, conf.level = %s)",
-              if (isTRUE(p$correcao)) "TRUE" else "FALSE", texto_r(alternativa_r(p)), numero_r(p$confianca %||% .95)),
-      if (identical(p$teste_usado, "exato")) c(
-        "# Esperadas pequenas: o p vem do teste exato de Fisher.",
-        sprintf("teste$p.value <- fisher.test(cbind(eventos, totais - eventos), alternative = %s)$p.value",
-                texto_r(alternativa_r(p)))),
-      "teste"
-    ),
-    qui_quadrado_aderencia = c(
-      "# Unidades independentes; as partes esperadas vêm da hipótese ou da literatura.",
-      contagens_r(p),
-      sprintf("esperadas <- %s", exportacao_referencia_r(p$razao %||% p$esperadas)),
-      if (is.element(p$teste_usado %||% "qui_quadrado", "exato")) c(
-        "# Duas categorias e esperadas pequenas: o p vem do teste binomial exato.",
-        "teste <- binom.test(contagens[[names(esperadas)[1]]], sum(contagens),",
-        "                    p = esperadas[[1]] / sum(esperadas))") else
-      if (is.element(p$teste_usado %||% "qui_quadrado", "monte_carlo")) c(
-        "# Esperadas pequenas: o p vem de um sorteio (Monte Carlo).",
-        "set.seed(2026)",
-        "teste <- chisq.test(as.vector(contagens[names(esperadas)]), p = esperadas, rescale.p = TRUE,",
-        "                    simulate.p.value = TRUE, B = 10000)") else
-        "teste <- chisq.test(as.vector(contagens[names(esperadas)]), p = esperadas, rescale.p = TRUE)",
-      "teste"
-    ),
-    qui_quadrado = c(
-      if (identical(p$fonte, "tidy"))
-        sprintf(
-          "tabela <- stats::xtabs(dados[[%s]] ~ dados[[%s]] + dados[[%s]])",
-          texto_r(p$frequencia %||% "n"), texto_r(p$var_row), texto_r(p$var_col)
-        ) else
-        sprintf(
-          "tabela <- table(dados[[%s]], dados[[%s]])",
-          texto_r(p$var_row), texto_r(p$var_col)
-        ),
-      sprintf(
-        "resultado <- stats::chisq.test(tabela, correct = %s)",
-        if (isTRUE(p$yates)) "TRUE" else "FALSE"
-      ),
-      "resultado"
-    ),
-    pca = c(
-      sprintf("variaveis <- %s", vetor_r(p$variaveis)),
-      "# Só as linhas com todas as variáveis.",
-      "completos <- stats::na.omit(dados[variaveis])",
-      sprintf(
-        "modelo_pca <- stats::prcomp(completos, center = TRUE, scale. = %s)",
-        if (isTRUE(p$padronizar)) "TRUE" else "FALSE"
-      ),
-      "# A variação que cada componente explica.",
-      "summary(modelo_pca)",
-      "",
-      "# As cargas: a correlação de cada variável com cada componente.",
-      "cargas <- stats::cor(completos, modelo_pca$x)",
-      "cargas"
-    ),
-    hca = c(
-      sprintf("variaveis <- %s", vetor_r(p$variaveis)),
-      "# Só as linhas com todas as variáveis.",
-      "completos <- stats::na.omit(dados[variaveis])",
-      distancias_r(p),
-      sprintf("arvore <- stats::hclust(distancias, method = %s)",
-              texto_r(switch(as.character(p$ligacao %||% "ward"),
-                             media = , average = "average", completa = , complete = "complete", "ward.D2"))),
-      "plot(arvore, labels = FALSE)",
-      if (!identical(as.integer(p$numero_grupos_usado %||% p$numero_grupos), 1L))
-        sprintf("table(stats::cutree(arvore, k = %s))", numero_r(p$numero_grupos_usado %||% p$numero_grupos))
-    ),
-    escalonamento = c(
-      sprintf("variaveis <- %s", vetor_r(p$variaveis)),
-      "# Só as linhas com todas as variáveis.",
-      "completos <- stats::na.omit(dados[variaveis])",
-      distancias_r(p),
-      if (identical(as.character(p$metodo), "nmds")) c(
-        "# O começo é sorteado: até 50 tentativas, e fica a melhor.",
-        "set.seed(1)",
-        sprintf("mapa <- vegan::metaMDS(distancias, k = %s, trymax = 50, trace = 0)", numero_r(p$dimensoes)),
-        "mapa$stress",
-        "plot(mapa$points, asp = 1)") else c(
-        sprintf("mapa <- stats::cmdscale(distancias, k = %s, eig = TRUE)", numero_r(p$dimensoes)),
-        "# A variação de cada eixo, em %.",
-        "utils::head(100 * mapa$eig / sum(mapa$eig[mapa$eig > 0]), 6)",
-        "plot(mapa$points, asp = 1)")
-    ),
-    permanova = c(
-      sprintf("variaveis <- %s", vetor_r(p$variaveis)),
-      sprintf("grupo <- %s", texto_r(p$grupo)),
-      "# Só as linhas com o grupo e todas as variáveis.",
-      if (nzchar(p$unidade %||% "")) c(
-        sprintf("unidade <- %s", texto_r(p$unidade)),
-        "linhas <- stats::na.omit(dados[c(variaveis, grupo, unidade)])",
-        "# Uma linha por unidade, com a média: a unidade é a réplica.",
-        "completos <- stats::aggregate(linhas[variaveis], linhas[c(grupo, unidade)], mean)") else
-        "completos <- stats::na.omit(dados[c(variaveis, grupo)])",
-      "grupos <- droplevels(as.factor(completos[[grupo]]))",
-      "completos <- completos[variaveis]",
-      distancias_r(p),
-      "# O p vem de sortear os grupos de novo; set.seed() repete o sorteio.",
-      sprintf("set.seed(%s)", numero_r(p$semente %||% 1L)),
-      sprintf("modelo <- vegan::adonis2(distancias ~ grupos, permutations = %s)", numero_r(p$permutacoes)),
-      "modelo",
-      "",
-      "# O espalhamento de cada grupo em torno do seu centro.",
-      "dispersao <- vegan::betadisper(distancias, grupos)",
-      sprintf("set.seed(%s)", numero_r(p$semente %||% 1L)),
-      sprintf("vegan::permutest(dispersao, permutations = %s)", numero_r(p$permutacoes))
-    ),
-    kmeans = c(
-      sprintf("variaveis <- %s", vetor_r(p$variaveis)),
-      "# Só as linhas com todas as variáveis.",
-      "completos <- stats::na.omit(dados[variaveis])",
-      if (isTRUE(p$padronizar)) "matriz <- scale(completos)  # o mesmo peso para todas" else
-        "matriz <- as.matrix(completos)  # cada variável na sua unidade",
-      "# Os primeiros centros são sorteados: 50 começos, e fica o melhor.",
-      "set.seed(1)",
-      sprintf("grupos <- stats::kmeans(matriz, centers = %s, nstart = 50, iter.max = 100)",
-              numero_r(p$numero_grupos_usado)),
-      "grupos$size",
-      "grupos$centers"
-    ),
-    NULL
-  )
-
-  if (is.null(codigo) || !length(codigo)) {
-    codigo_registrado <- trimws(as.character(execucao$codigo_r %||% ""))
-    codigo <- if (nzchar(codigo_registrado)) {
-      strsplit(codigo_registrado, "\n", fixed = TRUE)[[1]]
-    } else {
-      c(
-        "# Este tipo de análise ainda não tem código passo a passo; o trecho",
-        "# -resultado, logo abaixo, a refaz pela função da Trilha.",
-        "resultado <- trilha_executar(execucao, dados)"
-      )
-    }
-  }
-  # Na rota legada de várias análises, o roteiro clássico não pode ensinar
-  # um cálculo diferente do método novo que o painel registrou.
-  if (identical(execucao$tipo, "anova_um_fator") &&
-      !identical(as.character(p$metodo %||% "classica"), "classica")) {
-    parametros <- strsplit(exportacao_lista_r(p, 0L), "\n", fixed = TRUE)[[1]]
-    codigo <- c(
-      "# Esta comunicação reúne análises na rota legada de um QMD.",
-      "# Welch e a escolha automática são reproduzidos pelo motor do pacote.",
-      "# Para estudar os cálculos linha a linha, exporte esta ANOVA sozinha:",
-      "# o molde novo mostra todo o percurso em R/analise.R.",
-      "parametros_anova <-", parametros,
-      "resultado_anova <- trilha::trilha_anova(dados, parametros_anova)",
-      "tabela_anova <- resultado_anova$tabela",
-      "comparacoes_anova <- resultado_anova$comparacoes",
-      "metodo_anova <- resultado_anova$metodo_usado",
-      "resultado_anova$narrativa"
-    )
-  }
-  c(
-    if (isTRUE(incluir_cabecalho)) c(
-      "# Código R essencial desta execução.",
-      "# Este trecho pode ser executado linha a linha no RStudio."
-    ) else NULL,
-    if (isTRUE(incluir_carregamento)) c(carregar, "") else NULL,
-    Filter(Negate(is.null), codigo)
-  )
-}
-
-# ---- Labels dos chunks do QMD ----------------------------------------------
-# Um chunk chamado `execucao_0001_narrativa` não ajuda ninguém a se localizar no
-# arquivo. Os labels passam a dizer a intenção científica: `anova-modelo`,
-# `anova-tukey`, `linhas-comprimento-cm-grafico`.
+# ---- O nome curto de uma análise ---------------------------------------------
+# Tipo abreviado mais a variável que a distingue: nomeia o projeto.
 
 exportacao_slug_chunk <- function(x, padrao = "analise") {
   gsub("_", "-", exportacao_nome_seguro(x, padrao), fixed = TRUE)
 }
 
-# Sufixo por componente. `tabela` vira `modelo` na ANOVA porque é a tabela do
-# modelo ajustado, e `comparacoes` vira `tukey` pelo nome do método.
-exportacao_sufixo_componente <- function(tipo, componente) {
-  especificos <- if (identical(tipo, "anova_um_fator")) {
-    c(tabela = "modelo", comparacoes = "tukey", descritivos = "resumo-grupos")
-  } else if (identical(tipo, "anova_dois_fatores")) {
-    c(tabela = "modelo", celulas = "celulas", medias = "medias", efeito = "efeitos",
-      comparacoes = "tukey", grafico_combinacoes = "combinacoes")
-  } else {
-    c(comparacoes = "comparacoes", descritivos = "resumo-grupos")
-  }
-  if (componente %in% names(especificos)) return(unname(especificos[[componente]]))
-  exportacao_slug_chunk(componente, "resultado")
-}
-
-# Raiz do label de uma execução: tipo abreviado + a variável que a distingue.
-# Duas execuções do gráfico de linhas com Y diferente recebem raízes diferentes.
 exportacao_raiz_chunk <- function(execucao) {
   p <- execucao$parametros %||% list()
   partes <- switch(
@@ -1552,280 +157,8 @@ exportacao_raiz_chunk <- function(execucao) {
   exportacao_slug_chunk(paste(unlist(partes), collapse = "-"), "analise")
 }
 
-# O Quarto falha com labels repetidos. Esta função resolve as raízes de todas as
-# execuções de uma vez e desempata com o ID quando duas coincidem.
-exportacao_raizes_chunk <- function(execucoes) {
-  ids <- names(execucoes)
-  if (is.null(ids) || !length(ids)) return(stats::setNames(character(), character()))
-  raizes <- vapply(execucoes, exportacao_raiz_chunk, character(1), USE.NAMES = FALSE)
-  duplicadas <- raizes %in% raizes[duplicated(raizes)]
-  # exportacao_slug_chunk() trata um nome por chamada; percorrer é mais seguro
-  # do que assumir vetorização.
-  if (any(duplicadas)) {
-    sufixos <- vapply(
-      ids[duplicadas], exportacao_slug_chunk, character(1),
-      padrao = "execucao", USE.NAMES = FALSE
-    )
-    raizes[duplicadas] <- paste0(raizes[duplicadas], "-", sufixos)
-  }
-  stats::setNames(raizes, ids)
-}
+# ---- As análises do projeto --------------------------------------------------
 
-# Uma linha de comentário por componente, para o trecho dizer o que mostra.
-exportacao_comentario_componente <- function(componente, rotulo) {
-  frases <- c(
-    narrativa = "O texto em português, pronto para o relatório.",
-    descritivos = "Resumo por grupo: n, média e desvio padrão.",
-    tabela = "A tabela do modelo ajustado.",
-    medias = "Médias com letras: letras iguais, sem diferença pelo Tukey.",
-    comparacoes = "Comparações par a par: quem difere de quem.",
-    grafico = "O gráfico, como apareceu na Trilha.",
-    pressupostos = "Os testes de pressupostos do modelo.",
-    diagnosticos = "Os gráficos de diagnóstico dos resíduos."
-  )
-  if (componente %in% names(frases)) return(paste0("# ", frases[[componente]]))
-  sprintf("# %s desta análise, como na Trilha.", rotulo)
-}
-
-# Nome do trecho (e do chunk) de um componente: `anova-profundidade-m-tukey`.
-exportacao_nome_componente <- function(execucao_id, componente,
-                                       raiz_chunk = NULL, tipo = NULL) {
-  if (is.null(raiz_chunk)) {
-    exportacao_slug_chunk(paste(execucao_id, componente), "resultado")
-  } else {
-    paste0(raiz_chunk, "-", exportacao_sufixo_componente(tipo, componente))
-  }
-}
-
-# Trecho de um componente: a chamada que mostra a narrativa, uma tabela ou um
-# gráfico do resultado. [[ ]] em vez de $: o $ do R completa nomes pela
-# metade, e `grafico` poderia virar `grafico_combinacoes` sem ninguém perceber.
-# Figuras de estudo exclusivas do HTML para o teste t independente acompanhado.
-exportacao_figuras_estudo_t <- list(
-  grafico_caixa = "Exploração: distribuição por grupo",
-  grafico_residuos = "Diagnóstico: resíduos versus valores ajustados",
-  grafico_qq = "Diagnóstico: normalidade dentro de cada grupo",
-  grafico_dispersao = "Diagnóstico: dispersão por grupo",
-  grafico_influencia = "Diagnóstico: influência das observações"
-)
-
-exportacao_trecho_componente <- function(variavel, execucao_id, componente,
-                                         raiz_chunk = NULL, tipo = NULL,
-                                        execucao = NULL) {
-  rotulos <- if (is.null(execucao)) comunicacao_rotulos_saidas else
-    comunicacao_rotulos_execucao(execucao)
-  rotulo <- as.list(rotulos)[[componente]] %||% exportacao_figuras_estudo_t[[componente]] %||% componente
-  nome <- exportacao_nome_componente(execucao_id, componente, raiz_chunk, tipo)
-  expressao <- if (identical(componente, "console")) {
-    sprintf(
-      "cat('```text\\n', paste(%s[[\"console\"]], collapse = '\\n'), '\\n```\\n')",
-      variavel
-    )
-  } else {
-    sprintf("trilha_mostrar(%s[[\"%s\"]])", variavel, componente)
-  }
-  c(
-    exportacao_marcador(nome),
-    exportacao_comentario_componente(componente, rotulo),
-    sprintf("# Usa %s, do trecho %s-resultado.", variavel, raiz_chunk %||% "..."),
-    expressao,
-    ""
-  )
-}
-
-# O chunk do componente no relatório: um título de terceiro nível e a casca.
-# `results: asis` porque trilha_mostrar() escreve markdown direto.
-exportacao_chunk_componente <- function(execucao_id, componente,
-                                        raiz_chunk = NULL, tipo = NULL,
-                                        execucao = NULL) {
-  rotulos <- if (is.null(execucao)) comunicacao_rotulos_saidas else
-    comunicacao_rotulos_execucao(execucao)
-  rotulo <- as.list(rotulos)[[componente]] %||% exportacao_figuras_estudo_t[[componente]] %||% componente
-  nome <- exportacao_nome_componente(execucao_id, componente, raiz_chunk, tipo)
-  c(
-    sprintf("### %s", rotulo),
-    "",
-    exportacao_casca_chunk(nome, opcoes = c("#| results: asis",
-      if (isTRUE(tipo %in% c("teste_t_two_ind", "regressao_linear")) &&
-          componente %in% c("grafico", names(exportacao_figuras_estudo_t)))
-        c("#| fig-width: 6", "#| fig-height: 4"))),
-    ""
-  )
-}
-
-# Trecho de apresentação: a análise refeita pela função da Trilha, com os
-# parâmetros escritos por extenso. É o que alimenta as tabelas, os gráficos e
-# a narrativa do relatório, e não depende de nenhum arquivo de metadados.
-exportacao_trecho_resultado <- function(item, raiz, variavel) {
-  configuracao <- list(
-    tipo = item$tipo,
-    titulo = item$titulo,
-    parametros = item$parametros %||% list()
-  )
-  lista <- strsplit(exportacao_lista_r(configuracao, 0L), "\n", fixed = TRUE)[[1]]
-  lista[length(lista)] <- paste0(lista[length(lista)], ",")
-  c(
-    exportacao_marcador(paste0(raiz, "-resultado")),
-    "# A mesma análise, agora pela função da Trilha, que devolve narrativa,",
-    "# tabelas e gráficos já formatados, com os parâmetros abaixo exatamente como",
-    "# você escolheu na tela.",
-    sprintf("# Sai %s, o objeto que os trechos de apresentação mostram.", variavel),
-    sprintf("%s <- trilha_executar(", variavel),
-    paste0("  ", lista),
-    "  dados_da_analise",
-    ")",
-    ""
-  )
-}
-
-# Tipos cujo código de estudo já foi humanizado e testado de ponta a ponta.
-# Só esses rodam de verdade no relatório; os demais ficam como código para
-# leitura (eval: false), até ganharem o mesmo tratamento.
-exportacao_tipos_com_codigo_vivo <- c(
-  "anova_um_fator", "anova_mista_subamostras", "anova_medidas_repetidas", "anova_dois_fatores",
-  "parcelas_subdivididas", "friedman", "mcnemar", "correlacao", "curva",
-  "qui_quadrado_variancia", "teste_f_variancias", "grafico_linhas", "descricao_exploratoria",
-  "proporcao_uma", "proporcao_duas", "qui_quadrado_aderencia",
-  "regressao_poisson", "regressao_binomial_negativa"
-)
-
-exportacao_codigo_vivo <- function(item) {
-  as.character(item$tipo %||% "") %in% exportacao_tipos_com_codigo_vivo
-}
-
-# Trecho da análise passo a passo: o código que o aluno escreveria no RStudio.
-exportacao_trecho_analise <- function(item, raiz) {
-  codigo_estudo <- exportacao_codigo_estudo(
-    item, incluir_carregamento = FALSE, incluir_cabecalho = FALSE
-  )
-  c(
-    exportacao_marcador(paste0(raiz, "-analise")),
-    "# A análise passo a passo, o que você escreveria no RStudio para fazê-la sem",
-    "# a Trilha. Usa dados_da_analise, do trecho anterior.",
-    if (exportacao_codigo_vivo(item)) c(
-      "# NO RELATÓRIO: roda de verdade, em silêncio (output: false); as saídas",
-      "# formatadas vêm do trecho -resultado. Para ver os objetos crus, rode as",
-      "# linhas aqui, uma a uma."
-    ) else c(
-      "# NO RELATÓRIO: este tipo de análise ainda não tem o código passo a passo",
-      "# validado, então o chunk fica só para leitura (eval: false); as saídas",
-      "# vêm do trecho -resultado."
-    ),
-    "dados <- dados_da_analise",
-    "",
-    codigo_estudo,
-    ""
-  )
-}
-
-# Trecho que constrói a base de uma análise.
-#
-# A Base Compartilhada NÃO é construída aqui: ela vem do trecho tratar. Este
-# cuida apenas do salto de um passo até a base derivada.
-exportacao_trecho_base <- function(item, raiz, registro_bases) {
-  base <- bases_obter(registro_bases, item$base_id)
-  if (identical(item$base_tipo, "derivada") && !is.null(base)) {
-    receita <- strsplit(
-      bases_codigo(base, incluir_print = FALSE), "\n", fixed = TRUE
-    )[[1]]
-    receita <- exportacao_encadear_preparo(receita, entrada = "dados_analise", saida = base$nome_r)
-    receita <- gsub("trat_moda(", "trilha::trilha_moda(", receita, fixed = TRUE)
-    return(c(
-      exportacao_marcador(paste0(raiz, "-base")),
-      "# Constrói a base desta análise num salto só a partir de dados_analise, com",
-      "# a receita registrada na Trilha. Sai dados_da_analise, lido adiante.",
-      receita,
-      sprintf("dados_da_analise <- %s", base$nome_r),
-      "# Se alterar esta receita, confira a base antes de salvar e renderizar:",
-      sprintf('# saveRDS(dados_da_analise, here("dados", "processados", "%s"))', exportacao_rds_base(item)),
-      ""
-    ))
-  }
-  c(
-    exportacao_marcador(paste0(raiz, "-base")),
-    "# Esta análise usa a própria Base Compartilhada, sem preparo adicional.",
-    "# Sai dados_da_analise, lido pelos trechos seguintes.",
-    "dados_da_analise <- dados_analise",
-    ""
-  )
-}
-
-# Os IDs das derivadas são únicos e estáveis, inclusive se os nomes se parecem.
-exportacao_rds_base <- function(item) {
-  if (identical(item$base_tipo, "derivada")) {
-    paste0(exportacao_nome_seguro(item$base_id), ".rds")
-  } else "base_compartilhada.rds"
-}
-
-exportacao_trecho_carregar_base <- function(item = NULL, raiz = NULL) {
-  if (is.null(item)) return(c(
-    exportacao_marcador("carregar-compartilhada"),
-    "# O relatório lê a base preparada; a receita completa fica acima, para estudo.",
-    "# Depois de alterar o preparo, confira os dados e salve o RDS para adotá-los:",
-    '# saveRDS(dados_analise, here("dados", "processados", "base_compartilhada.rds"))',
-    'dados_analise <- readRDS(here("dados", "processados", "base_compartilhada.rds"))', ""
-  ))
-  arquivo <- exportacao_rds_base(item)
-  c(exportacao_marcador(paste0(raiz, "-carregar-base")),
-    "# O Render começa pela base já preparada, preservando os tipos das colunas.",
-    "# Para adotar uma mudança na receita acima, confira os dados e execute:",
-    sprintf('# saveRDS(dados_da_analise, here("dados", "processados", "%s"))', arquivo),
-    sprintf('dados_da_analise <- readRDS(here("dados", "processados", "%s"))', arquivo), "")
-}
-
-# ---- O script: R/analise.R ---------------------------------------------------
-# Cabeçalho na voz do EAPACaderno, depois os trechos na ordem do relatório.
-
-exportacao_cabecalho_script <- function(nome_projeto) {
-  c(
-    sprintf("# %s — a análise, comentada ----", nome_projeto),
-    "#",
-    "# Este script é o código do relatório (relatorios/relatorio.qmd) com as",
-    "# explicações que o relatório não mostra. Aqui se aprende; lá se apresenta.",
-    "# Foi gerado pela Trilha a partir do que você fez na tela: cada análise",
-    "# aparece em código R, passo a passo, para você ler, rodar e adaptar.",
-    "#",
-    "# COMO RODAR",
-    "# Reinicie o R (Session > Restart R) e execute as linhas em ordem, com",
-    "# Ctrl+Enter; o resultado aparece no Console, no Plots ou no Viewer.",
-    "# Ctrl+Shift+O abre o menu de seções e lista todos os trechos.",
-    "#",
-    "# SCRIPT E RELATÓRIO",
-    "# Cada trecho começa com um marcador \"## ---- nome ----\", e no relatório a",
-    "# primeira linha de cada chunk diz de quais trechos ele vem (\"# fonte: ...\").",
-    "# O código se edita aqui, nunca no relatório; depois rode o chunk \"atualizar\"",
-    "# do relatório, que copia o código sem os comentários. Se algo ficar diferente,",
-    "# o Render para e avisa qual chunk está defasado.",
-    "#",
-    "# PEQUENO VOCABULÁRIO",
-    "# <- guarda um resultado em um objeto; |> passa o resultado à próxima função.",
-    "# mutate()/summarise() criam colunas; filter() escolhe linhas; select() colunas.",
-    "# ~ escreve uma relação em modelos; $ e [[ ]] acessam um componente nomeado.",
-    "# NA indica ausência de dado, não zero.",
-    "#",
-    "# O CAMINHO DOS DADOS",
-    "# importar -> tratar (a Base Compartilhada, dados_analise) -> por análise:",
-    "# leitura do RDS, análise passo a passo e apresentação dos resultados.",
-    "# Na ANOVA, modelo, pressupostos e Tukey ficam em trechos separados.",
-    "#",
-    "# SEGURANÇA E REPRODUÇÃO",
-    "# O trecho instalar só instala o que falta; dar Source no script inteiro",
-    "# instala pacotes ausentes, o que é aceitável, mas leva tempo e pede internet.",
-    "# A planilha bruta nunca é alterada; a conferência do trecho tratar compara",
-    "# a base reconstruída com a fotografia exportada pela Trilha.",
-    "# Não use Source como substituto de Render: o script não produz HTML/DOCX.",
-    "#",
-    "",
-    ""
-  )
-}
-
-# ---- Caminho dedicado: ANOVA de um fator (modelo EAPACaderno, CRAN puro) -----
-# Quando a exportacao e uma unica ANOVA de um fator, o script e o relatorio saem
-# de arquivos-modelo em templates/anova_um_fator/, com os marcadores trocados
-# pelos nomes reais (planilha, aba, resposta, fator). O restante do fluxo (copiar
-# templates e sincronizar os chunks) é compartilhado. O código comentado do
-# script alimenta o relatório; a ANOVA isolada dispensa a pasta metadados.
 exportacao_execucoes_incluidas <- function(manifesto) {
   Filter(function(x) isTRUE(x$incluir_word), manifesto$execucoes %||% list())
 }
@@ -1906,12 +239,7 @@ exportacao_organizacao_anova <- function(base_externa) {
   linhas
 }
 
-exportacao_anova_usa_base_resolvida <- function(base_externa) {
-  isTRUE(base_externa$usar_snapshot_anova) ||
-    is.null(exportacao_organizacao_anova(base_externa))
-}
-
-# A mesma receita de importação alimenta a ANOVA e o exportador geral.
+# A mesma receita de importação alimenta a tela e o projeto.
 exportacao_preparo_importacao <- function(import_info = list()) {
   texto_r <- function(x) encodeString(as.character(x), quote = '"')
   coluna_r <- function(x) if (identical(make.names(x), x)) x else encodeString(x, quote = "`")
@@ -2086,19 +414,12 @@ exportacao_preparo_anova <- function(manifesto, import_info = list(), pipeline =
     }
     codigo
   }
-  if (exportacao_anova_usa_base_resolvida(base_externa)) {
-    # A fotografia é anterior à trilha: os tratamentos abaixo rodam uma só vez.
-    linhas <- c(
-      "# Partimos da base preparada e salva pela Trilha antes dos tratamentos.",
-      "# Para refazer essas operações a partir do Excel, adapte o registro abaixo.",
-      "dados <- base_resolvida",
-      "# Registro das operações anteriores, mantido como referência:",
-      paste0("# > ", strsplit(base_externa$codigo %||% "", "\n", fixed = TRUE)[[1]])
-    )
-  } else {
-    sequencia <- exportacao_organizacao_anova(base_externa)
-    linhas <- c(linhas, if (length(sequencia)) c("library(dplyr)", "library(tidyr)", sequencia))
-  }
+  sequencia <- exportacao_organizacao_anova(base_externa)
+  # O projeto parte da planilha e da receita, sem fotografia da base.
+  if (is.null(sequencia)) stop(paste(
+    "A reorganização da base foi feita numa versão antiga da Trilha, que não guardava os passos.",
+    "Refaça-a em Preparar Dados e execute as análises de novo."), call. = FALSE)
+  linhas <- c(linhas, if (length(sequencia)) c("library(dplyr)", "library(tidyr)", sequencia))
   linhas <- exportacao_encadear_preparo(
     c(linhas, etapas_codigo(pipeline), "base_compartilhada <- dados"),
     saida = "base_compartilhada")
@@ -2106,7 +427,7 @@ exportacao_preparo_anova <- function(manifesto, import_info = list(), pipeline =
   item <- exportacao_execucoes_incluidas(manifesto)[[1]]
   if (identical(item$base_tipo, "derivada")) {
     base <- Filter(function(x) identical(x$id, item$base_id), registro_bases)
-    if (length(base) != 1L) stop("A base derivada desta ANOVA não foi encontrada.", call. = FALSE)
+    if (length(base) != 1L) stop("A base derivada desta análise não foi encontrada.", call. = FALSE)
     ramo <- c("dados <- base_compartilhada", etapas_codigo(base[[1]]$etapas))
     linhas <- c(linhas, "# Preparo específico da base escolhida para a ANOVA.",
       exportacao_encadear_preparo(ramo, entrada = "base_compartilhada", saida = "dados"))
@@ -2128,10 +449,9 @@ exportacao_bases_iguais <- function(a, b) {
 
 # Confere ainda na IDE, antes do ZIP, sem acrescentar manutenção ao projeto.
 exportacao_conferir_preparo_anova <- function(codigo, dados_brutos, dados_analise,
-                                               manifesto, cache_bases, base_resolvida = NULL) {
+                                               manifesto, cache_bases) {
   ambiente <- new.env(parent = asNamespace("stats"))
   ambiente$dados_brutos <- as.data.frame(dados_brutos)
-  ambiente$base_resolvida <- as.data.frame(base_resolvida)
   tryCatch(eval(parse(text = codigo), envir = ambiente), error = function(e) {
     stop(paste("O preparo não pôde ser reproduzido em R:", conditionMessage(e)), call. = FALSE)
   })
@@ -2150,237 +470,10 @@ exportacao_conferir_preparo_anova <- function(codigo, dados_brutos, dados_analis
   invisible(TRUE)
 }
 
-exportacao_modelo_anova <- function(arquivo, manifesto, import_info,
-                                    templates_dir = "templates", pipeline = list(),
-                                    registro_bases = list(), base_externa = NULL) {
-  item     <- exportacao_execucoes_incluidas(manifesto)[[1]]
-  resposta <- as.character(item$parametros$resposta %||% "resposta")
-  fator    <- as.character(item$parametros$fator %||% "grupo")
-  identificacao <- exportacao_identificacao_documento(
-    manifesto$secoes_globais %||% list(),
-    as.character(item$titulo %||% "Analise de variancia"), "ANOVA de um fator"
-  )
-  titulo <- identificacao$titulo
-  # Os rótulos mudam a apresentação; os nomes das colunas continuam no código.
-  rotulo_x <- as.character(item$parametros$rotulo_x %||% "")
-  rotulo_y <- as.character(item$parametros$rotulo_y %||% "")
-  if (!nzchar(trimws(rotulo_x))) rotulo_x <- fator
-  if (!nzchar(trimws(rotulo_y))) rotulo_y <- resposta
-  planilha <- exportacao_nome_planilha(import_info)
-  aba      <- exportacao_aba_planilha(import_info)
-  confianca <- as.numeric(item$parametros$nivel_confianca %||% 0.95)
-  if (length(confianca) != 1L || !is.finite(confianca) || confianca <= 0 || confianca >= 1)
-    stop("O nível de confiança deve estar entre zero e um.", call. = FALSE)
-  nome_r <- function(x) if (identical(make.names(x), x)) x else encodeString(x, quote = "`")
-  titulo_grafico <- as.character(item$parametros$titulo_grafico %||% "")
-  codigo_preparo <- exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa)
-  codigo_preparo <- exportacao_preparo_sem_funcao_data(codigo_preparo)
-  usa_base_salva <- exportacao_anova_usa_base_resolvida(base_externa)
-  if (usa_base_salva) codigo_preparo <- c(
-    'base_resolvida <- as.data.frame(readRDS(here("dados", "processados", "base_resolvida.rds")))',
-    codigo_preparo
-  )
-
-  linhas <- readLines(file.path(templates_dir, "anova_um_fator", arquivo),
-                       encoding = "UTF-8", warn = FALSE)
-  troca <- c("{{RESPOSTA}}" = resposta, "{{FATOR}}" = fator,
-             "{{BASE_RDS}}" = encodeString(exportacao_rds_base(item), quote = '"'),
-             "{{PLANILHA}}" = planilha, "{{ABA}}" = aba, "{{TITULO}}" = titulo,
-             "{{ARQUIVO_ORIGEM}}" = exportacao_arquivo_origem(import_info, planilha),
-             "{{TITULO_YAML}}" = exportacao_yaml_texto(titulo),
-             "{{SUBTITULO_YAML}}" = exportacao_yaml_texto(identificacao$subtitulo),
-             "{{AUTORES_YAML}}" = paste(identificacao$autores_yaml, collapse = "\n"),
-             "{{DESCRICAO_PREPARO}}" = if (usa_base_salva)
-               paste("O preparo utiliza a base reorganizada e salva na Trilha, seguida dos tratamentos registrados.",
-                     "A planilha original é preservada. As operações que produziram a base salva ficam documentadas no código.") else
-               paste("O preparo reproduz as escolhas de importação, as edições de variáveis e os tratamentos registrados.",
-                     "A planilha de entrada é preservada."),
-             "{{ROTULO_X_R}}" = encodeString(rotulo_x, quote = '"'),
-             "{{ROTULO_Y_R}}" = encodeString(rotulo_y, quote = '"'),
-             "{{FATOR_R}}" = nome_r(fator), "{{RESPOSTA_R}}" = nome_r(resposta),
-             "{{FATOR_STRING}}" = encodeString(fator, quote = '"'),
-             "{{RESPOSTA_STRING}}" = encodeString(resposta, quote = '"'),
-             "{{PLANILHA_R}}" = encodeString(planilha, quote = '"'),
-             "{{ABA_R}}" = encodeString(aba, quote = '"'),
-             "{{NIVEL_CONFIANCA}}" = format(confianca, digits = 15, decimal.mark = "."),
-             "{{IC_PERCENTUAL}}" = format(100 * confianca, trim = TRUE, decimal.mark = ","),
-             "{{TITULO_GRAFICO_R}}" = if (nzchar(trimws(titulo_grafico))) encodeString(titulo_grafico, quote = '"') else "NULL")
-  for (marcador in names(troca)) {
-    linhas <- gsub(marcador, troca[[marcador]], linhas, fixed = TRUE)
-  }
-  if (identical(arquivo, "analise.R")) {
-    instalar <- which(linhas == "{{INSTALAR}}")
-    if (length(instalar) != 1L) stop("Confira o marcador de instalação no modelo ANOVA.", call. = FALSE)
-    linhas <- c(head(linhas, instalar - 1L), exportacao_trecho_instalar(),
-                tail(linhas, length(linhas) - instalar))
-    posicao <- which(linhas == "{{PREPARO}}")
-    if (length(posicao) != 1L) stop("Confira o marcador de preparo no modelo ANOVA.", call. = FALSE)
-    linhas <- c(head(linhas, posicao - 1L), codigo_preparo, tail(linhas, length(linhas) - posicao))
-  }
-  if (identical(arquivo, "analise.R") &&
-      (!identical(make.names(fator), fator) || !identical(make.names(resposta), resposta))) {
-    posicao <- grep("^tukey <- TukeyHSD", linhas)
-    codigo_tukey <- c(
-      "# Nomes auxiliares permitem usar cabeçalhos de Excel com espaços no Tukey e nas letras.",
-      sprintf("dados_tukey <- data.frame(resposta = dados$%s, grupo = dados$%s)", nome_r(resposta), nome_r(fator)),
-      "modelo_tukey <- aov(resposta ~ grupo, data = dados_tukey)",
-      "tukey <- TukeyHSD(modelo_tukey, conf.level = nivel_confianca)"
-    )
-    linhas <- c(head(linhas, posicao - 1L), codigo_tukey, tail(linhas, length(linhas) - posicao))
-    posicao_letras <- grep("^letras <- multcompView::multcompLetters4", linhas)
-    linhas[posicao_letras] <- "letras <- multcompView::multcompLetters4(modelo_tukey, tukey)$grupo$Letters"
-  }
-  if (identical(arquivo, "relatorio.qmd")) {
-    # Os campos preenchidos substituem a orientação inicial de cada seção.
-    # Métodos gerais complementam a descrição estatística, que fica no modelo.
-    globais <- manifesto$secoes_globais %||% list()
-    for (campo in c("introducao", "metodos", "discussao", "conclusao")) {
-      inicio <- which(linhas == paste0("<!-- inicio-", campo, " -->"))
-      fim <- which(linhas == paste0("<!-- fim-", campo, " -->"))
-      if (length(inicio) != 1L || length(fim) != 1L || fim <= inicio) {
-        stop(sprintf("Confira os delimitadores da seção '%s' no modelo ANOVA.", campo), call. = FALSE)
-      }
-      texto <- paste(as.character(globais[[campo]] %||% ""), collapse = "\n")
-      conteudo <- if (nzchar(trimws(texto))) {
-        strsplit(gsub("\r\n?", "\n", texto), "\n", fixed = TRUE)[[1]]
-      } else if (fim > inicio + 1L) {
-        linhas[seq.int(inicio + 1L, fim - 1L)]
-      } else character()
-      linhas <- c(head(linhas, inicio - 1L), conteudo, tail(linhas, length(linhas) - fim))
-    }
-  }
-  linhas
-}
-
-# A ANOVA usa os mesmos trechos didáticos tanto sozinha quanto acompanhada.
-# Apenas os nomes dos chunks mudam, para distinguir as execuções no documento.
-exportacao_anova_trechos <- function(item, raiz, import_info, templates_dir) {
-  item$incluir_word <- TRUE
-  # Aqui só precisamos dos trechos posteriores à leitura da base; a receita
-  # real é gerada uma vez no preparo do projeto e no ramo de cada análise.
-  modelo_item <- item
-  modelo_item$base_tipo <- "compartilhada"
-  manifesto <- list(execucoes = list(modelo_item))
-  script <- exportacao_modelo_anova("analise.R", manifesto, import_info, templates_dir)
-  qmd <- exportacao_modelo_anova("relatorio.qmd", manifesto, import_info, templates_dir)
-  script <- script[seq.int(match("## ---- carregar-bases ----", script),
-    match("## ---- fim-do-codigo ----", script) - 1L)]
-  script <- sub('"base_compartilhada.rds"',
-    encodeString(exportacao_rds_base(item), quote = '"'), script, fixed = TRUE)
-  script <- append(script, sprintf("nivel_confianca <- %s",
-    format(item$parametros$nivel_confianca %||% .95, digits = 15, decimal.mark = ".")), after = 1L)
-  script <- c(script, "## ---- tbl-comparacoes ----",
-    "# Diferenças entre pares, intervalos de confiança e p-valores ajustados.",
-    "tabela_tukey <- as.data.frame(tukey[[1]])",
-    "tabela_tukey$Comparacao <- rownames(tabela_tukey)",
-    "tabela_tukey |> dplyr::select(Comparacao, dplyr::everything()) |> flextable_ocean()", "")
-  nome <- function(x) {
-    if (grepl("^(tbl|fig)-", x)) sub("^(tbl|fig)-", paste0("\\1-", raiz, "-"), x)
-    else paste0(raiz, "-", x)
-  }
-  marcas <- grep("^## ---- .* ----$", script)
-  originais <- sub("^## ---- (.*) ----$", "\\1", script[marcas])
-  script[marcas] <- paste0("## ---- ", vapply(originais, nome, character(1)), " ----")
-  list(script = script, qmd = qmd, nome = nome)
-}
-
-exportacao_qmd_anova_acompanhada <- function(item, raiz, import_info, templates_dir) {
-  modelo <- exportacao_anova_trechos(item, raiz, import_info, templates_dir)
-  nome <- modelo$nome
-  qmd <- modelo$qmd
-  chunk <- function(rotulo, fonte = rotulo, opcoes = NULL) {
-    exportacao_casca_chunk(nome(rotulo), fontes = nome(fonte), opcoes = opcoes)
-  }
-  apresentacao <- function(rotulo) {
-    pos <- match(paste0("#| label: ", rotulo), qmd)
-    fim <- pos + match("```", qmd[seq.int(pos + 1L, length(qmd))])
-    opcoes <- grep("^#\\| (fig-|tbl-)", qmd[seq.int(pos, fim)], value = TRUE)
-    chunk(rotulo, opcoes = opcoes)
-  }
-  linhas <- c(paste0("## ", item$titulo), "",
-    sprintf("Base utilizada: `%s`.", item$base_objeto), "",
-    chunk("carregar-bases", opcoes = "#| output: false"), "",
-    chunk("preparo", "preparar-analise", "#| output: false"), "",
-    chunk("analise-modelo", "analisar", "#| output: false"), "",
-    chunk("analise-pressupostos", "analisar-pressupostos", "#| output: false"), "",
-    chunk("analise-tukey", "analisar-tukey", "#| output: false"), "",
-    chunk("analise-texto", "preparar-resultados-texto", "#| output: false"), "")
-  for (componente in item$saidas_word) {
-    trecho <- switch(componente,
-      narrativa = {
-        inicio <- match("`r frase_anova`", qmd)
-        fim <- grep("^A @tbl-anova", qmd)[1] - 1L
-        c("### Análise de variância", "", qmd[seq.int(inicio, fim)])
-      },
-      descritivos = c("### Resumo por grupo", "", apresentacao("tbl-resumo")),
-      tabela = apresentacao("tbl-anova"),
-      comparacoes = c("### Comparações de Tukey", "", chunk("tbl-comparacoes",
-        opcoes = '#| tbl-cap: "Comparações entre pares pelo teste de Tukey."')),
-      grafico = apresentacao("fig-barras"),
-      pressupostos = {
-        inicio <- match("## Testes dos pressupostos {.unnumbered}", qmd)
-        fim <- match("## Diagnóstico do modelo {.unnumbered}", qmd) - 1L
-        c('::::: {.content-visible when-format="html"}',
-          sub("^## ", "### ", qmd[seq.int(inicio, fim)]), ":::::")
-      },
-      diagnosticos = {
-        inicio <- match("## Diagnóstico do modelo {.unnumbered}", qmd)
-        fim <- inicio + match(":::::", qmd[seq.int(inicio + 1L, length(qmd))]) - 1L
-        trecho <- qmd[seq.int(inicio, fim)]
-        for (rotulo in c("diagnostico-variancia", "diagnostico-normalidade")) {
-          trecho <- sub(paste0("#| label: ", rotulo), paste0("#| label: ", nome(rotulo)), trecho, fixed = TRUE)
-          trecho <- sub(paste0("# fonte: ", rotulo), paste0("# fonte: ", nome(rotulo)), trecho, fixed = TRUE)
-        }
-        c('::::: {.content-visible when-format="html"}', sub("^## ", "### ", trecho), ":::::")
-      }, character())
-    linhas <- c(linhas, trecho, "")
-  }
-  linhas
-}
-
-# A reta simples tem um roteiro explícito, como a ANOVA, também quando faz
-# parte de um relatório com várias análises. Retas por grupo conservam sua rota.
-exportacao_regressao_simples <- function(item) {
-  identical(item$tipo, "regressao_linear") &&
-    !(isTRUE(item$parametros$regressao_por_grupo) &&
-      !identical(item$parametros$grupo %||% "none", "none"))
-}
-
-exportacao_regressao_trechos <- function(item, raiz, templates_dir = "templates") {
-  p <- item$parametros
-  linhas <- readLines(file.path(templates_dir, "regressao_linear", "analise.R"),
-    encoding = "UTF-8", warn = FALSE)
-  formula <- paste(deparse(call("~", as.name(p$resposta), as.name(p$preditor))), collapse = " ")
-  # Os rótulos mudam a apresentação; os nomes das colunas seguem no código.
-  rotulo_resposta <- as.character(p$rotulo_resposta %||% "")
-  rotulo_preditor <- as.character(p$rotulo_preditor %||% "")
-  if (!nzchar(trimws(rotulo_resposta))) rotulo_resposta <- p$resposta
-  if (!nzchar(trimws(rotulo_preditor))) rotulo_preditor <- p$preditor
-  trocas <- list(RESPOSTA = encodeString(p$resposta, quote = '"'),
-    PREDITOR = encodeString(p$preditor, quote = '"'), FORMULA = formula,
-    CONFIANCA = format(p$nivel_confianca %||% .95, digits = 15, decimal.mark = "."),
-    EQUACAO = if (isFALSE(p$mostrar_equacao)) "FALSE" else "TRUE",
-    TEMA = encodeString(p$tema %||% "minimal", quote = '"'),
-    AUTOCORRELACAO = if (isTRUE(p$avaliar_autocorrelacao)) "TRUE" else "FALSE",
-    ROTULO_RESPOSTA_R = encodeString(rotulo_resposta, quote = '"'),
-    ROTULO_PREDITOR_R = encodeString(rotulo_preditor, quote = '"'),
-    TITULO_R = encodeString(as.character(p$titulo_personalizado %||% ""), quote = '"'))
-  for (chave in names(trocas)) {
-    linhas <- gsub(paste0("{{", chave, "}}"), trocas[[chave]], linhas, fixed = TRUE)
-  }
-  marcas <- grep("^## ---- .* ----$", linhas)
-  nomes <- sub("^## ---- (.*) ----$", "\\1", linhas[marcas])
-  linhas[marcas] <- paste0("## ---- ", raiz, "-", nomes, " ----")
-  linhas
-}
-
-# ---- Molde do Projeto R: um gerador único guiado por registro ---------------
-# Cada análise migrada para a árvore nova (R/analise.R como fonte da verdade,
-# dois QMDs que o executam, _quarto.yml, apa.csl e saida/) é uma entrada de
-# molde_projeto_registro. Adicionar uma análise são dois passos: criar a pasta
-# de templates e registrar a entrada com seletor, prefixo e tabelas de
-# marcadores. O gerador único cuida do resto; análises não migradas seguem o
-# exportador geral, sem alteração.
+# ---- O molde de cada análise -------------------------------------------------
+# Cada análise é uma entrada de molde_projeto_registro. Análise nova são dois
+# passos: criar a pasta de templates e registrar a entrada, com o seletor e as
+# tabelas de marcadores. O gerador único cuida do resto.
 
 # Substitui tanto valores curtos dentro de uma linha quanto blocos inteiros
 # marcados por uma linha {{CHAVE}}. Isso mantém os QMDs legíveis como templates.
@@ -2401,133 +494,31 @@ exportacao_preencher_template <- function(linhas, valores) {
   linhas
 }
 
-# Os trechos gerados nascem com marcadores "## ---- nome ----", da rota legada.
-# No molde eles entram DENTRO das seções numeradas do template; o marcador
-# perde o sentido e sai, ficando só o corpo comentado.
-exportacao_sem_marcador <- function(linhas) {
-  linhas[!grepl("^## ---- ", linhas)]
-}
-
-# Os blocos gerados herdam títulos internos numerados da rota legada
-# ("# 2. Operações estruturais", "# 4. Conferência"). Dentro das seções do
-# molde essa numeração colide com a do roteiro; aqui ela sai, fica o título.
-exportacao_preparo_sem_numeracao <- function(linhas) {
-  sub("^(# )([0-9]+)(\\. )", "\\1", linhas)
-}
-
-# No molde, o template já apresenta cada passo com uma frase; as frases
-# equivalentes dos trechos legados saem, para o aluno não ler a explicação
-# duas vezes (uma no template, outra no bloco gerado).
+# A leitura da planilha, sem mexer em nada.
 exportacao_molde_importar <- function(import_info = list()) {
-  linhas <- exportacao_sem_marcador(exportacao_trecho_importar(import_info))
-  linhas[!grepl("^# Lê a planilha como ela veio", linhas)]
-}
-
-# Seção 3 do molde, etapas 3.1 e 3.2: reconstrói o preparo a partir da
-# planilha bruta e confere o resultado contra a fotografia que acompanha o
-# projeto. Um objeto por etapa: base_reconstruida (a receita) e, na etapa
-# 3.3, a base adotada, lida uma única vez de cada RDS.
-exportacao_molde_tratar <- function(pipeline, base_externa = NULL,
-                                    import_info = list()) {
-  linhas <- exportacao_preparo_sem_numeracao(exportacao_sem_marcador(
-    exportacao_preparo_sem_funcao_data(
-      exportacao_trecho_tratar(pipeline, base_externa, import_info = import_info))))
-  inicio <- grep("^# Transforma a planilha na Base Compartilhada", linhas)
-  if (length(inicio) && length(linhas) >= inicio[1] + 2L &&
-      grepl("^# Trilha: primeiro as operações estruturais", linhas[inicio[1] + 1L]) &&
-      grepl("^# ordem lógica registrada", linhas[inicio[1] + 2L])) {
-    linhas <- linhas[-(inicio[1]:(inicio[1] + 2L))]
-  }
-  corte <- grep("^# Conferência", linhas)
-  if (length(corte) != 1L) stop("Não localizei a conferência no trecho tratar.", call. = FALSE)
-  cadeia <- linhas[seq_len(corte[1] - 1L)]
-  cadeia <- cadeia[nzchar(trimws(cadeia))]
-  # A régua que abria o bloco legado de conferência fica fora da etapa 3.1.
-  cadeia <- cadeia[!grepl("^# -+$", cadeia)]
-  # As bibliotecas que o bloco estrutural coleta são carregadas na seção 1.
-  cadeia <- cadeia[!grepl("^library\\((dplyr|tidyr)\\)$", trimws(cadeia))]
-  # O encadeamento termina em "dados_analise <- dados_brutos" (sem preparo
-  # adicional) ou em "... |>" (com os passos da receita).
-  sem_preparo <- !any(grepl("\\|>$", cadeia))
-  usa_base_resolvida <- any(grepl("base_resolvida", cadeia))
-  cadeia <- sub("^dados_analise <- ", "base_reconstruida <- ", cadeia)
-  cadeia <- sub("^# Parte de .*$", "", cadeia)
-  cadeia <- cadeia[nzchar(cadeia)]
+  planilha <- exportacao_nome_planilha(import_info)
   c(
+    sprintf("# Entrada: dados/%s, com somente a aba utilizada.", planilha),
+    sprintf("# Arquivo de origem: %s.", exportacao_arquivo_origem(import_info, planilha)),
     "",
-    "# 3.1 Reconstruir. A receita registrada, aplicada à planilha bruta: cada",
-    if (usa_base_resolvida) "# operação é uma linha do encadeamento, lida de cima para baixo. (A base" else
-      "# operação é uma linha do encadeamento, lida de cima para baixo.",
-    if (usa_base_resolvida) "# já vem da fotografia estrutural salva pela Trilha.)" else if (sem_preparo)
-      "# (Sem preparo adicional, a receita é a própria planilha.)" else NULL,
-    cadeia,
+    "# Se quiser rodar o projeto com outra planilha de mesma estrutura, troque",
+    "# o caminho e a aba abaixo. A planilha é somente-leitura: nunca a edite.",
+    sprintf("caminho_planilha <- here(\"dados\", \"%s\")", planilha),
+    sprintf("aba_planilha <- \"%s\"", exportacao_aba_planilha(import_info)),
     "",
-    "# 3.2 Conferir. O projeto traz uma fotografia da base preparada em",
-    "# dados/processados/. trilha_conferir_base() compara a receita com ela",
-    "# e avisa se algo divergir; a análise segue com a fotografia em qualquer",
-    "# caso.",
-    "# O QUE CONFERIR: a mensagem deve dizer que as duas bases são idênticas.",
-    "trilha_conferir_base(",
-    "  base_reconstruida,",
-    '  here("dados", "processados", "base_compartilhada.rds"),',
-    '  rotulo = "Base Compartilhada"',
-    ")"
-  )
-}
-
-# Etapa 3.3: adota a fotografia como base da análise. A única leitura do RDS
-# da Base Compartilhada no roteiro; o ramo da etapa 3.4 repete o padrão.
-exportacao_molde_adotar <- function() {
-  c(
-    "# 3.3 Adotar. A análise parte da fotografia, que preserva os tipos das",
-    "# colunas e impede que uma mudança silenciosa no preparo entre no Render.",
-    "# Para adotar a sua receita, confira-a acima e grave-a na fotografia:",
-    '# saveRDS(base_reconstruida, here("dados", "processados", "base_compartilhada.rds"))',
-    'dados_analise <- readRDS(here("dados", "processados", "base_compartilhada.rds"))'
-  )
-}
-
-# Etapa 3.4: a base desta análise. Base compartilhada pura vira um apelido;
-# um ramo derivado ganha receita, conferência e adoção próprias — a mesma
-# garantia da etapa 3.2, agora para a fotografia do ramo.
-exportacao_molde_base_analise <- function(item, raiz, registro_bases) {
-  base <- bases_obter(registro_bases, item$base_id)
-  if (identical(item$base_tipo, "derivada") && !is.null(base)) {
-    receita <- strsplit(
-      bases_codigo(base, incluir_print = FALSE), "\n", fixed = TRUE
-    )[[1]]
-    receita <- exportacao_encadear_preparo(receita, entrada = "dados_analise", saida = base$nome_r)
-    receita <- gsub("trat_moda(", "trilha::trilha_moda(", receita, fixed = TRUE)
-    receita <- receita[!grepl("^library\\((dplyr|tidyr)\\)$", trimws(receita))]
-    arquivo <- exportacao_rds_base(item)
-    rotulo <- trimws(base$nome_amigavel %||% "")
-    if (!nzchar(rotulo)) rotulo <- base$nome_r
-    return(c(
-      "# 3.4 Base desta análise. A análise parte de um ramo da Base",
-      "# Compartilhada: a receita abaixo reconstrói o ramo e a conferência",
-      "# repete a garantia da etapa 3.2 para a fotografia do próprio ramo.",
-      receita,
-      "# Confere o ramo reconstruído contra a fotografia antes de adotá-lo.",
-      "trilha_conferir_base(",
-      sprintf("  %s,", base$nome_r),
-      sprintf('  here("dados", "processados", "%s"),', arquivo),
-      sprintf('  rotulo = "%s"', rotulo),
-      ")",
-      "# Para adotar uma mudança na receita do ramo, confira-a e grave a fotografia:",
-      sprintf('# saveRDS(%s, here("dados", "processados", "%s"))', base$nome_r, arquivo),
-      sprintf('dados_da_analise <- readRDS(here("dados", "processados", "%s"))', arquivo)
-    ))
-  }
-  c(
-    "# 3.4 Base desta análise. Aqui ela é a própria Base Compartilhada; quando",
-    "# a análise parte de um ramo, esta etapa recebe a receita do ramo.",
-    "dados_da_analise <- dados_analise"
+    "dados_brutos <- as.data.frame(read_excel(caminho_planilha, sheet = aba_planilha))",
+    "",
+    "# Primeira olhada: quantas linhas e colunas vieram, e o tipo de cada coluna.",
+    "# O QUE CONFERIR: números lidos como texto (chr) são o sinal de problema",
+    "# mais comum, e vêm de vírgula decimal ou de um traço no lugar do vazio.",
+    "str(dados_brutos)",
+    ""
   )
 }
 
 # Bibliotecas da seção 1, derivadas do uso real: o núcleo que os roteiros
 # usam sem qualificar (leitura, manipulação e figuras) mais tudo o que o
-# escâner encontra no script e em R/funcoes.R. O que o template já declara
+# escâner encontra no script. O que o template já declara
 # (here, os pacotes fixos de cada análise e os dois pacotes do GitHub, com
 # aviso de instalação) não se repete; cada pacote sai uma única vez.
 exportacao_molde_bloco_bibliotecas <- function(pacotes, declaradas = character()) {
@@ -2552,11 +543,8 @@ exportacao_molde_pacotes_declarados <- function(modelo) {
   sub("^library\\(\\s*[\"']?", "", achados)
 }
 
-# A conferência fica no pacote catalyser (trilha_conferir_base), como na
-# IDE; as demais chamadas que a rota legada escreve com o pacote local são
-# reescritas aqui para as funções equivalentes de R/funcoes.R (moda,
-# converter_datas), antes de o script ser gravado no projeto. A rota legada
-# continua intacta.
+# Na tela, a receita chama funções do pacote trilha; no projeto, moda() e
+# converter_datas() vão definidas no próprio roteiro (templates/clara_auxiliares.R).
 exportacao_sanitizar_molde <- function(linhas) {
   # O comentário de datas vem antes das trocas de código: ele também contém
   # "trilha::converter_datas(", que a troca seguinte reescreveria primeiro,
@@ -2570,48 +558,7 @@ exportacao_sanitizar_molde <- function(linhas) {
   linhas <- gsub("trilha::converter_datas\\s*\\(", "converter_datas(", linhas)
   linhas <- gsub("trat_moda\\s*\\(", "moda(", linhas)
   linhas <- gsub("\\bconverter_data\\s*\\(", "converter_datas(", linhas)
-  # Comentários dos trechos compartilhados que citam a IDE: o molde os
-  # reaproveita com texto neutro; o exportador legado mantém o original.
-  trocas <- c(
-    "# A Trilha também exportou uma fotografia de `dados_analise`. A função" =
-      "# O projeto traz uma fotografia de `dados_analise` em dados/processados/. A função",
-    "# Houve mudança estrutural promovida na Trilha (Pivotar/Separar ou" =
-      "# Houve mudança estrutural (Pivotar/Separar ou",
-    "# viu na tela, o script carrega a fotografia materializada na exportação." =
-      "# viu na tela, o script carrega a fotografia que acompanha o projeto.",
-    "# Escolhas da importação e reestruturações, na ordem registrada na IDE." =
-      "# Escolhas da importação e reestruturações, nesta ordem:",
-    "# a receita registrada na Trilha. Sai dados_da_analise, lido adiante." =
-      "# a receita registrada. Sai dados_da_analise, lido adiante."
-  )
-  for (alvo in names(trocas)) linhas[linhas == alvo] <- trocas[[alvo]]
   linhas
-}
-
-# Os dois prefixos do molde devolvem dois blocos, que o gerador único encaixa
-# nos marcadores do template: a leitura da planilha (seção 2) e o preparo com
-# a conferência e a adoção da base desta análise (seção 3, etapas 3.1 a 3.4).
-# A seção 1 é montada depois, a partir dos pacotes que esses blocos usam.
-
-# ANOVA e teste t montam os mesmos dois blocos; as etapas 3.1 a 3.3 são as
-# mesmas para toda análise, e só a 3.4 depende da base desta análise.
-exportacao_molde_projeto_prefixo_preparo <- function(manifesto, nome_projeto, banner,
-                                                     registro_bases = list(),
-                                                     pipeline = list(), base_externa = NULL,
-                                                     import_info = list()) {
-  item <- exportacao_execucoes_incluidas(manifesto)[[1]]
-  raizes <- exportacao_raizes_chunk(manifesto$execucoes)
-  raiz <- unname(raizes[[item$id]])
-  list(
-    importar = exportacao_molde_importar(import_info),
-    preparo = c(
-      exportacao_molde_tratar(pipeline, base_externa, import_info),
-      "",
-      exportacao_molde_adotar(),
-      "",
-      exportacao_molde_base_analise(item, raiz, registro_bases)
-    )
-  )
 }
 
 # ---- Geradores únicos --------------------------------------------------------
@@ -2622,15 +569,10 @@ exportacao_molde_projeto_entrada <- function(manifesto) {
   NULL
 }
 
-# Cada análise do projeto tem o seu molde em ClaRa? Vale para uma ou várias.
-exportacao_tudo_em_clara <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
-  all(vapply(manifesto$execucoes %||% list(), exportacao_item_em_clara, logical(1)))
-}
-
+# A análise tem o seu molde em ClaRa?
 exportacao_item_em_clara <- function(item) {
   item$incluir_word <- TRUE
-  isTRUE(exportacao_molde_projeto_entrada(list(execucoes = list(item), codigo_clara = TRUE))$clara)
+  !is.null(exportacao_molde_projeto_entrada(list(execucoes = list(item))))
 }
 
 # As análises que não têm como sair no Projeto R: em geral, as registradas antes
@@ -2655,9 +597,8 @@ exportacao_molde_projeto_script <- function(entrada, manifesto, nome_projeto,
   blocos <- entrada$prefixo(manifesto, nome_projeto, registro_bases, pipeline,
                             base_externa, import_info, templates_dir)
   declaradas <- exportacao_molde_pacotes_declarados(modelo)
-  # Duas passadas: o corpo nasce com um sentinela no lugar das bibliotecas;
-  # o escâner lê o corpo pronto (e R/funcoes.R) e a seção 1 recebe library()
-  # só para o que o projeto usa.
+  # Duas passadas: o corpo nasce com um sentinela no lugar das bibliotecas; o
+  # escâner lê o corpo pronto, e a seção 1 recebe library() só do que se usa.
   sentinela <- "BIBLIOTECAS_PREPARO_PENDENTES"
   corpo <- exportacao_sanitizar_molde(exportacao_preencher_template(modelo, c(
     entrada$marcadores_script(item),
@@ -2665,27 +606,13 @@ exportacao_molde_projeto_script <- function(entrada, manifesto, nome_projeto,
          TRECHO_IMPORTAR = blocos$importar,
          TRECHO_PREPARO = blocos$preparo)
   )))
-  # A rota ClaRa não leva R/funcoes.R: só o corpo do script conta.
-  funcoes <- if (isTRUE(entrada$clara)) character() else readLines(
-    file.path(templates_dir, entrada$apoio %||% "regressao_linear", "funcoes.R"),
-    encoding = "UTF-8", warn = FALSE
-  )
-  pacotes <- exportacao_molde_pacotes(c(corpo, funcoes))
+  pacotes <- exportacao_molde_pacotes(corpo)
   bloco <- exportacao_molde_bloco_bibliotecas(pacotes, declaradas)
   posicao <- which(corpo == sentinela)
   if (length(posicao) != 1L) stop("Sentinela das bibliotecas não localizada.", call. = FALSE)
   posicao <- posicao[1]
   linhas <- c(corpo[seq_len(posicao - 1L)], bloco, corpo[seq.int(posicao + 1L, length(corpo))])
-  if (isTRUE(entrada$clara)) linhas <- exportacao_clara_ajustar_script(linhas)
-  linhas
-}
-
-# Rota ClaRa: as bibliotecas que só aparecem como pacote:: (flextable,
-# lubridate) saem da seção 1 do roteiro, e a planilha é lida direto de
-# dados/, sem subpasta.
-exportacao_clara_ajustar_script <- function(linhas) {
-  linhas <- gsub('here("dados", "brutos", ', 'here("dados", ', linhas, fixed = TRUE)
-  linhas <- gsub("# Entrada: dados/brutos/", "# Entrada: dados/", linhas, fixed = TRUE)
+  # Estas aparecem sempre como pacote::funcao(): não precisam de library().
   linhas[!grepl("^library\\((flextable|lubridate)\\)$", linhas)]
 }
 
@@ -2694,8 +621,7 @@ exportacao_molde_projeto_qmd <- function(entrada, arquivo, manifesto, titulo_pro
   item <- exportacao_execucoes_incluidas(manifesto)[[1]]
   valores <- c(list(
     TITULO = as.character(item$titulo %||% titulo_projeto),
-    ARQUIVO_BRUTO = exportacao_nome_planilha(import_info),
-    ARQUIVO_BASE = exportacao_rds_base(item)
+    ARQUIVO_BRUTO = exportacao_nome_planilha(import_info)
   ), entrada$marcadores_qmd(item, manifesto, import_info))
   linhas <- readLines(
     file.path(templates_dir, entrada$pasta, arquivo),
@@ -2704,7 +630,7 @@ exportacao_molde_projeto_qmd <- function(entrada, arquivo, manifesto, titulo_pro
   exportacao_preencher_template(linhas, valores)
 }
 
-# Pacotes que o projeto usa, lidos do script e das funções de apresentação:
+# Pacotes que o projeto usa, lidos do script:
 # library(pacote) e pacote::funcao(). A lista alimenta o install.packages()
 # do README; comentários não contam e os pacotes que acompanham o R
 # (base, recommended) ficam de fora.
@@ -2756,11 +682,9 @@ exportacao_versao_clara <- function() {
 
 # Metadados da máquina exportadora; o script registra novamente no Render.
 # A revisão só aparece quando é um commit do GitHub; um pacote do CRAN
-# aparece como CRAN. Na rota ClaRa, o pacote clara entra na tabela, logo
-# abaixo do R.
-exportacao_ambiente_computacional <- function(pacotes, clara = FALSE) {
-  # O projeto em ClaRa não usa o EAPADados: não entra na tabela dele.
-  nomes <- sort(unique(c("trilha", if (!isTRUE(clara)) "EAPADados", pacotes)))
+# aparece como CRAN. O pacote clara vem logo abaixo do R.
+exportacao_ambiente_computacional <- function(pacotes) {
+  nomes <- sort(unique(c("trilha", pacotes)))
   linha_pacote <- function(nome, rotulo = nome) {
     descricao <- suppressWarnings(utils::packageDescription(nome))
     if (!is.list(descricao)) return(paste("|", rotulo, "| não instalado | não registrado |"))
@@ -2777,7 +701,7 @@ exportacao_ambiente_computacional <- function(pacotes, clara = FALSE) {
   } else "não encontrado na exportação"
   c("| Componente | Versão | Origem ou revisão GitHub |", "|---|---|---|",
     paste("| R |", getRversion(), "| |"),
-    if (isTRUE(clara)) linha_pacote("clara", "ClaRa (pacote `clara`)"),
+    linha_pacote("clara", "ClaRa (pacote `clara`)"),
     paste("| Quarto |", versao, "| |"), linhas)
 }
 
@@ -2793,8 +717,7 @@ exportacao_molde_projeto_readme <- function(entrada, manifesto, nome_projeto,
   exportacao_preencher_template(linhas, c(
     entrada$marcadores_readme(item, nome_projeto, import_info),
     list(PACOTES_INSTALAR = exportacao_molde_pacotes_texto(pacotes),
-         AMBIENTE_COMPUTACIONAL = exportacao_ambiente_computacional(pacotes,
-           clara = isTRUE(entrada$clara)))
+         AMBIENTE_COMPUTACIONAL = exportacao_ambiente_computacional(pacotes))
   ))
 }
 
@@ -2861,13 +784,9 @@ exportacao_anova_marcadores_readme <- function(item, nome_projeto, import_info) 
 # A rota ClaRa escreve R/analise.R e o relatório com as funções da ClaRa
 # (o pacote clara, carregado com library(clara)), em vez do roteiro passo a
 # passo. Vale para a ANOVA de um fator nos três métodos da tela: clássica,
-# Welch e automático. É a rota padrão desde a Fase 3 (10/10/2026); só os
-# registros antigos que dependem da fotografia da base (codigo_clara = FALSE,
-# posto pelo exportador) saem pelo exportador geral.
+# Welch e automático.
 exportacao_anova_clara_aceita <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara) || !isTRUE(exportacao_anova_simples(manifesto))) {
-    return(FALSE)
-  }
+  if (!isTRUE(exportacao_anova_simples(manifesto))) return(FALSE)
   item <- exportacao_execucoes_incluidas(manifesto)[[1]]
   # Com dois grupos, comparar_medias() faz o teste t, e o projeto sai pela
   # rota ClaRa do teste t (exportacao_teste_t_clara_aceita()). A contagem é a
@@ -3139,9 +1058,8 @@ exportacao_clara_titulo_arg <- function(titulo) {
 }
 
 # A execução que uma rota ClaRa recebe: o projeto tem uma execução só,
-# incluída no Word, e o código em ClaRa (o padrão). NULL se não serve.
+# incluída no Word. NULL se não serve.
 exportacao_clara_execucao_unica <- function(manifesto) {
-  if (isFALSE(manifesto$codigo_clara)) return(NULL)
   incluidos <- exportacao_execucoes_incluidas(manifesto)
   if (length(manifesto$execucoes %||% list()) != 1L || length(incluidos) != 1L) return(NULL)
   incluidos[[1]]
@@ -3212,8 +1130,7 @@ exportacao_clara_readme_comum <- function(titulo, nome_projeto, import_info, con
 # relatório Word), a receita de preparo da ClaRa e as funções da análise.
 molde_clara <- function(tipo, pasta, seleciona, marcadores_script, marcadores_qmd,
                         marcadores_readme) {
-  list(tipo = tipo, pasta = pasta, apoio = "regressao_linear", clara = TRUE,
-       documentos = c(relatorio.qmd = "relatorio.qmd"),
+  list(tipo = tipo, pasta = pasta,
        seleciona = seleciona, prefixo = exportacao_clara_prefixo,
        marcadores_script = marcadores_script, marcadores_qmd = marcadores_qmd,
        marcadores_readme = marcadores_readme)
@@ -6074,13 +3991,6 @@ exportacao_contagem_clara_parametros <- function(item) {
     confianca = p$nivel_confianca %||% .95,
     nome_familia = if (poisson) "regressão de Poisson" else "regressão binomial negativa"
   )
-}
-
-# As colunas do modelo, para o código de estudo do projeto com várias análises.
-exportacao_contagem_colunas <- function(p) {
-  q <- exportacao_contagem_clara_parametros(list(parametros = p))
-  list(resposta = q$resposta, offset = q$esforco,
-       preditores = if (length(p$preditores)) as.character(unlist(p$preditores)) else c(q$ajuste, q$preditor))
 }
 
 # A rota vale para um projeto com uma execução só. O registro da tela antiga
@@ -9505,93 +7415,14 @@ exportacao_clara_prefixo <- function(manifesto, nome_projeto, registro_bases, pi
 }
 
 # ---- Registro do molde ------------------------------------------------------
-# Uma entrada por análise migrada: seletor (quando o manifesto usa a árvore
-# nova), pasta de templates, pasta dos arquivos de apoio, prefixo do script e
-# as três tabelas de marcadores. Adicionar uma análise = criar a pasta de
-# templates e registrar uma entrada aqui.
-# Os desenhos curtos compartilham a apresentação, mas cada script explica seu teste.
-exportacao_t_degrau_marcadores_script <- function(item) {
-  p <- item$parametros
-  pareado <- identical(item$tipo, "teste_t_paired")
-  v1 <- as.character(if (pareado) p$variavel_1 else p$variavel)
-  v2 <- as.character(p$variavel_2 %||% "")
-  list(TITULO_COMENTARIO = toupper(as.character(item$titulo)),
-    VARIAVEL_1_R = encodeString(v1, quote = '"'),
-    VARIAVEL_2_R = encodeString(v2, quote = '"'),
-    ROTULO_1_R = encodeString(as.character(p$rotulo_1 %||% v1), quote = '"'),
-    ROTULO_2_R = encodeString(as.character(p$rotulo_2 %||% v2), quote = '"'),
-    MU0 = format(as.numeric(p$media_hipotetica %||% 0), digits = 15, decimal.mark = "."),
-    CONFIANCA = format(p$nivel_confianca %||% .95, digits = 15, decimal.mark = "."),
-    ALTERNATIVA_R = encodeString(p$alternativa %||% "two.sided", quote = '"'))
-}
-
-exportacao_t_degrau_marcadores_qmd <- function(item, manifesto, import_info) {
-  globais <- manifesto$secoes_globais %||% list()
-  pareado <- identical(item$tipo, "teste_t_paired")
-  secao <- function(nome, padrao) {
-    texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
-    if (nzchar(trimws(texto))) texto else padrao
-  }
-  list(
-    INTRODUCAO = secao("introducao", c(
-      "*Complete a pergunta biológica e acrescente referências do organismo estudado.*",
-      if (pareado) "Duas medidas da mesma unidade permitem estudar a diferença entre elas. O teste t pareado analisa a média dessas diferenças."
-      else "O teste t de uma amostra compara a média de uma resposta numérica com um valor de referência definido antes da análise.")),
-    METODOS = secao("metodos", c(
-      "*Descreva origem, local, período, unidades e delineamento. Verifique independência e, no pareado, a correspondência real das medidas.*",
-      "O teste t foi executado em R [@rcore2025], com a alternativa e a confiança registradas na Trilha. Os casos incompletos foram excluídos apenas nas medidas necessárias. O efeito padronizado usa o DP da resposta, na amostra única, ou o DP das diferenças, no pareado. O IC do efeito é bilateral por t não central. A interpretação exige examinar normalidade e delineamento [@zar2010].")),
-    DISCUSSAO = secao("discussao", "*Compare a magnitude e o IC com a questão biológica. Um p-valor não mede importância prática e não demonstra causalidade. Acrescente estudos do seu tema.*"),
-    CONCLUSAO = secao("conclusao", "*Responda à pergunta com a estimativa, sua incerteza e os limites do delineamento. A síntese automática precisa da revisão do pesquisador.*")
-  )
-}
-
-exportacao_t_degrau_marcadores_readme <- function(item, nome_projeto, import_info) {
-  list(TITULO = as.character(item$titulo %||% nome_projeto),
-    PROJETO_RPROJ = paste0(nome_projeto, ".Rproj"),
-    ARQUIVO_BRUTO = exportacao_nome_planilha(import_info))
-}
-
 molde_projeto_registro <- list(
   # Teste t de uma amostra e pareado em ClaRa: comparar_medias() com
-  # referencia, ou com antes e depois. Vêm antes dos moldes antigos, que
-  # ficam para os registros com fotografia da base (codigo_clara = FALSE).
+  # referencia, ou com antes e depois.
   teste_t_sem_grupos_clara = molde_clara("teste_t_one_val", "teste_t_sem_grupos_clara",
     seleciona = exportacao_t_sem_grupos_clara_aceita,
     marcadores_script = exportacao_t_sem_grupos_clara_marcadores_script,
     marcadores_qmd = exportacao_t_sem_grupos_clara_marcadores_qmd,
     marcadores_readme = exportacao_t_sem_grupos_clara_marcadores_readme),
-  teste_t_one_val = list(
-    tipo = "teste_t_one_val", pasta = "teste_t_uma_amostra", apoio = "regressao_linear",
-    seleciona = function(manifesto) {
-      itens <- manifesto$execucoes %||% list()
-      length(itens) == 1L && isTRUE(itens[[1]]$incluir_word) &&
-        identical(itens[[1]]$tipo, "teste_t_one_val")
-    },
-    prefixo = function(manifesto, nome_projeto, registro_bases, pipeline,
-                       base_externa, import_info, templates_dir) {
-      exportacao_molde_projeto_prefixo_preparo(manifesto, nome_projeto,
-        "# TESTE T ", registro_bases, pipeline, base_externa, import_info)
-    },
-    marcadores_script = exportacao_t_degrau_marcadores_script,
-    marcadores_qmd = exportacao_t_degrau_marcadores_qmd,
-    marcadores_readme = exportacao_t_degrau_marcadores_readme
-  ),
-  teste_t_paired = list(
-    tipo = "teste_t_paired", pasta = "teste_t_pareado", apoio = "regressao_linear",
-    seleciona = function(manifesto) {
-      itens <- manifesto$execucoes %||% list()
-      length(itens) == 1L && isTRUE(itens[[1]]$incluir_word) &&
-        identical(itens[[1]]$tipo, "teste_t_paired")
-    },
-    prefixo = function(manifesto, nome_projeto, registro_bases, pipeline,
-                       base_externa, import_info, templates_dir) {
-      exportacao_molde_projeto_prefixo_preparo(manifesto, nome_projeto,
-        "# TESTE T ", registro_bases, pipeline, base_externa, import_info)
-    },
-    marcadores_script = exportacao_t_degrau_marcadores_script,
-    marcadores_qmd = exportacao_t_degrau_marcadores_qmd,
-    marcadores_readme = exportacao_t_degrau_marcadores_readme
-  ),
 
   # Regressão linear simples em ClaRa: uma reta só, relacionar_variaveis().
   regressao_clara = molde_clara("regressao_linear", "regressao_clara",
@@ -9780,93 +7611,6 @@ molde_projeto_registro <- list(
     marcadores_readme = exportacao_anova_clara_marcadores_readme)
 )
 
-# Procedimentos por execução no relatório integrado. O texto descreve as
-# escolhas registradas, sem inferir delineamento ou resultados pela planilha.
-exportacao_metodos_por_analise <- function(manifesto) {
-  incluidas <- Filter(function(x) isTRUE(x$incluir_word), manifesto$execucoes %||% list())
-  linhas <- character()
-  for (item in incluidas) {
-    p <- item$parametros %||% list()
-    conf <- p$nivel_confianca %||% .95
-    percentual <- format(100 * conf, trim = TRUE, decimal.mark = ",")
-    alfa <- format(1 - conf, trim = TRUE, decimal.mark = ",")
-    texto <- NULL
-    if (identical(item$tipo, "teste_t_two_ind")) {
-      metodo <- if (isTRUE(p$variancias_iguais)) "de Student, assumindo variâncias iguais" else "de Welch, sem assumir variâncias iguais"
-      hipotese <- switch(p$alternativa %||% "two.sided",
-        greater = "unilateral (a média do primeiro nível do grupo maior que a do segundo)",
-        less = "unilateral (a média do primeiro nível do grupo menor que a do segundo)",
-        "bilateral (médias diferentes)")
-      texto <- paste0(
-        "As médias de `", p$resposta, "` foram comparadas entre os dois níveis de `", p$grupo,
-        "` pelo teste t ", metodo, ", com hipótese alternativa ", hipotese,
-        ", nível de significância de ", alfa, " e confiança de ", percentual,
-        "%. A diferença de médias segue a ordem dos níveis do grupo registrada no script. ",
-        "Foram apresentados a estatística t, os graus de liberdade, o p-valor e o intervalo de confiança da diferença. ",
-        "A normalidade dentro dos grupos foi examinada pelo teste de Shapiro-Wilk e a igualdade de variâncias pelo teste de Levene, quando calculáveis. ",
-        "Levene complementa a avaliação dos pressupostos; o método aplicado segue a escolha registrada. A independência das observações deve ser fundamentada no delineamento.")
-    } else if (identical(item$tipo, "regressao_linear") &&
-               identical(p$tipo_modelo %||% "linear", "linear")) {
-      grupos <- isTRUE(p$regressao_por_grupo) && nzchar(p$grupo %||% "")
-      texto <- paste0(
-        "A relação entre `", p$resposta, "` (resposta) e `", p$preditor,
-        "` (preditor) foi analisada por regressão linear simples, ajustada por mínimos quadrados ordinários",
-        if (grupos) paste0(", separadamente para cada nível de `", p$grupo, "`") else " em um ajuste global",
-        ". Foram apresentados intercepto, inclinação e R²", if (grupos) " de cada ajuste" else " do ajuste",
-        "; a hipótese de inclinação nula foi examinada pelo teste t com nível de significância de ", alfa,
-        ". A normalidade dos resíduos foi examinada pelo teste de Shapiro-Wilk, quando calculável",
-        if (grupos) ", em cada ajuste" else "",
-        ". A interpretação também exige avaliar linearidade, homogeneidade da variância e independência pelo delineamento. ",
-        if (grupos) "As retas separadas descrevem as relações em cada grupo; esse procedimento não testa a igualdade das inclinações." else
-          "Observações influentes devem ser conferidas no contexto do estudo antes de qualquer exclusão.")
-    }
-    linhas <- c(linhas, paste0("### ", item$titulo), "",
-      if (is.null(texto)) "<!-- Descreva o procedimento desta análise conforme as escolhas do script, seus pressupostos e a pergunta do estudo. -->" else texto, "")
-  }
-  linhas
-}
-
-# Sugestões entram apenas nas seções vazias de um relatório com uma reta.
-# Não inferimos local, período, unidade amostral ou causalidade a partir da planilha.
-exportacao_textos_regressao <- function(item, import_info = list()) {
-  p <- item$parametros
-  rotulo <- function(nome, padrao) {
-    if (nzchar(trimws(nome %||% ""))) nome else padrao
-  }
-  resposta <- rotulo(p$rotulo_resposta, p$resposta)
-  preditor <- rotulo(p$rotulo_preditor, p$preditor)
-  ic <- format(100 * (p$nivel_confianca %||% .95), trim = TRUE, decimal.mark = ",")
-  alfa <- format(1 - (p$nivel_confianca %||% .95), trim = TRUE, decimal.mark = ",")
-  barbo <- identical(import_info$source, "package") &&
-    identical(import_info$package_dataset, "morfometria_barbo")
-  list(
-    introducao = c(
-      "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
-      if (barbo) {
-        paste0("A forma corporal dos peixes pode ser descrita pela relação entre suas medidas morfométricas. No conjunto `morfometria_barbo`, ", exportacao_pacote_dados(import_info), ", as medidas de *Barbus petenyi* já foram corrigidas alometricamente pelo comprimento padrão. Assim, a pergunta se refere à associação entre medidas de forma corporal, e não à velocidade de crescimento dos peixes. O conjunto é um recorte didático de dados disponibilizados no Mendeley Data [@takacs2022].")
-      } else {
-        "Na pesca e na aquicultura, estudar a relação entre duas medidas ajuda a formular perguntas sobre os organismos e os sistemas de produção. Uma regressão linear simples descreve como o valor médio de uma resposta varia ao longo de um preditor. A interpretação biológica depende da origem dos dados e de como as observações foram obtidas."
-      }, "",
-      sprintf("Neste estudo, investigou-se a associação entre %s e %s. O objetivo foi estimar a direção e a magnitude dessa associação, quantificar sua incerteza e avaliar se uma reta representa adequadamente a relação na faixa observada.", resposta, preditor)),
-    metodos = c(
-      "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção. Não declare independência sem conferir o delineamento.*", "",
-      if (barbo) paste0("Utilizou-se o recorte `morfometria_barbo` ", exportacao_pacote_dados(import_info), ". A base de origem reúne indivíduos de cinco populações; filtros e exclusões aplicados neste projeto devem ser descritos. As medidas já corrigidas pelo tamanho foram mantidas nessa escala. Uma reta conjunta descreve a associação no conjunto analisado e não separa relações dentro de cada população de diferenças entre populações.") else NULL, "",
-      sprintf("Ajustou-se uma regressão linear simples por mínimos quadrados ordinários, com %s como resposta e %s como preditor. Foram utilizados os pares completos dessas duas variáveis, com registro das exclusões por dados ausentes. Estimaram-se o intercepto e a inclinação, seus erros padrão e intervalos de confiança de %s%%. A hipótese de inclinação nula foi avaliada pelo teste t, com nível de significância de %s. O ajuste foi descrito por R², R² ajustado e teste F global.", resposta, preditor, ic, alfa), "",
-      "A adequação da reta foi examinada por resíduos versus valores ajustados, procurando curvatura e mudanças de dispersão. A normalidade dos erros foi examinada por gráfico Q-Q e teste de Shapiro-Wilk, quando calculável; a constância da variância, pelo teste de Breusch-Pagan. A influência das observações foi investigada pela distância de Cook e pela alavancagem em conjunto com os resíduos padronizados. Esses diagnósticos orientam a investigação dos dados e não constituem regras automáticas de exclusão [@fox2019; @zuur2010].", "",
-      if (isTRUE(p$avaliar_autocorrelacao))
-        "A autocorrelação foi examinada pelo teste de Durbin-Watson e pelos resíduos na ordem informada. Essa leitura depende de as linhas representarem uma sequência real de coleta, a ser descrita pelo pesquisador; o teste não estabelece independência entre unidades amostrais."
-      else "O teste de Durbin-Watson não foi aplicado, pois não foi indicada uma ordem real de coleta. A independência deve ser justificada pela unidade amostral e pelo delineamento, considerando repetições do mesmo indivíduo e agrupamentos por tanque, rio ou população."),
-    discussao = c(
-      "*Sugestão para desenvolver a discussão: compare a magnitude e o intervalo de confiança da inclinação com estudos do mesmo organismo e na mesma escala. Explique a plausibilidade biológica, os sinais encontrados nos diagnósticos e os limites da amostragem. Inclua as referências consultadas.*", "",
-      if (barbo) "Neste exemplo, uma associação entre medidas corrigidas descreve covariação da forma corporal. Ela não demonstra crescimento individual nem um mecanismo causal. Como a base reúne cinco populações, diferenças entre elas podem contribuir para a associação conjunta. A sobreposição de tamanhos não elimina essa possibilidade nem comprova independência; confira a dispersão por população e o delineamento antes de generalizar." else
-        "Uma associação estatística, mesmo com R² elevado, não demonstra que alterar o preditor causará uma mudança na resposta. Considere fatores não incluídos no modelo, erros de medição e dependência entre observações. O intervalo ao redor da reta descreve a incerteza da resposta média; ele não representa a dispersão esperada de um peixe individual."),
-    conclusao = c(
-      "*Sugestão de redação: retome a pergunta da introdução e revise esta síntese depois de examinar os diagnósticos. Acrescente a implicação biológica que o delineamento permite sustentar.*", "",
-      "`r texto_conclusao`", "",
-      if (barbo) "Para o barbo, a interpretação se restringe às medidas de forma corrigidas pelo tamanho e à composição populacional da amostra analisada." else NULL)
-  )
-}
-
 # Sugestões entram apenas nas seções que o pesquisador deixou vazias na
 # Comunicação. Não inferimos local, período, unidade amostral nem causalidade.
 exportacao_textos_anova <- function(item) {
@@ -9896,506 +7640,8 @@ exportacao_textos_anova <- function(item) {
   )
 }
 
-exportacao_qmd_regressao <- function(item, raiz) {
-  chunk <- function(nome, opcoes = "#| output: false", prefixo = "") {
-    exportacao_casca_chunk(paste0(prefixo, raiz, "-", nome),
-      fontes = paste0(raiz, "-", nome), opcoes = opcoes)
-  }
-  linhas <- c(paste0("## ", item$titulo), "",
-    sprintf("Base utilizada: `%s`.", item$base_objeto), "",
-    exportacao_casca_chunk(paste0(raiz, "-carregar-base"), opcoes = "#| output: false"),
-    chunk("configurar"), chunk("preparar"), chunk("modelo"),
-    chunk("pressupostos"), chunk("texto"), "")
-  if ("pressupostos" %in% item$saidas_word) linhas <- c(linhas,
-    ':::: {.content-visible when-format="html"}', "### Leitura dos pressupostos", "",
-    "Um p-valor acima do nível de significância não comprova o pressuposto. Leia os testes junto aos gráficos e ao delineamento.", "",
-    exportacao_casca_chunk(paste0(raiz, "-mostrar-pressupostos")), "::::", "")
-  linhas <- c(linhas,
-    ':::: {.content-visible when-format="html"}', "### Diagnóstico do modelo", "",
-    "**Linearidade e variância.** Procure curvatura e formato de funil nos resíduos versus ajustados.", "",
-    chunk("diagnostico-variancia", c(
-      '#| fig-cap: "Resíduos versus valores ajustados. Curvatura sugere que a reta não descreve bem a média; formato de funil sugere variância não constante."',
-      "#| fig-width: 6", "#| fig-height: 4"), "fig-"), "",
-    "**Normalidade.** No gráfico Q-Q, procure desvios sistemáticos da reta, sobretudo nas caudas.", "",
-    chunk("diagnostico-normalidade", c(
-      '#| fig-cap: "Gráfico Q-Q dos resíduos padronizados. Desvios sistemáticos da reta, sobretudo nas caudas, pedem investigação."',
-      "#| fig-width: 6", "#| fig-height: 4"), "fig-"), "",
-    "**Independência.** Confira a unidade amostral, medidas repetidas e a ordem de coleta. O gráfico de ordem e Durbin-Watson só são executados quando essa ordem foi confirmada no roteiro.", "",
-    chunk("diagnostico-ordem", c(
-      '#| fig-cap: "Resíduos na ordem das linhas utilizadas. Só se lê como sequência de coleta quando essa ordem for real no delineamento."',
-      "#| fig-width: 6", "#| fig-height: 4"), "fig-"), "",
-    "**Influência (complementar).** Cook destaca observações que merecem conferência. A linha 4/n não autoriza excluir dados automaticamente. Os números identificam linhas da base preparada, antes de retirar pares incompletos.", "",
-    chunk("diagnostico-influencia", c(
-      '#| fig-cap: "Distância de Cook por observação. A linha tracejada marca 4/n, uma referência de triagem e não um teste de hipótese."',
-      "#| fig-width: 6", "#| fig-height: 4"), "fig-"), "",
-    "**Alavancagem e resíduos.** Um peixe com valor extremo do preditor pode ter grande alavancagem mesmo com resíduo pequeno. Leia este gráfico junto com Cook. As linhas de referência (2p/n, com p parâmetros incluindo o intercepto, e resíduos em ±2) servem apenas para triagem; os rótulos indicam linhas da base que merecem conferência [@nistdiagnosticos].", "",
-    chunk("diagnostico-alavancagem", c(
-      '#| fig-cap: "Resíduos padronizados versus alavancagem. Rótulos identificam linhas sinalizadas por alavancagem, resíduo ou Cook; não são uma decisão de exclusão."',
-      "#| fig-width: 6", "#| fig-height: 4"), "fig-"), "",
-    "**Como decidir o próximo passo.** Curvatura pede revisar a forma da relação; um funil pede revisar a variância. Valores sinalizados pedem conferir digitação, medição e contexto, e justificar uma análise de sensibilidade quando necessária. Medidas repetidas ou peixes agrupados podem exigir um modelo que represente essa dependência. Não tente resolver esses problemas apenas acumulando testes [@zuur2010].", "",
-    "Na reta simples com intercepto e um preditor, o teste F global e o teste t bilateral da inclinação avaliam a mesma hipótese (F = t²). Não é necessário acrescentar Pearson para confirmar o resultado, nem VIF, que se refere à colinearidade entre múltiplos preditores. Testes adicionais de falta de ajuste dependem do delineamento; não são uma exigência automática deste roteiro.", "::::", "")
-  linhas <- c(linhas, "### Resultados finais", "")
-  if ("narrativa" %in% item$saidas_word) linhas <- c(linhas,
-    exportacao_nota("Sugestão para os Resultados: apresente a associação e sua incerteza após conferir os diagnósticos. Os números abaixo são recalculados no Render; revise a interpretação, sem copiá-los como valores fixos."),
-    "`r texto_resultados`", "", "`r texto_pressupostos`", "", "`r alerta_pressupostos`", "")
-  if ("tabela" %in% item$saidas_word) linhas <- c(linhas,
-    chunk("tabela", '#| tbl-cap: "Coeficientes da regressão linear simples, erros padrão e intervalos de confiança."', "tbl-"),
-    chunk("metricas", '#| tbl-cap: "Métricas de ajuste da regressão linear simples."', "tbl-"), "")
-  if ("grafico" %in% item$saidas_word) linhas <- c(linhas,
-    chunk("grafico", c('#| fig-cap: "Reta ajustada e intervalo de confiança da resposta média. O nível de confiança é definido no roteiro."',
-      "#| fig-width: 6", "#| fig-height: 4"), "fig-"), "")
 
-  linhas
-}
-
-
-exportacao_gerar_script <- function(manifesto, nome_projeto = "projeto",
-                                    registro_bases = list(), pipeline = list(),
-                                    base_externa = NULL, import_info = list(),
-                                    templates_dir = "templates") {
-  manifesto <- exportacao_sem_execucoes_repetidas(manifesto)
-  if (exportacao_anova_simples(manifesto)) {
-    return(exportacao_modelo_anova("analise.R", manifesto, import_info, templates_dir,
-                                    pipeline, registro_bases, base_externa))
-  }
-  linhas <- c(
-    exportacao_cabecalho_script(nome_projeto),
-    exportacao_trecho_instalar(),
-    "",
-    exportacao_trecho_pacotes(),
-    "",
-    exportacao_trecho_importar(import_info),
-    "",
-    exportacao_preparo_sem_funcao_data(
-      exportacao_trecho_tratar(pipeline, base_externa, import_info = import_info)),
-    exportacao_trecho_carregar_base(),
-    "",
-    ""
-  )
-  incluidas <- manifesto$execucoes %||% list()
-  raizes <- exportacao_raizes_chunk(manifesto$execucoes %||% list())
-  for (item in incluidas) {
-    raiz <- if (item$id %in% names(raizes)) unname(raizes[[item$id]]) else
-      exportacao_slug_chunk(item$id, "analise")
-    variavel <- exportacao_nome_resultado(raiz)
-    if (identical(item$tipo, "anova_um_fator")) {
-      linhas <- c(linhas, paste0("# ", item$titulo),
-        if (!isTRUE(item$incluir_word)) "# Para estudo: execução não incluída no relatório.",
-        if (identical(item$base_tipo, "derivada")) exportacao_trecho_base(item, raiz, registro_bases),
-        exportacao_anova_trechos(item, raiz, import_info, templates_dir)$script)
-      next
-    }
-    if (exportacao_regressao_simples(item)) {
-      linhas <- c(linhas,
-        "# ========================================================================",
-        paste0("# REGRESSÃO LINEAR SIMPLES — ", item$titulo),
-        "# ========================================================================",
-        "# Percurso: conferir a base -> ajustar -> diagnosticar -> apresentar.",
-        "# Cada tabela, gráfico e texto tem um nome para ser consultado no R.",
-        "",
-        if (!isTRUE(item$incluir_word)) "# Para estudo: execução não incluída no relatório.",
-        exportacao_trecho_base(item, raiz, registro_bases),
-        exportacao_trecho_carregar_base(item, raiz),
-        exportacao_regressao_trechos(item, raiz, templates_dir), "",
-        exportacao_marcador(paste0(raiz, "-mostrar-pressupostos")),
-        "flextable_ocean(tabela_pressupostos)", "")
-      next
-    }
-    linhas <- c(
-      linhas,
-      sprintf("# ============================================================================"),
-      sprintf("# %s", item$titulo),
-      if (!isTRUE(item$incluir_word)) "# Para estudo: esta execução não foi incluída no relatório.",
-      sprintf("# ============================================================================"),
-      "",
-      exportacao_trecho_base(item, raiz, registro_bases),
-      exportacao_trecho_carregar_base(item, raiz),
-      "",
-      exportacao_trecho_analise(item, raiz),
-      "",
-      exportacao_trecho_resultado(item, raiz, variavel),
-      ""
-    )
-    componentes <- item$saidas_word
-    if (identical(item$tipo, "teste_t_two_ind")) componentes <- unique(c(componentes,
-      setdiff(names(exportacao_figuras_estudo_t), "grafico_influencia")))
-    if (identical(item$tipo, "regressao_linear")) componentes <- unique(c(componentes,
-      setdiff(names(exportacao_figuras_estudo_t), "grafico_caixa")))
-    for (componente in componentes) {
-      linhas <- c(
-        linhas,
-        exportacao_trecho_componente(variavel, item$id, componente,
-                                     raiz_chunk = raiz, tipo = item$tipo, execucao = item),
-        ""
-      )
-    }
-  }
-  c(
-    linhas,
-    exportacao_marcador("fim-do-codigo"),
-    "# (nada além daqui entra no relatório)"
-  )
-}
-
-# ---- O relatório: relatorios/relatorio.qmd ------------------------------------
-# O texto e as cascas dos chunks. Os corpos são preenchidos a partir do script
-# por atualizar_codigo(), em exportacao_criar_projeto(). Os comentários HTML
-# (<!-- -->) não saem em nenhuma das duas saídas: são a camada didática sobre
-# programação literária, para quem está lendo o fonte. O R se explica no
-# script; aqui se explica a organização do documento.
-
-exportacao_nota <- function(...) {
-  texto <- c(...)
-  c(paste0("<!-- ", texto[1]), if (length(texto) > 1) paste0("     ", texto[-1]), "-->")
-}
-
-exportacao_yaml_qmd <- function(titulo_projeto, globais = list()) {
-  identificacao <- exportacao_identificacao_documento(
-    globais, titulo_projeto, "Projeto R exportado pela Trilha"
-  )
-  c(
-    "---",
-    paste0("title: ", exportacao_yaml_texto(identificacao$titulo)),
-    paste0("subtitle: ", exportacao_yaml_texto(identificacao$subtitulo)),
-    identificacao$autores_yaml,
-    "date: today",
-    "date-format: \"D [de] MMMM [de] YYYY\"",
-    "lang: pt-BR",
-    "bibliography: referencias.bib",
-    "csl: abnt.csl",
-    "crossref:",
-    "  # Usa “Tabela 1 – ...” em vez de “Tabela 1: ...”, conforme a ABNT.",
-    "  title-delim: \" – \"",
-    "format:",
-    "  # 1. Word: relatório para o leitor, somente com texto, tabelas e figuras.",
-    "  docx:",
-    "    # Modelo de página com aparência de artigo, o mesmo da Trilha.",
-    "    reference-doc: custom-reference.docx",
-    "    toc: false",
-    "    number-sections: true",
-    "    fig-width: 4.9",
-    "    fig-height: 3.0",
-    "    fig-dpi: 300",
-    "    fig-align: center",
-    "  # 2. HTML: caderno com código recolhido, para quem quer ver como se fez.",
-    "  html:",
-    "    format-links: false",
-    "    # Cores e fontes do ecossistema EAPA.",
-    "    theme: [cosmo, ocean.scss]",
-    "    title-block-banner: \"#0F3B5F\"",
-    "    title-block-banner-color: \"white\"",
-    "    toc: true",
-    "    toc-location: left",
-    "    toc-depth: 2",
-    "    toc-title: \"Neste caderno\"",
-    "    number-sections: true",
-    "    # Um único arquivo HTML, fácil de compartilhar.",
-    "    embed-resources: true",
-    "    # Exibe o código, recolhido; o menu no canto mostra ou esconde tudo.",
-    "    echo: true",
-    "    code-fold: true",
-    "    code-summary: \"Código\"",
-    "    code-tools: true",
-    "    code-copy: true",
-    "    df-print: kable",
-    "    fig-width: 5.2",
-    "    fig-height: 3.2",
-    "    fig-align: center",
-    "    smooth-scroll: true",
-    "execute:",
-    "  # No Word, apresenta os resultados sem exibir o código.",
-    "  echo: false",
-    "  warning: false",
-    "  message: false",
-    "editor_options:",
-    "  chunk_output_type: console",
-    "---",
-    ""
-  )
-}
-
-exportacao_gerar_qmd <- function(manifesto, titulo_projeto = "Relatório de análise",
-                                 registro_bases = list(), pipeline = list(),
-                                 base_externa = NULL, import_info = list(),
-                                 templates_dir = "templates") {
-  manifesto <- exportacao_sem_execucoes_repetidas(manifesto)
-  if (exportacao_anova_simples(manifesto)) {
-    return(exportacao_modelo_anova("relatorio.qmd", manifesto, import_info, templates_dir,
-                                    pipeline, registro_bases, base_externa))
-  }
-  globais <- manifesto$secoes_globais %||% list()
-  planilha <- exportacao_nome_planilha(import_info)
-  incluidas <- Filter(function(x) isTRUE(x$incluir_word), manifesto$execucoes %||% list())
-  sugestoes <- if (length(incluidas) == 1L && exportacao_regressao_simples(incluidas[[1]]))
-    exportacao_textos_regressao(incluidas[[1]], import_info) else list()
-  texto_ou_lembrete <- function(texto, lembrete, secao) {
-    if (nzchar(trimws(texto %||% ""))) texto else
-      sugestoes[[secao]] %||% exportacao_nota(lembrete)
-  }
-
-  linhas <- c(
-    exportacao_yaml_qmd(titulo_projeto, globais),
-    exportacao_nota(
-      "GUIA DE LEITURA DESTE ARQUIVO",
-      "Este é um documento de programação literária: texto e código no mesmo",
-      "arquivo, na ordem em que a análise é pensada. Na seta do Render, escolha",
-      "Word, para o leitor, ou HTML, para o caderno do pesquisador. O HTML é para",
-      "quem quer ver o código. Comentários como este não saem em nenhum dos dois.",
-      "",
-      "O código dos chunks é copiado de R/analise.R, onde mora com as",
-      "explicações. Aqui ele aparece limpo, e a primeira linha de cada chunk",
-      "(# fonte: ...) diz de quais trechos do script ele veio. Edita-se o",
-      "código lá, nunca aqui; depois, roda-se o chunk `atualizar`.",
-      "",
-      "As opções #| no começo de cada chunk dizem ao Quarto o que fazer com ele:",
-      "  include: false  roda, mas não mostra nem código nem resultado;",
-      "  output: false   roda e esconde o resultado (o código aparece no HTML);",
-      "  eval: false     não roda no Render, só fica para leitura;",
-      "  results: asis   o resultado é markdown pronto (tabelas e narrativa)."
-    ),
-    "",
-    "```{r}",
-    "#| label: codigo-do-script",
-    "#| include: false",
-    "# Conferência, no Render: para se o código daqui estiver diferente do que",
-    "# está em R/analise.R, para o relatório nunca sair desatualizado.",
-    "source(here::here(\"R\", \"funcoes.R\"))",
-    "conferir_codigo()",
-    "```",
-    "",
-    "```{r}",
-    "#| label: atualizar",
-    "#| eval: false",
-    "# Editou R/analise.R? Rode este chunk (Ctrl+Shift+Enter). Ele traz o código",
-    "# novo, sem os comentários, para dentro dos chunks abaixo. Não roda no Render.",
-    "source(here::here(\"R\", \"funcoes.R\"))",
-    "atualizar_codigo()",
-    "```",
-    "",
-    exportacao_nota(
-      "Os dois chunks abaixo preparam o terreno e não aparecem em nenhuma saída",
-      "(include: false). O `instalar` roda uma vez, em computador novo; o",
-      "`pacotes` roda a cada Render."
-    ),
-    exportacao_casca_chunk("instalar", opcoes = c("#| include: false", "#| eval: false")),
-    "",
-    exportacao_casca_chunk("pacotes", opcoes = "#| include: false"),
-    "",
-    "# Introdução",
-    "",
-    texto_ou_lembrete(
-      globais$introducao,
-      "Escreva aqui a introdução: o contexto, a pergunta e por que ela importa.", "introducao"
-    ),
-    "",
-    "# Material e métodos",
-    "",
-    "## Os dados",
-    "",
-    sprintf("A entrada original está em `dados/brutos/%s`. A receita de importação e preparo está em `R/analise.R`, para estudo e conferência; este relatório usa as bases preparadas em RDS.", planilha),
-    "",
-    exportacao_nota(
-      "Um chunk de trabalho: roda no Render, mas o leitor do Word vê só o",
-      "parágrafo acima (output: false). No caderno HTML o código aparece,",
-      "recolhido. É o padrão de todo chunk que prepara sem apresentar."
-    ),
-    exportacao_casca_chunk("carregar-compartilhada", opcoes = "#| output: false"),
-    "",
-    "## Preparo dos dados",
-    "",
-    "As operações estruturais e a Trilha de Preparo foram conferidas na exportação. O script permite refazê-las e comparar os dados com a base compartilhada salva. Alterar a receita não altera os RDS automaticamente: confira e salve as bases antes de renderizar com o novo preparo.",
-    "",
-    "Cada análise lê sua base compartilhada ou derivada já preparada, sem repetir os tratamentos no relatório.",
-    "",
-    "## Análise dos dados",
-    "",
-    texto_ou_lembrete(
-      globais$metodos,
-      "Descreva aqui os métodos: o que cada análise testa e a que nível de significância.", "metodos"
-    ),
-    "",
-    exportacao_metodos_por_analise(manifesto),
-    "",
-    "# Resultados",
-    ""
-  )
-
-  incluidas <- Filter(function(x) isTRUE(x$incluir_word), manifesto$execucoes %||% list())
-  if (!length(incluidas)) {
-    linhas <- c(linhas, "*Nenhuma execução foi selecionada para o relatório.*", "")
-  }
-  raizes <- exportacao_raizes_chunk(manifesto$execucoes %||% list())
-  primeira <- TRUE
-  for (item in incluidas) {
-    raiz <- if (item$id %in% names(raizes)) unname(raizes[[item$id]]) else
-      exportacao_slug_chunk(item$id, "analise")
-    # O objeto do resultado leva o nome da análise (`anova_profundidade_m`),
-    # não o ID interno da execução.
-    variavel <- exportacao_nome_resultado(raiz)
-    vivo <- exportacao_codigo_vivo(item)
-    if (identical(item$tipo, "anova_um_fator")) {
-      linhas <- c(linhas, exportacao_qmd_anova_acompanhada(item, raiz, import_info, templates_dir))
-      next
-    }
-    if (exportacao_regressao_simples(item)) {
-      linhas <- c(linhas, exportacao_qmd_regressao(item, raiz))
-      next
-    }
-    linhas <- c(
-      linhas,
-      paste0("## ", item$titulo),
-      "",
-      sprintf("**Pergunta:** %s  ", exportacao_pergunta(item)),
-      sprintf("**Base utilizada:** `%s`  ", item$base_objeto),
-      sprintf("**Execução registrada:** `%s`", item$id),
-      "",
-      if (primeira) exportacao_nota(
-        "Cada análise segue o mesmo desenho. Um chunk de trabalho reúne três",
-        "trechos do script, porque não há texto entre eles: a base da análise,",
-        "a análise passo a passo e o resultado pela função da Trilha. Depois,",
-        "um chunk por componente mostra o que você escolheu para o relatório,",
-        "cada um sob o seu título."
-      ) else NULL,
-      if (vivo) {
-        exportacao_casca_chunk(
-          raiz,
-          fontes = paste0(raiz, c("-carregar-base", "-analise", "-resultado")),
-          opcoes = "#| output: false"
-        )
-      } else {
-        c(
-          exportacao_casca_chunk(
-            raiz,
-            fontes = paste0(raiz, c("-carregar-base", "-resultado")),
-            opcoes = "#| output: false"
-          ),
-          "",
-          exportacao_nota(
-            "O passo a passo desta análise ainda não foi validado: o chunk fica",
-            "só para leitura (eval: false) e o resultado vem do chunk acima."
-          ),
-          exportacao_casca_chunk(paste0(raiz, "-analise"), opcoes = "#| eval: false")
-        )
-      },
-      ""
-    )
-    primeira <- FALSE
-    # O caderno examina os pressupostos antes de apresentar os resultados.
-    componentes_estudo <- intersect(item$saidas_word, c("pressupostos", "diagnosticos"))
-    for (componente in componentes_estudo) {
-      linhas <- c(linhas, exportacao_chunk_componente(item$id, componente,
-        raiz_chunk = raiz, tipo = item$tipo, execucao = item))
-    }
-    if (item$tipo %in% c("teste_t_two_ind", "regressao_linear")) {
-      linhas <- c(linhas, ':::: {.content-visible when-format="html"}', "",
-        paste("### Exploração e pressupostos:", item$titulo), "",
-        if (identical(item$tipo, "teste_t_two_ind")) "O boxplot permite conferir a distribuição e os pontos de cada grupo. Nos resíduos versus valores ajustados, compare a dispersão nas duas faixas e procure valores extremos. No Q-Q por grupo, desvios da reta podem indicar assimetria ou caudas diferentes da normal. A dispersão dos resíduos absolutos complementa a avaliação de variâncias pelo Levene; ela não escolhe automaticamente Student ou Welch. A independência depende do delineamento." else
-        "Os diagnósticos correspondem aos modelos realmente ajustados, separados por categoria quando há retas por grupo. Procure curvatura e funil nos resíduos versus ajustados, desvios da reta no Q-Q e mudanças de dispersão no gráfico de homocedasticidade. Distâncias de Cook elevadas sinalizam observações para investigação, não remoção automática. A independência depende do delineamento.", "")
-      figuras <- setdiff(names(exportacao_figuras_estudo_t),
-        if (identical(item$tipo, "teste_t_two_ind")) "grafico_influencia" else "grafico_caixa")
-      for (componente in figuras) {
-        linhas <- c(linhas, exportacao_chunk_componente(item$id, componente, raiz_chunk = raiz, tipo = item$tipo, execucao = item))
-      }
-      linhas <- c(linhas, "::::", "")
-    }
-    linhas <- c(linhas, "### Resultados finais", "")
-    for (componente in setdiff(item$saidas_word, componentes_estudo)) {
-      linhas <- c(
-        linhas,
-        exportacao_chunk_componente(item$id, componente,
-                                    raiz_chunk = raiz, tipo = item$tipo, execucao = item)
-      )
-    }
-
-  }
-  c(
-    linhas,
-    "# Discussão",
-    "",
-    texto_ou_lembrete(
-      globais$discussao,
-      "Escreva aqui a discussão: o que os resultados dizem, comparados ao que se esperava.", "discussao"
-    ),
-    "",
-    "# Conclusão",
-    "",
-    texto_ou_lembrete(
-      globais$conclusao,
-      "Escreva aqui a conclusão, em poucas frases, respondendo à pergunta da introdução.", "conclusao"
-    ),
-    "",
-    if (any(vapply(incluidas, exportacao_regressao_simples, logical(1))))
-      c("# Referências {.unnumbered}", "", "::: {#refs}", ":::", ""),
-    exportacao_nota(
-      "Uma cerca de dois-pontos com a condição when-format=\"html\" faz um trecho",
-      "existir só no caderno HTML; no Word o Quarto o remove antes de gerar."
-    ),
-    ":::: {.content-visible when-format=\"html\"}",
-    "::: callout-note",
-    "## Sobre este documento",
-    "",
-    "Este relatório lê as bases preparadas em RDS e refaz cada análise. A importação e o preparo completos estão em `R/analise.R`, para estudo e conferência. O mesmo `.qmd` gera o Word para o leitor e este caderno em HTML. Reinicie o R e escolha o formato na seta do Render. Para ver um passo intermediário, rode seu chunk no RStudio.",
-    ":::",
-    "::::",
-    ""
-  )
-}
-
-exportacao_tabela_bases <- function(registro_bases, cache_bases, registro_execucoes,
-                                    revisao_origem) {
-  usos <- function(id) sum(vapply(
-    registro_execucoes,
-    function(execucao) identical(execucao$base_id, id), logical(1)
-  ))
-  linhas <- list(data.frame(
-    Base = "Base compartilhada", Objeto_R = "dados_analise",
-    Tipo = "compartilhada", Estado = "Atualizada", Execucoes = usos("dados_analise"),
-    check.names = FALSE
-  ))
-  for (base in registro_bases) {
-    estado <- if (identical(base$estado, "pronta")) {
-      bases_estado_cache(base, bases_cache_obter(cache_bases, base$id), revisao_origem)
-    } else {
-      "Em preparo"
-    }
-    linhas[[length(linhas) + 1L]] <- data.frame(
-      Base = base$nome_amigavel, Objeto_R = base$nome_r,
-      Tipo = "derivada", Estado = estado, Execucoes = usos(base$id),
-      check.names = FALSE
-    )
-  }
-  do.call(rbind, linhas)
-}
-
-exportacao_manifesto_markdown <- function(manifesto) {
-  linhas <- c(
-    "# Manifesto editorial",
-    "",
-    sprintf("- Execuções preservadas no Projeto R: %d", manifesto$total_execucoes),
-    sprintf("- Execuções incluídas no relatório: %d", manifesto$total_word),
-    ""
-  )
-  for (item in manifesto$execucoes) {
-    linhas <- c(
-      linhas,
-      sprintf("## %s — %s", item$id, item$titulo),
-      "",
-      sprintf("- Base: `%s`", item$base_objeto),
-      sprintf("- Incluída no relatório: %s", if (item$incluir_word) "sim" else "não"),
-      sprintf("- Conteúdo do relatório: %s", if (length(item$saidas_word)) paste(item$saidas_word, collapse = ", ") else "nenhum"),
-      sprintf("- Dependência: %s", item$estado_dependencia),
-      ""
-    )
-  }
-  linhas
-}
-
-exportacao_salvar_dataframe <- function(df, caminho_rds, caminho_csv = NULL) {
-  saveRDS(as.data.frame(df), caminho_rds)
-  if (!is.null(caminho_csv)) {
-    utils::write.csv(as.data.frame(df), caminho_csv, row.names = FALSE, fileEncoding = "UTF-8")
-  }
-}
+# ---- O projeto ---------------------------------------------------------------
 
 #' Grava a planilha de entrada do projeto exportado
 #'
@@ -10411,147 +7657,6 @@ exportacao_salvar_planilha <- function(df, caminho, aba = "dados") {
     TRUE
   }, error = function(e) stop(paste("Não foi possível gravar", basename(caminho), ":", conditionMessage(e)), call. = FALSE))
   invisible(isTRUE(gravou))
-}
-
-#' README do projeto exportado
-#'
-#' Explica o percurso dos dados em uma leitura: onde a base compartilhada nasce,
-#' onde cada base derivada é construída e o que o relatório faz.
-exportacao_leiame_projeto <- function(nome_projeto, import_info = list()) {
-  planilha <- exportacao_nome_planilha(import_info)
-  c(
-    paste0("# ", nome_projeto), "",
-    "Projeto de análise gerado pela Trilha. Ele tem a mesma estrutura do",
-    "EAPACaderno, o projeto-modelo do ecossistema EAPA: uma planilha entra, um",
-    "documento faz tudo, um relatório em Word sai. A diferença é que aqui a",
-    "análise já foi feita: você a montou na Trilha, e o projeto a refaz em",
-    "código, para você ler, rodar e adaptar. O Word não vem pronto de",
-    "propósito: ele nasce aqui, no RStudio, quando você clica em Render, e é",
-    "assim que se vê de onde cada tabela e cada frase saem.", "",
-    sprintf("Origem: `%s`, aba `%s`. O Excel exportado contém somente os valores dessa aba, antes do preparo.",
-      exportacao_arquivo_origem(import_info, planilha), exportacao_aba_planilha(import_info)), "",
-    "Use R 4.3 ou posterior, RStudio e Quarto. A instalação inicial requer internet.", "",
-    "## A estrutura", "",
-    "```",
-    paste0(nome_projeto, "/"),
-    "│",
-    "├── projeto_analise.Rproj     abra o projeto por aqui (define a raiz para o here)",
-    "├── README.md                 este arquivo",
-    "│",
-    "├── dados/",
-    sprintf("│   ├── brutos/%s", planilha),
-    "│   │                         valores da aba utilizada, antes do preparo. SOMENTE LEITURA",
-    "│   └── processados/",
-    "│       ├── base_compartilhada.rds   base tratada usada pelo relatório",
-    "│       ├── base_0001.rds           cada derivada utilizada, quando houver",
-    "│       ├── base_compartilhada.xlsx  a mesma base, para abrir no Excel",
-    "│       └── base_<nome>.xlsx         cada derivada utilizada, quando houver",
-    "│",
-    "├── R/",
-    "│   ├── analise.R             O CÓDIGO, comentado passo a passo: é aqui que se edita",
-    "│   └── funcoes.R             funções de apoio e ligação entre script e relatório",
-    "│",
-    "├── imagens/                  fotos, esquemas e mapas que NÃO vêm do código (começa vazia)",
-    "│",
-    "├── relatorios/",
-    "│   ├── relatorio.qmd         O RELATÓRIO: o texto e o código (copiado de analise.R)",
-    "│   ├── custom-reference.docx modelo de página do Word",
-    "│   ├── ocean.scss            cores e fontes do caderno HTML",
-    "│   ├── relatorio.docx        o relatório para o leitor (gerado pelo Render)",
-    "│   └── relatorio.html        o caderno do pesquisador, com o código (gerado)",
-    "│",
-    "```", "",
-    "A separação que importa é entre **o que entra** (`dados/brutos/`,",
-    "`imagens/`), **o que a gente escreve** (`R/analise.R`,",
-    "`relatorios/relatorio.qmd`) e **o que o código gera** (`relatorio.docx`,",
-    "`relatorio.html`). Tudo da terceira categoria pode ser apagado e refeito",
-    "escolhendo cada formato na seta do Render.", "",
-    "## Onde o código mora: o script e o relatório", "",
-    "O código aparece em dois lugares, mas só se **escreve** em um. Em",
-    "`R/analise.R` ele vem com os comentários que explicam cada passo: o que o",
-    "trecho recebe, o que produz, o que conferir. No `relatorio.qmd` ele vem",
-    "limpo, só as linhas que fazem alguma coisa, para que o caderno HTML mostre",
-    "o que se fez sem a aula no meio, e para que qualquer chunk possa ser rodado",
-    "linha a linha no RStudio.", "",
-    "A ligação entre os dois é a primeira linha de cada chunk:", "",
-    "```r",
-    "# fonte: importar",
-    "```", "",
-    "Ela diz de quais trechos do script (os marcados com `## ---- nome ----`) o",
-    "chunk é feito. A regra que sustenta tudo: **o código se edita no script,",
-    "nunca no relatório.** Depois de editar, rode o chunk `atualizar`, logo no",
-    "começo do `.qmd`: ele copia o código novo para os chunks, sem os",
-    "comentários, e diz quais mudaram. Se alguém esquecer, o Render para na",
-    "primeira linha, dizendo qual chunk está diferente do script. Assim os dois",
-    "nunca divergem em silêncio.", "",
-    "Quem prefere estudar no script, estuda no script (o menu de seções do",
-    "RStudio, Ctrl+Shift+O, lista os trechos). Quem prefere o caderno, lê o",
-    "caderno e abre o script no trecho de mesmo nome quando quer saber o porquê.", "",
-    "## Como rodar", "",
-    "1. Abra `projeto_analise.Rproj` no RStudio. Isso define a raiz do projeto,",
-    "   que é o que o `here()` usa para montar os caminhos.",
-    "2. Em computador novo, rode o chunk `instalar` de `relatorios/relatorio.qmd`",
-    "   uma vez (Ctrl+Shift+Enter com o cursor nele). Ele instala só o que",
-    "   falta: `trilha` e `EAPADados` vêm do GitHub; `dplyr`, `tidyr`,",
-    "   `ggplot2`, `stringr`, `purrr`, `lubridate`, `readxl` e os demais vêm do CRAN. Faça isso",
-    "   antes do primeiro Render: o relatório usa o `here` logo na primeira linha.",
-    "3. Reinicie o R (Ctrl+Shift+F10). Na seta do **Render**, escolha **Word**",
-    "   para gerar `relatorios/relatorio.docx` e depois **HTML** para gerar",
-    "   `relatorios/relatorio.html`. Cada escolha atualiza somente aquele formato.",
-    "4. Para ver um passo isolado, rode o chunk correspondente no RStudio",
-    "   (Ctrl+Shift+Enter) ou, no script, as linhas do trecho (Ctrl+Enter). Com o",
-    "   cursor num chunk mais abaixo, Ctrl+Alt+P roda todos os anteriores.", "",
-    "Se o relatório sai com a memória limpa, a análise é reprodutível.", "",
-    "## O caminho dos dados", "",
-    sprintf("1. A planilha bruta, em `dados/brutos/%s`.", planilha),
-    "2. No script, os trechos `importar` e `tratar` reconstroem e conferem a base.",
-    "3. No relatório, `carregar-compartilhada` lê o RDS já preparado.",
-    "4. Em Resultados, cada análise lê a sua base e executa o código do script.",
-    "   Na ANOVA, há chunks separados para modelo, pressupostos, Tukey e texto.",
-    "   As tabelas e figuras usam esses objetos diretamente, como na ANOVA isolada.",
-    "   As outras análises mantêm seu código e suas funções de apresentação.", "",
-    "As bases derivadas nascem diretamente de `dados_analise`, em um único salto:",
-    "não existem ramos de ramos. Cada derivada utilizada também tem uma cópia",
-    "em Excel para consulta; a receita que a reconstrói permanece no código.", "",
-    "## Os arquivos de `dados/processados/`", "",
-    "- `base_compartilhada.rds` — base preparada, usada pelo relatório e pela conferência no script.",
-    "- `base_0001.rds` (e outros IDs) — cada derivada utilizada, preservando os tipos do R.",
-    "- `base_compartilhada.xlsx` — a base já tratada, para abrir no Excel ou",
-    "  enviar a quem não usa R. É entrega, não fonte do relatório.",
-    "- `base_<nome>.xlsx` — fotografia de cada base derivada utilizada, para consulta.",
-    "- `base_resolvida.rds` — somente registros antigos sem sequência estrutural executável.", "",
-    "O Render lê os RDS e refaz as análises. Para mudar o preparo, execute a",
-    "receita no script, confira os dados e use as linhas comentadas de `saveRDS()`",
-    "para adotar a mudança. Atualize a compartilhada e cada derivada afetada.",
-    "`atualizar_codigo()` só copia código; ele não grava bases. Os Excel continuam",
-    "representando a exportação original. Para apenas mudar a análise ou o gráfico,",
-    "basta editar o script, salvar e rodar o chunk `atualizar`.", "",
-    "## O relatório", "",
-    "Abra `relatorios/relatorio.qmd`. É um documento de programação literária:",
-    "o texto e o código na mesma ordem em que a análise é pensada, e um único",
-    "arquivo que gera o Word (para o leitor) e o caderno HTML (para quem quer",
-    "ver como se fez). Os comentários `<!-- -->` espalhados pelo fonte explicam",
-    "a organização do documento e não saem em nenhuma das saídas; o R se",
-    "explica no script.", "",
-    "O que o leitor vê e o que o pesquisador vê: chunks de trabalho rodam com",
-    "`output: false` e não entram no Word; no HTML o código deles aparece,",
-    "recolhido. Só os chunks de componente (tabelas, gráficos, narrativa) e o",
-    "texto aparecem nos dois. O projeto preserva todas as execuções",
-    "registradas no script; o relatório mostra somente as execuções selecionadas.", "",
-    "## Relação com o EAPACaderno", "",
-    "Quem conhece o EAPACaderno (o projeto-modelo do ecossistema) reconhece tudo",
-    "aqui: `here()`, o par script + relatório, dados brutos intocáveis, Word no",
-    "mesmo modelo de página. As receitas e os parâmetros estão no script;",
-    "as escolhas de apresentação estão no relatório. Não há pasta de metadados.", "",
-    "## Funções de apoio", "",
-    "A ANOVA usa `aov()`, `TukeyHSD()` e os ajudantes de `R/funcoes.R`, como",
-    "`resumir_grupo()`, `fmt()` e `flextable_ocean()`. Outras análises também",
-    "usam funções do pacote `trilha`, com ajuda em português:",
-    "", "- `trilha_executar()` — reproduz uma execução registrada;",
-    "- `trilha_conferir_base()` — compara a base reconstruída com a fotografia;",
-    "- `trilha_completos()` — remove e conta casos incompletos;",
-    "- `trilha_mostrar()` e `trilha_tabela_ocean()` — camada de apresentação."
-  )
 }
 
 # A pasta de um projeto em ClaRa, com tudo o que não depende da análise: as
@@ -10604,17 +7709,10 @@ exportacao_criar_projeto <- function(destino, nome_projeto, dados_brutos,
   }
   validacao <- exportacao_validar_manifesto(manifesto, exigir_word = FALSE)
   if (!validacao$ok) stop(paste(validacao$mensagens, collapse = " "), call. = FALSE)
-  # A rota ClaRa parte da planilha e da receita, sem fotografia. Registros
-  # antigos que só se reproduzem pela base salva saem pelo exportador geral.
-  if (exportacao_anova_usa_base_resolvida(base_externa)) {
-    manifesto$codigo_clara <- FALSE
-  }
-  # A árvore nova (R/analise.R como fonte da verdade, dois QMDs) é escolhida
-  # pela entrada do registro do molde cujo seletor aceita este manifesto.
   # A rota da ANOVA depende do número de grupos (com dois, a ClaRa faz o teste
   # t). Ele é contado na base que a análise usa, e não lido do registro:
   # registros antigos não o guardam.
-  manifesto$execucoes <- lapply(manifesto$execucoes %||% list(), function(item) {
+  manifesto$execucoes <- lapply(manifesto$execucoes, function(item) {
     if (!identical(item$tipo, "anova_um_fator")) return(item)
     base <- if (identical(item$base_tipo, "derivada")) cache_bases[[item$base_id]]$df else dados_analise
     p <- item$parametros %||% list()
@@ -10623,319 +7721,55 @@ exportacao_criar_projeto <- function(destino, nome_projeto, dados_brutos,
     item$resultado_resumo$grupos <- length(unique(as.character(base[[p$fator]][completos])))
     item
   })
+  # Uma análise só, marcada para o relatório: o molde dela. Várias (ou uma que não
+  # vai ao Word): as peças dos mesmos moldes, montadas num projeto (exportacao_varias.R).
   molde <- exportacao_molde_projeto_entrada(manifesto)
-  # Várias análises (ou uma que não vai ao Word): as peças de cada rota ClaRa,
-  # montadas num projeto só (exportacao_varias.R).
-  varias <- (is.null(molde) || isTRUE(molde$so_montador)) && exportacao_tudo_em_clara(manifesto)
-  if (varias) return(exportacao_varias_gravar(destino, nome_projeto, manifesto, import_info,
+  if (is.null(molde) || isTRUE(molde$so_montador)) return(exportacao_varias_gravar(
+    destino, nome_projeto, manifesto, import_info,
     contexto = list(dados_brutos = dados_brutos, dados_analise = dados_analise, pipeline = pipeline,
       base_externa = base_externa, registro_bases = registro_bases, cache_bases = cache_bases,
       import_info = import_info, templates_dir = templates_dir)))
-  if (isTRUE(molde$clara)) {
-    manifesto$clara <- exportacao_clara_receita(manifesto, import_info, pipeline,
-      registro_bases, base_externa, dados_analise, cache_bases)
-    # Sem R/funcoes.R no projeto, moda() e converter_datas(), quando a
-    # receita as usa, ficam definidas no roteiro e no relatório.
-    auxiliares <- exportacao_clara_auxiliares(
-      readLines(file.path(templates_dir, "clara_auxiliares.R"), encoding = "UTF-8", warn = FALSE),
-      exportacao_sanitizar_molde(manifesto$clara$script))
-    if (length(auxiliares)) {
-      manifesto$clara$script <- c(auxiliares, manifesto$clara$script)
-      qmd <- manifesto$clara$qmd
-      manifesto$clara$qmd <- c(qmd[1],
-        auxiliares[nzchar(trimws(auxiliares)) & !grepl("^\\s*#", auxiliares)], qmd[-1])
-    }
-  }
-  # A ANOVA com dois grupos sai pela rota ClaRa do teste t: também é molde novo.
-  anova_nova <- !is.null(molde) && (identical(molde$tipo, "anova_um_fator") || isTRUE(molde$clara))
 
-  if (exportacao_anova_simples(manifesto) && !anova_nova) {
-    codigo <- exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa)
-    erro_preparo <- tryCatch({
-      exportacao_conferir_preparo_anova(codigo, dados_brutos, dados_analise, manifesto, cache_bases, base_resolvida)
-      NULL
-    }, error = function(e) e)
-    if (!is.null(erro_preparo)) {
-      tem_estrutura <- nzchar(trimws(as.character(base_externa$codigo %||% "")))
-      if (!tem_estrutura || !is.null(base_externa$codigo_sequencial) ||
-          exportacao_anova_usa_base_resolvida(base_externa)) stop(erro_preparo)
-      # Uma edição pode ter partido de uma configuração de importação anterior.
-      # Nesse caso usamos a base salva, mantendo a conferência da trilha e do ramo.
-      base_externa$usar_snapshot_anova <- TRUE
-      codigo <- exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa)
-      exportacao_conferir_preparo_anova(codigo, dados_brutos, dados_analise, manifesto, cache_bases, base_resolvida)
-    }
-  } else {
-    # Confere também o exportador geral antes de escrever os arquivos.
-    # Cada ramo parte da compartilhada; nunca reutiliza o resultado do anterior.
-    itens <- manifesto$execucoes
-    if (!length(itens)) itens <- list(list(incluir_word = TRUE, base_tipo = "compartilhada"))
-    for (item in itens) {
-      item$incluir_word <- TRUE
-      plano <- list(execucoes = list(item))
-      codigo <- exportacao_preparo_anova(plano, import_info, pipeline, registro_bases, base_externa)
-      exportacao_conferir_preparo_anova(codigo, dados_brutos, dados_analise, plano, cache_bases, base_resolvida)
-    }
+  # A receita precisa dar a base que a tela mostrou, antes de escrever os arquivos.
+  exportacao_conferir_preparo_anova(
+    exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa),
+    dados_brutos, dados_analise, manifesto, cache_bases)
+
+  manifesto$clara <- exportacao_clara_receita(manifesto, import_info, pipeline,
+    registro_bases, base_externa, dados_analise, cache_bases)
+  # moda() e converter_datas(), quando a receita as usa, ficam definidas no
+  # roteiro e no relatório.
+  auxiliares <- exportacao_clara_auxiliares(
+    readLines(file.path(templates_dir, "clara_auxiliares.R"), encoding = "UTF-8", warn = FALSE),
+    exportacao_sanitizar_molde(manifesto$clara$script))
+  if (length(auxiliares)) {
+    manifesto$clara$script <- c(auxiliares, manifesto$clara$script)
+    qmd <- manifesto$clara$qmd
+    manifesto$clara$qmd <- c(qmd[1],
+      auxiliares[nzchar(trimws(auxiliares)) & !grepl("^\\s*#", auxiliares)], qmd[-1])
   }
 
   nome_projeto <- exportacao_nome_projeto(nome_projeto)
-  projeto <- file.path(destino, nome_projeto)
-  if (dir.exists(projeto)) {
-    stop("O diretório temporário do projeto já existe; gere a exportação novamente.", call. = FALSE)
-  }
-  dir.create(projeto, recursive = TRUE, showWarnings = FALSE)
-  # Imagens recebe fotos e esquemas do pesquisador, também no caminho ANOVA.
-  # Na rota ClaRa, dados/ guarda só a planilha: a base nasce da receita e a
+  projeto <- exportacao_clara_pasta(destino, nome_projeto, templates_dir)
+  # dados/ guarda só a aba importada, sem nenhum preparo: a base nasce da receita, e a
   # cópia dela para o Excel é gravada pelo script em saida/tabelas/.
-  pastas <- if (isTRUE(molde$clara)) c("dados", "R", "imagens", "relatorios") else
-    c(file.path("dados", "brutos"), file.path("dados", "processados"), "R", "imagens", "relatorios")
-  # A pasta saida/ nasce na primeira execução do script (seção 2), que cria
-  # dados/processados e saida/{tabelas,figuras,relatorios}. O projeto viaja sem
-  # ela para o ZIP não carregar pastas vazias nem artefatos de build.
-  dirs <- file.path(projeto, pastas)
-  vapply(dirs, dir.create, logical(1), recursive = TRUE, showWarnings = FALSE)
-  writeLines(
-    c(
-      "Esta pasta guarda fotos e esquemas do pesquisador (foto do local de",
-      "coleta, esquema do delineamento, mapa). Ela não é usada pelo código:",
-      "os arquivos entram nos relatórios com markdown, por exemplo:",
-      "",
-      "    ![](imagens/minha_foto.jpg)",
-      "",
-      "Nenhum arquivo daqui é alterado pela análise."
-    ),
-    file.path(projeto, "imagens", "LEIA-ME.txt"), useBytes = TRUE
-  )
-
-  # A pasta `dados/` é deliberadamente enxuta:
-  #
-  #   brutos/      a planilha bruta -> ponto de entrada do chunk importar;
-  #   processados/ base_compartilhada.rds -> fotografia, usada apenas para conferência;
-  #                base_compartilhada.xlsx -> entrega, para uso fora do R.
-  #
-  # Nada de cópias redundantes: o que o projeto sabe reconstruir, ele reconstrói.
-  pasta_bruta <- if (isTRUE(molde$clara)) "dados" else file.path("dados", "brutos")
-  caminho_bruto <- file.path(projeto, pasta_bruta, exportacao_nome_planilha(import_info))
-  # Exporta somente os valores da aba importada, antes de qualquer preparo.
-  # A pasta de trabalho original e suas outras abas ficam com o pesquisador.
-  exportacao_salvar_planilha(dados_brutos, caminho_bruto, aba = exportacao_aba_planilha(import_info))
-  # Fotografias e cópias da IDE em dados/processados/; a rota ClaRa não as leva.
-  if (!isTRUE(molde$clara)) {
-    exportacao_salvar_dataframe(
-      dados_analise, file.path(projeto, "dados", "processados", "base_compartilhada.rds")
-    )
-    exportacao_salvar_planilha(
-      dados_analise,
-      file.path(projeto, "dados", "processados", "base_compartilhada.xlsx"),
-      aba = "dados_analise"
-    )
-    # Uma cópia Excel de cada derivada usada pelas execuções do projeto.
-    # São fotografias da IDE; o Render reconstrói as bases e não as sobrescreve.
-    ids_usados <- unique(vapply(Filter(function(e) identical(e$base_tipo, "derivada"),
-      registro_execucoes), function(e) e$base_id, character(1)))
-    nomes_usados <- "base_compartilhada"
-    for (id in ids_usados) {
-      base <- bases_obter(registro_bases, id)
-      df <- cache_bases[[id]]$df
-      if (is.null(base) || is.null(df)) stop("Atualize a base derivada antes de exportar.", call. = FALSE)
-      nome <- exportacao_nome_curto(base$nome_r, padrao = "base_derivada")
-      if (nome %in% nomes_usados) nome <- paste0(nome, "_", exportacao_nome_curto(id))
-      nomes_usados <- c(nomes_usados, nome)
-      exportacao_salvar_planilha(df, file.path(projeto, "dados", "processados", paste0(nome, ".xlsx")))
-      saveRDS(as.data.frame(df), file.path(projeto, "dados", "processados",
-        exportacao_rds_base(list(base_tipo = "derivada", base_id = id))))
-    }
-  }
-  # Somente registros legados precisam da fotografia pós-estrutural.
-  if (exportacao_anova_usa_base_resolvida(base_externa)) {
-    exportacao_salvar_dataframe(
-      base_resolvida, file.path(projeto, "dados", "processados", "base_resolvida.rds")
-    )
-  }
-
-  # As funções de análise não viajam como arquivo: vêm do pacote trilha,
-  # documentadas e com ajuda em português (`?trilha_anova`). Viajam três
-  # templates: o modelo de página do Word e o tema do HTML, ao lado do
-  # relatório, e o funcoes.R com a ligação script <-> relatório.
-  templates <- if (isTRUE(molde$clara)) c(
-    # Rota ClaRa: só o Word; o tema do HTML (ocean.scss) não viaja.
-    "custom-reference.docx" = file.path("relatorios", "custom-reference.docx"),
-    "referencias.bib" = file.path("relatorios", "referencias.bib")
-  ) else if (!is.null(molde)) c(
-    "custom-reference.docx" = file.path("relatorios", "custom-reference.docx"),
-    "ocean.scss" = file.path("relatorios", "ocean.scss"),
-    "referencias.bib" = file.path("relatorios", "referencias.bib")
-  ) else c(
-    "custom-reference.docx" = file.path("relatorios", "custom-reference.docx"),
-    "ocean.scss" = file.path("relatorios", "ocean.scss"),
-    "abnt.csl" = file.path("relatorios", "abnt.csl"),
-    "referencias.bib" = file.path("relatorios", "referencias.bib"),
-    "funcoes.R" = file.path("R", "funcoes.R")
-  )
-  for (nome in names(templates)) {
-    origem <- if (nome == "funcoes.R" && exportacao_anova_simples(manifesto))
-      file.path(templates_dir, "anova_um_fator", "funcoes.R")
-    else file.path(templates_dir, nome)
-    if (!file.exists(origem)) {
-      stop(sprintf("O template '%s' do exportador não foi encontrado.", nome), call. = FALSE)
-    }
-    file.copy(origem, file.path(projeto, templates[[nome]]), overwrite = TRUE)
-  }
-  if (!is.null(molde)) {
-    # Os arquivos de apoio (funções de apresentação, estilo APA e _quarto.yml
-    # que renderiza os dois QMDs) são os da pasta de apoio da entrada do
-    # registro; as três análises migradas compartilham os da regressão. A
-    # rota ClaRa não leva R/funcoes.R: as tabelas e os números vêm da ClaRa
-    # (library(clara)).
-    apoio <- file.path(templates_dir, molde$apoio %||% "regressao_linear")
-    if (!isTRUE(molde$clara)) {
-      file.copy(
-        file.path(apoio, "funcoes.R"),
-        file.path(projeto, "R", "funcoes.R"), overwrite = TRUE
-      )
-    }
-    file.copy(
-      file.path(apoio, "apa.csl"),
-      file.path(projeto, "relatorios", "apa.csl"), overwrite = TRUE
-    )
-    # A rota ClaRa renderiza um só QMD, e todas as suas análises usam o mesmo
-    # _quarto.yml (templates/clara_quarto.yml); as outras, o da pasta de apoio.
-    quarto <- if (isTRUE(molde$clara)) file.path(templates_dir, "clara_quarto.yml")
-      else file.path(apoio, "_quarto.yml")
-    file.copy(quarto, file.path(projeto, "_quarto.yml"), overwrite = TRUE)
-  }
-  if (exportacao_anova_simples(manifesto) && !anova_nova) {
-    # A ANOVA mantém seus ajudantes de apresentação e recebe a mesma ligação
-    # script -> relatório do exportador geral, sem uma segunda implementação.
-    comuns <- readLines(file.path(templates_dir, "funcoes.R"), encoding = "UTF-8", warn = FALSE)
-    inicio <- grep("^# 5[.] Manutenção do relatório", comuns)
-    if (length(inicio) != 1L) stop("Confira as funções de atualização do relatório.", call. = FALSE)
-    cat(paste(c("", comuns[seq.int(inicio, length(comuns))], ""), collapse = "\n"),
-        file = file.path(projeto, "R", "funcoes.R"), append = TRUE)
-  }
-
-  # O preparo (trechos importar e tratar) e cada análise moram em R/analise.R;
-  # o relatório recebe o código limpo. As bases derivadas não têm fotografia
-  # em disco: são um salto reproduzível a partir de `dados_analise`, com a
-  # receita de `bases_codigo()` no trecho -base da própria análise.
-
-
-  titulo <- paste("Relatório de análise —", nome_projeto)
-  caminho_script <- file.path(projeto, "R", "analise.R")
-  if (!is.null(molde)) {
-    linhas_script <- exportacao_molde_projeto_script(
-      molde, manifesto, nome_projeto, registro_bases, pipeline, base_externa,
-      import_info, templates_dir
-    )
-    writeLines(linhas_script, caminho_script, useBytes = TRUE)
-    # Cada entrada diz quais QMDs leva: de template para o projeto. O padrão
-    # é o par HTML + Word; a rota ClaRa leva só o relatório Word.
-    documentos <- molde$documentos %||% c(relatorio_completo.qmd = "relatorio_completo.qmd",
-                                          relatorio_artigo.qmd = "relatorio_artigo.qmd")
-    for (arquivo in names(documentos)) {
-      writeLines(
-        if (isTRUE(molde$clara)) exportacao_clara_capa(
-          exportacao_molde_projeto_qmd(molde, arquivo, manifesto, titulo, import_info, templates_dir),
-          manifesto$secoes_globais) else
-          exportacao_molde_projeto_qmd(molde, arquivo, manifesto, titulo, import_info, templates_dir),
-        file.path(projeto, "relatorios", documentos[[arquivo]]), useBytes = TRUE
-      )
-    }
-    # A lista exata de pacotes do projeto (script + funções) alimenta o
-    # install.packages() do README, para bater com o que o Render vai usar.
-    # trilha, EAPADados e clara ficam de fora: são instalados do GitHub, nas
-    # linhas seguintes do README, com remotes. Na rota ClaRa não há
-    # R/funcoes.R, e os pacotes de que a ClaRa precisa vêm com ela.
-    funcoes_molde <- if (isTRUE(molde$clara)) character() else
-      readLines(file.path(templates_dir, molde$apoio %||% "regressao_linear", "funcoes.R"),
-                encoding = "UTF-8", warn = FALSE)
-    pacotes_projeto <- setdiff(
-      exportacao_molde_pacotes(c(linhas_script, funcoes_molde)),
-      c("trilha", "EAPADados", "clara", "remotes")
-    )
-    pacotes_projeto <- sort(c(pacotes_projeto, "remotes"))
-  } else {
-    writeLines(
-      exportacao_gerar_script(
-        manifesto, nome_projeto, registro_bases = registro_bases,
-        pipeline = pipeline, base_externa = base_externa, import_info = import_info,
-        templates_dir = templates_dir
-      ), caminho_script, useBytes = TRUE
-    )
-    qmd_integrado <- exportacao_gerar_qmd(
-      manifesto, titulo, registro_bases = registro_bases,
-      pipeline = pipeline, base_externa = base_externa, import_info = import_info,
-      templates_dir = templates_dir
-    )
-    ligacao <- new.env(parent = baseenv())
-    sys.source(file.path(projeto, "R", "funcoes.R"), envir = ligacao)
-    for (arquivo in c("relatorio_completo.qmd", "relatorio_artigo.qmd")) {
-      caminho_qmd <- file.path(projeto, "relatorios", arquivo)
-      writeLines(exportacao_qmd_integrado_formato(qmd_integrado, arquivo), caminho_qmd, useBytes = TRUE)
-      suppressMessages(ligacao$atualizar_codigo(qmd = caminho_qmd, script = caminho_script))
-      ligacao$conferir_codigo(qmd = caminho_qmd, script = caminho_script)
-    }
-    writeLines(c(
-      "project:", "  type: default", "  output-dir: saida", "  execute-dir: project",
-      "  render:", "    - relatorios/relatorio_completo.qmd", "    - relatorios/relatorio_artigo.qmd"
-    ), file.path(projeto, "_quarto.yml"), useBytes = TRUE)
-  }
-  writeLines(
-    c(
-      "Version: 1.0", "RestoreWorkspace: No", "SaveWorkspace: No",
-      "AlwaysSaveHistory: No", "Encoding: UTF-8"
-    ),
-    file.path(projeto, paste0(nome_projeto, ".Rproj")), useBytes = TRUE
-  )
-  leiame <- if (!is.null(molde)) {
-    exportacao_molde_projeto_readme(molde, manifesto, nome_projeto, import_info,
-                                    templates_dir, pacotes = pacotes_projeto)
-  } else if (exportacao_anova_simples(manifesto)) {
-    exportacao_modelo_anova("README.md", manifesto, import_info, templates_dir, pipeline, registro_bases, base_externa)
-  } else {
-    exportacao_leiame_projeto(nome_projeto, import_info)
-  }
-  if (is.null(molde)) {
-    leiame <- gsub("relatorio.qmd", "relatorio_completo.qmd", leiame, fixed = TRUE)
-    leiame <- sub("Na seta do **Render**, escolha **Word**", "Para Word, abra relatorios/relatorio_artigo.qmd e clique em **Render**", leiame, fixed = TRUE)
-    leiame <- sub("o texto e o código na mesma ordem em que a análise é pensada, e um único", "O texto e o código seguem a ordem da análise; cada formato tem seu próprio", leiame, fixed = TRUE)
-    leiame <- sub("arquivo que gera o Word (para o leitor) e o caderno HTML (para quem quer", "arquivo: relatorio_artigo.qmd gera Word; relatorio_completo.qmd gera HTML para", leiame, fixed = TRUE)
-    leiame <- c(
-      "# Projeto R integrado",
-      "",
-      "Abra o .Rproj. O código comentado fica em R/analise.R.",
-      "Renderize relatorios/relatorio_completo.qmd para HTML e relatorios/relatorio_artigo.qmd para Word.",
-      "Os documentos gerados ficam em saida/relatorios/. Cada Render reconstrói os resultados da seleção.",
-      "Nesta rota, após editar o script, atualize os chunks dos dois QMDs com atualizar_codigo(qmd = ...).",
-      "A rota integrada ainda usa funções do pacote trilha para reconstruir as análises.",
-      "", leiame
-    )
-  }
-  leiame <- gsub("projeto_analise.Rproj", paste0(nome_projeto, ".Rproj"), leiame, fixed = TRUE)
-  leiame <- gsub("projeto.Rproj", paste0(nome_projeto, ".Rproj"), leiame, fixed = TRUE)
-  leiame <- sub("^projeto/$", paste0(nome_projeto, "/"), leiame)
-  # A ficha de planejamento viaja como objeto salvo em dados/ (contrato 1), sem pasta nova.
-  # A ficha permanece na IDE; o Projeto R conserva apenas os arquivos do molde.
-  writeLines(leiame, file.path(projeto, "README.md"), useBytes = TRUE)
-
+  exportacao_salvar_planilha(dados_brutos, file.path(projeto, "dados", exportacao_nome_planilha(import_info)),
+                             aba = exportacao_aba_planilha(import_info))
+  script <- exportacao_molde_projeto_script(molde, manifesto, nome_projeto, registro_bases, pipeline,
+                                            base_externa, import_info, templates_dir)
+  writeLines(script, file.path(projeto, "R", "analise.R"), useBytes = TRUE)
+  relatorio <- exportacao_molde_projeto_qmd(molde, "relatorio.qmd", manifesto, "", import_info, templates_dir)
+  writeLines(exportacao_clara_capa(relatorio, manifesto$secoes_globais),
+             file.path(projeto, "relatorios", "relatorio.qmd"), useBytes = TRUE)
+  # A lista exata de pacotes do roteiro alimenta o install.packages() do README. A clara
+  # fica de fora: vem do GitHub, na linha seguinte, com remotes.
+  pacotes <- sort(c(setdiff(exportacao_molde_pacotes(script), c("trilha", "clara", "remotes")), "remotes"))
+  writeLines(exportacao_molde_projeto_readme(molde, manifesto, nome_projeto, import_info, templates_dir,
+                                             pacotes = pacotes),
+             file.path(projeto, "README.md"), useBytes = TRUE)
   projeto
 }
 
-# A rota integrada conserva seus cálculos e publica dois documentos independentes.
-# O nome explícito em cada ligação evita conferir acidentalmente o outro QMD.
-exportacao_qmd_integrado_formato <- function(linhas, arquivo) {
-  inicio_docx <- match("  docx:", linhas)
-  inicio_html <- match("  html:", linhas)
-  fim_formatos <- match("execute:", linhas)
-  if (anyNA(c(inicio_docx, inicio_html, fim_formatos))) stop("Confira os formatos do relatório integrado.")
-  remover <- if (identical(arquivo, "relatorio_completo.qmd")) inicio_docx else inicio_html
-  limites <- sort(c(inicio_docx, inicio_html, fim_formatos))
-  proximo <- limites[limites > remover][1]
-  linhas <- linhas[-seq.int(remover, proximo - 1L)]
-  linhas <- sub('conferir_codigo()', sprintf('conferir_codigo(qmd = here::here("relatorios", "%s"))', arquivo), linhas, fixed = TRUE)
-  linhas <- sub('atualizar_codigo()', sprintf('atualizar_codigo(qmd = here::here("relatorios", "%s"))', arquivo), linhas, fixed = TRUE)
-  linhas
-}
 
 exportacao_empacotar_projeto <- function(file, ...) {
   raiz <- tempfile("trilha_projeto_")
@@ -10948,7 +7782,6 @@ exportacao_empacotar_projeto <- function(file, ...) {
   )
   invisible(file)
 }
-
 
 
 # Idioma e dimensões usados pelas tabelas de preparo; filtros são apenas visuais.

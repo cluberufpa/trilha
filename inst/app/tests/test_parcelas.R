@@ -113,13 +113,6 @@ for (caso in casos[c("verao", "blocos")]) {
   motor <- trilha_parcelas_subdivididas(caso$dados, item$parametros)
   stopifnot(isTRUE(all.equal(motor$tabela$F[match(k[2], motor$tabela$Fonte)], referencia[1])),
             inherits(motor$grafico, "ggplot"), !grepl("*", motor$narrativa, fixed = TRUE))
-
-  ambiente <- new.env()
-  ambiente$dados <- ambiente$dados_analise <- caso$dados
-  invisible(utils::capture.output(eval(
-    parse(text = exportacao_codigo_estudo(item, incluir_carregamento = FALSE)), ambiente)))
-  dentro <- summary(ambiente$modelo_parcelas)[["Error: Within"]][[1]]
-  stopifnot(isTRUE(all.equal(dentro[["F value"]][1:2], referencia[2:3])))
 }
 
 cat("OK: parcelas subdivididas em ClaRa, da tela à rota do Projeto R.\n")

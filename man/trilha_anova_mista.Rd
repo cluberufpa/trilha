@@ -18,8 +18,8 @@ Lista com narrativa, tabelas, gráfico, pressupostos e o resultado.
 }
 \description{
 Compara as médias dos grupos quando cada unidade independente (tanque, rio,
-praia) foi medida em várias subamostras. É o motor do projeto com várias
-análises; os números e as frases são os de \code{clara::comparar_medias()} com
+praia) foi medida em várias subamostras. É o motor dos projetos exportados até
+a 0.3.50; os números e as frases são os de \code{clara::comparar_medias()} com
 \code{unidade}: a ANOVA das médias por unidade, com o modelo misto ao lado, para
 conferir, e a conta que trata cada subamostra como réplica, marcada como erro.
 }

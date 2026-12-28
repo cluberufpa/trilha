@@ -39,15 +39,12 @@ for (alternativa in c("two.sided", "greater", "less")) {
   })
 }
 
-# O teste t sai pela rota ClaRa, a padrão; só o exportador a desliga, nos
-# registros antigos com fotografia da base, e aí sai pelo exportador geral.
+# O teste t sai pela rota ClaRa.
 manifesto <- list(secoes_globais = list(), execucoes = list(e = list(
   tipo = "teste_t_two_ind", incluir_word = TRUE,
   parametros = list(resposta = "peso_g", grupo = "racao", variancias_iguais = TRUE,
                     alternativa = "greater", nivel_confianca = .95))))
 stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, "teste_t_clara"))
-manifesto$codigo_clara <- FALSE
-stopifnot(is.null(exportacao_molde_projeto_entrada(manifesto)))
 
 # Uma amostra e pareado também rodam a ClaRa, com a chamada que o projeto
 # escreve. No pareado, a diferença é Depois (variável 2) menos Antes (1).

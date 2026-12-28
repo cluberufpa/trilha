@@ -1,48 +1,21 @@
-# Execute de inst/app. Unidade de exportacao_sanitizar_molde(): as chamadas
-# que a rota legada escreve com o pacote local são reescritas para as funções
-# equivalentes de R/funcoes.R (moda, converter_datas) e os comentários que
-# citam a IDE ganham texto neutro — sem tocar na conferência
-# (trilha_conferir_base) nem em outras chamadas com pacote.
+# Execute de inst/app. exportacao_sanitizar_molde(): na tela, a receita chama
+# funções do pacote trilha; no projeto, moda() e converter_datas() vão definidas
+# no próprio roteiro. As demais chamadas com pacote ficam como estão.
 for (arquivo in c("registro_tratamentos.R", "registro_bases.R", "registro_execucoes.R",
                   "registro_comunicacao.R", "exportacao_comunicacao.R")) {
   source(file.path("modules", arquivo), encoding = "UTF-8")
 }
-
-entrada <- c(
-  "# Datas: use trilha::converter_datas(); ajuda em ?trilha::converter_datas.",
+saida <- exportacao_sanitizar_molde(c(
   "dados <- dados |> dplyr::mutate(data = trilha::converter_datas(data))",
   "dados <- dados |> dplyr::mutate(peso_log = trilha::trilha_moda(peso))",
   "dados <- dados |> dplyr::mutate(grupo = trat_moda(grupo))",
   "dados <- dados |> dplyr::mutate(quando = converter_data(quando))",
-  "trilha_conferir_base(dados, here(\"dados\", \"processados\", \"base_compartilhada.rds\"), rotulo = \"Base\")",
-  "# A Trilha também exportou uma fotografia de `dados_analise`. A função",
-  "# Houve mudança estrutural promovida na Trilha (Pivotar/Separar ou",
-  "# viu na tela, o script carrega a fotografia materializada na exportação.",
-  "# Escolhas da importação e reestruturações, na ordem registrada na IDE.",
-  "# a receita registrada na Trilha. Sai dados_da_analise, lido adiante.",
-  "dados <- EAPADados::isoproteica_bagre",
-  "dados <- trilha::funcao_que_nao_existe(dados)"
-)
+  "dados <- clara::carregar_dados(\"pinguins\")"))
+stopifnot(identical(saida, c(
+  "dados <- dados |> dplyr::mutate(data = converter_datas(data))",
+  "dados <- dados |> dplyr::mutate(peso_log = moda(peso))",
+  "dados <- dados |> dplyr::mutate(grupo = moda(grupo))",
+  "dados <- dados |> dplyr::mutate(quando = converter_datas(quando))",
+  "dados <- clara::carregar_dados(\"pinguins\")")))
 
-saida <- exportacao_sanitizar_molde(entrada)
-
-stopifnot(
-  identical(saida[1], "# Datas: use converter_datas(), definida em R/funcoes.R."),
-  identical(saida[2], "dados <- dados |> dplyr::mutate(data = converter_datas(data))"),
-  identical(saida[3], "dados <- dados |> dplyr::mutate(peso_log = moda(peso))"),
-  identical(saida[4], "dados <- dados |> dplyr::mutate(grupo = moda(grupo))"),
-  identical(saida[5], "dados <- dados |> dplyr::mutate(quando = converter_datas(quando))"),
-  # A conferência do molde é trilha_conferir_base() e NÃO é reescrita.
-  identical(saida[6], entrada[6]),
-  # Comentários dos trechos compartilhados, com texto neutro no molde.
-  identical(saida[7], "# O projeto traz uma fotografia de `dados_analise` em dados/processados/. A função"),
-  identical(saida[8], "# Houve mudança estrutural (Pivotar/Separar ou"),
-  identical(saida[9], "# viu na tela, o script carrega a fotografia que acompanha o projeto."),
-  identical(saida[10], "# Escolhas da importação e reestruturações, nesta ordem:"),
-  identical(saida[11], "# a receita registrada. Sai dados_da_analise, lido adiante."),
-  # Chamadas com pacote fora da lista ficam intactas (EAPADados, outras).
-  identical(saida[12], entrada[12]),
-  identical(saida[13], entrada[13])
-)
-
-cat("OK: exportacao_sanitizar_molde reescreve moda/converter_datas e os comentários da IDE, preservando trilha_conferir_base e as demais chamadas com pacote.\n")
+cat("OK: exportacao_sanitizar_molde reescreve moda e converter_datas e preserva as demais chamadas.\n")

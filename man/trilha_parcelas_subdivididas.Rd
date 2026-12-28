@@ -18,7 +18,7 @@ Lista com narrativa, tabelas, gráfico, pressupostos e o resultado.
 }
 \description{
 Compara dois fatores quando um deles foi aplicado à parcela inteira (o
-tanque) e o outro, às partes dela. É o motor do projeto com várias análises; os
+tanque) e o outro, às partes dela. É o motor dos projetos exportados até a 0.3.50; os
 números e as frases são os de \code{clara::comparar_fatores()} com \code{parcela}: a
 ANOVA com dois erros, com o modelo misto ao lado, para conferir.
 }

@@ -18,7 +18,7 @@ Lista com narrativa, tabela, comparações, gráfico e diagnóstico.
 }
 \description{
 Compara três ou mais condições observadas nos mesmos indivíduos ou blocos,
-pelos postos. É o motor do projeto com várias análises; os números e as frases
+pelos postos. É o motor dos projetos exportados até a 0.3.50; os números e as frases
 são os de \code{clara::comparar_medianas()} com \code{individuo}. A base deve estar no
 formato longo; o bloco sem todas as condições sai da análise.
 }

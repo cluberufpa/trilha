@@ -17,6 +17,6 @@ trilha_correlacao(dados, p)
 Lista com narrativa, tabela, gráfico, pressupostos e o teste.
 }
 \description{
-Mede quanto duas variáveis numéricas variam juntas. É o motor do projeto com
-várias análises; a tela e o projeto de uma análise só usam a ClaRa.
+Mede quanto duas variáveis numéricas variam juntas. É o motor dos projetos
+exportados até a 0.3.50; a tela e os projetos novos usam a ClaRa.
 }

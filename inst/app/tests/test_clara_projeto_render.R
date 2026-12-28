@@ -1420,7 +1420,7 @@ casos <- list(
   )
 )
 
-rotas <- Filter(function(entrada) isTRUE(entrada$clara), molde_projeto_registro)
+rotas <- molde_projeto_registro
 # As que só saem pelo montador (R comum) são conferidas nos projetos com várias análises.
 source(file.path("..", "..", "R", "descrevendo_dados.R"), encoding = "UTF-8")  # o código da exploração
 source(file.path("tests", "casos_varias_analises.R"), encoding = "UTF-8")
@@ -1429,11 +1429,10 @@ tipos_varios <- unlist(lapply(casos_varios, function(caso) vapply(caso$itens, `[
 stopifnot(all(is.element(vapply(rotas[so_montador], `[[`, character(1), "tipo"), tipos_varios)))
 rotas <- rotas[!so_montador]
 stopifnot(length(rotas) >= 2L)
-# Uma descrição registrada antes da ClaRa (metricas, sem medida) segue no
-# caminho antigo.
+# Uma descrição registrada antes da ClaRa (metricas, sem medida) não tem molde.
 antiga <- item_descricao("massa_g", character(), "media")
 antiga$parametros <- list(variaveis = "massa_g", grupo = "none", metricas = list(media = TRUE))
-stopifnot(!exportacao_descricao_clara_aceita(list(execucoes = list(execucao_0001 = antiga), codigo_clara = TRUE)))
+stopifnot(!exportacao_descricao_clara_aceita(list(execucoes = list(execucao_0001 = antiga))))
 sem_caso <- setdiff(vapply(rotas, `[[`, character(1), "pasta"), intersect(names(casos), names(rotas_info)))
 if (length(sem_caso)) {
   stop("Rota ClaRa sem caso neste teste: ", paste(sem_caso, collapse = ", "), call. = FALSE)
@@ -1472,8 +1471,7 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
   info$tabela <- caso$tabela %||% info$tabela
   info$resumo <- caso$resumo %||% info$resumo
   rotulo <- paste(entrada$pasta, nome_caso)
-  manifesto <- list(execucoes = list(execucao_0001 = caso$item), secoes_globais = list(),
-                    codigo_clara = TRUE)
+  manifesto <- list(execucoes = list(execucao_0001 = caso$item), secoes_globais = list())
   stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, entrada$pasta))
   # A base da análise: a compartilhada ou o ramo do caso.
   base_caso <- if (is.null(caso$ramo)) caso$dados else caso$ramo$cache[[1]]$df
@@ -1622,6 +1620,9 @@ for (nome_caso in names(casos_varios)) {
     all(vapply(bases, function(x) sum(startsWith(script, paste(x, "<- "))) == 1L &&
                  sum(startsWith(script, sprintf("stopifnot(nrow(%s) == ", x))) == 1L, logical(1))),
     sum(relatorio == "# Resultados") == 1L, sum(relatorio == "# Referências") == 1L,
+    # O R e o ggplot2 se dizem uma vez só nos métodos.
+    sum(grepl("As análises foram feitas no R", relatorio, fixed = TRUE)) <= 1L,
+    sum(grepl("@wickham2016", relatorio, fixed = TRUE)) <= 1L,
     # Só as marcadas vão ao relatório; todas ficam no roteiro.
     identical(unname(vapply(objetos, function(x) any(grepl(x, relatorio, fixed = TRUE)), logical(1))), no_word),
     !any(grepl("EAPADados|trilha::", c(script, relatorio, leiame))),

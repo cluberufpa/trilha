@@ -134,7 +134,7 @@ varios_projeto <- function(caso, destino, nome, quais = seq_along(caso$itens)) {
     base_resolvida = caso$dados, dados_analise = preparada, pipeline = if (is.null(caso$trilha)) list() else caso$trilha,
     base_externa = NULL, registro_bases = do.call(c, lapply(caso$bases, `[[`, "bases")),
     cache_bases = do.call(c, lapply(caso$bases, `[[`, "cache")), registro_execucoes = itens,
-    manifesto = list(execucoes = itens, codigo_clara = TRUE,
+    manifesto = list(execucoes = itens, 
                      secoes_globais = if (is.null(caso$secoes)) list() else caso$secoes),
     revisao_origem = 1L, import_info = list(source = "local", file_name = caso$arquivo), templates_dir = "templates")
 }

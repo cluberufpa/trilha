@@ -123,28 +123,19 @@ for (caso in casos) {
   stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, "contagem_clara"),
             exportacao_validar_manifesto(manifesto)$ok)
   motor <- trilha_executar(list(tipo = tipo, parametros = item$parametros), caso$dados)
-  ambiente <- new.env()
-  ambiente$dados <- ambiente$dados_analise <- caso$dados
-  invisible(utils::capture.output(eval(
-    parse(text = exportacao_codigo_estudo(item, incluir_carregamento = FALSE)), ambiente)))
   stopifnot(isTRUE(all.equal(utils::tail(motor$tabela[["Razão de taxas"]], 1), caso$rt, tolerance = 1e-5)),
-            inherits(motor$grafico, "ggplot"), !grepl("*", motor$narrativa, fixed = TRUE),
-            isTRUE(all.equal(unname(exp(utils::tail(stats::coef(ambiente$modelo), 1))), caso$rt, tolerance = 1e-5)))
+            inherits(motor$grafico, "ggplot"), !grepl("*", motor$narrativa, fixed = TRUE))
 }
 
-# Um registro da tela antiga, com vários preditores e offset, continua valendo
-# no projeto com várias análises, e fica fora da rota ClaRa.
+# Um registro da tela antiga, com vários preditores e offset, não tem molde: a
+# Comunicação pede para executar de novo. O motor ainda o refaz, para os projetos antigos.
 antigo <- list(tipo = "regressao_binomial_negativa", incluir_word = TRUE, estado_dependencia = "Atualizada",
                saidas_word = "tabela",
                parametros = list(resposta = "ovos_eclodidos", preditores = c("formalina", "remocao_semanal"),
                                  offset = "ovos_iniciais", usar_offset = TRUE))
-ambiente <- new.env()
-ambiente$dados <- ambiente$dados_analise <- salvelino
-invisible(utils::capture.output(eval(
-  parse(text = exportacao_codigo_estudo(antigo, incluir_carregamento = FALSE)), ambiente)))
 motor <- trilha_executar(antigo[c("tipo", "parametros")], salvelino)
 stopifnot(!exportacao_contagem_clara_aceita(list(secoes_globais = list(), execucoes = list(e = antigo))),
-          isTRUE(all.equal(unname(exp(stats::coef(ambiente$modelo)[3])), casos$salvelino$rt, tolerance = 1e-5)),
+          any(grepl("Execute de novo", exportacao_validar_manifesto(list(execucoes = list(e = antigo)))$mensagens, fixed = TRUE)),
           isTRUE(all.equal(motor$tabela[["Razão de taxas"]][3], casos$salvelino$rt, tolerance = 1e-5)))
 
 # A ordem do menu é uma decisão pedagógica e deve permanecer explícita.

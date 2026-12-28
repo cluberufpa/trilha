@@ -26,14 +26,6 @@ importada$peso_texto <- seq(200, 800, 100)
 importada$especie <- factor(c(rep("tilapia", 3), rep("tambaqui", 4)))
 names(importada)[3] <- "peso_g"
 
-extrair <- function(linhas, nome, script = TRUE) {
-  marcador <- if (script) paste0("## ---- ", nome, " ----") else paste0("#| label: ", nome)
-  inicio <- match(marcador, linhas)
-  stopifnot(!is.na(inicio))
-  fins <- if (script) which(grepl("^## ---- ", linhas)) else which(linhas == "```")
-  fim <- min(fins[fins > inicio])
-  linhas[seq.int(inicio + 1L, fim - 1L)]
-}
 iguais <- function(a, b) isTRUE(all.equal(as.data.frame(a), as.data.frame(b),
                                         check.attributes = FALSE))
 etapa <- function(tipo, params, ativa = TRUE) list(tipo = tipo, params = params, ativa = ativa)
@@ -73,7 +65,7 @@ for (manter in c(FALSE, TRUE)) {
     tipo <- if (anova) "anova_um_fator" else "estatistica_descritiva"
     e <- list(id = "execucao_0001", analise_id = tipo, tipo = tipo, titulo = "Peso dos peixes",
       parametros = list(resposta = "massa_final", fator = "especie", nivel_confianca = .95,
-                        variaveis = "massa_final", grupo = "none", metricas = list(media = TRUE)),
+                        variaveis = "massa_final", grupo = "none", medida = "media"),
       saidas_disponiveis = "tabela", base_id = "base_0001", base_objeto = "base_pesos",
       base_tipo = "derivada", codigo_r = NULL)
     manifesto <- comunicacao_manifesto(comunicacao_estado_vazio(), list(execucao_0001 = e),
@@ -89,49 +81,19 @@ for (manter in c(FALSE, TRUE)) {
     utils::unzip(zip_saida, exdir = destino)
     projeto <- file.path(destino, "pesca_teste")
     # O teste executa os arquivos retirados do ZIP, sem fotografia estrutural.
-    # Na ANOVA (rota ClaRa), a planilha fica direto em dados/.
-    planilha <- file.path(projeto, if (anova) "dados/pesca.xlsx" else "dados/brutos/pesca.xlsx")
+    planilha <- file.path(projeto, "dados/pesca.xlsx")
     stopifnot(!file.exists(file.path(projeto, "dados/processados/base_resolvida.rds")),
       identical(readxl::excel_sheets(planilha), "pesca"),
       identical(readxl::excel_sheets(info$datapath), c("pesca", "notas")),
       isTRUE(all.equal(as.data.frame(readxl::read_excel(planilha)), brutos)))
-    if (anova) {
-      # A receita encadeia a importação, a estrutura, a trilha e o ramo até
-      # a base da análise; os grupos viram fator na ordem da tela.
-      env <- executar_preparo_molde(projeto)
-      obtida <- as.data.frame(env$base)
-      obtida$especie <- as.character(obtida$especie)
-      esperada <- as.data.frame(caches$base_0001$df)
-      esperada$especie <- as.character(esperada$especie)
-      stopifnot(iguais(obtida, esperada), nrow(obtida) == 5)
-    } else {
-    for (script in c(TRUE, FALSE)) {
-      arquivo <- if (script) "R/analise.R" else "relatorios/relatorio_completo.qmd"
-      linhas <- readLines(file.path(projeto, arquivo), encoding = "UTF-8")
-      env <- new.env(parent = globalenv())
-      env$here <- function(...) file.path(projeto, ...)
-      sys.source(file.path(projeto, "R/funcoes.R"), envir = env)
-      # Importa de verdade a planilha que viajou no projeto.
-      library(readxl)
-      if (script) {
-        eval(parse(text = extrair(linhas, "importar", TRUE)), env)
-        eval(parse(text = extrair(linhas, "tratar", TRUE)), env)
-      } else {
-        eval(parse(text = extrair(linhas, if (anova) "carregar-bases" else "carregar-compartilhada", FALSE)), env)
-      }
-      obtida <- if (anova && !script) readRDS(file.path(projeto, "dados/processados/base_compartilhada.rds")) else if (anova) env$base_compartilhada else env$dados_analise
-      stopifnot(iguais(obtida, compartilhada))
-      if (!anova) {
-        raiz <- unname(exportacao_raizes_chunk(manifesto$execucoes)[[1]])
-        bloco <- extrair(linhas, if (script) paste0(raiz, "-base") else raiz, script)
-        # No relatório, base e análise dividem um chunk. Confere até a entrega da base.
-        if (!script) bloco <- head(bloco, grep("^dados_da_analise <-", bloco)[1])
-        eval(parse(text = bloco), env)
-      }
-      obtida_ramo <- if (anova) env$dados else env$dados_da_analise
-      stopifnot(iguais(obtida_ramo, caches$base_0001$df), nrow(obtida_ramo) == 5)
-    }
-    }
+    # A receita encadeia a importação, a estrutura, a trilha e o ramo até
+    # a base da análise; os grupos viram fator na ordem da tela.
+    env <- executar_preparo_molde(projeto)
+    obtida <- as.data.frame(env$base)
+    obtida$especie <- as.character(obtida$especie)
+    esperada <- as.data.frame(caches$base_0001$df)
+    esperada$especie <- as.character(esperada$especie)
+    stopifnot(iguais(obtida, esperada), nrow(obtida) == 5)
     cat("PASSOU:", tipo, "— importação, separar, empilhar, alargar, reescala, renomes e derivada; original mantida:", manter, "\n")
     if (!manter) {
       # Uma etapa estrutural perdida deve interromper a exportação, sem recorrer à fotografia.
@@ -150,6 +112,7 @@ for (manter in c(FALSE, TRUE)) {
   }
 }
 desconhecida <- list(etapa("tratamento_inexistente", list()))
-stopifnot(inherits(try(exportacao_bloco_trilha(desconhecida), silent = TRUE), "try-error"),
+stopifnot(inherits(try(exportacao_preparo_anova(
+            list(execucoes = list(e = list(incluir_word = TRUE))), pipeline = desconhecida), silent = TRUE), "try-error"),
           inherits(try(bases_codigo(list(nome_amigavel = "Teste", nome_r = "base_teste", etapas = desconhecida)), silent = TRUE), "try-error"))
 cat("PREPARO_COMPLETO_CONFERIDO\n")

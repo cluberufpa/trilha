@@ -21,30 +21,22 @@ item <- list(id = "execucao_0001", tipo = "anova_um_fator", titulo = "Peso final
 bagres <- as.data.frame(EAPADados::isoproteica_bagre)
 
 # A escolha da rota: ClaRa em qualquer método com a escolha registrada (no
-# automático, a que a tela fez: metodo_usado). Só o exportador desliga a
-# ClaRa (codigo_clara = FALSE), nos registros antigos com fotografia da base.
-com_clara <- list(execucoes = list(execucao_0001 = item), secoes_globais = list(),
-                  codigo_clara = TRUE)
-sem_clara <- list(execucoes = list(execucao_0001 = item), secoes_globais = list())
+# automático, a que a tela fez: metodo_usado).
+com_clara <- list(execucoes = list(execucao_0001 = item), secoes_globais = list())
 item_welch <- item
 item_welch$parametros$metodo <- "welch"
-welch <- list(execucoes = list(execucao_0001 = item_welch), secoes_globais = list(),
-              codigo_clara = TRUE)
+welch <- list(execucoes = list(execucao_0001 = item_welch), secoes_globais = list())
 item_auto <- item
 item_auto$parametros$metodo <- "auto"
 item_auto_sem <- item_auto
 item_auto$parametros$metodo_usado <- "welch"
-automatico <- list(execucoes = list(execucao_0001 = item_auto), secoes_globais = list(),
-                   codigo_clara = TRUE)
-automatico_sem <- list(execucoes = list(execucao_0001 = item_auto_sem), secoes_globais = list(),
-                       codigo_clara = TRUE)
+automatico <- list(execucoes = list(execucao_0001 = item_auto), secoes_globais = list())
+automatico_sem <- list(execucoes = list(execucao_0001 = item_auto_sem), secoes_globais = list())
 stopifnot(identical(exportacao_molde_projeto_entrada(com_clara)$pasta, "anova_clara"),
-  identical(exportacao_molde_projeto_entrada(sem_clara)$pasta, "anova_clara"),
-  is.null(exportacao_molde_projeto_entrada(c(sem_clara, list(codigo_clara = FALSE)))),
   identical(exportacao_molde_projeto_entrada(welch)$pasta, "anova_clara"),
   identical(exportacao_molde_projeto_entrada(automatico)$pasta, "anova_clara"),
-  # Automático sem a escolha registrada: a ClaRa não decide pelo Levene, e o
-  # projeto sai pelo exportador geral.
+  # Automático sem a escolha registrada: a ClaRa não decide pelo Levene, e a
+  # Comunicação pede para executar de novo.
   is.null(exportacao_molde_projeto_entrada(automatico_sem)),
   identical(exportacao_anova_clara_metodo(item_auto), "welch"))
 
@@ -219,7 +211,7 @@ stopifnot(identical(list.files(file.path(projeto, "relatorios"), pattern = "[.]q
 stopifnot(!any(grepl("<- function", c(linhas_script, relatorio), fixed = TRUE)),
   !any(grepl("lubridate", c(linhas_script, readme), fixed = TRUE)))
 # Com moda() na receita, só ela é definida, antes da receita; fmt() não vem.
-apoio <- readLines(file.path("templates", "regressao_linear", "funcoes.R"), encoding = "UTF-8")
+apoio <- readLines(file.path("templates", "clara_auxiliares.R"), encoding = "UTF-8")
 com_moda <- exportacao_clara_auxiliares(apoio,
   c("base <- dados_brutos |>", "  mutate(peso_g = replace(peso_g, is.na(peso_g), moda(peso_g)))",
     "# fmt(1) e converter_datas() num comentário não contam"))
@@ -293,7 +285,7 @@ ramo <- list(id = "execucao_0001", tipo = "anova_um_fator", titulo = "Peso de ti
   incluir_word = TRUE, estado_dependencia = "Atualizada",
   parametros = list(resposta = "peso_kg", fator = "densidade", nivel_confianca = .95, metodo = "classica"),
   base_id = "base_0001", base_objeto = "base_tanques", base_tipo = "derivada")
-manifesto_ramo <- list(execucoes = list(execucao_0001 = ramo), secoes_globais = list(), codigo_clara = TRUE)
+manifesto_ramo <- list(execucoes = list(execucao_0001 = ramo), secoes_globais = list())
 projeto_ramo <- exportacao_criar_projeto(destino = destino, nome_projeto = "tilapias_clara",
   dados_brutos = brutos, base_resolvida = resolvida, dados_analise = compartilhada,
   pipeline = trilha, base_externa = externa, registro_bases = bases, cache_bases = cache,
@@ -400,8 +392,7 @@ item_moda <- list(id = "execucao_0001", tipo = "anova_um_fator", titulo = "Peso 
   incluir_word = TRUE, estado_dependencia = "Atualizada", base_tipo = "compartilhada",
   base_id = "dados_analise", base_objeto = "dados_analise",
   parametros = list(resposta = "peso_g", fator = "tratamento", nivel_confianca = .95, metodo = "classica"))
-manifesto_moda <- list(execucoes = list(execucao_0001 = item_moda), secoes_globais = list(),
-                       codigo_clara = TRUE)
+manifesto_moda <- list(execucoes = list(execucao_0001 = item_moda), secoes_globais = list())
 projeto_moda <- exportacao_criar_projeto(destino = destino, nome_projeto = "tilapias_moda",
   dados_brutos = brutos_moda, base_resolvida = brutos_moda, dados_analise = com_moda_base,
   pipeline = trilha_moda, base_externa = NULL, registro_bases = list(), cache_bases = list(),

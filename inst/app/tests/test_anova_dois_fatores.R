@@ -1,22 +1,12 @@
 # Teste da ANOVA de experimentos: fatorial, fatorial em blocos, DBC e quadrado
 # latino. Um só motor (R/anova_experimentos.R) serve a tela, a Comunicação e o
 # replay do Projeto R; aqui se confere que ele bate com o aov()/TukeyHSD() do
-# R base, que o código de estudo exportado dá o mesmo modelo e que a tela
+# R base e que a tela
 # registra os parâmetros de cada delineamento.
 
 source("app.R", encoding = "UTF-8")
 
 quase <- function(a, b, tol = 1e-8) isTRUE(all.equal(unname(a), unname(b), tolerance = tol))
-
-# Roda o código de estudo que vai para o analise.R e devolve o ambiente.
-rodar_codigo_estudo <- function(execucao, dados) {
-  codigo <- exportacao_codigo_estudo(execucao, incluir_carregamento = FALSE,
-                                     incluir_cabecalho = FALSE)
-  ambiente <- new.env()
-  ambiente$dados <- dados
-  invisible(utils::capture.output(eval(parse(text = codigo), envir = ambiente)))
-  ambiente
-}
 
 execucao <- function(id, parametros) {
   list(id = id, tipo = "anova_dois_fatores", titulo = "ANOVA",
@@ -39,9 +29,7 @@ stopifnot(
     titulo = "ANOVA de dois fatores", parametros = p_salvelino,
     saidas_disponiveis = c("narrativa", "tabela", "medias", "celulas", "efeito",
                            "comparacoes", "grafico", "grafico_combinacoes",
-                           "pressupostos", "diagnosticos")))),
-  identical(exportacao_sufixo_componente("anova_dois_fatores", "grafico_combinacoes"), "combinacoes"),
-  identical(exportacao_sufixo_componente("anova_dois_fatores", "medias"), "medias")
+                           "pressupostos", "diagnosticos"))))
 )
 
 r_sal <- trilha_anova_experimento(salvelino, p_salvelino)
@@ -82,12 +70,6 @@ stopifnot(
   identical(replay$medias, r_sal$medias),
   inherits(replay$grafico_combinacoes, "ggplot")
 )
-amb <- rodar_codigo_estudo(execucao("execucao_0001", p_salvelino), salvelino)
-stopifnot(
-  quase(amb$tabela_anova$`F value`[1:3], r_sal$tabela$F[1:3]),
-  quase(amb$cv_percentual, r_sal$cv),
-  inherits(amb$tukey_a, "emmGrid")
-)
 
 # ---- Fatorial com interação: desdobramento -----------------------------------
 set.seed(3)
@@ -114,9 +96,6 @@ stopifnot(
 # com o QM do resíduo do modelo completo (equilibrado: o mesmo erro-padrão).
 p_30 <- r_fat$comparacoes$`p ajustado`[r_fat$comparacoes$`Dentro de` == "temp = 30C"]
 stopifnot(all(p_30 < 0.05))
-amb <- rodar_codigo_estudo(execucao("execucao_0003", p_fat), fat)
-stopifnot(quase(amb$tabela_anova$`F value`[1:3], r_fat$tabela$F[1:3]),
-          amb$p_interacao < 0.05)
 
 # ---- Fatorial em blocos ------------------------------------------------------
 set.seed(4)
@@ -137,8 +116,6 @@ stopifnot(
   identical(r_fd$medias$Letras[r_fd$medias$Fator == "dieta"], c("c", "b", "a")),
   grepl("blocos", r_fd$narrativa, fixed = TRUE)
 )
-amb <- rodar_codigo_estudo(execucao("execucao_0004", p_fd), fd)
-stopifnot(quase(amb$tabela_anova$`F value`[1:4], r_fd$tabela$F[1:4]))
 
 # ---- DBC: uma parcela por tratamento × bloco ---------------------------------
 set.seed(11)
@@ -176,12 +153,6 @@ stopifnot(
 )
 replay_dbc <- trilha_executar(execucao("execucao_0002", p_dbc_antigo), dbc)
 stopifnot(identical(replay_dbc$celulas$Letras, r_dbc$celulas$Letras))
-amb <- rodar_codigo_estudo(execucao("execucao_0002", p_dbc_antigo), dbc)
-stopifnot(
-  quase(amb$tabela_anova$`F value`[1:2], r_dbc$tabela$F[1:2]),
-  quase(amb$cv_percentual, r_dbc$cv),
-  grepl("blocos", exportacao_pergunta(execucao("execucao_0002", p_dbc_antigo)), fixed = TRUE)
-)
 
 # ---- DQL: quadrado latino 4 × 4 ----------------------------------------------
 set.seed(2)
@@ -210,9 +181,6 @@ stopifnot(
   grepl("Linha", trilha_anova_experimento_validar(dql, list(delineamento = "dql",
     resposta = "peso_g", fator_a = "racao", linha = "", coluna = "coluna")), ignore.case = TRUE)
 )
-amb <- rodar_codigo_estudo(execucao("execucao_0005", p_dql), dql)
-stopifnot(quase(amb$tabela_anova$`F value`[1:3], r_dql$tabela$F[1:3]),
-          quase(amb$cv_percentual, r_dql$cv), is.na(r_dql$dql_por_celula))
 
 # Três peixes em cada célula do quadrado (subamostras da parcela): o motor
 # não confunde isso com um quadrado incompleto e manda resumir as células
@@ -264,16 +232,16 @@ stopifnot(
   identical(unname(clara_dql$resumo$letra), r_dql$celulas$Letras),
   # DBC e DQL saem pela rota ClaRa com comparar_medias(); o fatorial e o
   # fatorial em blocos, com comparar_fatores().
-  identical(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
+  identical(exportacao_molde_projeto_entrada(list(
     execucoes = list(e = c(execucao("execucao_0002", p_dbc), list(incluir_word = TRUE)))))$pasta,
     "experimento_clara"),
-  identical(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
+  identical(exportacao_molde_projeto_entrada(list(
     execucoes = list(e = c(execucao("execucao_0005", p_dql), list(incluir_word = TRUE)))))$pasta,
     "experimento_clara"),
-  identical(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
+  identical(exportacao_molde_projeto_entrada(list(
     execucoes = list(e = c(execucao("execucao_0003", p_fat), list(incluir_word = TRUE)))))$pasta,
     "fatorial_clara"),
-  identical(exportacao_molde_projeto_entrada(list(codigo_clara = TRUE,
+  identical(exportacao_molde_projeto_entrada(list(
     execucoes = list(e = c(execucao("execucao_0004", p_fd), list(incluir_word = TRUE)))))$pasta,
     "fatorial_clara")
 )
@@ -300,20 +268,8 @@ stopifnot(
             r_fd$medias$Letras[r_fd$medias$Fator == "temp"])
 )
 
-# ---- Títulos no Word ---------------------------------------------------------
-rot_dbc <- comunicacao_rotulos_execucao(execucao("execucao_0002", p_dbc_antigo))
-rot_dql <- comunicacao_rotulos_execucao(execucao("execucao_0005", p_dql))
-rot_fat <- comunicacao_rotulos_execucao(execucao("execucao_0001", p_salvelino))
-titulo_medias <- exportacao_chunk_componente("execucao_0002", "celulas",
-  raiz_chunk = "anova2-ganho-g", tipo = "anova_dois_fatores",
-  execucao = execucao("execucao_0002", p_dbc_antigo))[1]
+# ---- Saídas registradas -------------------------------------------------------
 stopifnot(
-  identical(unname(rot_dbc[["celulas"]]), "Médias dos tratamentos (racao)"),
-  identical(unname(rot_dbc[["grafico_combinacoes"]]), "Perfis dos blocos (tanque)"),
-  identical(titulo_medias, "### Médias dos tratamentos (racao)"),
-  identical(unname(rot_dql[["tabela"]]), "Tabela da ANOVA em quadrado latino (DQL)"),
-  identical(unname(rot_fat[["celulas"]]), "Médias por célula"),
-  grepl("letras", rot_fat[["medias"]], fixed = TRUE),
   identical(comunicacao_saidas_padrao(c(execucao("execucao_0001", p_salvelino),
     list(saidas_disponiveis = c("narrativa", "tabela", "medias", "celulas", "grafico")))),
     c("narrativa", "tabela", "medias", "grafico")),
@@ -418,6 +374,6 @@ stopifnot(any(grepl('rotulo_fator_b *= "Temperatura"', chamada_b)))
 cat("OK: a tela roda a ClaRa nos quatro delineamentos, com o nome do fator B escrito\n")
 cat("OK: ANOVA fatorial (Tipo II, letras e desdobramento) com o salvelino real e dados simulados\n")
 cat("OK: fatorial em blocos, DBC e quadrado latino batem com o aov() e o TukeyHSD()\n")
-cat("OK: código de estudo exportado, replay, títulos do Word e tela por delineamento\n")
+cat("OK: motor, replay e tela por delineamento\n")
 cat("OK: DBC e DQL em ClaRa (comparar_medias com blocos ou linhas e colunas) batem com o motor da tela\n")
 cat("OK: fatorial e fatorial em blocos em ClaRa (comparar_fatores) batem com o motor da tela\n")

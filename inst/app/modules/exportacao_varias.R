@@ -91,7 +91,7 @@ exportacao_varias_sufixos <- function(itens) {
 exportacao_varias_pecas <- function(item, sufixo, contexto) {
   item$incluir_word <- TRUE
   item$sufixo_projeto <- sufixo
-  manifesto <- list(execucoes = stats::setNames(list(item), item$id), codigo_clara = TRUE,
+  manifesto <- list(execucoes = stats::setNames(list(item), item$id),
                     secoes_globais = as.list(exportacao_varias_marcas))
   entrada <- exportacao_molde_projeto_entrada(manifesto)
   if (is.null(entrada)) stop(exportacao_mensagem_sem_molde(list(item)), call. = FALSE)
@@ -448,7 +448,7 @@ exportacao_varias_script <- function(pecas, montagem, contexto, titulo) {
                      posicao - 1L)
   c(cabecalho, secao("Preparar o ambiente"), preparar,
     secao("Ler a planilha"),
-    if (da_planilha) exportacao_clara_ajustar_script(exportacao_clara_importar(contexto$import_info)) else c(
+    if (da_planilha) exportacao_clara_importar(contexto$import_info) else c(
       "# As contagens foram digitadas na Trilha: cada tabela viajou na sua planilha,",
       "# lida na seção 3."), "",
     secao(if (length(bases) > 1L) "Preparar as bases" else "Preparar a base"),
@@ -557,8 +557,9 @@ exportacao_varias_qmd <- function(pecas, montagem, contexto, secoes) {
     lembrete <- startsWith(blocos, "*Sugestão")
     if (geral) blocos <- blocos[!lembrete]
     novos <- blocos[!is.element(blocos, ditos)]
+    escritos <- exportacao_varias_sem_rotina(novos, ditos)
     ditos <<- c(ditos, novos)
-    list(texto = unlist(lapply(novos, function(b) c(strsplit(b, "\n", fixed = TRUE)[[1]], ""))),
+    list(texto = unlist(lapply(escritos, function(b) c(strsplit(b, "\n", fixed = TRUE)[[1]], ""))),
          cortou = any(is.element(setdiff(blocos, novos), blocos[!startsWith(blocos, "*Sugestão")])))
   }
   escrito <- function(nome) {
@@ -603,6 +604,23 @@ exportacao_varias_qmd <- function(pecas, montagem, contexto, secoes) {
     "# Resultados", "", resultados,
     "# Discussão", "", escrito("discussao"), por_analise("discussao"),
     "# Conclusão", "", escrito("conclusao"), geral("conclusao"), por_analise("conclusao"), final)
+}
+
+# As frases que dizem o R e o ggplot2 saem dos métodos de uma análise quando
+# outra, antes dela, já os citou.
+exportacao_varias_sem_rotina <- function(blocos, ditos) {
+  ja <- function(chave) any(grepl(chave, ditos, fixed = TRUE))
+  r <- "As\\s+análises\\s+foram\\s+feitas\\s+no\\s+R\\s+\\[@rcore2025\\]"
+  figura <- "\\s+`ggplot2`\\s+\\[@wickham2016\\]\\."
+  frases <- c(if (ja("@rcore2025")) paste0(r, "\\."),
+    if (ja("@wickham2016")) paste0("As\\s+figuras\\s+foram\\s+construídas\\s+com\\s+o", figura),
+    if (ja("@rcore2025") && ja("@wickham2016")) c(paste0(r, ",\\s+e\\s+a\\s+figura,\\s+com\\s+o", figura),
+      paste0("A figura foi construída no R \\[@rcore2025\\], com o", figura),
+      # Aqui a frase fica, sem o fim: "explorados com tabelas e gráficos".
+      paste0("no R \\[@rcore2025\\], com o", sub("\\\\.$", "(?=\\\\.)", figura))))
+  for (frase in frases) blocos <- gsub(paste0("[ \n]*", frase), "", blocos, perl = TRUE)
+  blocos <- sub("^\\s+", "", blocos)
+  blocos[nzchar(blocos)]
 }
 
 # O miolo de uma análise no relatório, com os nomes e os rótulos dela.
@@ -725,7 +743,7 @@ exportacao_varias_readme <- function(pecas, montagem, contexto, nome_projeto, pa
     BASES = tabela_bases, SUFIXO = pecas[[1]]$sufixo,
     LEITURAS = exportacao_varias_aparar(ler), VERSAO_CLARA = exportacao_versao_clara(),
     PACOTES_INSTALAR = exportacao_molde_pacotes_texto(pacotes),
-    AMBIENTE_COMPUTACIONAL = exportacao_ambiente_computacional(pacotes, clara = TRUE)))
+    AMBIENTE_COMPUTACIONAL = exportacao_ambiente_computacional(pacotes)))
 }
 
 # ---- A porta de entrada ----------------------------------------------------------------

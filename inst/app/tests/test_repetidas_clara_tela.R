@@ -119,26 +119,10 @@ for (pasta in names(itens)) {
   stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, pasta),
             exportacao_validar_manifesto(manifesto)$ok)
 }
-# O motor da Comunicação dá os mesmos números da tela, e o código que o projeto
-# com várias análises escreve roda sozinho e dá o mesmo teste.
+# O motor, que os projetos já exportados usam, dá os mesmos números da tela.
 motor <- trilha_friedman(empilhar("aroma"), itens$friedman_clara$parametros)
 stopifnot(round(motor$tabela[["Qui-quadrado de Friedman"]], 2) == 18.00, inherits(motor$grafico, "ggplot"))
 motor <- trilha_anova_medidas_repetidas(esgana, itens$repetidas_clara$parametros)
 stopifnot(isTRUE(all.equal(motor$tabela$F[2], f_aov)), motor$tabela[["p (Greenhouse-Geisser)"]][2] < .001)
-
-rodar_codigo <- function(item, dados) {
-  ambiente <- new.env()
-  ambiente$dados <- ambiente$dados_analise <- dados
-  linhas <- exportacao_codigo_estudo(item, incluir_carregamento = FALSE)
-  saida <- NULL
-  invisible(utils::capture.output(saida <- eval(parse(text = linhas), ambiente)))
-  ambiente$ultimo <- saida
-  ambiente
-}
-ambiente <- rodar_codigo(itens$friedman_clara, empilhar("aroma"))
-stopifnot(isTRUE(all.equal(unname(ambiente$posteste$p_ajustado), unname(p.adjust(
-  2 * pnorm(-abs(ambiente$z)), "holm")))), round(ambiente$posteste$p_ajustado[3], 3) == 0.007)
-ambiente <- rodar_codigo(itens$repetidas_clara, esgana)
-stopifnot(isTRUE(all.equal(summary(ambiente$modelo)[[1]][["F value"]][2], f_aov)))
 
 cat("OK: Friedman e medidas repetidas em ClaRa, da tela à rota do Projeto R.\n")

@@ -217,31 +217,21 @@ testServer(mod_referencia_server, args = list(tipo = "aderencia", data_rv = dado
   estado <- estado_execucao()
   esperado <- chisq.test(c(34, 58), p = c(1, 2) / 3)$p.value
   antigo <- trilha_aderencia(dados_teste, estado$parametros)
-  # O código do projeto com várias análises, rodado como o aluno o lê.
-  ambiente <- new.env()
-  eval(parse(text = exportacao_codigo_estudo(list(tipo = estado$tipo, parametros = estado$parametros),
-                                            incluir_carregamento = FALSE)), ambiente)
   stopifnot(
     isTRUE(all.equal(estado$resultado_resumo$p_valor, esperado)),
-    isTRUE(all.equal(antigo$objeto$p.value, esperado)),
-    isTRUE(all.equal(ambiente$teste$p.value, esperado))
+    isTRUE(all.equal(antigo$objeto$p.value, esperado))
   )
 })
 
-# Duas proporções e McNemar, com os conjuntos da ClaRa. O motor antigo e o
-# código de estudo, do projeto com várias análises, chegam ao mesmo p.
+# Duas proporções e McNemar, com os conjuntos da ClaRa. O motor antigo, que
+# os projetos já exportados usam, chega ao mesmo p.
 conferir_duas <- function(estado, dados, esperado) {
   antigo <- trilha_executar(list(tipo = estado$tipo, parametros = estado$parametros), dados)
-  ambiente <- new.env()
-  ambiente$dados <- dados
-  eval(parse(text = exportacao_codigo_estudo(list(tipo = estado$tipo, parametros = estado$parametros),
-                                            incluir_carregamento = FALSE)), ambiente)
   p_antigo <- if (identical(estado$tipo, "mcnemar")) antigo$objeto$p.value else
     if (identical(estado$parametros$teste_usado, "exato")) antigo$objeto$fisher$p.value else
       antigo$objeto$teste_proporcoes$p.value
   stopifnot(isTRUE(all.equal(estado$resultado_resumo$p_valor, esperado)),
-            isTRUE(all.equal(p_antigo, esperado)),
-            isTRUE(all.equal(ambiente$teste$p.value, esperado)))
+            isTRUE(all.equal(p_antigo, esperado)))
 }
 lebistes <- as.data.frame(clara::carregar_dados("lebistes_parasitos"))
 testServer(mod_proporcoes_server, args = list(tipo = "duas", data_rv = reactiveVal(lebistes), import_info = info_rv), {
@@ -318,20 +308,15 @@ testServer(mod_correlacao_server, args = list(data_rv = reactiveVal(solhas), imp
     estado <- estado_execucao()
     item <- list(tipo = estado$tipo, parametros = estado$parametros)
     antigo <- trilha_executar(item, solhas)
-    ambiente <- new.env()
-    ambiente$dados <- solhas
-    eval(parse(text = exportacao_codigo_estudo(item, incluir_carregamento = FALSE)), ambiente)
     stopifnot(
       identical(estado$analise_id, "correlacao"),
       isTRUE(all.equal(estado$resultado_resumo$p_valor, esperado$p.value)),
       isTRUE(all.equal(estado$resultado_resumo$estatistica, unname(esperado$estimate))),
       isTRUE(all.equal(antigo$objeto$p.value, esperado$p.value)),
-      isTRUE(all.equal(ambiente$teste$p.value, esperado$p.value)),
       inherits(antigo$grafico, "ggplot"), nzchar(antigo$narrativa))
     if (metodo == "pearson") {
       ic <- as.numeric(cor.test(solhas[[v[1]]], solhas[[v[2]]])$conf.int)
-      stopifnot(isTRUE(all.equal(c(estado$resultado_resumo$ic_inf, estado$resultado_resumo$ic_sup), ic)),
-                isTRUE(all.equal(as.numeric(ambiente$teste$conf.int), ic)))
+      stopifnot(isTRUE(all.equal(c(estado$resultado_resumo$ic_inf, estado$resultado_resumo$ic_sup), ic)))
     }
   }
   # A mesma coluna duas vezes: a tela explica, em vez de dar r = 1.
@@ -340,20 +325,16 @@ testServer(mod_correlacao_server, args = list(data_rv = reactiveVal(solhas), imp
   stopifnot(inherits(erro, "try-error"), grepl("diferentes", as.character(erro)))
 })
 
-# Curvas da pesca, com os conjuntos da ClaRa: a tela, o motor do projeto com
-# várias análises e o código de estudo chegam aos parâmetros do lm() e do nls().
+# Curvas da pesca, com os conjuntos da ClaRa: a tela e o motor dos
+# projetos já exportados chegam aos parâmetros do lm() e do nls().
 conferir_curva <- function(estado, dados, esperado) {
   item <- list(tipo = estado$tipo, parametros = estado$parametros)
   antigo <- trilha_executar(item, dados)
-  ambiente <- new.env(); ambiente$dados <- dados
-  eval(parse(text = exportacao_codigo_estudo(item, incluir_carregamento = FALSE)), ambiente)
   stopifnot(identical(estado$tipo, "curva"),
             isTRUE(all.equal(unname(unlist(estado$resultado_resumo[1:length(esperado)])), esperado, tolerance = 1e-5)),
             isTRUE(all.equal(antigo$objeto$coeficientes$estimativa, esperado, tolerance = 1e-5)),
-            isTRUE(all.equal(unname(ambiente$parametros), esperado, tolerance = 1e-5)),
             inherits(antigo$grafico, "ggplot"), !grepl("*", antigo$narrativa, fixed = TRUE),
             grepl("mostrar_codigo = TRUE", estado$codigo_r, fixed = TRUE))
-  ambiente
 }
 ruffes <- as.data.frame(clara::carregar_dados("ruffe_biometria"))
 testServer(mod_curva_server, args = list(data_rv = reactiveVal(ruffes), import_info = info_rv, curva = "potencia"), {
@@ -364,9 +345,9 @@ testServer(mod_curva_server, args = list(data_rv = reactiveVal(ruffes), import_i
   reta <- lm(log(peso_g) ~ log(comprimento_total_mm), ruffes)
   b <- coef(summary(reta))[2, ]
   p <- 2 * pt(-abs((b[[1]] - 3) / b[[2]]), df.residual(reta))
-  ambiente <- conferir_curva(estado, ruffes, c(exp(coef(reta)[[1]]), b[[1]]))
+  conferir_curva(estado, ruffes, c(exp(coef(reta)[[1]]), b[[1]]))
   stopifnot(identical(estado$analise_id, "curva_potencia"), identical(estado$resultado_resumo$n, 736L),
-            isTRUE(all.equal(estado$resultado_resumo$p_valor, p)), isTRUE(all.equal(ambiente$p_b, p)))
+            isTRUE(all.equal(estado$resultado_resumo$p_valor, p)))
   # Sem a referência, só a estimativa do b.
   session$setInputs(referencia = NA, executar_analise = 2)
   stopifnot(is.null(estado_execucao()$resultado_resumo$p_valor), is.null(resultado_rv()$resultado$teste))
@@ -485,9 +466,6 @@ testServer(mod_descritiva_server, args = list(data_rv = reactiveVal(pinguins), i
   stopifnot(nrow(antigo$tabela) == 12L, inherits(antigo$grafico, "ggplot"),
             identical(antigo$tabela[["Média ± DP"]][1:6],
                       sprintf("%s ± %s", clara::formatar_numero(certo[, 1], 1), clara::formatar_numero(certo[, 2], 1))))
-  ambiente <- new.env(); ambiente$dados <- pinguins
-  eval(parse(text = exportacao_codigo_estudo(list(tipo = estado$tipo, parametros = p),
-                                             incluir_carregamento = FALSE)), ambiente)
 
   # Nas frequências, a base troca as colunas oferecidas; uma medida numérica
   # sem amplitude recebe a orientação da tela.
@@ -499,13 +477,9 @@ testServer(mod_descritiva_server, args = list(data_rv = reactiveVal(pinguins), i
   certo <- as.vector(table(floor(pinguins$massa_g / 500)))
   frequencias <- resultado_rv()$resultado$frequencias
   antigo <- trilha_executar(list(tipo = "estatistica_descritiva", parametros = p), pinguins)
-  ambiente$dados <- pinguins
-  eval(parse(text = exportacao_codigo_estudo(list(tipo = "estatistica_descritiva", parametros = p),
-                                             incluir_carregamento = FALSE)), ambiente)
   stopifnot(p$acumulada, identical(as.integer(frequencias$n), certo), identical(antigo$tabela$n, certo),
             identical(antigo$tabela[["n acumulado"]], cumsum(certo)),
-            identical(antigo$tabela$Categoria, frequencias$categoria),
-            identical(as.vector(ambiente$contagens), certo))
+            identical(antigo$tabela$Categoria, frequencias$categoria))
   # A mesma coluna nos dois lugares.
   session$setInputs(variaveis = "sexo", grupos = "sexo", amplitude = NA, executar_analise = 4)
   erro <- try(resultado_rv(), silent = TRUE)
@@ -568,10 +542,6 @@ testServer(mod_pca_server, args = list(data_rv = reactiveVal(caranguejos), impor
   stopifnot(isTRUE(all.equal(antigo$tabela[["Variância (%)"]], 100 * proporcao)),
             inherits(antigo$grafico, "ggplot"), inherits(antigo$objeto, "prcomp"),
             identical(names(antigo$diagnosticos), c("Variável", "CP1", "Representação (%)")))
-  ambiente <- new.env(); ambiente$dados <- caranguejos
-  eval(parse(text = exportacao_codigo_estudo(list(tipo = "pca", parametros = p),
-                                             incluir_carregamento = FALSE)), ambiente)
-  stopifnot(isTRUE(all.equal(abs(ambiente$cargas[, 1]), abs(cor(caranguejos[medidas], certo$x)[, 1]))))
 
   # O número escolhido vale, mesmo acima da análise paralela.
   session$setInputs(retencao = "numero", componentes = 3, padronizar = "nao", executar_analise = 2)
@@ -627,12 +597,6 @@ testServer(mod_agrupamentos_server, args = list(data_rv = reactiveVal(peixes), i
   # O mesmo agrupamento, com qualquer numeração.
   stopifnot(sum(table(refeito$tabela$Grupo, grupos) > 0) == 3L,
             inherits(refeito$grafico, "ggplot"), inherits(refeito$objeto, "hclust"))
-  ambiente <- new.env(); ambiente$dados <- peixes
-  grDevices::pdf(NULL)
-  eval(parse(text = exportacao_codigo_estudo(list(tipo = "hca", parametros = p),
-                                             incluir_carregamento = FALSE)), ambiente)
-  grDevices::dev.off()
-  stopifnot(isTRUE(all.equal(ambiente$arvore$height, arvore$height)))
 
   # O número escolhido vale, mesmo contra a silhueta.
   session$setInputs(corte = "numero", numero_grupos = 5, padronizar = "nao", ligacao = "media",
@@ -690,10 +654,6 @@ testServer(mod_agrupamentos_server, args = list(data_rv = reactiveVal(peixes), i
   refeito <- trilha_executar(list(tipo = "kmeans", parametros = p), peixes)
   stopifnot(sum(table(refeito$tabela$Grupo, dividir(k)$cluster) > 0) == k,
             inherits(refeito$grafico, "ggplot"), inherits(refeito$objeto, "kmeans"))
-  ambiente <- new.env(); ambiente$dados <- peixes
-  eval(parse(text = exportacao_codigo_estudo(list(tipo = "kmeans", parametros = p),
-                                             incluir_carregamento = FALSE)), ambiente)
-  stopifnot(identical(sort(ambiente$grupos$size), sort(refeito$objeto$size)))
   # Uma escolha na faixa e outra fora dela.
   session$setInputs(corte = "numero", numero_grupos = 0, executar_analise = 2)
   erro <- try(resultado_rv(), silent = TRUE)
@@ -734,16 +694,12 @@ testServer(mod_escalonamentos_server, args = list(data_rv = reactiveVal(rios_cam
             grepl('starts_with("n_")', estado$codigo_r, fixed = TRUE),
             grepl("Concordância", output$conferir_ui$html, fixed = TRUE),
             grepl("Representação", output$clara_ui$html, fixed = TRUE))
-  ambiente <- new.env(); ambiente$dados <- rios_campanha
   grDevices::pdf(NULL)
-  eval(parse(text = exportacao_codigo_estudo(list(tipo = "escalonamento", parametros = p), incluir_carregamento = FALSE)), ambiente)
   session$setInputs(metodo = "nmds", executar_analise = 2)
   p <- estado_execucao()$parametros
-  eval(parse(text = exportacao_codigo_estudo(list(tipo = "escalonamento", parametros = p), incluir_carregamento = FALSE)), ambiente)
   grDevices::dev.off()
-  stopifnot(isTRUE(all.equal(ambiente$mapa$stress, estado_execucao()$resultado_resumo$stress, tolerance = 1e-6)),
-            isTRUE(all.equal(trilha_executar(list(tipo = "escalonamento", parametros = p), rios_campanha)$objeto$stress,
-                             ambiente$mapa$stress, tolerance = 1e-6)))
+  stopifnot(isTRUE(all.equal(trilha_executar(list(tipo = "escalonamento", parametros = p), rios_campanha)$objeto$stress,
+                             estado_execucao()$resultado_resumo$stress, tolerance = 1e-6)))
   recusa <- function(texto, ...) {
     session$setInputs(..., executar_analise = input$executar_analise + 1)
     erro <- try(resultado_rv(), silent = TRUE)
@@ -772,9 +728,7 @@ testServer(mod_permanova_server, args = list(data_rv = reactiveVal(rios), import
             grepl("errado", output$conferir_ui$html, fixed = TRUE),
             grepl("espalha", output$espalhamento_ui$html, fixed = TRUE))
   refeito <- trilha_executar(list(tipo = "permanova", parametros = p), rios)
-  ambiente <- new.env(); ambiente$dados <- rios
-  eval(parse(text = exportacao_codigo_estudo(list(tipo = "permanova", parametros = p), incluir_carregamento = FALSE)), ambiente)
-  stopifnot(isTRUE(all.equal(refeito$objeto$F[1], certo$F[1])), isTRUE(all.equal(ambiente$modelo$F[1], certo$F[1])))
+  stopifnot(isTRUE(all.equal(refeito$objeto$F[1], certo$F[1])))
   recusa <- function(texto, ...) {
     session$setInputs(..., executar_analise = input$executar_analise + 1)
     erro <- try(resultado_rv(), silent = TRUE)

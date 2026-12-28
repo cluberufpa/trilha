@@ -1,5 +1,8 @@
 # Contrato do Molde de Projeto R
 
+> **Documento histórico.** Desde a sessão 21 (Trilha 0.3.51), todo Projeto R sai em ClaRa, com um roteiro
+> e um relatório, e os moldes descritos aqui não existem mais. Vale `docs/PROJETO_VARIAS_ANALISES.md`.
+
 Este documento registra o contrato do **molde novo** de Projeto R exportado pela
 CatalyseR: a árvore de pastas, o contrato de `R/analise.R`, os objetos que os
 dois QMDs consomem, a divisão HTML × Word, o catálogo de marcadores de template

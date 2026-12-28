@@ -97,8 +97,7 @@ stopifnot(is.null(regressao_validar(siris, p())),
   is.element("sexo", regressao_colunas_grupo(siris)),
   !is.element("largura_posterior_mm", regressao_colunas_grupo(siris)))
 
-# 4. Cada forma sai pelo seu molde em ClaRa. Com a ClaRa desligada (registros
-#    antigos, com a base guardada), pelo exportador geral, sem molde.
+# 4. Cada forma sai pelo seu molde em ClaRa.
 item <- function(por_grupo, grupo = "sexo") list(tipo = "regressao_linear", incluir_word = TRUE,
   parametros = p(grupo = grupo, tipo_modelo = "linear", regressao_por_grupo = por_grupo,
                  nivel_confianca = .95))
@@ -106,8 +105,7 @@ molde_de <- function(item, ...) exportacao_molde_projeto_entrada(
   list(secoes_globais = list(), execucoes = list(e = item), ...))$pasta
 stopifnot(identical(molde_de(item(FALSE)), "regressao_clara"),
   identical(molde_de(item(TRUE, "none")), "regressao_clara"),
-  identical(molde_de(item(TRUE)), "retas_clara"),
-  is.null(molde_de(item(TRUE), codigo_clara = FALSE)))
+  identical(molde_de(item(TRUE)), "retas_clara"))
 # Um registro anterior, sem o rótulo dos grupos, usa o nome da coluna.
 stopifnot(any(grepl('rotulo_grupos *= "sexo"', exportacao_regressao_clara_chamada(item(TRUE), "tela"))))
 

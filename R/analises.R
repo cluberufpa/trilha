@@ -1128,7 +1128,7 @@ trilha_teste_t <- function(dados, p) {
 #' ANOVA de medidas repetidas
 #'
 #' Compara as médias de três ou mais ocasiões ou condições medidas na mesma
-#' unidade. É o motor do projeto com várias análises; os números e as frases são
+#' unidade. É o motor dos projetos exportados até a 0.3.50; os números e as frases são
 #' os de `clara::comparar_medias()` com `individuo`. Os dados devem estar em
 #' formato longo, com uma linha por unidade e ocasião; a unidade sem todas as
 #' medidas sai da análise.
@@ -1186,8 +1186,8 @@ trilha_repetidas_clara <- function(funcao, dados, p, grupo, individuo, ...) {
 #' ANOVA com subamostras
 #'
 #' Compara as médias dos grupos quando cada unidade independente (tanque, rio,
-#' praia) foi medida em várias subamostras. É o motor do projeto com várias
-#' análises; os números e as frases são os de `clara::comparar_medias()` com
+#' praia) foi medida em várias subamostras. É o motor dos projetos exportados até
+#' a 0.3.50; os números e as frases são os de `clara::comparar_medias()` com
 #' `unidade`: a ANOVA das médias por unidade, com o modelo misto ao lado, para
 #' conferir, e a conta que trata cada subamostra como réplica, marcada como erro.
 #'
@@ -1240,7 +1240,7 @@ trilha_anova_mista <- function(dados, p) {
 #' ANOVA em parcelas subdivididas
 #'
 #' Compara dois fatores quando um deles foi aplicado à parcela inteira (o
-#' tanque) e o outro, às partes dela. É o motor do projeto com várias análises; os
+#' tanque) e o outro, às partes dela. É o motor dos projetos exportados até a 0.3.50; os
 #' números e as frases são os de `clara::comparar_fatores()` com `parcela`: a
 #' ANOVA com dois erros, com o modelo misto ao lado, para conferir.
 #'
@@ -1308,7 +1308,7 @@ trilha_parcelas_subdivididas <- function(dados, p) {
 #' Teste de Friedman para k condições pareadas
 #'
 #' Compara três ou mais condições observadas nos mesmos indivíduos ou blocos,
-#' pelos postos. É o motor do projeto com várias análises; os números e as frases
+#' pelos postos. É o motor dos projetos exportados até a 0.3.50; os números e as frases
 #' são os de `clara::comparar_medianas()` com `individuo`. A base deve estar no
 #' formato longo; o bloco sem todas as condições sai da análise.
 #'
@@ -1440,8 +1440,8 @@ trilha_mcnemar <- function(dados, p) {
 
 #' Correlação de Pearson ou de Spearman
 #'
-#' Mede quanto duas variáveis numéricas variam juntas. É o motor do projeto com
-#' várias análises; a tela e o projeto de uma análise só usam a ClaRa.
+#' Mede quanto duas variáveis numéricas variam juntas. É o motor dos projetos
+#' exportados até a 0.3.50; a tela e os projetos novos usam a ClaRa.
 #'
 #' @param dados Um data.frame, com uma linha por observação.
 #' @param p Lista com `variavel_1`, `variavel_2` e `metodo` (`"pearson"` ou
@@ -1519,7 +1519,7 @@ trilha_correlacao <- function(dados, p) {
 
 #' Curvas com nome
 #'
-#' Ajusta uma curva com nome. É o motor do projeto com várias análises; os
+#' Ajusta uma curva com nome. É o motor dos projetos exportados até a 0.3.50; os
 #' números e as frases são os de `clara::modelar_curva()`.
 #'
 #' @param dados Um data.frame, com uma linha por observação.
@@ -1565,7 +1565,7 @@ trilha_curva <- function(dados, p) {
 }
 
 # As peças comuns das duas comparações de variâncias: a chamada da ClaRa com as
-# escolhas da tela e o que o projeto com várias análises mostra.
+# escolhas da tela e o que os projetos exportados até a 0.3.50 mostram.
 trilha_variancias <- function(dados, p, resposta, comparacao) {
   if (!is.numeric(dados[[resposta]])) stop("A resposta precisa ser numérica.", call. = FALSE)
   rotulo <- function(x, padrao) if (length(x) && nzchar(trimws(x[[1]]))) trimws(x[[1]]) else padrao
@@ -1961,11 +1961,10 @@ trilha_anova <- function(dados, p) {
   pares <- if (is.null(comparacoes)) character() else
     comparacoes[["Par comparado"]][comparacoes[["p ajustado"]] < alfa]
 
-  # A narrativa segue a mesma regra da interface (relatar_anova em
-  # templates/funcoes_anova.R): não repete o que as tabelas ao lado já mostram.
+  # A narrativa não repete o que as tabelas ao lado já mostram.
   # As médias por grupo ficam no resumo por grupo, e os p de Shapiro-Wilk e
-  # Levene, na tabela de pressupostos. Se um dos dois textos mudar, o outro
-  # precisa mudar junto — o relatório Word usa este.
+  # Levene, na tabela de pressupostos. Os projetos já
+  # exportados usam este texto no Word.
   leitura_efeito <- if (is.na(eta2)) "-" else if (eta2 < 0.01) "muito pequeno" else
     if (eta2 < 0.06) "pequeno" else if (eta2 < 0.14) "médio" else "grande"
 

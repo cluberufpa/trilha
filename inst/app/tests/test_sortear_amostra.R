@@ -161,13 +161,13 @@ stopifnot(
 )
 
 # --- 12. O trecho final da exportacao preserva as conferencias e o sorteio ---
-item <- list(base_id = "derivada_01", base_tipo = "derivada")
-trecho <- exportacao_trecho_base(item, "teste", regs)
+item <- list(base_id = "derivada_01", base_tipo = "derivada", incluir_word = TRUE)
+trecho <- exportacao_preparo_anova(list(execucoes = list(e = item)), registro_bases = regs)
 amb_trecho <- new.env(parent = globalenv())
-amb_trecho$dados_analise <- base
+amb_trecho$dados_brutos <- base
 eval(parse(text = trecho), envir = amb_trecho)
-stopifnot(identical(as.data.frame(amb_trecho$dados_da_analise), as.data.frame(cache$df)))
-amb_trecho$dados_analise <- base_alterada
+stopifnot(identical(as.data.frame(amb_trecho$dados), as.data.frame(cache$df)))
+amb_trecho$dados_brutos <- base_alterada
 erro_trecho <- tryCatch({
   eval(parse(text = trecho), envir = amb_trecho)
   NULL

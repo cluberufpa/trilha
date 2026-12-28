@@ -17,11 +17,43 @@ library(bslib)
 library(ggplot2)
 library(DT)
 
-# anova_validar_entrada(), que a tela usa, e as funções do molde antigo da
-# ANOVA. Fora daqui, só o exportador geral (flextable_ocean()) e os testes
-# antigos da ANOVA (calcular_anova(), relatar_anova()) ainda as usam.
-if (file.exists("templates/funcoes_anova.R")) {
-  source("templates/funcoes_anova.R")
+#' Valida a configuração da ANOVA antes do ajuste
+#'
+#' Devolve NULL quando a configuração é utilizável; caso contrário, uma
+#' mensagem única com a ação corretiva. Nenhuma exclusão de NA é silenciosa:
+#' quem chama recebe `n` analisado e casos excluídos.
+anova_validar_entrada <- function(df, dep_var, ind_var) {
+  if (is.null(df) || !is.data.frame(df) || !nrow(df))
+    return("Importe uma base com observações antes de executar a ANOVA.")
+  if (is.null(dep_var) || is.null(ind_var) || !nzchar(dep_var) || !nzchar(ind_var))
+    return("Escolha a variável resposta (Y) e o fator (X).")
+  if (identical(dep_var, ind_var))
+    return("A resposta e o fator precisam ser variáveis diferentes. Escolha outra coluna para um dos dois.")
+  ausentes <- setdiff(c(dep_var, ind_var), names(df))
+  if (length(ausentes))
+    return(sprintf("A base não contém a(s) coluna(s): %s. Reveja a base escolhida em Base utilizada.",
+                   paste(ausentes, collapse = ", ")))
+  if (!is.numeric(df[[dep_var]]))
+    return(sprintf("A resposta '%s' precisa ser numérica. Em Preparar Base Compartilhada, use Variáveis e categorias para definir o tipo e adicionar a mudança ao preparo antes da ANOVA.",
+                   dep_var))
+
+  completos <- stats::complete.cases(df[c(dep_var, ind_var)])
+  d <- df[completos, , drop = FALSE]
+  if (!nrow(d))
+    return("Todas as linhas têm dados faltantes na resposta ou no fator. Confira os ausentes no grupo Limpeza de Preparar Base Compartilhada ou no preparo da base derivada escolhida.")
+
+  fator <- droplevels(as.factor(d[[ind_var]]))
+  if (nlevels(fator) < 2L)
+    return(sprintf("O fator '%s' precisa de pelo menos dois grupos com dados; foi encontrado %d. Reveja o filtro da base derivada.",
+                   ind_var, nlevels(fator)))
+  contagem <- table(fator)
+  pequenos <- names(contagem)[contagem < 2L]
+  if (length(pequenos))
+    return(sprintf("Os grupos com menos de duas observações impedem o cálculo do resíduo: %s. Agrupe ou remova esses níveis antes da ANOVA.",
+                   paste(pequenos, collapse = ", ")))
+  if (nrow(d) - nlevels(fator) < 1L)
+    return("Não sobraram graus de liberdade para o resíduo. Aumente o número de observações por grupo.")
+  NULL
 }
 
 # ---- A análise pela ClaRa -----------------------------------------------------

@@ -381,7 +381,6 @@ testes <- c(
   "test_contrato_tipos.R",
   "test_funcoes_analise.R",
   "test_exportacao_comunicacao.R",
-  "test_caderno_completo_duas_analises.R",
   "test_exportacao_sanitizar_molde.R",
   "test_anova_integrada.R",
   "test_anova_mista.R",
@@ -390,9 +389,6 @@ testes <- c(
   "test_regressao_contagem.R",
   "test_anova_dois_fatores.R",
   "test_anova_exportacao.R",
-  "test_t_degraus_molde.R",
-  "test_anova_codigo_didatico.R",
-  "test_regressao_roteiro.R",
   "test_regressao_interface.R",
   "test_anova_preparo_projeto.R",
   "test_anova_clara_projeto.R",
@@ -414,9 +410,8 @@ rscript <- file.path(R.home("bin"), "Rscript")
 if (.Platform$OS.type == "windows") rscript <- paste0(rscript, ".exe")
 
 # A lista acima dá a ordem; os outros test_*.R da pasta entram em seguida, para
-# nenhum teste novo ficar esquecido. Fica de fora só o test_relatorio_rds.R,
-# que pede a pasta de um projeto como argumento.
-testes <- unique(c(testes, setdiff(list.files("tests", "^test_.*[.]R$"), "test_relatorio_rds.R")))
+# nenhum teste novo ficar esquecido.
+testes <- unique(c(testes, list.files("tests", "^test_.*[.]R$")))
 
 filtro <- sub("^--so=", "", grep("^--so=", args, value = TRUE))
 if (length(filtro)) testes <- grep(filtro[[1]], testes, value = TRUE)

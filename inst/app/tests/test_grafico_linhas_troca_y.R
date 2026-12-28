@@ -173,26 +173,6 @@ stopifnot(
   identical(replay_2$grafico$labels$y, "Peso (g)")
 )
 
-# =============================================================================
-# O QMD contém os dois códigos, cada um com o seu Y
-# =============================================================================
-codigo_1 <- exportacao_codigo_estudo(registro$execucao_0002)
-codigo_2 <- exportacao_codigo_estudo(registro$execucao_0003)
-stopifnot(
-  any(grepl("comprimento_cm", codigo_1, fixed = TRUE)),
-  !any(grepl("peso_g", codigo_1, fixed = TRUE)),
-  any(grepl("peso_g", codigo_2, fixed = TRUE)),
-  !any(grepl("comprimento_cm", codigo_2, fixed = TRUE)),
-  any(grepl("dados <- base_graficos_corvina", codigo_1, fixed = TRUE)),
-  any(grepl("variavel_y <-", codigo_1, fixed = TRUE)),
-  any(grepl("grafico_linhas <-", codigo_1, fixed = TRUE)),
-  any(grepl("titulo_grafico <-", codigo_1, fixed = TRUE)),
-  # O código exportado torna a exclusão visível e reproduzível, como na ANOVA.
-  any(grepl("stats::complete.cases(dados[colunas_grafico])", codigo_1, fixed = TRUE)),
-  any(grepl("descartadas por dados faltantes", codigo_1, fixed = TRUE)),
-  any(grepl("ggplot2::ggplot(dados_grafico, mapeamento)", codigo_1, fixed = TRUE))
-)
-
 # O replay também conta as observações e usa somente as completas.
 replay_falhas <- trilha_linhas(
   base_com_falhas,
@@ -203,27 +183,6 @@ stopifnot(
   is.data.frame(replay_falhas$observacoes),
   identical(replay_falhas$observacoes$Valor, c(6L, 2L)),
   nrow(ggplot2::ggplot_build(replay_falhas$grafico)$data[[1]]) == 6L
-)
-
-# =============================================================================
-# Labels do QMD: a variável distingue; o ID desempata quando ela se repete
-# =============================================================================
-# Com Y diferente, a própria variável já separa os dois labels.
-raizes_distintas <- exportacao_raizes_chunk(registro)
-stopifnot(
-  identical(unname(raizes_distintas[["execucao_0002"]]), "linhas-comprimento-cm"),
-  identical(unname(raizes_distintas[["execucao_0003"]]), "linhas-peso-g")
-)
-
-# Com o mesmo Y, as raízes colidiriam. O Quarto falha com labels repetidos, então
-# o desempate pelo ID precisa entrar.
-registro_mesmo_y <- registro
-registro_mesmo_y$execucao_0003$parametros$y <- "comprimento_cm"
-raizes_iguais <- exportacao_raizes_chunk(registro_mesmo_y)
-stopifnot(
-  identical(unname(raizes_iguais[["execucao_0002"]]), "linhas-comprimento-cm-execucao-0002"),
-  identical(unname(raizes_iguais[["execucao_0003"]]), "linhas-comprimento-cm-execucao-0003"),
-  !any(duplicated(unname(raizes_iguais)))
 )
 
 estado_editorial <- comunicacao_sincronizar(comunicacao_estado_vazio(), registro)

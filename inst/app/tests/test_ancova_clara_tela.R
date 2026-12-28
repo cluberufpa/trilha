@@ -62,8 +62,7 @@ testServer(mod_ancova_server, args = list(data_rv = reactive(com_texto), import_
   stopifnot(grepl("covariável precisa ser numérica", mensagem, fixed = TRUE))
 })
 
-# A ANCOVA sai pela rota ClaRa e passa na validação do manifesto; com a
-# ClaRa desligada, não há rota para ela.
+# A ANCOVA sai pela rota ClaRa e passa na validação do manifesto.
 manifesto <- list(secoes_globais = list(), execucoes = list(e = list(
   tipo = "ancova", incluir_word = TRUE, estado_dependencia = "Atualizada",
   saidas_word = c("narrativa", "tabela"),
@@ -71,7 +70,5 @@ manifesto <- list(secoes_globais = list(), execucoes = list(e = list(
                     nivel_confianca = .95))))
 stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, "ancova_clara"),
           exportacao_validar_manifesto(manifesto)$ok)
-manifesto$codigo_clara <- FALSE
-stopifnot(is.null(exportacao_molde_projeto_entrada(manifesto)))
 
 cat("OK: tela da ANCOVA com a ClaRa (comparar_medias com covariavel) e rota do projeto.\n")

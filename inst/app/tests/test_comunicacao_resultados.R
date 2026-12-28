@@ -146,7 +146,7 @@ testServer(
     session$flushReact()
     stopifnot(
       !grepl("baixar_projeto", output$acoes_exportacao$html, fixed = TRUE),
-      grepl("não têm reconstrução", output$acoes_exportacao$html, fixed = TRUE)
+      grepl("Execute de novo", output$acoes_exportacao$html, fixed = TRUE)
     )
     registro_rv(registro_inicial)
     session$flushReact()

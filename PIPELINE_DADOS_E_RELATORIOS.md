@@ -1,5 +1,8 @@
 # Pipeline atual de dados, análises e relatórios da CatalyseR
 
+> **Documento histórico.** Desde a sessão 21 (Trilha 0.3.51), todo Projeto R sai em ClaRa, com um roteiro
+> e um relatório, e os moldes descritos aqui não existem mais. Vale `docs/PROJETO_VARIAS_ANALISES.md`.
+
 **Verificado em:** CatalyseR 0.1.5, commit `6aa407a`, 27/07/2026
 **Fontes de verdade:** código da `main` e testes automatizados
 

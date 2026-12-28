@@ -91,13 +91,6 @@ stopifnot(identical(round(motor$tabela$F, 2), casos$riqueza$f),
           grepl("errado", motor$tabela$Conta[3], fixed = TRUE),
           inherits(motor$grafico, "ggplot"), !grepl("*", motor$narrativa, fixed = TRUE))
 
-ambiente <- new.env()
-ambiente$dados <- ambiente$dados_analise <- casos$riqueza$dados
-invisible(utils::capture.output(eval(
-  parse(text = exportacao_codigo_estudo(item, incluir_carregamento = FALSE)), ambiente)))
-stopifnot(round(summary(ambiente$modelo_simples)[[1]][["F value"]][1], 2) == 4.39,
-          round(nlme::anova.lme(ambiente$modelo_misto)[["F-value"]][2], 2) == 4.39)
-
 # A ficha do planejamento não entra aqui: o planejamento acontece antes da
 # coleta e não precisa estar ligado às análises (decisão do professor,
 # 10/10/2026). O que a tela de variáveis de coleta põe na ficha, inclusive

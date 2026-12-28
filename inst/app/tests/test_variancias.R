@@ -112,14 +112,6 @@ for (caso in casos) {
   coluna <- if (caso$tipo == "uma") "Qui-quadrado" else "F"
   stopifnot(isTRUE(all.equal(motor$tabela[[coluna]], caso$estatistica)),
             inherits(motor$grafico, "ggplot"), !grepl("*", motor$narrativa, fixed = TRUE))
-
-  ambiente <- new.env()
-  ambiente$dados <- ambiente$dados_analise <- caso$dados
-  invisible(utils::capture.output(eval(
-    parse(text = exportacao_codigo_estudo(item, incluir_carregamento = FALSE)), ambiente)))
-  do_codigo <- if (caso$tipo == "uma") ambiente$qui_quadrado else
-    if (caso$normal) unname(ambiente$resultado$statistic) else ambiente$levene[["F value"]][1]
-  stopifnot(isTRUE(all.equal(do_codigo, caso$estatistica)))
 }
 
 # As casas do desvio padrão seguem o tamanho dele.

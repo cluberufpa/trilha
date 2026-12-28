@@ -64,22 +64,15 @@ for (caso in casos) {
     invisible(output$grafico); invisible(output$qq); invisible(output$residuos)
     invisible(parse(text = codigo()))
 
-    # A rota ClaRa, a reexecução e o código do projeto com várias análises.
+    # A rota ClaRa e a reexecução, que os projetos já exportados usam.
     execucao <- c(item, list(incluir_word = TRUE, estado_dependencia = "Atualizada", saidas_word = c("narrativa", "tabela")))
     manifesto <- list(secoes_globais = list(), execucoes = list(e = execucao))
     motor <- trilha_executar(item, caso$dados)
-    ambiente <- new.env()
-    ambiente$dados <- caso$dados
-    invisible(utils::capture.output(eval(
-      parse(text = exportacao_codigo_estudo(execucao, incluir_carregamento = FALSE)), ambiente)))
     stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, "doses_clara"),
               exportacao_validar_manifesto(manifesto)$ok,
               isTRUE(all.equal(motor$tabela$F[motor$tabela$Fonte == caso$x], f)),
               identical(nrow(motor$descritivos), nrow(r$resultado$resumo)),
-              inherits(motor$grafico, "ggplot"), !grepl("*", motor$narrativa, fixed = TRUE),
-              isTRUE(all.equal(anova(ambiente$modelo_anova)["factor(dose)", "F value"], f)),
-              caso$grau == 0 || !is.null(caso$blocos) ||
-                isTRUE(all.equal(unname(coef(ambiente$modelo)), r$resultado$coeficientes$estimativa)))
+              inherits(motor$grafico, "ggplot"), !grepl("*", motor$narrativa, fixed = TRUE))
     # Mudar o grau pede nova execução.
     session$setInputs(grau = "3")
     stopifnot(identical(exec_ctrl$estado(), "pendente"))
