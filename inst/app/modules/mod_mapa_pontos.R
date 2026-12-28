@@ -3,8 +3,7 @@
 # pontos), com tamanho por uma variável (CPUE), cor por grupo e facetas.
 # Saída ESTÁTICA (ggplot). Segue o guia mapas.md.
 
-# Exemplo embutido: estações de ictiofauna na costa do Pará (mesmos dados do
-# EAPADados::estacoes_ictiofauna). Coordenadas plausíveis; CPUE/abundância sintéticas.
+# Exemplo embutido: estações de ictiofauna na costa do Pará. Coordenadas plausíveis; CPUE/abundância sintéticas.
 .estacoes_exemplo <- data.frame(
   id_estacao = c("E01", "E02", "E03", "E04", "E05", "E06", "E07", "E08", "E09", "E10", "E11", "E12", "E13", "E14"),
   latitude   = c(-0.829, -0.88, -0.78, -0.95, -1.0536, -0.616, -0.77, -0.5, -0.829, -0.88, -0.78, -1.0536, -0.77, -0.5),

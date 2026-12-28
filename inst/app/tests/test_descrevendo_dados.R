@@ -1,7 +1,7 @@
 # Cálculo, código independente, tipagem e limites das quinze sub-abas.
 source("../../R/descrevendo_dados.R", encoding = "UTF-8")
 source("../../R/analises.R", encoding = "UTF-8")
-load("../../../EAPADados/data/abalone_adultos.rda")
+abalone_adultos <- as.data.frame(clara::carregar_dados("abalone_adultos"))
 dados <- abalone_adultos
 stopifnot(nrow(dados) == 2641L)
 nomes_num <- names(dados)[vapply(dados, is.numeric, logical(1))]

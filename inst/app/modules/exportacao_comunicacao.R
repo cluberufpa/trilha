@@ -524,7 +524,7 @@ exportacao_molde_importar <- function(import_info = list()) {
 exportacao_molde_bloco_bibliotecas <- function(pacotes, declaradas = character()) {
   nucleo <- c("readxl", "dplyr", "ggplot2")
   lista <- sort(setdiff(unique(c(nucleo, pacotes)),
-                        c(declaradas, "trilha", "EAPADados", "remotes")))
+                        c(declaradas, "trilha", "remotes")))
   c(
     "# Bibliotecas da leitura, do preparo e dos gráficos: só o que este",
     "# projeto usa. O README traz a linha de instalação completa.",
@@ -2042,12 +2042,12 @@ exportacao_regressao_clara_textos <- function(item, import_info = list()) {
   list(
     introducao = c(
       "*Sugestão de redação: adapte a pergunta e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
-      if (barbo) paste0("A forma corporal dos peixes pode ser descrita pela relação entre suas medidas morfométricas. No conjunto `morfometria_barbo`, ", exportacao_pacote_dados(import_info), ", as medidas de *Barbus petenyi* já foram corrigidas alometricamente pelo comprimento padrão. Assim, a pergunta se refere à associação entre medidas de forma corporal, e não à velocidade de crescimento dos peixes. O conjunto é um recorte didático de dados disponibilizados no Mendeley Data [@takacs2022].") else
+      if (barbo) paste0("A forma corporal dos peixes pode ser descrita pela relação entre suas medidas morfométricas. No conjunto `morfometria_barbo`, ", "da ClaRa", ", as medidas de *Barbus petenyi* já foram corrigidas alometricamente pelo comprimento padrão. Assim, a pergunta se refere à associação entre medidas de forma corporal, e não à velocidade de crescimento dos peixes. O conjunto é um recorte didático de dados disponibilizados no Mendeley Data [@takacs2022].") else
         "A regressão linear simples descreve como uma variável numérica muda, em média, com outra, e quanto da variação da primeira a reta explica.", "",
       sprintf("Neste estudo, examinou-se como %s varia em função de %s.", q$rotulo_resposta, q$rotulo_preditor)),
     metodos = c(
       "*Sugestão de redação: complete a origem dos dados, o período, o local, a unidade amostral, as unidades de medida e os critérios de seleção.*", "",
-      if (barbo) c(paste0("Utilizou-se o recorte `morfometria_barbo` ", exportacao_pacote_dados(import_info), ". A base de origem reúne indivíduos de cinco populações; filtros e exclusões aplicados neste projeto devem ser descritos. Uma reta conjunta descreve a associação no conjunto analisado e não separa relações dentro de cada população de diferenças entre populações."), ""),
+      if (barbo) c(paste0("Utilizou-se o recorte `morfometria_barbo` ", "da ClaRa", ". A base de origem reúne indivíduos de cinco populações; filtros e exclusões aplicados neste projeto devem ser descritos. Uma reta conjunta descreve a associação no conjunto analisado e não separa relações dentro de cada população de diferenças entre populações."), ""),
       sprintf("As análises foram feitas no R [@rcore2025]. A relação entre %s (resposta) e %s (preditor) foi descrita por regressão linear simples, ajustada por mínimos quadrados, com intervalo de confiança de %s%% e nível de significância de %s.",
               q$rotulo_resposta, q$rotulo_preditor, ic, alfa), "",
       paste("A normalidade dos resíduos foi avaliada pelo teste de Shapiro-Wilk e a constância da",
@@ -7793,29 +7793,12 @@ preparo_idioma_tabela <- function(colunas = NULL) {
     paginate = list(first = "Primeira", previous = "Anterior", "next" = "Próxima", last = "Última"))
 }
 
-# Origem dos conjuntos de exemplo (tela de importação): "clara", "outros" (FSAdata e MASS,
-# lidos pela ClaRa) ou "eapadados" (o pacote antigo). Sem origem informada, vale o EAPADados,
-# que é o que os projetos e testes anteriores à ClaRa esperam.
-pacote_origem_clara <- function(info) {
-  isTRUE(info$package_origem %in% c("clara", "outros"))
-}
-
-# De onde veio o conjunto de exemplo, para o texto do relatório ("da ClaRa", "do EAPADados").
-exportacao_pacote_dados <- function(info) {
-  if (pacote_origem_clara(info)) "da ClaRa" else "do EAPADados"
-}
-
 preparo_leitura_entrada <- function(info) {
   q <- function(x) encodeString(as.character(x), quote = '"')
   arquivo <- info$file_name %||% "dados.xlsx"
   if (identical(info$source, "package")) {
-    if (pacote_origem_clara(info)) {
-      c("library(clara)",
-        sprintf("dados_brutos <- as.data.frame(carregar_dados(%s))", q(info$package_dataset)))
-    } else {
-      c(sprintf("data(list = %s, package = \"EAPADados\")", q(info$package_dataset)),
-        sprintf("dados_brutos <- as.data.frame(get(%s))", q(info$package_dataset)))
-    }
+    c("library(clara)",
+      sprintf("dados_brutos <- as.data.frame(carregar_dados(%s))", q(info$package_dataset)))
   } else if (tolower(tools::file_ext(arquivo)) %in% c("csv", "txt", "tsv")) {
     preparo_leitura_csv(info, "dados_brutos")
   } else {

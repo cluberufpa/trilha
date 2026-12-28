@@ -46,7 +46,8 @@ por último, um número. Nenhum desses nomes é usado por dentro da ClaRa.
   aparece uma vez.
 - Tabelas e figuras seguem uma numeração só. Os rótulos de chunk levam o nome da análise. Se
   duas legendas saírem iguais, cada uma ganha o título da sua análise.
-- Introdução, Conclusão, Disponibilidade e Referências, uma vez.
+- Introdução, Conclusão, Disponibilidade e Referências, uma vez; na Conclusão, cada síntese abre com o
+  nome da sua análise.
 
 - Um parágrafo igual ao de outra análise não se repete, nem as frases que citam o R e o ggplot2.
 

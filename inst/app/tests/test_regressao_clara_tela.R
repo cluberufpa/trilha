@@ -77,7 +77,7 @@ for (caso in casos) {
       grepl(caso$passo, html, fixed = TRUE),
       grepl("uma reta por", estado$titulo, fixed = TRUE),
       grepl("grupos", r_code_text(), fixed = TRUE),
-      !grepl("EAPADados", r_code_text(), fixed = TRUE))
+      grepl("library(clara)", r_code_text(), fixed = TRUE))
     invisible(parse(text = r_code_text()))
     invisible(output$fit_plot)
     invisible(output$resid_fit_plot)

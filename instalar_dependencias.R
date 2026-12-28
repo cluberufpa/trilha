@@ -50,8 +50,8 @@ cat("R          :", as.character(getRversion()),
 cat("Pacotes    :", length(exigidos), "exigidos pelo DESCRIPTION\n")
 
 # --- 2. CRAN ------------------------------------------------------------------
-# EAPADados nao esta no CRAN; e tratado no passo 3.
-do_cran <- setdiff(exigidos, "EAPADados")
+# A clara ainda nao esta no CRAN; e tratada no passo 3.
+do_cran <- setdiff(exigidos, "clara")
 faltando <- do_cran[!vapply(do_cran, requireNamespace, logical(1), quietly = TRUE)]
 
 if (length(faltando)) {
@@ -68,12 +68,12 @@ if (length(faltando)) {
   cat("\nCRAN       : os", length(do_cran), "pacotes ja estao instalados.\n")
 }
 
-# --- 3. EAPADados (GitHub) ----------------------------------------------------
-# Unico pacote fora do CRAN: o EAPADados fornece os dados do ecossistema.
-if ("EAPADados" %in% exigidos && !requireNamespace("EAPADados", quietly = TRUE)) {
-  cat("\nInstalando EAPADados (nao esta no CRAN)...\n")
+# --- 3. ClaRa (GitHub) ---------------------------------------------------------
+# Unico pacote fora do CRAN: roda as analises e traz os conjuntos de dados.
+if ("clara" %in% exigidos && !requireNamespace("clara", quietly = TRUE)) {
+  cat("\nInstalando a ClaRa (ainda nao esta no CRAN)...\n")
   if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
-  remotes::install_github("astuciasnor/EAPADados")
+  remotes::install_github("cluberufpa/ClaRa")
 }
 
 # --- 4. Opcionais -------------------------------------------------------------

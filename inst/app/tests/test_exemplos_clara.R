@@ -32,8 +32,6 @@ stopifnot(
   # O padrão de cada origem pertence à própria origem.
   g("exemplos_padrao")("clara") %in% na_clara,
   g("exemplos_padrao")("outros") %in% em_outros,
-  # Só as duas origens da especificação: o EAPADados saiu do seletor.
-  length(g("exemplos_escolhas")("eapadados")) == 0L,
   g("exemplos_origem_inicial") == "clara",
   all(nzchar(g("clara_titulos")[na_clara]))
 )
@@ -55,27 +53,17 @@ stopifnot(identical(as.integer(tab), c(4L, 2L, 50L, 18L)),
 # ---- 4. Código R gerado depende da origem ----------------------------------------------
 info_clara <- list(source = "package", package_dataset = "pinguins", package_origem = "clara")
 info_outros <- list(source = "package", package_dataset = "snapper_hg", package_origem = "outros")
-info_antigo <- list(source = "package", package_dataset = "artemia", package_origem = "eapadados")
-info_sem_origem <- list(source = "package", package_dataset = "artemia")   # projetos e testes antigos
 
 stopifnot(
   identical(pacote_leitura_linhas(info_clara, "dados"),
             c("library(clara)", 'dados <- as.data.frame(carregar_dados("pinguins"))')),
   identical(pacote_leitura_linhas(info_outros, "dados_largo"),
-            c("library(clara)", 'dados_largo <- as.data.frame(carregar_dados("snapper_hg"))')),
-  identical(pacote_leitura_linhas(info_antigo, "dados"),
-            c("library(EAPADados)", "data(artemia)", "dados <- artemia")),
-  identical(pacote_leitura_linhas(info_sem_origem, "dados"), pacote_leitura_linhas(info_antigo, "dados")),
-  identical(pacote_leitura_linhas(info_antigo, "dados", "lazy"),
-            c("library(EAPADados)", "dados <- as.data.frame(artemia)"))
+            c("library(clara)", 'dados_largo <- as.data.frame(carregar_dados("snapper_hg"))'))
 )
 
 leitura_clara <- preparo_leitura_entrada(info_clara)
-leitura_antiga <- preparo_leitura_entrada(info_antigo)
 stopifnot(
-  any(grepl('carregar_dados\\("pinguins"\\)', leitura_clara)),
-  !any(grepl("EAPADados", leitura_clara)),
-  any(grepl('package = "EAPADados"', leitura_antiga))
+  any(grepl('carregar_dados\\("pinguins"\\)', leitura_clara))
 )
 
 # O código gerado roda de verdade: lê o conjunto e devolve o mesmo que a tela mostra.
@@ -89,11 +77,10 @@ stopifnot(identical(ambiente$dados, as.data.frame(clara::carregar_dados("pinguin
 vitoria <- clara::carregar_dados("lago_vitoria")
 stopifnot(is.numeric(vitoria$clorofila_a), "estacao" %in% names(vitoria))
 
-# Texto do barbo no relatório diz de que pacote veio o conjunto.
-stopifnot(
-  exportacao_pacote_dados(list(package_origem = "clara")) == "da ClaRa",
-  exportacao_pacote_dados(list()) == "do EAPADados"
-)
+# Nenhum código da Trilha pede o pacote de dados antigo.
+codigo_app <- unlist(lapply(c("app.R", list.files("modules", "[.]R$", full.names = TRUE)), readLines,
+                            encoding = "UTF-8", warn = FALSE))
+stopifnot(!any(grepl("EAPADados", codigo_app, fixed = TRUE)))
 
 cat(sprintf("OK: seletor da ClaRa (%d + %d conjuntos), leitura por carregar_dados, telas fixas e código gerado validados.\n",
             length(na_clara), length(em_outros)))

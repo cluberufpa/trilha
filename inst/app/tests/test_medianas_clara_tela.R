@@ -6,8 +6,8 @@
 # rota ClaRa das medianas (o pareado, pela sua).
 source("app.R", encoding = "UTF-8")
 
-artemias <- as.data.frame(EAPADados::artemia)
-info_rv <- reactive(list(source = "package", package_dataset = "artemia"))
+artemias <- as.data.frame(clara::carregar_dados("artemia_racao"))
+info_rv <- reactive(list(source = "package", package_dataset = "artemia_racao"))
 alternativas_r <- c(two.sided = "bilateral", greater = "maior", less = "menor")
 
 for (alternativa in names(alternativas_r)) {
@@ -61,8 +61,8 @@ stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, "medianas
           exportacao_validar_manifesto(manifesto)$ok)
 
 # Kruskal-Wallis: as quatro rações dos bagres, nos três ajustes do Dunn.
-bagres <- as.data.frame(EAPADados::isoproteica_bagre)
-info_bagres <- reactive(list(source = "package", package_dataset = "isoproteica_bagre"))
+bagres <- as.data.frame(clara::carregar_dados("bagre_racao_isoproteica"))
+info_bagres <- reactive(list(source = "package", package_dataset = "bagre_racao_isoproteica"))
 referencia_kw <- kruskal.test(peso_g ~ racao, data = bagres)
 metodos_r <- c(holm = "holm", bonferroni = "bonferroni", bh = "BH")
 for (ajuste in names(metodos_r)) {

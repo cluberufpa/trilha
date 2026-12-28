@@ -13,13 +13,10 @@ execucao <- function(id, parametros) {
        parametros = c(parametros, list(nivel_confianca = 0.95)))
 }
 
-# ---- Fatorial desequilibrado: o salvelino real do EAPADados -----------------
-arquivo_salvelino <- file.path("..", "..", "..", "EAPADados", "data-raw",
-                               "curados", "salvelino_formalina_remocao.csv")
-stopifnot(file.exists(arquivo_salvelino))
-salvelino <- read.csv(arquivo_salvelino, stringsAsFactors = FALSE)
+# ---- Fatorial desequilibrado: o salvelino da ClaRa -----------------------
+salvelino <- as.data.frame(clara::carregar_dados("salvelino_formalina_remocao"))
 p_salvelino <- list(resposta = "sobrevivencia_eclosao_pct",
-                    fator_a = "formalin", fator_b = "remocao_semanal")
+                    fator_a = "formalina", fator_b = "remocao_semanal")
 
 stopifnot(
   is.null(trilha_anova_experimento_validar(salvelino, p_salvelino)),
@@ -35,16 +32,16 @@ stopifnot(
 r_sal <- trilha_anova_experimento(salvelino, p_salvelino)
 # Desequilibrado: a tabela é do Tipo II, que não muda com a ordem dos fatores.
 invertido <- trilha_anova_experimento(salvelino, list(
-  resposta = "sobrevivencia_eclosao_pct", fator_a = "remocao_semanal", fator_b = "formalin"))
-tipo2 <- car::Anova(stats::lm(sobrevivencia_eclosao_pct ~ formalin * remocao_semanal,
+  resposta = "sobrevivencia_eclosao_pct", fator_a = "remocao_semanal", fator_b = "formalina"))
+tipo2 <- car::Anova(stats::lm(sobrevivencia_eclosao_pct ~ formalina * remocao_semanal,
                               data = salvelino), type = 2)
 stopifnot(
   identical(r_sal$delineamento, "fatorial"),
   r_sal$n == 30L, r_sal$excluidos == 0L,
   !isTRUE(r_sal$delineamento_balanceado),
-  identical(as.integer(r_sal$tamanhos_celula), c(12L, 8L, 3L, 7L)),
+  identical(as.integer(r_sal$tamanhos_celula), c(7L, 3L, 8L, 12L)),
   nrow(r_sal$tabela) == 5L,
-  grepl("formalin", r_sal$tabela[["Fonte de variação"]][1], fixed = TRUE),
+  grepl("formalina", r_sal$tabela[["Fonte de variação"]][1], fixed = TRUE),
   quase(r_sal$tabela$F[1:3], tipo2$`F value`[1:3]),
   quase(r_sal$tabela$F[1], invertido$tabela$F[2]),
   quase(r_sal$tabela$F[2], invertido$tabela$F[1]),
@@ -52,9 +49,9 @@ stopifnot(
   # Interação não significativa: médias de cada fator com letras.
   !isTRUE(r_sal$interacao_significativa),
   identical(names(r_sal$medias), c("Fator", "Nível", "Média", "IC inferior", "IC superior", "Letras")),
-  identical(r_sal$medias$Letras[r_sal$medias$Fator == "remocao_semanal"], c("a", "b")),
+  identical(r_sal$medias$Letras[r_sal$medias$Fator == "remocao_semanal"], c("b", "a")),
   nrow(r_sal$celulas) == 4L,
-  identical(names(r_sal$celulas)[1:2], c("formalin", "remocao_semanal")),
+  identical(names(r_sal$celulas)[1:2], c("formalina", "remocao_semanal")),
   inherits(r_sal$grafico, "ggplot"), inherits(r_sal$grafico_combinacoes, "ggplot"),
   grepl("IC 95%", r_sal$grafico$labels$subtitle, fixed = TRUE),
   identical(r_sal$grafico$labels$colour, "remocao_semanal"),

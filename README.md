@@ -46,7 +46,7 @@ sem reiniciar e aparece “objeto não encontrado” ao abrir, reinicie o R e ex
 `trilha::run_app(launch.browser = TRUE)` novamente. A reinstalação atualiza os
 arquivos no computador; uma sessão aberta pode continuar com o pacote antigo na memória.
 
-A forma **recomendada para os alunos** instala os dados (EAPADados) e a Trilha diretamente do código R, com dependências CRAN em **binário no Windows**, sem precisar de Rtools. O instalador apenas instala e mostra o comando de abertura. No console do R/RStudio, rode:
+A forma **recomendada para os alunos** instala a ClaRa, que traz os conjuntos de dados do curso, e a Trilha diretamente do código R, com dependências CRAN em **binário no Windows**, sem precisar de Rtools. O instalador apenas instala e mostra o comando de abertura. No console do R/RStudio, rode:
 
 ```r
 source("https://raw.githubusercontent.com/cluberufpa/trilha/main/instalar_trilha.R")

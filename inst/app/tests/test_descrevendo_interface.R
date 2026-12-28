@@ -1,5 +1,5 @@
 source("app.R", local = TRUE)
-load("../../../EAPADados/data/abalone_adultos.rda")
+abalone_adultos <- as.data.frame(clara::carregar_dados("abalone_adultos"))
 base_teste <- shiny::reactiveVal(abalone_adultos)
 bases_teste <- shiny::reactiveVal(bases_vazio())
 cache_teste <- shiny::reactiveVal(bases_cache_vazio())

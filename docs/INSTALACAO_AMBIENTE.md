@@ -64,8 +64,8 @@ source("instalar_dependencias.R")
 ```
 
 O script lê a lista do `DESCRIPTION` — não há lista paralela para desatualizar —
-instala o que falta, prefere binários, resolve o `EAPADados` pelo GitHub (ele
-não está no CRAN) e informa o estado do Quarto.
+instala o que falta, prefere binários, resolve a `clara` pelo GitHub (ela
+ainda não está no CRAN) e informa o estado do Quarto.
 
 Se preferir a linha única, sem o script:
 
@@ -77,11 +77,10 @@ install.packages(c(
   "ggrepel", "car", "emmeans", "effectsize", "rstatix", "rcompanion",
   "vistributions"
 ), type = "binary")
-remotes::install_github("astuciasnor/EAPADados")   # não está no CRAN
+remotes::install_github("cluberufpa/ClaRa")   # ainda não está no CRAN
 ```
 
-> São 26 do CRAN mais o `EAPADados` = os 27 do `Imports`. Prefira o script:
-> esta lista é uma cópia e cópias envelhecem.
+> Prefira o script: esta lista é uma cópia e cópias envelhecem.
 
 ### 6. Conferir
 
@@ -130,7 +129,7 @@ via oficial.
 | Diagnóstico acha o Quarto "fora do PATH" | é o embutido do RStudio | use o comando `QUARTO_PATH` que o próprio diagnóstico imprime |
 | Pacote "instalado mas falha ao carregar" | instalação corrompida ou sessão de R segurando o arquivo | feche todas as sessões de R e reinstale |
 | `install.packages` pede compilação | não há binário para a sua versão do R | instale o Rtools, ou use um R para o qual exista binário |
-| `EAPADados` não instala | não está no CRAN | `remotes::install_github("astuciasnor/EAPADados")` |
+| `clara` não instala | ainda não está no CRAN | `remotes::install_github("cluberufpa/ClaRa")` |
 
 ## Testar uma instalação do zero
 

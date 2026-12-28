@@ -30,7 +30,7 @@ cat("OK: tabela com IC, pressupostos da tela e mudança de ordem exigindo nova e
 
 # Reproduz também a devolução dos updateTextInput pelo navegador. O testServer
 # sozinho não devolve essas mensagens: só mudar active_tab esconderia o defeito.
-base_barbo <- reactiveVal(as.data.frame(EAPADados::morfometria_barbo))
+base_barbo <- reactiveVal(as.data.frame(clara::carregar_dados("morfometria_barbo")))
 testServer(mod_regression_server,
   args = list(data_rv = reactive(base_barbo()), import_info = info), {
   mensagens_rotulos <- list()

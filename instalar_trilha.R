@@ -1,5 +1,5 @@
 # =============================================================================
-#  Trilha - Instalador oficial  (EAPADados + clara + trilha)
+#  Trilha - Instalador oficial  (clara + trilha)
 #  Estatistica Aplicada a Pesca e Aquicultura com R
 # -----------------------------------------------------------------------------
 #  COMO USAR (super simples):
@@ -75,7 +75,7 @@ instalar_trilha <- function(iniciar = FALSE) {
 
   # No Windows, um pacote em uso nesta sessão não pode ser substituído: a
   # instalação falha e a versão antiga continua. Pede para reiniciar o R antes.
-  em_uso <- intersect(c("trilha", "clara", "EAPADados"), loadedNamespaces())
+  em_uso <- intersect(c("trilha", "clara"), loadedNamespaces())
   if (length(em_uso)) {
     cat(sprintf("\n%s Estes pacotes estao abertos nesta sessao do R: %s.\n", FALHA, paste(em_uso, collapse = ", ")))
     cat("   Feche a Trilha no navegador, reinicie o R (Session > Restart R, ou Ctrl+Shift+F10)\n")
@@ -89,7 +89,7 @@ instalar_trilha <- function(iniciar = FALSE) {
   # para no meio com "API rate limit exceeded". Por isso o instalador lê o
   # DESCRIPTION do pacote, instala do CRAN as dependências que faltam e baixa
   # o pacote como arquivo .tar.gz, que não conta nesse limite.
-  github_proprios <- c("EAPADados", "clara", "trilha")
+  github_proprios <- c("clara", "trilha")
   instalar_do_github <- function(repo, ramo = "main") {
     endereco_desc <- sprintf("https://raw.githubusercontent.com/%s/%s/DESCRIPTION", repo, ramo)
     desc <- read.dcf(url(endereco_desc), fields = c("Depends", "Imports"))
@@ -132,8 +132,8 @@ instalar_trilha <- function(iniciar = FALSE) {
     }
   }
 
-  # helper: a versão mínima que a Trilha publicada exige de um pacote nosso
-  # (EAPADados, clara), lida do DESCRIPTION dela. Assim o número não fica para
+  # helper: a versão mínima que a Trilha publicada exige da clara,
+  # lida do DESCRIPTION dela. Assim o número não fica para
   # trás aqui quando a Trilha passa a pedir uma versão mais nova. Se a leitura
   # falhar, vale o número de reserva.
   exigida_pela_trilha <- function(pkg, reserva) {
@@ -182,18 +182,14 @@ instalar_trilha <- function(iniciar = FALSE) {
             "car","emmeans","effectsize","rstatix","rcompanion","vistributions")
   falhas_cran <- cran[!vapply(cran, garante, logical(1))]
 
-  # --- 4. Dados e IDE (GitHub) ----------------------------------------------
-  secao("3/4  Dados, ClaRa e IDE (GitHub)")
-  ok_dados <- ok_clara <- ok_ide <- FALSE
+  # --- 4. ClaRa e IDE (GitHub) ----------------------------------------------
+  secao("3/4  ClaRa e IDE (GitHub)")
+  ok_clara <- ok_ide <- FALSE
   if (!tem_remotes) {
     cat(sprintf("  %s 'remotes' nao instalou -> nao da para baixar do GitHub.\n", FALHA))
   } else {
-    ok_dados <- garante(
-      "EAPADados", github = "astuciasnor/EAPADados",
-      versao_minima = exigida_pela_trilha("EAPADados", reserva = "0.1.16")
-    )
     # A ClaRa roda as análises da tela e dos projetos exportados
-    # (library(clara)). Enquanto não estiver no CRAN, vem do GitHub.
+    # (library(clara)) e traz os conjuntos de dados do curso. Enquanto não estiver no CRAN, vem do GitHub.
     ok_clara <- garante(
       "clara", github = "cluberufpa/ClaRa",
       versao_minima = exigida_pela_trilha("clara", reserva = "0.43.0")
@@ -213,12 +209,12 @@ instalar_trilha <- function(iniciar = FALSE) {
   # procuram as dependencias que faltam e se baixam de novo, ate 3 vezes.
   dependencias_faltando <- function() {
     ip <- utils::installed.packages()
-    alvo <- intersect(c("trilha", "clara", "EAPADados", cran), rownames(ip))
+    alvo <- intersect(c("trilha", "clara", cran), rownames(ip))
     if (!length(alvo)) return(character(0))
     deps <- tools::package_dependencies(alvo, db = ip, which = c("Depends", "Imports"), recursive = TRUE)
     setdiff(unique(unlist(deps)), c(rownames(ip), "R"))
   }
-  # EAPADados, clara e trilha nao estao no CRAN: se faltarem, ja contam como
+  # clara e trilha nao estao no CRAN: se faltarem, ja contam como
   # falha no passo 3, e o aluno roda o instalador de novo.
   dependencias_faltando_cran <- function() setdiff(dependencias_faltando(), github_proprios)
   faltando <- dependencias_faltando_cran()
@@ -245,7 +241,7 @@ instalar_trilha <- function(iniciar = FALSE) {
 
   # --- Resumo ---------------------------------------------------------------
   secao("Resumo")
-  falhou <- unique(c(falhas_cran, if (!ok_dados) "EAPADados", if (!ok_clara) "clara",
+  falhou <- unique(c(falhas_cran, if (!ok_clara) "clara",
               if (!ok_ide) "trilha", faltando))
   if (length(falhou) == 0) {
     cat(sprintf("\n  %s Tudo pronto! Para abrir a Trilha, rode:\n\n", OK))

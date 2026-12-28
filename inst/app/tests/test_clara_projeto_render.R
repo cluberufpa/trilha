@@ -54,7 +54,7 @@ if (!nzchar(quarto_bin) || !file.exists(quarto_bin)) {
   ), call. = FALSE)
 }
 
-bagres <- as.data.frame(EAPADados::isoproteica_bagre)
+bagres <- as.data.frame(clara::carregar_dados("bagre_racao_isoproteica"))
 # Duas rações dos bagres, para o teste t.
 dois <- bagres[is.element(as.character(bagres$racao), c("A", "B")), ]
 dois$racao <- factor(as.character(dois$racao))
@@ -76,7 +76,7 @@ item_t <- function(variancias_iguais, alternativa) {
       nivel_confianca = .95, variancias_iguais = variancias_iguais, alternativa = alternativa))
 }
 # Barbos: duas medidas do corpo, para a regressão linear simples.
-barbos <- as.data.frame(EAPADados::morfometria_barbo)
+barbos <- as.data.frame(clara::carregar_dados("morfometria_barbo"))
 item_reta <- function(grupo = "none", por_grupo = FALSE, autocorrelacao = FALSE) {
   list(id = "execucao_0001", tipo = "regressao_linear",
     titulo = "Altura do corpo do barbo pela distância dorsal-pélvica",
@@ -93,7 +93,7 @@ t_inclinacao <- function() {
   unname(summary(ajuste)$coefficients[2, "t value"])
 }
 # Artêmias: taxa de crescimento com duas rações, para o Mann-Whitney.
-artemias <- as.data.frame(EAPADados::artemia)
+artemias <- as.data.frame(clara::carregar_dados("artemia_racao"))
 item_mw <- function(alternativa) {
   list(id = "execucao_0001", tipo = "mann_whitney", titulo = "Mann-Whitney: crescimento por ração",
     incluir_word = TRUE, estado_dependencia = "Atualizada", base_tipo = "compartilhada",
@@ -226,13 +226,12 @@ deslocamento_wilcoxon <- function(alternativa) {
   unname(wilcox.test(tilapias$peso_final, tilapias$peso_inicial, paired = TRUE, exact = exato,
                      conf.int = TRUE, alternative = alternativa)$estimate)
 }
-# Regressão logística: a maturidade de fêmeas de walleye pelo comprimento
-# (resposta em texto, com L50 e L95) e a detecção do DNA da presa por qPCR
-# pelo tempo desde a ingestão (resposta lógica, curva decrescente). O
-# esperado é o z do preditor, direto do glm().
-walleyes <- as.data.frame(EAPADados::walleye_erie)
-walleyes <- walleyes[walleyes$sexo == "fêmea" & walleyes$ano == 2005, ]
-chinooks <- as.data.frame(EAPADados::chinook_digestao)
+# Regressão logística: o sexo dos pinguins-de-adélia pela massa, com a resposta
+# em texto (macho, com M50 e M95) e com a resposta lógica (ser fêmea, curva
+# decrescente). O esperado é o z do preditor, direto do glm().
+adelias <- as.data.frame(clara::carregar_dados("pinguins"))
+adelias <- adelias[grepl("^Ad", adelias$especie) & !is.na(adelias$sexo), ]
+adelias$femea <- adelias$sexo == "fêmea"
 item_logistica <- function(resposta, preditor, evento, evento_tipo, probabilidades,
                            nome_pontos, rotulo_evento = "", rotulo_preditor = "") {
   list(id = "execucao_0001", tipo = "regressao_logistica",
@@ -1234,25 +1233,25 @@ casos <- list(
   # Regressão logística: prever_ocorrencia(). No Word, os pontos da curva
   # pelo nome (L50, L95, T50).
   logistica_clara = list(
-    walleye = list(dados = walleyes,
-      item = item_logistica("maturidade", "comprimento_total_mm", "maduro", "texto",
-                            c(0.5, 0.95), "L", "estar madura", "Comprimento total (mm)"),
+    texto = list(dados = adelias,
+      item = item_logistica("sexo", "massa_g", "macho", "texto",
+                            c(0.5, 0.95), "M", "ser macho", "Massa (g)"),
       tela = logistica_clara_rodar,
-      esperado = function() z_logistica(walleyes, "maturidade", "comprimento_total_mm", "maduro"),
-      import_info = list(source = "local", file_name = "walleye.xlsx"), no_word = "L95"),
-    chinook = list(dados = chinooks,
-      item = item_logistica("qpcr_detectado", "tempo_ingestao_h", "TRUE", "logico", 0.5, "T"),
+      esperado = function() z_logistica(adelias, "sexo", "massa_g", "macho"),
+      import_info = list(source = "local", file_name = "adelias.xlsx"), no_word = "M95"),
+    logica = list(dados = adelias,
+      item = item_logistica("femea", "massa_g", "TRUE", "logico", 0.5, "M"),
       tela = logistica_clara_rodar,
-      esperado = function() z_logistica(chinooks, "qpcr_detectado", "tempo_ingestao_h", TRUE),
-      import_info = list(source = "local", file_name = "chinook.xlsx"), no_word = "T50")
+      esperado = function() z_logistica(adelias, "femea", "massa_g", TRUE),
+      import_info = list(source = "local", file_name = "adelias.xlsx"), no_word = "M50")
   ),
   medianas_clara = list(
     mw_bilateral = list(dados = artemias, item = item_mw("two.sided"), tela = medianas_clara_rodar,
       esperado = function() deslocamento_mw("two.sided"),
-      import_info = list(source = "package", package_dataset = "artemia")),
+      import_info = list(source = "package", package_dataset = "artemia_racao")),
     mw_maior = list(dados = artemias, item = item_mw("greater"), tela = medianas_clara_rodar,
       esperado = function() deslocamento_mw("greater"),
-      import_info = list(source = "package", package_dataset = "artemia")),
+      import_info = list(source = "package", package_dataset = "artemia_racao")),
     # O Kruskal-Wallis sai pela mesma rota; a estatística conferida é o H, e
     # o Word diz o ajuste do Dunn.
     kw_holm = list(dados = bagres, item = item_kw("holm"),
@@ -1481,7 +1480,7 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
     pipeline = list(), base_externa = NULL, registro_bases = caso$ramo$bases %||% list(),
     cache_bases = caso$ramo$cache %||% list(),
     registro_execucoes = manifesto$execucoes, manifesto = manifesto, revisao_origem = 1L,
-    import_info = caso$import_info %||% list(source = "package", package_dataset = "isoproteica_bagre"),
+    import_info = caso$import_info %||% list(source = "package", package_dataset = "bagre_racao_isoproteica"),
     templates_dir = "templates")
 
   # 0. A chamada que a tela roda é a que o projeto escreve: as três formas
@@ -1623,6 +1622,8 @@ for (nome_caso in names(casos_varios)) {
     # O R e o ggplot2 se dizem uma vez só nos métodos.
     sum(grepl("As análises foram feitas no R", relatorio, fixed = TRUE)) <= 1L,
     sum(grepl("@wickham2016", relatorio, fixed = TRUE)) <= 1L,
+    # Na conclusão, cada síntese diz de que análise fala.
+    sum(no_word) < 2L || all(startsWith(grep("$sintese`", relatorio, fixed = TRUE, value = TRUE), "*")),
     # Só as marcadas vão ao relatório; todas ficam no roteiro.
     identical(unname(vapply(objetos, function(x) any(grepl(x, relatorio, fixed = TRUE)), logical(1))), no_word),
     !any(grepl("EAPADados|trilha::", c(script, relatorio, leiame))),

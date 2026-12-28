@@ -29,7 +29,7 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 | Situação | Análises |
 |---|---|
 | **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples, retas por grupo, regressão linear múltipla e superfície de resposta, doses (polinômios ortogonais), logística binária, Poisson e binomial negativa, PCA, agrupamento hierárquico, k-means, PCoA, NMDS, PERMANOVA, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
-| **Vai para o Projeto R pelo molde antigo** | Nenhuma, desde a sessão 15 |
+| **Várias análises num projeto só** | Sai em ClaRa desde a sessão 21, com um roteiro e um relatório. Os moldes antigos não existem mais |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Só anunciado no menu** | Densidade, dependência espacial, ambiente nos pontos |
 
@@ -75,7 +75,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 
 | # | Sessão |
 |---|---|
-| 21 | Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`. Fecha com o teste do professor: um projeto com duas ou mais análises e duas ou mais bases, antes de começar a 22 |
+| 21 | ~~Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`~~ (feita). Falta o teste do professor, antes de começar a 22: um projeto com duas ou mais análises e duas ou mais bases |
 | 22 | Importar, preparar e bases derivadas, com uma planilha suja |
 | 23 | Planejamentos e Laboratório de Conceitos |
 | 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
@@ -176,8 +176,8 @@ fila diz onde continuar.
   projeto, o professor revisa todas, uma por uma.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
-- **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 21, `EAPADados`.
-- **Dois arquivos grandes,** `exportacao_comunicacao.R` (10.877 linhas em 27/12/2026) e
+- **Pacotes:** só CRAN, mais `clara` e `trilha`. O `EAPADados` saiu na sessão 21.
+- **Dois arquivos grandes,** `exportacao_comunicacao.R` (uns 7824 linhas depois da sessão 21; eram 10.877) e
   `mod_planejamento_observacional.R` (7.554), só se dividem na revisão geral, um
   de cada vez, sem mudar o comportamento.
 
@@ -248,12 +248,21 @@ não podem mudar.
 - `grafico_dispersao()` e `grafico_medias()` têm 18 argumentos cada: ver quais só valem para uma análise.
 - A ClaRa recusa grupos com hífen no nome, e um conjunto de exemplo tem sítios assim (OP-CR).
 - A prévia da importação mostrou um alerta de coluna ausente numa troca de conjunto.
-- `exportacao_comunicacao.R` passou de 10 mil linhas: dividir por família de análise, sem mudar o
-  comportamento.
+- `exportacao_comunicacao.R` ainda tem uns 7824 linhas, depois de perder o exportador antigo: dividir por
+  família de análise, sem mudar o comportamento.
+- Código que nenhuma tela usa e que não era dos moldes: `mod_description.R`, a tela antiga de `mod_calcular.R` e
+  de `mod_agrupar_sumarizar.R`, `mod_mapa_densidade.R`, `mod_mapa_raster.R` e gráficos de `mod_viz_extra.R`. Ver
+  na sessão 24 o que é parqueado de propósito e o que se apaga.
+- O README do projeto diz que o rótulo da figura traz a média "com duas casas decimais", mas as casas vêm da
+  chamada (`casas = 1`). E o nome sugerido ao registrar usa o nome da coluna ("massa_g por sexo"), mesmo quando
+  há rótulo; ele vira o subtítulo no Word.
+- Os retratos da exploração vão ao Projeto R em R comum. Ver se `descrever_variaveis()` e as figuras da ClaRa já
+  dão conta deles. Os números das figuras ainda saem com ponto decimal.
 - `medir_efeito()`: em casos raros, a conta do pacote `effectsize` (`F_to_eta2()`) falha e devolve um
   intervalo errado: com F(5, 12) = 79,42, o limite superior saiu 0,962, abaixo do próprio valor, 0,971. Em
   1.500 sorteios, 2 divergiram. Atinge várias análises: ver se a ClaRa deve fazer essa conta sozinha.
-- `test_longitudinal_navegacao.R` falha de vez em quando (`!anyDuplicated(ids)`) e passa na rodada seguinte: o
+- `test_longitudinal_navegacao.R` e `test_observacionais_layout_global.R` falham de vez em quando
+  (`!anyDuplicated(ids)`) e passam na rodada seguinte: o
   Shiny sorteia o número de cada grupo de abas, e dois podem coincidir. A saída é dar um `id` próprio a elas.
 - **O exemplo de `correlacionar()` com Spearman quebra o `R CMD check`:** o "ρ" escrito na figura não existe na
   fonte do dispositivo `pdf()`. Na tela e no Word sai certo. É preciso resolver antes do CRAN, e
@@ -496,65 +505,62 @@ não podem mudar.
   O exemplo da aula 17 é mesmo de medidas repetidas. O professor aprovou um conjunto
   novo, `camarao_saponina` (D66): quatro doses de saponina na dieta, em que o termo linear não é significativo e o
   quadrático é. O do acari, em blocos, ficou fora; o DBC com doses só é testado com dados simulados.
-- **Próxima: sessão 21,** projeto R com várias análises. Prompt da sessão:
+- 28/12/2026, **sessão 21 feita** (Trilha 0.3.51, ClaRa 0.43.0, sem mudança nela): três trabalhos, um commit
+  cada. As decisões estão em `PROJETO_VARIAS_ANALISES.md`. Em resumo:
+  - o projeto com várias análises sai em ClaRa: um roteiro, com uma seção por análise, e um relatório. É
+    montado com as peças de cada análise, e o projeto de uma análise continua igual;
+  - a planilha e cada base entram uma vez; os objetos levam o nome da resposta (`resultado_massa`);
+  - análise registrada numa versão antiga: a Comunicação diz qual é e pede para executar de novo;
+  - saíram os moldes antigos e 56 funções; ficam `trilha_executar()` e as `trilha_*()`, porque projetos já
+    exportados as chamam;
+  - o `EAPADados` não é mais instalado; os testes usam os conjuntos da ClaRa.
+  A suíte achou, no caminho, uma base derivada por sorteio que não se refazia no projeto com várias análises:
+  consertado. No Word, as tabelas largas da exploração deixaram de passar da margem.
+- **Teste do professor (antes da sessão 22):** o roteiro está em `testes/TESTE_VARIAS_ANALISES.md`.
+- **Próxima: sessão 22,** importar, preparar e bases derivadas. Prompt da sessão:
 
 ```text
-Sessão 21: Projeto R com várias análises
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 21: Projeto R com várias análises".
+Sessão 22: Importar e preparar
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 22: Importar e preparar".
 
-Leia TRILHA/docs/PLANO_V1.md e TRILHA/docs/POLINOMIOS_ORTOGONAIS.md e siga a rotina de uma sessão. São três
-trabalhos, nesta ordem: o projeto com várias análises sai em ClaRa; os moldes antigos saem da Trilha; e o
-EAPADados deixa de ser dependência. Um commit por trabalho, com os testes passando em cada um.
+Leia TRILHA/docs/PLANO_V1.md e TRILHA/docs/PROJETO_VARIAS_ANALISES.md e siga a rotina de uma sessão. Esta sessão
+não cria análise: ela confere o caminho da planilha até a base, na tela e no Projeto R, com uma planilha suja.
 
-Como está hoje:
-- com UMA análise, o projeto sai em ClaRa: cada rota pergunta a exportacao_clara_execucao_unica(), que devolve
-  NULL quando há mais de uma execução ou quando o registro traz codigo_clara = FALSE;
-- com DUAS ou mais, o exportador cai no caminho antigo: trilha_executar(), a fotografia da base em .rds,
-  EAPADados e os moldes de "caderno completo". Quem o testa é test_caderno_completo_duas_analises.R;
-- pastas antigas em inst/app/templates/: anova_um_fator, teste_t_uma_amostra, teste_t_pareado e
-  regressao_linear. Cuidado: regressao_linear ainda empresta arquivos a outros moldes (campo "apoio" de
-  molde_clara()); o apa.csl, por exemplo;
-- EAPADados aparece no DESCRIPTION (Imports e Remotes), em instalar_trilha.R, instalar_dependencias.R,
-  exportacao_comunicacao.R, utils_export.R, em funcoes.R dos moldes e em vários testes, que o usam como dados.
+Primeiro, veja se eu anotei algo do meu teste em TRILHA/docs/testes/TESTE_VARIAS_ANALISES.md. O que falhou lá vem
+antes de tudo.
 
-Decida e explique:
-1. a forma do projeto com várias análises: um só R/analise.R com uma seção por análise, na ordem escolhida
-   na tela, e um só relatorio.qmd. Diga se o roteiro ainda se lê bem com quatro análises, e o que se
-   escreve uma vez só (pacotes, importação, referências, versões);
-2. várias bases: a planilha entra uma vez, a base compartilhada nasce uma vez, e cada derivada nasce dela, num
-   salto, com o nome que o aluno deu. Cada base tem o seu carimbo. E quando as planilhas são duas?
-3. os nomes: resultado, textos e casas se repetem em todas as rotas. Como distinguir (resultado_peso?) sem
-   deixar a chamada feia, e sem bater com nomes que a ClaRa usa por dentro;
-4. os títulos e as numerações: tabelas e figuras numeradas em sequência no Word, rótulos de chunk únicos, sem
-   repetir "Resultados" nem referência bibliográfica;
-5. o reaproveitamento: montar com as peças das rotas de uma análise, sem um segundo jogo de moldes. Se for
-   preciso separar "cabeçalho" e "miolo" em cada molde, faça isso primeiro, e prove que o projeto de uma
-   análise sai igual, byte a byte;
-6. o que fazer com os registros antigos (codigo_clara = FALSE, sessões salvas): avisar e pedir para executar de
-   novo, ou converter;
-7. o que se apaga: antes de apagar uma pasta ou função, mostre quem ainda a usa. Nada do que o aluno já
-   exportou pode deixar de rodar: os projetos antigos dependem da trilha instalada, então veja se
-   trilha_executar() e as funções trilha_*() ficam, e diga por quê;
-8. o EAPADados: que dados e funções dele a Trilha ainda usa, por qual conjunto da ClaRa trocar cada um (nos
-   testes também), e como a instalação do aluno muda. O pacote continua no GitHub, sem mudança.
+A planilha: monte uma em Excel, de pesca ou aquicultura, suja como as de campo. Comece pelos conjuntos treino_* da
+ClaRa e por inst/app/dados/Treino-Transformacoes.xlsx, e veja o que falta neles. Ela deve ter:
+- título e linhas vazias acima do cabeçalho, uma aba de anotações e uma coluna vazia no fim;
+- nomes de coluna com acento, espaço, unidade entre parênteses e um nome repetido;
+- vírgula decimal, traço e "NA" escritos no lugar do vazio, número guardado como texto e um zero que é ausência;
+- datas em dois formatos e uma data impossível;
+- categorias com espaço sobrando, maiúsculas diferentes e hífen no nome (a ClaRa recusa grupos com hífen: veja se
+  a tela avisa cedo e diz o que fazer);
+- linhas duplicadas, linha de total no fim e uma parte em formato largo, para empilhar.
+Faça também a mesma planilha em CSV com ponto e vírgula.
 
-Casos para o teste de render (test_clara_projeto_render.R), com conjuntos da ClaRa:
-- duas análises, uma base: ANOVA de um fator e teste t em pinguins;
-- duas análises, duas bases: regressão linear simples em morfometria_barbo inteiro e, numa base derivada com um
-  filtro, a correlação;
-- quatro análises de famílias diferentes, duas bases: descritiva, qui-quadrado, doses (camarao_saponina) e PCA, para ver se nomes,
-  rótulos e pacotes se chocam;
-- a mesma análise duas vezes, com respostas diferentes: é o caso mais comum numa tese, e o que mais
-  provoca nomes repetidos;
-- uma base com receita de preparo (filtro, cálculo, moda ou datas) e uma derivada por agrupar e sumarizar.
-Confira os números contra o projeto de uma análise só: têm de ser os mesmos.
+Confira, na ordem do aluno:
+1. importar: o que a tela resolve, o que ela avisa e o que o aluno precisa consertar no Excel. Mensagem que não diz
+   o que fazer conta como erro. Veja também o alerta de coluna ausente ao trocar de conjunto, que está no balanço;
+2. preparar: cada tratamento da Trilha de Preparo, a reordenação e a retirada de um passo do meio;
+3. bases derivadas: filtrar, sortear, agrupar e sumarizar, empilhar. O que acontece com elas, e com as análises
+   já registradas, quando a base compartilhada muda depois;
+4. o Projeto R: cada tratamento escrito na receita, com uma análise e com várias. O roteiro tem de refazer a base
+   numa sessão limpa e dar os números da tela;
+5. a ordem dos passos e as mensagens: um aluno do primeiro período entende sem ajuda?
+
+Decida e explique: o que fica por conta do Excel (a regra é: a Trilha faz o frequente, e o Excel faz o resto); que
+avisos faltam; e se a planilha suja vira conjunto de treino da ClaRa. Se virar, me pergunte antes de incluir.
+
+Testes: um caso no test_clara_projeto_render.R com a planilha suja, todos os tratamentos e duas bases derivadas; e
+um teste das mensagens da importação. Os números das análises não mudam.
 
 Faça o máximo sem me esperar. Antes de fechar, revise os números, a tela no navegador e o Word página por
 página. Tudo em português do Brasil.
 
-Para fechar: testes passando, commits, plano atualizado, o roteiro do MEU teste (um projeto com duas ou mais
-análises e duas ou mais bases, que eu faço antes da sessão 22) e o prompt da sessão 22 (importar, preparar e
-bases derivadas, com uma planilha suja), começando por "Sessão 22: Importar e preparar" e pela ordem de
+Para fechar: testes passando, commits, plano atualizado, um roteiro curto para eu testar e o prompt da sessão 23
+(Planejamentos e Laboratório de Conceitos), começando por "Sessão 23: Planejamentos e Laboratório" e pela ordem de
 renomear. Pergunte antes de enviar ao GitHub.
 ```
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (114

@@ -18,7 +18,7 @@ item <- list(id = "execucao_0001", tipo = "anova_um_fator", titulo = "Peso final
     rotulo_x = "Ração", rotulo_y = "Peso final (g)"),
   saidas_word = c("narrativa", "descritivos", "tabela", "comparacoes",
                   "grafico", "pressupostos", "diagnosticos"))
-bagres <- as.data.frame(EAPADados::isoproteica_bagre)
+bagres <- as.data.frame(clara::carregar_dados("bagre_racao_isoproteica"))
 
 # A escolha da rota: ClaRa em qualquer método com a escolha registrada (no
 # automático, a que a tela fez: metodo_usado).
@@ -46,7 +46,7 @@ projeto <- exportacao_criar_projeto(destino = destino, nome_projeto = "anova_cla
   dados_brutos = bagres, base_resolvida = bagres, dados_analise = bagres,
   pipeline = list(), base_externa = NULL, registro_bases = list(), cache_bases = list(),
   registro_execucoes = com_clara$execucoes, manifesto = com_clara, revisao_origem = 1L,
-  import_info = list(source = "package", package_dataset = "isoproteica_bagre"),
+  import_info = list(source = "package", package_dataset = "bagre_racao_isoproteica"),
   templates_dir = "templates")
 
 # Árvore: em R/, só o roteiro. A ClaRa é o pacote instalado, e as tabelas e os
@@ -75,8 +75,8 @@ stopifnot(!any(grepl("{{", c(linhas_script, readme), fixed = TRUE)),
   !any(grepl('"multcompView"|"effectsize"', readme)),
   any(grepl('"readxl"', readme, fixed = TRUE)),
   any(grepl('"remotes"', readme, fixed = TRUE)),
-  # Só CRAN e a clara: sem trilha nem EAPADados.
-  !any(grepl("catalyser|trilha|EAPADados", linhas_script)),
+  # Só CRAN e a clara: sem a trilha.
+  !any(grepl("catalyser|trilha", linhas_script)),
   identical(grep("install_github", readme, value = TRUE),
             'remotes::install_github("cluberufpa/ClaRa")'),
   # O README diz a versão da clara usada na exportação.
@@ -86,8 +86,8 @@ stopifnot(!any(grepl("{{", c(linhas_script, readme), fixed = TRUE)),
   !any(grepl("readRDS|all.equal", linhas_script)),
   # dados/ guarda só a planilha, sem subpastas.
   identical(list.files(file.path(projeto, "dados"), all.files = TRUE, no.. = TRUE),
-            "isoproteica_bagre.xlsx"),
-  any(grepl('here("dados", "isoproteica_bagre.xlsx")', linhas_script, fixed = TRUE)),
+            "bagre_racao_isoproteica.xlsx"),
+  any(grepl('here("dados", "bagre_racao_isoproteica.xlsx")', linhas_script, fixed = TRUE)),
   !any(grepl("brutos/|\"brutos\"|processados", linhas_script)),
   any(grepl("# Carimbo: 19 linhas.", linhas_script, fixed = TRUE)),
   any(grepl("# Contagem por racao: A 5; B 5; C 4; D 5.", linhas_script, fixed = TRUE)),
@@ -98,7 +98,7 @@ for (documento in documentos) {
   stopifnot(!any(grepl("{{", qmd, fixed = TRUE)),
     !any(grepl("analise.R\"), encoding", qmd, fixed = TRUE)),
     !any(grepl("readRDS", qmd, fixed = TRUE)),
-    any(grepl("read_excel(here(\"dados\", \"isoproteica_bagre.xlsx\")", qmd, fixed = TRUE)),
+    any(grepl("read_excel(here(\"dados\", \"bagre_racao_isoproteica.xlsx\")", qmd, fixed = TRUE)),
     any(grepl("stopifnot(nrow(base) == 19L)", qmd, fixed = TRUE)),
     any(grepl("comparar_medias(resposta          = peso_g,", qmd, fixed = TRUE)),
     # library(clara), e as duas tabelas pelas funções exibir_* da ClaRa.
@@ -182,7 +182,7 @@ stopifnot(identical(list.files(file.path(projeto, "relatorios"), pattern = "[.]q
     'no texto e na figura, ex.: "Peso final (g)"'),
   # Relatório: comentário HTML puro e a leitura da planilha em duas linhas.
   !any(grepl("{=html}", relatorio, fixed = TRUE)),
-  any(relatorio == '                           sheet = "isoproteica_bagre")'),
+  any(relatorio == '                           sheet = "bagre_racao_isoproteica")'),
   any(grepl("^textos\\$efeito$", linhas_script)),
   any(grepl("^textos\\$pressupostos$", linhas_script)),
   # Bibliografia e estilo só no cabeçalho do relatório, onde o aluno procura.
@@ -328,7 +328,7 @@ projeto_welch <- exportacao_criar_projeto(destino = destino, nome_projeto = "ano
   dados_brutos = bagres, base_resolvida = bagres, dados_analise = bagres,
   pipeline = list(), base_externa = NULL, registro_bases = list(), cache_bases = list(),
   registro_execucoes = automatico$execucoes, manifesto = automatico, revisao_origem = 1L,
-  import_info = list(source = "package", package_dataset = "isoproteica_bagre"),
+  import_info = list(source = "package", package_dataset = "bagre_racao_isoproteica"),
   templates_dir = "templates")
 script_welch <- readLines(file.path(projeto_welch, "R", "analise.R"), encoding = "UTF-8")
 relatorio_welch <- readLines(file.path(projeto_welch, "relatorios", "relatorio.qmd"), encoding = "UTF-8")

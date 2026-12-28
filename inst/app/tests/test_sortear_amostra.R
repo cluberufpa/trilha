@@ -3,7 +3,7 @@
 source("app.R", local = TRUE)
 library(dplyr)
 
-data(abalone_adultos, package = "EAPADados")
+abalone_adultos <- as.data.frame(clara::carregar_dados("abalone_adultos"))
 base <- abalone_adultos
 
 codigo_bases_ui <- paste(
@@ -130,8 +130,8 @@ simples_com_na <- replay_pipeline(base_com_na, list(etapa_simples))
 stopifnot(!length(simples_com_na$erros), nrow(simples_com_na$df) == 100L)
 
 # --- 10. Filtrar um fator nao obriga a sortear categorias que ficaram vazias --
-so_femeas <- base[base$sexo == "Femea", , drop = FALSE]
-stopifnot("Macho" %in% levels(so_femeas$sexo))
+so_femeas <- base[base$sexo == "fêmea", , drop = FALSE]
+stopifnot("macho" %in% levels(so_femeas$sexo))
 amostra_femeas <- replay_pipeline(so_femeas, list(etapa))
 amb_femeas <- new.env(parent = globalenv())
 amb_femeas$dados <- so_femeas
@@ -139,7 +139,7 @@ eval(parse(text = codigo), envir = amb_femeas)
 stopifnot(
   is.null(tt$validar(so_femeas, etapa$params)),
   !length(amostra_femeas$erros), nrow(amostra_femeas$df) == 200L,
-  all(amostra_femeas$df$sexo == "Femea"),
+  all(amostra_femeas$df$sexo == "fêmea"),
   identical(as.data.frame(amb_femeas$dados), amostra_femeas$df)
 )
 # Sem reposicao: o mesmo individuo nao deve aparecer duas vezes.

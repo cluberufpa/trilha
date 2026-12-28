@@ -1,7 +1,7 @@
 # O destino opcional permite inspecionar e renderizar o projeto após o teste.
 source("app.R", local = TRUE)
 source("../../R/analises.R", encoding = "UTF-8")
-load("../../../EAPADados/data/abalone_adultos.rda")
+abalone_adultos <- as.data.frame(clara::carregar_dados("abalone_adultos"))
 dados <- abalone_adultos
 reg_bases <- bases_adicionar(bases_vazio(), bases_novo_registro(
   "amostra_sexo", "200 adultos por sexo", "base_abalone_400", "geral"))

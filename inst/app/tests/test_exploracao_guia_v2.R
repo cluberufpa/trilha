@@ -1,7 +1,7 @@
 # Execute a partir de inst/app, em uma sessão R nova.
 Sys.setlocale("LC_CTYPE", "Portuguese_Brazil.utf8")
 source("app.R", encoding = "UTF-8")
-load("../../../EAPADados/data/pinguins.rda")
+pinguins <- as.data.frame(clara::carregar_dados("pinguins"))
 vars <- c("especie", "sexo", "comprimento_bico_mm", "profundidade_bico_mm", "comprimento_nadadeira_mm", "massa_g")
 dados <- pinguins[vars]
 original <- dados
@@ -48,7 +48,7 @@ shiny::isolate({
 
 # A matriz mista e os gráficos grandes precisam ser desenháveis com dados reais.
 matriz <- GGally::ggpairs(dados, progress = FALSE)
-load("../../../EAPADados/data/abalone_adultos.rda")
+abalone_adultos <- as.data.frame(clara::carregar_dados("abalone_adultos"))
 ggplot2::ggplot_build(desenhar_dispersao_ocean(abalone_adultos, "comprimento_mm", "peso_total_g", tendencia = "nenhuma", muitos_pontos = "hex"))
 stopifnot(identical(dados, original))
 

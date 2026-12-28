@@ -585,6 +585,8 @@ exportacao_varias_qmd <- function(pecas, montagem, contexto, secoes) {
       exportacao_sem_lembrete(sugestao) else character()
     resto <- novidade(preencher(x$secoes[[nome]], nome, sugestao), !is.null(gerais[[nome]]))
     if (!length(resto$texto)) return(NULL)
+    # Sem subtítulos na conclusão, o nome da análise abre a síntese dela.
+    if (varias && identical(nome, "conclusao")) resto$texto[1] <- paste0("*", x$titulo, ".* ", resto$texto[1])
     c(if (varias && is.element(nome, c("metodos", "discussao"))) c(paste("##", x$titulo), ""), resto$texto,
       if (resto$cortou && identical(nome, "metodos")) c("Os demais procedimentos foram os mesmos já descritos.", ""))
   }))
