@@ -76,7 +76,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | # | Sessão |
 |---|---|
 | 21 | ~~Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`~~ (feita). O teste do professor, com duas ou mais análises e bases, fica para o fim da fila |
-| 22 | Importar, preparar e bases derivadas, com uma planilha suja |
+| 22 | ~~Importar, preparar e bases derivadas, com uma planilha suja~~ (feita) |
 | 23 | Planejamentos e Laboratório de Conceitos |
 | 23A | Planejar um experimento para superfície de resposta: o fatorial 3 × 3 com repetições, e só ele (decisão 11). Se o script do professor já tiver chegado, a figura em 3D pode vir junto |
 | 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
@@ -252,8 +252,8 @@ não podem mudar.
 - `comparar_proporcoes()` tem 17 argumentos e `relacionar_variaveis()`, 15: ver se as contagens e o
   McNemar pedem função própria, como a correlação e a PERMANOVA já ganharam.
 - `grafico_dispersao()` e `grafico_medias()` têm 18 argumentos cada: ver quais só valem para uma análise.
-- A ClaRa recusa grupos com hífen no nome, e um conjunto de exemplo tem sítios assim (OP-CR).
-- A prévia da importação mostrou um alerta de coluna ausente numa troca de conjunto.
+- A ClaRa recusa grupos com hífen no nome, e um conjunto de exemplo tem sítios assim (OP-CR). Desde a sessão 22 a
+  tela avisa e diz como trocar; ver se a ClaRa pode aceitar o hífen.
 - `exportacao_comunicacao.R` ainda tem uns 7824 linhas, depois de perder o exportador antigo: dividir por
   família de análise, sem mudar o comportamento.
 - Código que nenhuma tela usa e que não era dos moldes: `mod_description.R`, a tela antiga de `mod_calcular.R` e
@@ -284,6 +284,12 @@ não podem mudar.
   gerar Word à parte enquanto a suíte de testes roda.
 - **Superfície de resposta em 3D,** com o ângulo digitado na tela: espera a revisão do professor e o script dele.
   A proposta e o protótipo estão em `SUPERFICIE_DE_RESPOSTA.md`. Falta também um conjunto com ótimo a relatar.
+- **Reenviar a planilha corrigida apaga a trilha** (com aviso). Se as colunas são as mesmas, daria para manter as
+  etapas e só recalcular. É o caso mais comum: o aluno conserta uma célula no Excel e volta. Candidata forte.
+- `app.R` guarda código antigo de tipos, recodificação e filtros da importação que nenhuma tela usa mais.
+- "Conjuntos de exemplo" já pede a troca ao ser marcado, antes de o aluno escolher qual conjunto quer.
+- Um campo dentro de `conditionalPanel` mede 0 × 0, e o Shiny pode deixar de atualizá-lo quando se volta à tela. Na
+  importação foi corrigido; ver os painéis "Ver detalhes" da exploração, que têm a mesma montagem.
 - Faltam os exercícios de revisão do professor das sessões 11 em diante.
 
 ## Andamento
@@ -534,56 +540,63 @@ não podem mudar.
     servem a projetos antigos podem sair, na sessão 24;
   - reunir várias bases e várias análises num projeto só é um dos pontos fortes da Trilha, ao lado do
     planejamento e das várias formas de tratar os dados: dizer isso na ajuda e na apresentação (sessão 24).
-- **Próxima: sessão 22,** importar, preparar e bases derivadas. Prompt da sessão:
+- 28/12/2026, **sessão 22 feita** (Trilha 0.3.52, ClaRa 0.43.0, sem mudança nela): da planilha suja à base, na
+  tela e no Projeto R. As decisões estão em `IMPORTAR_E_PREPARAR.md`; o teste do professor, em
+  `testes/TESTE_IMPORTAR_PREPARAR.md`. Em resumo:
+  - trocar de conjunto avisa antes, diz o que se perde e deixa cancelar ou ir gerar o Projeto R;
+  - a importação reconhece a linha do cabeçalho e os separadores, lê traço e NA como vazio e lista o que conferir,
+    dizendo onde resolver: na leitura, no Excel ou na Trilha;
+  - dois tratamentos novos: marcar um valor como ausente e trocar hífen por espaço;
+  - a tela e o código dão a mesma base em 49 preparos, e a planilha suja vai até o Word com três análises;
+  - quando a base compartilhada muda, um aviso diz quais derivadas recalcular e quais análises executar de novo.
+- **Próxima: sessão 23,** planejamentos e Laboratório de Conceitos. Prompt da sessão:
 
 ```text
-Sessão 22: Importar e preparar
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 22: Importar e preparar".
+Sessão 23: Planejamentos e Laboratório
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 23: Planejamentos e Laboratório".
 
-Leia TRILHA/docs/PLANO_V1.md e TRILHA/docs/PROJETO_VARIAS_ANALISES.md e siga a rotina de uma sessão. Esta sessão
-não cria análise: ela confere o caminho da planilha até a base, na tela e no Projeto R, com uma planilha suja.
+Leia TRILHA/docs/PLANO_V1.md, TRILHA/MODULO_LABORATORIO_CONCEITOS.md e TRILHA/docs/METODOLOGIA_DINAMICA.md e siga a
+rotina de uma sessão. Esta sessão não cria análise nem delineamento: ela confere, como um aluno do primeiro
+período, o menu "Planejando sua Pesquisa" e o Laboratório de Conceitos. O planejamento para superfície de resposta é
+da sessão 23A: não faça aqui.
 
 Os meus testes ficam para o fim da fila: não espere por eles.
 
-Primeiro, a troca de conjunto. Hoje, abrir outra planilha apaga, sem avisar, a trilha de preparo, as bases derivadas
-e as análises registradas (app.R, observeEvent(raw_data())). A tela deve avisar antes, dizer o que se perde e deixar
-cancelar ou ir gerar o Projeto R. Cancelar não pode mudar nada.
+Planejamentos, na ordem do aluno:
+1. a página inicial, o caminho da pesquisa e a escolha do delineamento. Cada resposta leva ao delineamento certo?
+   Percorra todos os caminhos e anote os que terminam sem saída;
+2. cada delineamento experimental (DIC, DBC, DQL, fatorial, parcelas subdivididas) e observacional (transversal,
+   longitudinal, gradiente, impacto). Confira se o texto, a figura e a tabela dizem a mesma coisa, e se fica claro
+   quem é a unidade e quem é a réplica;
+3. Quantos coletar e Como sortear. Refaça as contas em R comum. A mesma semente dá o mesmo sorteio, na tela e no
+   código;
+4. a planilha de coleta: baixe uma de cada delineamento, preencha com dados inventados e importe de volta. Ela tem de
+   passar pela conferência da importação sem nenhum ponto a corrigir;
+5. o nome da análise que cada delineamento indica: ela existe no menu, com esse nome? Agora há análises que não havia
+   quando essas telas foram feitas (doses, superfície de resposta, PERMANOVA, regressão múltipla, medidas repetidas).
 
-A planilha: monte uma em Excel, de pesca ou aquicultura, suja como as de campo. Comece pelos conjuntos treino_* da
-ClaRa e por inst/app/dados/Treino-Transformacoes.xlsx, e veja o que falta neles. Ela deve ter:
-- título e linhas vazias acima do cabeçalho, uma aba de anotações e uma coluna vazia no fim;
-- nomes de coluna com acento, espaço, unidade entre parênteses e um nome repetido;
-- vírgula decimal, traço e "NA" escritos no lugar do vazio, número guardado como texto e um zero que é ausência;
-- datas em dois formatos e uma data impossível;
-- categorias com espaço sobrando, maiúsculas diferentes e hífen no nome (a ClaRa recusa grupos com hífen: veja se
-  a tela avisa cedo e diz o que fazer);
-- linhas duplicadas, linha de total no fim e uma parte em formato largo, para empilhar.
-Faça também a mesma planilha em CSV com ponto e vírgula.
+A ficha do planejamento não precisa chegar às análises nem ser testada nelas.
 
-Confira, na ordem do aluno:
-1. importar: o que a tela resolve, o que ela avisa e o que o aluno precisa consertar no Excel. Mensagem que não diz
-   o que fazer conta como erro. Veja também o alerta de coluna ausente ao trocar de conjunto, que está no balanço;
-2. preparar: cada tratamento da Trilha de Preparo, a reordenação e a retirada de um passo do meio;
-3. bases derivadas: filtrar, sortear, agrupar e sumarizar, empilhar. O que acontece com elas, e com as análises
-   já registradas, quando a base compartilhada muda depois;
-4. o Projeto R: cada tratamento escrito na receita, com uma análise e com várias. O roteiro tem de refazer a base
-   numa sessão limpa e dar os números da tela;
-5. a ordem dos passos e as mensagens: um aluno do primeiro período entende sem ajuda?
+Laboratório de Conceitos, em cada simulador (limite central, teste t, ANOVA, modelo linear e os demais do menu):
+- a conta está certa? Compare com o R comum e com simulações grandes;
+- os valores extremos dos controles funcionam, sem erro nem figura vazia?
+- o texto explica o que mudar e o que olhar? Um aluno entende sem ajuda?
+- os termos e as cores são os mesmos das telas de análise?
 
-Decida e explique: o que fica por conta do Excel (a regra é: a Trilha faz o frequente, e o Excel faz o resto); que
-avisos faltam; e se a planilha suja vira conjunto de treino da ClaRa. Se virar, me pergunte antes de incluir.
+Decida e explique: o que está errado e se conserta agora; o que falta e fica para a 1.1; e o que repete outra tela e
+pode sair. Antes de retirar uma tela inteira, me pergunte.
 
-Testes: um caso no test_clara_projeto_render.R com a planilha suja, todos os tratamentos e duas bases derivadas; e
-um teste das mensagens da importação. Os números das análises não mudam.
+Testes: um que percorra todos os caminhos da escolha do delineamento; um que gere as planilhas de coleta e as leia pela
+importação; e um com as contas do Laboratório contra o R comum. Os números das análises não mudam.
 
-Faça o máximo sem me esperar. Antes de fechar, revise os números, a tela no navegador e o Word página por
-página. Tudo em português do Brasil.
+Faça o máximo sem me esperar. Antes de fechar, revise as contas e veja cada tela no navegador, também em janela
+estreita. Tudo em português do Brasil.
 
-Para fechar: testes passando, commits, plano atualizado, um roteiro curto para eu testar e o prompt da sessão 23
-(Planejamentos e Laboratório de Conceitos), começando por "Sessão 23: Planejamentos e Laboratório" e pela ordem de
-renomear. Pergunte antes de enviar ao GitHub.
+Para fechar: testes passando, commits, plano atualizado, um roteiro curto para eu testar e o prompt da sessão 23A
+(planejar um experimento para superfície de resposta, o fatorial 3 × 3 com repetições), começando por "Sessão 23A:
+Planejar superfície de resposta" e pela ordem de renomear. Pergunte antes de enviar ao GitHub.
 ```
-- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (114
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (112
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o
   `test_relatorio_rds.R`, que pede a pasta de um projeto.
