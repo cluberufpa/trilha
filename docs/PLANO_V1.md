@@ -523,8 +523,8 @@ Conjuntos conferidos no R comum (aov e poly, com o erro da ANOVA):
   ao aluno, e não faça dos F enormes o exemplo principal.
 - whitefish_salinidade (0, 15 e 30 ppt), com a média de cada tanque (n 19: 7, 6 e 6): lactato_mmol_l
   F(2, 16) 0,15, p 0,858; glicose_mmol_l F 0,23, p 0,798. É o caso sem efeito, com repetições desiguais e
-  peixes que são subamostras. Metade dos tanques é fria e metade é quente, com 174 e 252 dias: a
-  temperatura fica no erro.
+  peixes que são subamostras. São 8 médias de tanques frios (174 dias) e 11 de quentes (252 dias), e o tanque
+  17 aparece nos dois: a temperatura fica no erro, e o 17 pede atenção.
 - gammarus_dieta_temperatura_resumo (4 temperaturas de 5 a 20 °C, 3 dietas, 4 repetições) tem 4 níveis
   igualmente espaçados, mas só médias e DP, sem as linhas: a ClaRa não o analisa. Serve para conferir a
   conta, pela taxa de crescimento: em Fucus, F(3, 12) 32,05; linear 84,75, quadrático 2,00, cúbico 9,42.
@@ -533,7 +533,8 @@ Conjuntos conferidos no R comum (aov e poly, com o erro da ANOVA):
 Falta o conjunto principal: nenhum da ClaRa tem 4 ou mais doses sorteadas com as repetições linha a linha,
 nem doses em blocos. Procure um experimento real de aquicultura com dados abertos e licença que permita
 redistribuir, e traga a ficha para eu aprovar antes de pôr na ClaRa. O artemia_eclosao, da sessão 19, tem só
-3 níveis por fator, e a luz não tem repetição de verdade: não serve como principal. Não invente dados sem dizer que são simulados.
+3 níveis por fator, e a luz não tem repetição de verdade: não serve como principal. Não invente dados sem
+dizer que são simulados.
 
 Faça o máximo sem me esperar. Antes de fechar, revise os números contra o R comum, a tela no
 navegador e o Word página por página. Tudo em português do Brasil.
