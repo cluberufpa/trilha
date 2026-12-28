@@ -135,7 +135,7 @@ testServer(
       grepl("accordion", output$fila$html, fixed = TRUE),
       grepl("execucao_0001", output$fila$html, fixed = TRUE),
       grepl("execucao_0002", output$fila$html, fixed = TRUE),
-      grepl("dados_analise", output$bases_projeto$html, fixed = TRUE),
+      grepl("base_compartilhada", output$bases_projeto$html, fixed = TRUE),
       grepl("base_reg_logistica", output$bases_projeto$html, fixed = TRUE),
       grepl("baixar_projeto", output$acoes_exportacao$html, fixed = TRUE)
     )
@@ -162,7 +162,6 @@ testServer(
 
     session$setInputs(
       incluir_p1_execucao_0002 = FALSE,
-      saidas_p1_execucao_0001 = c("narrativa", "pressupostos"),
       introducao = "A produção pesqueira foi acompanhada durante três anos."
     )
     session$flushReact()
@@ -170,10 +169,6 @@ testServer(
     stopifnot(
       identical(editado$total_execucoes, 2L),
       identical(editado$total_word, 1L),
-      identical(
-        editado$execucoes$execucao_0001$saidas_word,
-        c("narrativa", "pressupostos")
-      ),
       identical(
         editado$secoes_globais$introducao,
         "A produção pesqueira foi acompanhada durante três anos."

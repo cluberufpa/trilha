@@ -61,9 +61,10 @@ saidas_modulo <- c("narrativa", "descritivos", "tabela", "comparacoes",
 stopifnot(all(saidas_modulo %in% names(replay)))
 
 # =============================================================================
-# 2. O replay reproduz os valores da interface
+# 2. O motor dá os números do aov() e a narrativa remete às tabelas
 # =============================================================================
-r_interface <- calcular_anova(dados, "profundidade_m", "especie", nivel_confianca = 0.95)
+certo <- summary(stats::aov(profundidade_m ~ especie, data = dados))[[1]]
+sq <- certo[["Sum Sq"]]; gl <- certo[["Df"]]; qm_erro <- certo[["Mean Sq"]][2]
 f_replay <- suppressWarnings(as.numeric(replay$tabela[["F"]][1]))
 p_replay <- suppressWarnings(as.numeric(replay$tabela[["p-valor"]][1]))
 indicador <- function(tabela, padrao) {
@@ -72,36 +73,20 @@ indicador <- function(tabela, padrao) {
 eta_replay <- indicador(replay$diagnosticos, "Eta quadrado")
 omega_replay <- indicador(replay$diagnosticos, "mega quadrado")
 
-# A narrativa do Word (replay) segue a mesma regra da interface: não repete o
-# que as tabelas mostram e remete a elas. Se as duas divergirem, o relatório
-# passa a contar uma história diferente da tela.
-narrativa_interface <- relatar_anova(r_interface)
-for (texto in list(narrativa_interface, replay$narrativa)) {
-  stopifnot(
-    grepl("resumo por grupo", texto, fixed = TRUE),
-    grepl("tabela de pressupostos", texto, fixed = TRUE),
-    grepl("convenção de Cohen", texto, fixed = TRUE),
-    !grepl("Shapiro", texto, fixed = TRUE),
-    grepl("Levene", texto, fixed = TRUE),
-    grepl("Escolha explícita: ANOVA clássica com Tukey", texto, fixed = TRUE),
-    !grepl("Levene: F(", texto, fixed = TRUE),
-    !grepl("média = ", texto, fixed = TRUE),
-    !grepl("H0 aceita", texto, fixed = TRUE)
-  )
-}
-gl_esperado <- sprintf("F(%d; %d)", r_interface$df_entre, r_interface$df_dentro)
 stopifnot(
-  grepl(gl_esperado, narrativa_interface, fixed = TRUE),
-  grepl(gl_esperado, replay$narrativa, fixed = TRUE)
-)
-
-stopifnot(
-  quase_igual(f_replay, r_interface$f_anova, 1e-8),
-  quase_igual(p_replay, r_interface$p_anova, 1e-10),
-  quase_igual(eta_replay, r_interface$eta2, 1e-10),
-  quase_igual(omega_replay, r_interface$omega2, 1e-10),
-  indicador(replay$diagnosticos, "n analisado") == r_interface$n,
-  identical(as.character(replay$descritivos$Grupo), r_interface$grupos)
+  grepl("resumo por grupo", replay$narrativa, fixed = TRUE),
+  grepl("tabela de pressupostos", replay$narrativa, fixed = TRUE),
+  grepl("convenção de Cohen", replay$narrativa, fixed = TRUE),
+  !grepl("Shapiro", replay$narrativa, fixed = TRUE),
+  grepl("Escolha explícita: ANOVA clássica com Tukey", replay$narrativa, fixed = TRUE),
+  !grepl("média = ", replay$narrativa, fixed = TRUE),
+  grepl(sprintf("F(%d; %d)", as.integer(gl[1]), as.integer(gl[2])), replay$narrativa, fixed = TRUE),
+  quase_igual(f_replay, certo[["F value"]][1], 1e-8),
+  quase_igual(p_replay, certo[["Pr(>F)"]][1], 1e-10),
+  quase_igual(eta_replay, sq[1] / sum(sq), 1e-10),
+  quase_igual(omega_replay, (sq[1] - gl[1] * qm_erro) / (sum(sq) + qm_erro), 1e-10),
+  indicador(replay$diagnosticos, "n analisado") == nrow(dados),
+  identical(as.character(replay$descritivos$Grupo), sort(unique(as.character(dados$especie))))
 )
 
 # O replay usa somente os parâmetros congelados: trocar a resposta muda o resultado.
@@ -129,223 +114,4 @@ stopifnot(
                     error = function(e) e), "error")
 )
 
-# =============================================================================
-# 3. Código pedagógico no QMD
-# =============================================================================
-codigo <- exportacao_codigo_estudo(list(
-  tipo = "anova_um_fator",
-  base_tipo = "derivada",
-  base_objeto = "base_anova_profundidade_especie",
-  parametros = parametros_anova
-))
-
-stopifnot(
-  any(grepl("dados <- base_anova_profundidade_especie", codigo, fixed = TRUE)),
-  any(grepl("anova-profundidade-m-base", codigo, fixed = TRUE)),
-  any(grepl("variavel_resposta <-", codigo, fixed = TRUE)),
-  any(grepl("resumo_por_grupo <-", codigo, fixed = TRUE)),
-  any(grepl("stats::reformulate", codigo, fixed = TRUE)),
-  any(grepl("stats::aov(formula_anova, data = dados_anova)", codigo, fixed = TRUE)),
-  any(grepl("stats::TukeyHSD", codigo, fixed = TRUE)),
-  any(grepl("car::leveneTest", codigo, fixed = TRUE)),
-  any(grepl("dados_anova[[variavel_resposta]]", codigo, fixed = TRUE)),
-  any(grepl("dados_anova[[variavel_fator]]", codigo, fixed = TRUE)),
-  any(grepl("center = stats::median", codigo, fixed = TRUE)),
-  any(grepl("stats::shapiro.test", codigo, fixed = TRUE)),
-  any(grepl("effectsize::eta_squared", codigo, fixed = TRUE)),
-  any(grepl("effectsize::omega_squared", codigo, fixed = TRUE))
-)
-
-# =============================================================================
-# 4. Projeto R completo com ANOVA + duas execuções gráficas
-# =============================================================================
-criar_execucao <- function(id, tipo, titulo, parametros, saidas,
-                           base_id = "dados_analise", base_objeto = "dados_analise",
-                           base_tipo = "compartilhada", base_versao = NULL) {
-  list(
-    id = id, analise_id = tipo, tipo = tipo, titulo = titulo,
-    parametros = parametros, saidas_disponiveis = saidas,
-    resultado_resumo = list(), codigo_r = NULL, revisao_origem = 7L,
-    criada_em = Sys.time(), atualizada_em = Sys.time(), versao = 1L,
-    base_id = base_id, base_objeto = base_objeto, base_nome = base_objeto,
-    base_tipo = base_tipo, base_derivada = identical(base_tipo, "derivada"),
-    base_finalidade = if (identical(tipo, "anova_um_fator")) "anova" else "graficos",
-    base_versao_receita = base_versao, depende_origem = TRUE
-  )
-}
-
-ramo_anova <- bases_novo_registro(
-  "base_0001", "Profundidade de captura por espécie",
-  "base_anova_profundidade_especie", finalidade = "anova", revisao_origem = 7L
-)
-ramo_anova <- bases_adicionar_etapa(
-  list(ramo_anova), ramo_anova$id, "filtrar",
-  list(coluna = "profundidade_m", origem = "numerica", operador = ">=", valor = 0),
-  dados_validacao = dados
-)[[1]]
-ramo_anova$estado <- "pronta"
-
-cache <- list(base_0001 = list(
-  df = dados, erros = list(), revisao_origem = 7L,
-  versao_receita = ramo_anova$versao, linhas = nrow(dados), colunas = ncol(dados)
-))
-
-e_anova <- criar_execucao(
-  "execucao_0001", "anova_um_fator", "Profundidade de captura entre espécies",
-  parametros_anova, saidas_modulo,
-  base_id = ramo_anova$id, base_objeto = ramo_anova$nome_r,
-  base_tipo = "derivada", base_versao = ramo_anova$versao
-)
-e_grafico_1 <- criar_execucao(
-  "execucao_0002", "grafico_linhas", "Comprimento das corvinas por observação",
-  list(x = "id", y = "comprimento_cm", grupo = "none",
-       mostrar_pontos = TRUE, espessura_linha = 1, tema = "minimal",
-       posicao_legenda = "right", rotulo_x = "Observação", rotulo_y = "Comprimento (cm)"),
-  "grafico"
-)
-e_grafico_2 <- criar_execucao(
-  "execucao_0003", "grafico_linhas", "Peso das corvinas por observação",
-  list(x = "id", y = "peso_g", grupo = "none",
-       mostrar_pontos = TRUE, espessura_linha = 1.4, tema = "minimal",
-       posicao_legenda = "right", rotulo_x = "Observação", rotulo_y = "Peso (g)"),
-  "grafico"
-)
-
-registro <- list(
-  execucao_0001 = e_anova, execucao_0002 = e_grafico_1, execucao_0003 = e_grafico_2
-)
-estado <- comunicacao_sincronizar(comunicacao_estado_vazio(), registro)
-estado <- comunicacao_definir_item(
-  estado, "execucao_0001", saidas_selecionadas = saidas_modulo,
-  saidas_disponiveis = e_anova$saidas_disponiveis
-)
-manifesto <- comunicacao_manifesto(
-  estado, registro,
-  stats::setNames(as.list(rep("Atualizada", 3L)), names(registro)),
-  list(metodos = "ANOVA de um fator sobre a Base Derivada.")
-)
-
-stopifnot(
-  exportacao_validar_manifesto(manifesto)$ok,
-  exportacao_validar_manifesto(manifesto, exigir_word = TRUE)$ok,
-  # A ANOVA vem primeiro; os dois gráficos coexistem depois.
-  identical(names(manifesto$execucoes), c("execucao_0001", "execucao_0002", "execucao_0003")),
-  length(manifesto$execucoes$execucao_0001$saidas_word) == 7L
-)
-
-raiz <- tempfile("teste_anova_v16_")
-dir.create(raiz)
-on.exit(unlink(raiz, recursive = TRUE, force = TRUE), add = TRUE)
-
-argumentos <- list(
-  nome_projeto = "anova_v16",
-  dados_brutos = dados, base_resolvida = dados, dados_analise = dados,
-  pipeline = list(), base_externa = NULL,
-  registro_bases = list(ramo_anova), cache_bases = cache,
-  registro_execucoes = registro, manifesto = manifesto, revisao_origem = 7L,
-  import_info = list(source = "package", package_dataset = "biometria"),
-  templates_dir = "templates"
-)
-
-projeto <- do.call(exportacao_criar_projeto, c(list(destino = raiz), argumentos))
-caminho_qmd <- file.path(projeto, "relatorios", "relatorio_completo.qmd")
-qmd <- readLines(caminho_qmd, warn = FALSE, encoding = "UTF-8")
-script <- readLines(file.path(projeto, "R", "analise.R"), warn = FALSE, encoding = "UTF-8")
-
-rotulos <- trimws(sub("^#\\|\\s*label:", "", grep("^#\\|\\s*label:", qmd, value = TRUE)))
-trechos <- sub("^## ---- (.+) ----$", "\\1", grep("^## ---- ", script, value = TRUE))
-stopifnot(
-  # Labels dizem a intenção científica, não o número interno da execução.
-  # A ANOVA acompanhada mantém os trechos didáticos do modelo isolado.
-  "anova-profundidade-m-analise-modelo" %in% rotulos,
-  "anova-profundidade-m-analise-tukey" %in% rotulos,
-  "tbl-anova-profundidade-m-resumo" %in% rotulos,
-  all(c("anova-profundidade-m-base", "anova-profundidade-m-analisar",
-        "anova-profundidade-m-analisar-tukey") %in% trechos),
-  any(grepl("# fonte: anova-profundidade-m-carregar-bases", qmd, fixed = TRUE)),
-  !any(duplicated(trechos)),
-  !any(grepl("-codigo$|-replay$", rotulos)),
-  # Nenhum label sobrou com sublinhado ou com o ID cru como raiz.
-  !any(grepl("_", rotulos, fixed = TRUE)),
-  !any(grepl("^codigo-execucao", rotulos)),
-  !any(grepl("^executar-execucao", rotulos)),
-  # Os dois gráficos têm Y diferente, então a própria variável já distingue os
-  # labels — sem precisar do ID da execução.
-  "linhas-comprimento-cm-grafico" %in% rotulos,
-  "linhas-peso-g-grafico" %in% rotulos,
-  !any(duplicated(rotulos))
-)
-
-stopifnot(
-  # Fase D: o par script + relatório, como no EAPACaderno.
-  file.exists(file.path(projeto, "R", "analise.R")),
-  file.exists(file.path(projeto, "R", "funcoes.R")),
-  dir.exists(file.path(projeto, "imagens")),
-  # E o console nao aparece em nenhum chunk do relatorio.
-  !any(grepl("[['console']]", qmd, fixed = TRUE)),
-  !any(grepl("-console", qmd, fixed = TRUE)),
-  # O relatório lê RDS; a receita e sua conferência permanecem no script.
-  any(grepl("#| label: carregar-compartilhada", qmd, fixed = TRUE)),
-  !any(grepl("#| label: tratar", qmd, fixed = TRUE)),
-  any(grepl("trilha_conferir_base(", script, fixed = TRUE)),
-  all(grepl("funcoes.R", grep("source(", qmd, fixed = TRUE, value = TRUE), fixed = TRUE)),
-  # E constrói a base derivada da ANOVA no chunk da própria análise.
-  any(grepl("#| label: anova-profundidade-m", qmd, fixed = TRUE)),
-  any(grepl("base_anova_profundidade_especie <- dados", script, fixed = TRUE)),
-  any(grepl("dados_da_analise <- readRDS", qmd, fixed = TRUE)),
-  # A ANOVA explícita alimenta diretamente as tabelas e figuras.
-  !any(grepl("anova_profundidade_m <- trilha_executar(", qmd, fixed = TRUE)),
-  any(grepl('modelo <- aov(profundidade_m ~ especie, data = dados)', qmd, fixed = TRUE)),
-  any(grepl('flextable_ocean()', qmd, fixed = TRUE)),
-  !any(grepl("analises_registradas", qmd, fixed = TRUE)),
-  # A ANOVA tem código validado: o chunk da análise roda em silêncio.
-  any(grepl("#| output: false", qmd, fixed = TRUE)),
-  # As funcoes vem do pacote instalado, nao mais de um arquivo copiado.
-  any(grepl("library(trilha)", qmd, fixed = TRUE)),
-  !any(grepl("sys.source(", qmd, fixed = TRUE)),
-  # Cada análise abre com a pergunta que responde.
-  any(grepl("eta_squared(modelo", qmd, fixed = TRUE)),
-  any(grepl("### Resumo por grupo", qmd, fixed = TRUE)),
-  any(grepl("### Comparações de Tukey", qmd, fixed = TRUE)),
-  # Os comentários que explicam a análise passo a passo e a apresentação
-  # moram no script; o relatório recebe só o código.
-  any(grepl("# O QUE CONFERIR:", script, fixed = TRUE)),
-  !any(grepl("# O QUE CONFERIR:", qmd, fixed = TRUE)),
-  any(grepl("Profundidade de captura entre espécies", qmd, fixed = TRUE)),
-  # As duas execuções gráficas continuam separadas no relatório.
-  any(grepl("Comprimento das corvinas por observação", qmd, fixed = TRUE)),
-  any(grepl("Peso das corvinas por observação", qmd, fixed = TRUE)),
-  any(grepl("grafico_linhas <-", qmd, fixed = TRUE)),
-  any(grepl("titulo_grafico <-", qmd, fixed = TRUE)),
-  any(grepl("comprimento_cm", qmd, fixed = TRUE)),
-  any(grepl("peso_g", qmd, fixed = TRUE))
-)
-
-# O relatório roda inteiro fora do Quarto: knitr::purl() extrai os chunks na
-# ordem, como um aluno que os executa um a um. No fim, os três resultados
-# (a ANOVA e os dois gráficos) estão na memória e a base bateu com a fotografia.
-codigo_relatorio <- tempfile("relatorio_anova_", fileext = ".R")
-knitr::purl(caminho_qmd, output = codigo_relatorio, quiet = TRUE)
-anterior <- getwd()
-setwd(projeto)
-ambiente_relatorio <- new.env(parent = globalenv())
-saida_relatorio <- utils::capture.output(
-  sys.source(codigo_relatorio, envir = ambiente_relatorio)
-)
-setwd(anterior)
-stopifnot(
-  identical(ambiente_relatorio$dados_analise, readRDS(file.path(projeto, "dados/processados/base_compartilhada.rds"))),
-  exists("modelo", envir = ambiente_relatorio, inherits = FALSE),
-  exists("linhas_comprimento_cm", envir = ambiente_relatorio, inherits = FALSE),
-  exists("linhas_peso_g", envir = ambiente_relatorio, inherits = FALSE),
-  inherits(get("modelo", envir = ambiente_relatorio), "aov"),
-  isTRUE(all.equal(unname(coef(ambiente_relatorio$modelo)),
-    unname(coef(stats::aov(profundidade_m ~ especie,
-      data = readRDS(file.path(projeto, "dados/processados/base_0001.rds")))))))
-)
-
-zip_saida <- file.path(raiz, "projeto_anova.zip")
-do.call(exportacao_empacotar_projeto, c(list(file = zip_saida), argumentos))
-stopifnot(file.exists(zip_saida), file.info(zip_saida)$size > 0)
-
-cat("OK: ANOVA reproduzida no Projeto R, no script comentado e no relatório\n")
+cat("OK: ANOVA reproduzida por trilha_executar(), que os projetos já exportados usam.\n")

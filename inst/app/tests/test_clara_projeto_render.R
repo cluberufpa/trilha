@@ -8,7 +8,8 @@
 # aqui; sem eles, o teste para e diz qual falta.
 grDevices::pdf(NULL)
 for (arquivo in c("registro_tratamentos.R", "registro_bases.R", "registro_execucoes.R",
-                  "registro_comunicacao.R", "exportacao_comunicacao.R", "clara_tela.R")) {
+                  "registro_comunicacao.R", "exportacao_comunicacao.R", "exportacao_r_comum.R",
+                  "exportacao_varias.R", "mod_agrupar_sumarizar.R", "clara_tela.R")) {
   source(file.path("modules", arquivo), encoding = "UTF-8")
 }
 # As telas da ANOVA (anova_clara_rodar), do teste t (teste_t_clara_rodar), da
@@ -1420,6 +1421,13 @@ casos <- list(
 )
 
 rotas <- Filter(function(entrada) isTRUE(entrada$clara), molde_projeto_registro)
+# As que só saem pelo montador (R comum) são conferidas nos projetos com várias análises.
+source(file.path("..", "..", "R", "descrevendo_dados.R"), encoding = "UTF-8")  # o código da exploração
+source(file.path("tests", "casos_varias_analises.R"), encoding = "UTF-8")
+so_montador <- vapply(rotas, function(entrada) isTRUE(entrada$so_montador), logical(1))
+tipos_varios <- unlist(lapply(casos_varios, function(caso) vapply(caso$itens, `[[`, character(1), "tipo")))
+stopifnot(all(is.element(vapply(rotas[so_montador], `[[`, character(1), "tipo"), tipos_varios)))
+rotas <- rotas[!so_montador]
 stopifnot(length(rotas) >= 2L)
 # Uma descrição registrada antes da ClaRa (metricas, sem medida) segue no
 # caminho antigo.
@@ -1569,6 +1577,97 @@ for (entrada in rotas) for (nome_caso in names(casos[[entrada$pasta]])) {
   verificados <- c(verificados, rotulo)
   cat(sprintf("[ok] %s: analise.R em sessão limpa e Word renderizado (estatística = %s).\n",
               rotulo, valor_texto))
+}
+
+# Os projetos com várias análises (casos_varias_analises.R): o roteiro roda numa sessão
+# limpa, o Word sai, e cada análise dá os mesmos números do projeto só dela.
+rodar <- function(linhas, nome, pasta) {
+  roteiro <- file.path(destino, paste0("rodar_", nome, ".R"))
+  log <- file.path(destino, paste0("rodar_", nome, ".log"))
+  writeLines(c("grDevices::pdf(NULL)", linhas), roteiro, useBytes = TRUE)
+  antigo <- setwd(pasta)
+  on.exit(setwd(antigo))
+  if (system2(rscript, c("--vanilla", shQuote(roteiro)), stdout = log, stderr = log) != 0L)
+    stop(nome, ": o roteiro falhou na sessão limpa.\n", paste(readLines(log, warn = FALSE), collapse = "\n"), call. = FALSE)
+}
+# Todas as tabelas de um resultado, sem a base e sem as chamadas.
+tabelas_de <- function(x) {
+  if (is.data.frame(x)) return(list(as.data.frame(x)))
+  if (!is.list(x) || inherits(x, c("lm", "aov", "ggplot", "htest"))) return(NULL)
+  unlist(lapply(unclass(x)[setdiff(names(x), c("base", "dados", "modelo"))], tabelas_de), recursive = FALSE)
+}
+if (nzchar(Sys.getenv("CLARA_ROTAS")) && !grepl(Sys.getenv("CLARA_ROTAS"), "varias_clara")) casos_varios <- list()
+for (nome_caso in names(casos_varios)) {
+  ordem_caso <- ordem_caso + 1L
+  if (ordem_caso %% parte[2] != parte[1] %% parte[2]) next
+  caso <- casos_varios[[nome_caso]]
+  rotulo <- paste("varias_clara", nome_caso)
+  projeto <- varios_projeto(caso, destino, paste0("varias_", nome_caso))
+  script <- readLines(file.path(projeto, "R", "analise.R"), encoding = "UTF-8")
+  relatorio <- readLines(file.path(projeto, "relatorios", "relatorio.qmd"), encoding = "UTF-8")
+  leiame <- readLines(file.path(projeto, "README.md"), encoding = "UTF-8")
+  objetos <- paste0("resultado_", caso$nomes)
+  chunks <- sub("^#\\| label: ", "", grep("^#\\| label: ", relatorio, value = TRUE))
+  no_word <- vapply(caso$itens, `[[`, logical(1), "incluir_word")
+  bases <- c(if (any(vapply(caso$itens, function(x) !identical(x$base_tipo, "entrada_manual"), logical(1)))) "base_compartilhada",
+             vapply(caso$bases, `[[`, character(1), "nome_r"))
+  stopifnot(
+    all(vapply(objetos, function(x) sum(startsWith(script, paste(x, "<- "))) == 1L, logical(1))),
+    # Fora dos nomes de cada análise, nenhum objeto solto que uma apague da outra.
+    !any(grepl("^(resultado|textos|casas|efeito|base|grafico_[a-z]+) <- ", c(script, relatorio))),
+    !anyDuplicated(chunks), !any(grepl("{{", c(script, relatorio, leiame), fixed = TRUE)),
+    !any(grepl("@@", c(script, relatorio, leiame), fixed = TRUE)),
+    # A planilha, as bibliotecas e cada base entram uma vez só, com o carimbo.
+    sum(startsWith(script, "dados_brutos <- ")) == 1L, !anyDuplicated(grep("^library\\(", script, value = TRUE)),
+    all(vapply(bases, function(x) sum(startsWith(script, paste(x, "<- "))) == 1L &&
+                 sum(startsWith(script, sprintf("stopifnot(nrow(%s) == ", x))) == 1L, logical(1))),
+    sum(relatorio == "# Resultados") == 1L, sum(relatorio == "# Referências") == 1L,
+    # Só as marcadas vão ao relatório; todas ficam no roteiro.
+    identical(unname(vapply(objetos, function(x) any(grepl(x, relatorio, fixed = TRUE)), logical(1))), no_word),
+    !any(grepl("EAPADados|trilha::", c(script, relatorio, leiame))),
+    identical(readLines(file.path(projeto, "_quarto.yml")), readLines(file.path("templates", "clara_quarto.yml"))))
+
+  juntos <- file.path(destino, paste0("varias_", nome_caso, ".rds"))
+  rodar(c("source('R/analise.R', encoding = 'UTF-8')",
+          sprintf("saveRDS(mget(c(%s)), %s)", paste0("'", objetos, "'", collapse = ", "), literal(juntos))),
+        paste0("varias_", nome_caso), projeto)
+  juntos <- readRDS(juntos)
+  # Cada análise sozinha, no projeto dela, cada um no seu ambiente.
+  sozinhos <- vapply(seq_along(caso$itens), function(i)
+    varios_projeto(caso, destino, paste0("so_", nome_caso, "_", i), i), character(1))
+  saida <- file.path(destino, paste0("so_", nome_caso, ".rds"))
+  rodar(c(sprintf("projetos <- c(%s)", paste(vapply(sozinhos, literal, ""), collapse = ", ")),
+    "saveRDS(lapply(projetos, function(p) {", "  setwd(p)", "  e <- new.env()",
+    "  source('R/analise.R', local = e, encoding = 'UTF-8')",
+    "  get(grep('^resultado', ls(e), value = TRUE)[1], envir = e)",
+    sprintf("}), %s)", literal(saida))), paste0("so_", nome_caso), destino)
+  sozinhos <- readRDS(saida)
+  for (i in seq_along(objetos)) {
+    a <- tabelas_de(juntos[[i]])
+    b <- tabelas_de(sozinhos[[i]])
+    if (is.data.frame(juntos[[i]])) { a <- list(as.data.frame(juntos[[i]])); b <- list(as.data.frame(sozinhos[[i]])) }
+    iguais <- all.equal(a, b)
+    if (!length(a) || !isTRUE(iguais)) stop(rotulo, ": ", objetos[i], " não repete o projeto de uma análise.\n",
+                                            paste(iguais, collapse = "\n"), call. = FALSE)
+  }
+
+  log_render <- file.path(destino, paste0("render_varias_", nome_caso, ".log"))
+  antigo <- setwd(projeto)
+  status <- system2(quarto_bin, "render", stdout = log_render, stderr = log_render)
+  setwd(antigo)
+  if (status != 0L) stop(rotulo, ": o Render falhou.\n", paste(readLines(log_render, warn = FALSE), collapse = "\n"), call. = FALSE)
+  # As tabelas e as figuras em sequência, sem citação perdida.
+  pasta_docx <- file.path(destino, paste0("docx_varias_", nome_caso))
+  utils::unzip(file.path(projeto, "saida", "relatorios", "relatorio.docx"), files = "word/document.xml", exdir = pasta_docx)
+  xml <- paste(readLines(file.path(pasta_docx, "word", "document.xml"), encoding = "UTF-8", warn = FALSE), collapse = "")
+  texto <- gsub("<[^>]+>", "", xml)
+  numerados <- function(tipo) length(grep(paste0("^", tipo, "-"), chunks))
+  stopifnot(!grepl("Error in|Erro em|\\?@(tbl|fig)", texto), !grepl("@(tbl|fig)-", texto),
+    all(vapply(seq_len(numerados("tbl")), function(k) grepl(paste0("Tabela\u00a0", k, "."), texto, fixed = TRUE), logical(1))),
+    all(vapply(seq_len(numerados("fig")), function(k) grepl(paste0("Figura\u00a0", k, "."), texto, fixed = TRUE), logical(1))))
+  verificados <- c(verificados, rotulo)
+  cat(sprintf("[ok] %s: %d análises num projeto, com os números do projeto de uma só, e Word renderizado.\n",
+              rotulo, length(objetos)))
 }
 
 # Num conjunto de exemplo, a origem é o conjunto, e não a planilha padrão.

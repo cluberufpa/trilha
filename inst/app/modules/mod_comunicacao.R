@@ -8,6 +8,9 @@
 library(shiny)
 library(bslib)
 
+# A base compartilhada, com o nome que ela tem no Projeto R.
+comunicacao_nome_base <- function(objeto) if (identical(objeto, "dados_analise")) "base_compartilhada" else objeto
+
 comunicacao_classe_estado <- function(estado) {
   if (identical(estado, "Atualizada")) "text-bg-success" else "text-bg-warning"
 }
@@ -89,10 +92,10 @@ mod_comunicacao_ui <- function(id) {
                 uiOutput(ns("previa_nome_projeto")),
                 textInput(ns("titulo_documento"), "Título:", value = "",
                           placeholder = "Ex.: Resposta aos tratamentos avaliados"),
-                helpText("Apresente o assunto e a comparação do estudo. Se deixar em branco, será usado o título automático."),
+                helpText("Apresente o assunto e a comparação do estudo. Se deixar em branco, o relatório traz um título para preencher no RStudio."),
                 textInput(ns("subtitulo_documento"), "Subtítulo (opcional):", value = "",
                           placeholder = "Ex.: ANOVA de um fator"),
-                helpText("Complemente o título com o local, o período ou o tipo de análise. Deixe em branco para não incluir subtítulo."),
+                helpText("Complemente o título com o local, o período ou o tipo de análise. Se deixar em branco, o subtítulo diz o tipo de análise."),
                 textAreaInput(ns("autores_documento"), "Autores (um por linha):", rows = 3),
                 helpText("Digite o nome de cada autor em uma linha, na ordem em que deve aparecer. As afiliações podem ser preenchidas no projeto exportado."),
                 tags$hr(),
@@ -100,7 +103,7 @@ mod_comunicacao_ui <- function(id) {
                 textAreaInput(ns("introducao"), "Introdução (opcional):", rows = 3),
                 helpText("Apresente o contexto e a pergunta do estudo. Termine com o objetivo, por exemplo: comparar o comprimento do bico entre espécies de pinguins."),
                 textAreaInput(ns("metodos"), "Métodos gerais (opcional):", rows = 3),
-                helpText("Descreva onde, quando e como os dados foram obtidos, a unidade amostral, os grupos e o número de observações. Na ANOVA de um fator, o relatório já traz a descrição dos testes estatísticos; complete aqui os detalhes do seu estudo."),
+                helpText("Descreva onde, quando e como os dados foram obtidos, a unidade amostral, os grupos e o número de observações. A descrição dos testes de cada análise entra sozinha, depois deste texto."),
                 textAreaInput(ns("discussao"), "Discussão (opcional):", rows = 3),
                 helpText("Explique o que as diferenças significam para o estudo, compare com a literatura e comente as limitações. Considere o tamanho do efeito junto com o p-valor."),
                 textAreaInput(ns("conclusao"), "Conclusão (opcional):", rows = 2),
@@ -118,7 +121,7 @@ mod_comunicacao_ui <- function(id) {
           h5("Seleção editorial e ordem dos resultados", class = "mb-1"),
           p(
             class = "small text-muted mb-3",
-            "Abra uma execução por vez, escolha o conteúdo do relatório e use as setas para definir a ordem."
+            "Escolha as análises que vão ao relatório e use as setas para definir a ordem. O roteiro segue a mesma ordem e traz todas."
           ),
           uiOutput(ns("acoes_fila")),
           uiOutput(ns("fila")),
@@ -186,8 +189,7 @@ mod_comunicacao_ui <- function(id) {
                   class = "small text-muted",
                   "Baixe o projeto reproduzível e continue no RStudio: o relatório nasce lá, no Render."
                 ),
-                # A fila das que faltam passar para a ClaRa: docs/PLANO_V1.md.
-                helpText("Com uma análise só, o projeto sai escrito em ClaRa, menos nas análises que ainda não passaram para ela. Com várias análises, sai no formato anterior, sem ClaRa."),
+                helpText("O projeto sai escrito em ClaRa: um roteiro (R/analise.R), com uma seção para cada análise, e um relatório, que vira Word. A planilha e cada base entram uma vez só."),
                 uiOutput(ns("acoes_exportacao"))
               )
             )
@@ -259,16 +261,9 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
         execucao <- registro[[execucao_id]]
         if (is.null(execucao)) next
         incluir <- input[[id_controle("incluir", execucao_id, geracao)]]
-        saidas <- input[[id_controle("saidas", execucao_id, geracao)]]
         if (!is.null(incluir)) {
           novo <- comunicacao_definir_item(
             novo, execucao_id, incluir_word = incluir,
-            saidas_disponiveis = execucao$saidas_disponiveis
-          )
-        }
-        if (!is.null(saidas)) {
-          novo <- comunicacao_definir_item(
-            novo, execucao_id, saidas_selecionadas = saidas,
             saidas_disponiveis = execucao$saidas_disponiveis
           )
         }
@@ -338,12 +333,6 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
         execucao <- registro[[execucao_id]]
         item <- estado$itens[[execucao_id]]
         dependencia <- dependencias[[execucao_id]] %||% "Não verificada"
-        # O console fica fora da lista: não é conteúdo de relatório.
-        rotulos <- comunicacao_rotulos_execucao(execucao)[
-          intersect(execucao$saidas_disponiveis, comunicacao_saidas_relatorio())
-        ]
-        rotulos <- rotulos[!is.na(rotulos)]
-        choices <- stats::setNames(names(rotulos), unname(rotulos))
         accordion_panel(
           value = execucao_id,
           title = div(
@@ -353,7 +342,7 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
               strong(execucao$titulo),
               tags$small(
                 class = "text-muted ms-2",
-                tags$code(execucao_id), " · ", tags$code(execucao$base_objeto)
+                tags$code(execucao_id), " · ", tags$code(comunicacao_nome_base(execucao$base_objeto))
               )
             ),
             span(class = paste("badge", comunicacao_classe_estado(dependencia)), dependencia)
@@ -364,20 +353,14 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
               "border-left:4px solid #adb5bd; padding-left:12px; opacity:0.82;",
             div(
               class = "small text-muted mb-2",
-              "Base utilizada: ", tags$code(execucao$base_objeto)
+              "Base utilizada: ", tags$code(comunicacao_nome_base(execucao$base_objeto))
             ),
             checkboxInput(
               session$ns(id_controle("incluir", execucao_id)),
               "Incluir esta execução no relatório", value = isTRUE(item$incluir_word)
             ),
-            checkboxGroupInput(
-              session$ns(id_controle("saidas", execucao_id)),
-              "Conteúdo no relatório:", choices = choices,
-              selected = item$saidas_selecionadas, inline = TRUE
-            ),
-            if (isTRUE(item$incluir_word) && !length(item$saidas_selecionadas))
-              div(class = "small text-warning mb-2", icon("triangle-exclamation"),
-                  " Escolha ao menos um conteúdo ou retire esta execução do relatório."),
+            if (isTRUE(item$incluir_word)) div(class = "small text-muted mb-2",
+              "Vão ao relatório a figura principal, as tabelas e as frases desta análise. O que não couber no seu texto, apague no RStudio."),
             div(
               class = "d-flex gap-2 flex-wrap",
               actionButton(
@@ -446,7 +429,7 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
         item_base(base$nome_amigavel, base$nome_r, estado, usos(base$id))
       })
       tagList(
-        item_base("Base compartilhada", "dados_analise", "Compartilhada", usos("dados_analise")),
+        item_base("Base compartilhada", comunicacao_nome_base("dados_analise"), "Compartilhada", usos("dados_analise")),
         derivados
       )
     })
@@ -520,21 +503,15 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
       tagList(
         tags$ol(
           style = "padding-left:20px; font-size:0.88rem; line-height:1.55;",
-          tags$li(strong("Preparação dos dados"), " — trilha e bases usadas"),
           tags$li(strong("Introdução")),
-          tags$li(strong("Métodos")),
+          tags$li(strong("Material e métodos"), " — o seu texto e os testes de cada análise"),
           tags$li(
             strong("Resultados"),
             if (!length(incluidas))
               tags$div(class = "text-warning", "Nenhuma execução selecionada para o relatório.")
             else tags$ol(lapply(incluidas, function(item) {
               tags$li(
-                item$titulo, " ", tags$code(item$base_objeto), br(),
-                tags$small(
-                  class = "text-muted",
-                  paste(unname(comunicacao_rotulos_execucao(item)[item$saidas_word]), collapse = " · ")
-                )
-              )
+                item$titulo, " ", tags$code(comunicacao_nome_base(item$base_objeto)))
             }))
           ),
           tags$li(strong("Discussão")),
@@ -557,10 +534,6 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
           linhas,
           sprintf("%d. %s [%s]", i, item$titulo, item$base_objeto),
           sprintf("   Relatório: %s", if (item$incluir_word) "sim" else "não"),
-          sprintf(
-            "   Conteúdo: %s",
-            if (length(item$saidas_word)) paste(item$saidas_word, collapse = ", ") else "nenhum"
-          ),
           sprintf("   Dependência: %s", item$estado_dependencia),
           ""
         )
@@ -574,10 +547,6 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
         plano$execucoes,
         function(x) !identical(x$estado_dependencia, "Atualizada"), logical(1)
       ))
-      sem_conteudo <- sum(vapply(
-        plano$execucoes,
-        function(x) isTRUE(x$incluir_word) && !length(x$saidas_word), logical(1)
-      ))
       tagList(
         div(class = "alert alert-info py-2 small",
             strong(plano$total_word), " execução(ões) no relatório; ",
@@ -588,9 +557,6 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
         else if (plano$total_execucoes > 0L)
           div(class = "alert alert-success py-2 small", icon("check"),
               " Todas as dependências estão atualizadas."),
-        if (sem_conteudo > 0L)
-          div(class = "alert alert-warning py-2 small", icon("triangle-exclamation"),
-              " ", sem_conteudo, " seção(ões) do relatório ainda não têm conteúdo selecionado."),
         div(class = "small text-muted mb-2",
             "O relatório segue a seleção editorial; o Projeto R preserva todas as execuções registradas.")
       )

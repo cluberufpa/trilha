@@ -100,8 +100,7 @@ exportacao_validar_manifesto <- function(manifesto, exigir_word = FALSE) {
   execucoes <- manifesto$execucoes %||% list()
   # Uma rota ClaRa refaz a análise com a ClaRa, sem trilha_executar(): o
   # tipo não precisa estar entre os reconstruíveis do caminho antigo.
-  rota_clara <- length(execucoes) > 0L &&
-    isTRUE(exportacao_molde_projeto_entrada(manifesto)$clara)
+  rota_clara <- length(execucoes) > 0L && exportacao_tudo_em_clara(manifesto)
   sem_replay <- if (rota_clara) integer() else which(!vapply(execucoes, function(x)
     execucoes_tipo_reconstruivel(x$tipo), logical(1)))
   if (length(sem_replay)) {
@@ -2115,6 +2114,18 @@ exportacao_preparo_anova <- function(manifesto, import_info = list(), pipeline =
   gsub("trat_moda(", "trilha::trilha_moda(", linhas, fixed = TRUE)
 }
 
+# Duas bases com as mesmas colunas, linhas e valores; um fator vale o seu texto.
+exportacao_bases_iguais <- function(a, b) {
+  a <- as.data.frame(a); b <- as.data.frame(b)
+  if (!identical(names(a), names(b)) || nrow(a) != nrow(b)) return(FALSE)
+  all(vapply(names(a), function(nome) {
+    x <- a[[nome]]; y <- b[[nome]]
+    if (is.factor(x)) x <- as.character(x)
+    if (is.factor(y)) y <- as.character(y)
+    isTRUE(all.equal(x, y, check.attributes = FALSE, tolerance = 1e-8))
+  }, logical(1)))
+}
+
 # Confere ainda na IDE, antes do ZIP, sem acrescentar manutenção ao projeto.
 exportacao_conferir_preparo_anova <- function(codigo, dados_brutos, dados_analise,
                                                manifesto, cache_bases, base_resolvida = NULL) {
@@ -2124,16 +2135,7 @@ exportacao_conferir_preparo_anova <- function(codigo, dados_brutos, dados_analis
   tryCatch(eval(parse(text = codigo), envir = ambiente), error = function(e) {
     stop(paste("O preparo não pôde ser reproduzido em R:", conditionMessage(e)), call. = FALSE)
   })
-  iguais <- function(a, b) {
-    a <- as.data.frame(a); b <- as.data.frame(b)
-    if (!identical(names(a), names(b)) || nrow(a) != nrow(b)) return(FALSE)
-    all(vapply(names(a), function(nome) {
-      x <- a[[nome]]; y <- b[[nome]]
-      if (is.factor(x)) x <- as.character(x)
-      if (is.factor(y)) y <- as.character(y)
-      isTRUE(all.equal(x, y, check.attributes = FALSE, tolerance = 1e-8))
-    }, logical(1)))
-  }
+  iguais <- exportacao_bases_iguais
   if (!iguais(ambiente$base_compartilhada, dados_analise)) {
     stop(paste("O preparo exportado não reproduziu a base compartilhada da IDE.",
                "Confira os filtros e a tipagem; a exportação foi interrompida para não gerar resultados diferentes."), call. = FALSE)
@@ -2618,6 +2620,27 @@ exportacao_molde_projeto_entrada <- function(manifesto) {
     if (isTRUE(entrada$seleciona(manifesto))) return(entrada)
   }
   NULL
+}
+
+# Cada análise do projeto tem o seu molde em ClaRa? Vale para uma ou várias.
+exportacao_tudo_em_clara <- function(manifesto) {
+  if (isFALSE(manifesto$codigo_clara)) return(FALSE)
+  all(vapply(manifesto$execucoes %||% list(), exportacao_item_em_clara, logical(1)))
+}
+
+exportacao_item_em_clara <- function(item) {
+  item$incluir_word <- TRUE
+  isTRUE(exportacao_molde_projeto_entrada(list(execucoes = list(item), codigo_clara = TRUE))$clara)
+}
+
+# As análises que não têm como sair no Projeto R: em geral, as registradas antes
+# de a análise passar para a ClaRa.
+exportacao_mensagem_sem_molde <- function(itens) {
+  titulos <- vapply(itens, function(x) as.character(x$titulo %||% x$tipo %||% "sem título"), character(1))
+  sprintf("%s: %s. Execute de novo e clique em Adicionar ao Projeto R, ou retire do registro.",
+          if (length(titulos) == 1L) "Esta análise foi registrada num formato que o Projeto R não usa mais" else
+            "Estas análises foram registradas num formato que o Projeto R não usa mais",
+          paste(titulos, collapse = "; "))
 }
 
 exportacao_molde_projeto_script <- function(entrada, manifesto, nome_projeto,
@@ -3126,14 +3149,50 @@ exportacao_clara_execucao_unica <- function(manifesto) {
 
 # As quatro seções de texto do relatório: o que o pesquisador escreveu na
 # Comunicação ou, enquanto nada, a sugestão da análise.
+# No projeto com várias análises, no lugar do texto vão marcas (exportacao_varias.R).
+exportacao_varias_marcas <- c(introducao = "@@INTRODUCAO@@", metodos = "@@METODOS@@",
+                              discussao = "@@DISCUSSAO@@", conclusao = "@@CONCLUSAO@@")
+
 exportacao_clara_secoes <- function(manifesto, sugestoes) {
   globais <- manifesto$secoes_globais %||% list()
   secao <- function(nome) {
     texto <- paste(as.character(globais[[nome]] %||% ""), collapse = "\n")
     if (nzchar(trimws(texto))) texto else sugestoes[[nome]]
   }
-  list(INTRODUCAO = secao("introducao"), METODOS = secao("metodos"),
+  # Nos métodos, o texto do pesquisador (onde, quando, como) entra antes; a
+  # descrição dos testes continua.
+  escrito <- paste(as.character(globais$metodos %||% ""), collapse = "\n")
+  metodos <- if (nzchar(trimws(escrito)) && !identical(escrito, exportacao_varias_marcas[["metodos"]]))
+    c(escrito, "", exportacao_sem_lembrete(sugestoes$metodos)) else secao("metodos")
+  list(INTRODUCAO = secao("introducao"), METODOS = metodos,
        DISCUSSAO = secao("discussao"), CONCLUSAO = secao("conclusao"))
+}
+
+# Uma sugestão sem o lembrete em itálico ("Sugestão de redação: ..."), quando o
+# pesquisador já escreveu a sua parte.
+exportacao_sem_lembrete <- function(texto) {
+  blocos <- strsplit(paste(texto, collapse = "\n"), "\n[ \t]*\n")[[1]]
+  paste(blocos[!grepl("^\\*Sugestão", trimws(blocos))], collapse = "\n\n")
+}
+
+# O título, o subtítulo e os autores escritos na Comunicação vão para o cabeçalho
+# do relatório; em branco, fica o que o molde traz.
+exportacao_clara_capa <- function(linhas, secoes = list()) {
+  aspas <- function(x) paste0('"', gsub('"', '\\"', gsub("\\", "\\\\", x, fixed = TRUE), fixed = TRUE), '"')
+  fim <- which(linhas == "---")[2]
+  trocar <- function(campo, valor) {
+    onde <- grep(paste0("^", campo, ": "), linhas[seq_len(fim)])[1]
+    linhas <<- append(linhas[-onde], valor, onde - 1L)
+    fim <<- fim + length(valor) - 1L
+  }
+  texto <- function(nome) trimws(paste(as.character(secoes[[nome]] %||% ""), collapse = "\n"))
+  if (nzchar(texto("titulo"))) trocar("title", paste("title:", aspas(gsub("\\s+", " ", texto("titulo")))))
+  if (nzchar(texto("subtitulo"))) trocar("subtitle", paste("subtitle:", aspas(gsub("\\s+", " ", texto("subtitulo")))))
+  autores <- trimws(strsplit(texto("autores"), "\n", fixed = TRUE)[[1]])
+  autores <- autores[nzchar(autores)]
+  if (length(autores)) trocar("author", if (length(autores) == 1L) paste("author:", aspas(autores)) else
+    c("author:", paste("  -", vapply(autores, aspas, character(1)))))
+  linhas
 }
 
 # Os marcadores que todo README da rota ClaRa tem.
@@ -5688,7 +5747,7 @@ exportacao_descricao_clara_marcadores_script <- function(item) {
   list(
     TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else
       if (q$frequencias) "Tabela de frequências" else "Estatística descritiva"),
-    PERGUNTA_COMENTARIO = sprintf("como se distribui%s %s%s?", if (length(q$variaveis) > 1L) "em" else "",
+    PERGUNTA_COMENTARIO = sprintf("como se %s %s%s?", if (length(q$variaveis) > 1L) "distribuem" else "distribui",
                                   q$rotulo_variaveis, por_grupo),
     EXPLICACAO_METODO = switch(q$medida,
       media = c(
@@ -9103,8 +9162,11 @@ exportacao_clara_carimbo_medias <- function(base, medidas, numero, em_lista = FA
 # um carimbo: linhas, contagem e média por grupo, tirados da base que a
 # Trilha mostrou, para o aluno conferir com o R. Só o número de linhas é
 # travado com stopifnot(). Devolve os blocos do script e do chunk dos QMDs.
-exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_bases,
-                                     base_externa, dados_analise, cache_bases) {
+# As partes (os passos de cada base, o fator e o carimbo) ficam numa função à
+# parte: o projeto com várias análises usa as mesmas, e monta cada base uma
+# vez só (exportacao_varias.R).
+exportacao_clara_receita_partes <- function(manifesto, import_info, pipeline, registro_bases,
+                                            base_externa, dados_analise, cache_bases) {
   item <- exportacao_execucoes_incluidas(manifesto)[[1]]
   resposta <- as.character(item$parametros$resposta %||% item$parametros$variavel %||%
                              item$parametros$variavel_1 %||% "resposta")
@@ -9169,11 +9231,20 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   if (multipla) multipla_q <- exportacao_multipla_clara_parametros(item)
   # Na superfície de resposta, as médias da resposta e dos dois preditores.
   superficie <- identical(item$tipo, "superficie")
-  descricao <- multivariada || multipla || superficie || identical(item$tipo, "estatistica_descritiva")
+  # O gráfico de linhas e a exploração, em R comum: as médias das medidas e a contagem
+  # das categorias que usam.
+  em_r_comum <- is.element(item$tipo, c("grafico_linhas", "descricao_exploratoria"))
+  descricao <- multivariada || multipla || superficie || em_r_comum || identical(item$tipo, "estatistica_descritiva")
   descritas <- if (multipla) c(multipla_q$resposta, multipla_q$preditores) else
     if (superficie) as.character(c(item$parametros$resposta, unlist(item$parametros$preditores))) else
     as.character(unlist(item$parametros$variaveis))
   ramo <- identical(item$base_tipo, "derivada")
+  if (em_r_comum) {
+    base_usada <- as.data.frame(if (ramo) cache_bases[[item$base_id]]$df else dados_analise)
+    descritas <- setdiff(unique(as.character(unlist(item$parametros[c("x", "y", "variavel", "outra",
+      "variaveis", "grupo")]))), c("none", ""))
+    if (!length(descritas)) descritas <- names(base_usada)[vapply(base_usada, is.numeric, logical(1))]
+  }
 
   receita <- exportacao_preparo_anova(manifesto, import_info, pipeline, registro_bases, base_externa)
   # dplyr já é carregado na seção 1; sem o prefixo, a receita se lê melhor.
@@ -9189,15 +9260,6 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     fim <- i
     while (fim < length(receita) && grepl("^  ", receita[fim + 1L])) fim <- fim + 1L
     receita[seq.int(i + 1L, fim)]
-  }
-  # Encadeia blocos de passos, pondo o pipe no fim de cada bloco menos o último.
-  encadear <- function(blocos) {
-    blocos <- Filter(length, blocos)
-    unlist(lapply(seq_along(blocos), function(k) {
-      bloco <- blocos[[k]]
-      if (k < length(blocos)) bloco[length(bloco)] <- paste0(bloco[length(bloco)], " |>")
-      bloco
-    }), use.names = FALSE)
   }
   compartilhada <- passos_de("base_compartilhada <- dados_brutos")
   especificos <- if (ramo) passos_de("dados <- base_compartilhada") else character()
@@ -9219,7 +9281,9 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     frequencias <- identical(as.character(item$parametros$medida), "frequencias")
     de_categorias <- function(colunas) colunas[vapply(colunas, function(coluna)
       is.factor(base_tela[[coluna]]) || is.character(base_tela[[coluna]]), logical(1))]
-    grupos_da_tela <- if (multipla) unique(c(multipla_q$categorias, multipla_q$cor)) else
+    # No panorama, todas as colunas de categorias; nos outros, as que o gráfico usa.
+    grupos_da_tela <- if (em_r_comum) (if (identical(item$parametros$analise, "panorama")) names(base_tela) else
+      descritas) else if (multipla) unique(c(multipla_q$categorias, multipla_q$cor)) else
       as.character(unlist(if (multivariada) item$parametros$grupo else item$parametros$grupos))
     fatores <- de_categorias(c(grupos_da_tela[nzchar(grupos_da_tela)], if (frequencias) descritas))
     passo_fator <- exportacao_clara_passo_fatores(base_tela, fatores)
@@ -9276,32 +9340,13 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     papeis <- papeis[!vapply(base_tela[papeis], is.numeric, logical(1))]
     passo_fator <- if (length(papeis)) exportacao_clara_passo_fatores(base_tela, papeis) else character()
   }
-  if (cadeia_unica) {
-    if (ramo && length(especificos)) {
-      registro <- bases_obter(registro_bases, item$base_id)
-      nome_ramo <- trimws(registro$nome_amigavel %||% registro$nome_r %||% "")
-      especificos <- c(sprintf("  # Ramo%s: o preparo específico desta análise.",
-                               if (nzchar(nome_ramo)) paste0(" \"", nome_ramo, "\"") else ""),
-                       especificos)
-    }
-    receita_final <- c(soltas, if (length(compartilhada) || length(especificos) || length(passo_fator))
-                         "base <- dados_brutos |>" else "base <- dados_brutos",
-                       encadear(list(compartilhada, especificos, passo_fator)))
-  } else {
-    # Preparo com lógica própria: a receita fica como veio e a base sai no fim.
-    while (length(receita) && !nzchar(trimws(receita[length(receita)]))) receita <- receita[-length(receita)]
-    origem <- if (ramo) "dados" else "base_compartilhada"
-    receita_final <- c(receita, "",
-                       if (length(passo_fator)) sprintf("base <- %s |>", origem) else sprintf("base <- %s", origem),
-                       passo_fator)
-  }
   # Com doses, "0: 3" se lê melhor do que "0 3".
   separador <- if (de_doses) ": " else " "
-  travar <- sprintf("stopifnot(nrow(base) == %dL)", nrow(base_tela))
   # Sem grupos, uma média por medida (na regressão, chamadas resposta e
   # preditor; nas outras, pelo nome da coluna).
   carimbo_numeros <- if (descricao) {
-    contadas <- if (multipla) multipla_q$categorias else if (frequencias) descritas[!vapply(base_tela[descritas], is.numeric, logical(1)) |
+    contadas <- if (multipla) multipla_q$categorias else if (em_r_comum)
+      descritas[!vapply(base_tela[descritas], is.numeric, logical(1))] else if (frequencias) descritas[!vapply(base_tela[descritas], is.numeric, logical(1)) |
                                              is.na(as.numeric(item$parametros$amplitude_classe %||% NA))]
     medidas <- setdiff(descritas, contadas)
     contar <- function(coluna) {
@@ -9313,7 +9358,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
         "base |>",
         sprintf("  count(%s)", exportacao_nome_clara(coluna)))
     }
-    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero, em_lista = multivariada || multipla || superficie),
+    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero, em_lista = multivariada || multipla || superficie || (em_r_comum && length(medidas) > 6L)),
       unlist(lapply(contadas, contar)))
   } else if (sem_grupos && !regressao) {
     exportacao_clara_carimbo_medias(base_tela, medidas, numero)
@@ -9369,11 +9414,56 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
     sprintf("  group_by(%s) |>", col_fator),
     sprintf("  summarise(n = n(), media = mean(%s, na.rm = TRUE))", col_resposta)
   )
+  list(item = item, ramo = ramo, receita = receita, cadeia_unica = cadeia_unica,
+       soltas = soltas, compartilhada = compartilhada, especificos = especificos,
+       passo_fator = passo_fator, carimbo = carimbo_numeros, base_tela = base_tela)
+}
+
+# Encadeia blocos de passos, pondo o pipe no fim de cada bloco menos o último.
+exportacao_clara_encadear <- function(blocos) {
+  blocos <- Filter(length, blocos)
+  unlist(lapply(seq_along(blocos), function(k) {
+    bloco <- blocos[[k]]
+    if (k < length(blocos)) bloco[length(bloco)] <- paste0(bloco[length(bloco)], " |>")
+    bloco
+  }), use.names = FALSE)
+}
+
+exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_bases,
+                                     base_externa, dados_analise, cache_bases) {
+  partes <- exportacao_clara_receita_partes(manifesto, import_info, pipeline, registro_bases,
+                                            base_externa, dados_analise, cache_bases)
+  item <- partes$item
+  ramo <- partes$ramo
+  receita <- partes$receita
+  compartilhada <- partes$compartilhada
+  especificos <- partes$especificos
+  passo_fator <- partes$passo_fator
+  if (partes$cadeia_unica) {
+    if (ramo && length(especificos)) {
+      registro <- bases_obter(registro_bases, item$base_id)
+      nome_ramo <- trimws(registro$nome_amigavel %||% registro$nome_r %||% "")
+      especificos <- c(sprintf("  # Ramo%s: o preparo específico desta análise.",
+                               if (nzchar(nome_ramo)) paste0(" \"", nome_ramo, "\"") else ""),
+                       especificos)
+    }
+    receita_final <- c(partes$soltas, if (length(compartilhada) || length(especificos) || length(passo_fator))
+                         "base <- dados_brutos |>" else "base <- dados_brutos",
+                       exportacao_clara_encadear(list(compartilhada, especificos, passo_fator)))
+  } else {
+    # Preparo com lógica própria: a receita fica como veio e a base sai no fim.
+    while (length(receita) && !nzchar(trimws(receita[length(receita)]))) receita <- receita[-length(receita)]
+    origem <- if (ramo) "dados" else "base_compartilhada"
+    receita_final <- c(receita, "",
+                       if (length(passo_fator)) sprintf("base <- %s |>", origem) else sprintf("base <- %s", origem),
+                       passo_fator)
+  }
+  travar <- sprintf("stopifnot(nrow(base) == %dL)", nrow(partes$base_tela))
   carimbo <- c(
     "# 3.2 Conferir com a tela. O carimbo é o que a Trilha mostrou ao exportar.",
     "# O QUE CONFERIR: a tabela calculada pelo R deve repetir o carimbo.",
-    sprintf("# Carimbo: %d linhas.", nrow(base_tela)),
-    carimbo_numeros,
+    sprintf("# Carimbo: %d linhas.", nrow(partes$base_tela)),
+    partes$carimbo,
     "",
     "# Se a receita mudar o número de linhas, o Render para aqui.",
     travar
@@ -10464,6 +10554,38 @@ exportacao_leiame_projeto <- function(nome_projeto, import_info = list()) {
   )
 }
 
+# A pasta de um projeto em ClaRa, com tudo o que não depende da análise: as
+# subpastas, o modelo do Word, as referências, o _quarto.yml e o .Rproj.
+exportacao_clara_pasta <- function(destino, nome_projeto, templates_dir = "templates") {
+  projeto <- file.path(destino, nome_projeto)
+  if (dir.exists(projeto))
+    stop("O diretório temporário do projeto já existe; gere a exportação novamente.", call. = FALSE)
+  for (pasta in c("dados", "R", "imagens", "relatorios"))
+    dir.create(file.path(projeto, pasta), recursive = TRUE, showWarnings = FALSE)
+  writeLines(c(
+    "Esta pasta guarda fotos e esquemas do pesquisador (foto do local de",
+    "coleta, esquema do delineamento, mapa). Ela não é usada pelo código:",
+    "os arquivos entram nos relatórios com markdown, por exemplo:",
+    "",
+    "    ![](imagens/minha_foto.jpg)",
+    "",
+    "Nenhum arquivo daqui é alterado pela análise."
+  ), file.path(projeto, "imagens", "LEIA-ME.txt"), useBytes = TRUE)
+  comuns <- c("custom-reference.docx" = "relatorios/custom-reference.docx",
+              "referencias.bib" = "relatorios/referencias.bib",
+              "apa.csl" = "relatorios/apa.csl", "clara_quarto.yml" = "_quarto.yml")
+  for (nome in names(comuns)) {
+    origem <- file.path(templates_dir, nome)
+    if (!file.exists(origem))
+      stop(sprintf("O template '%s' do exportador não foi encontrado.", nome), call. = FALSE)
+    file.copy(origem, file.path(projeto, comuns[[nome]]), overwrite = TRUE)
+  }
+  writeLines(c("Version: 1.0", "RestoreWorkspace: No", "SaveWorkspace: No",
+               "AlwaysSaveHistory: No", "Encoding: UTF-8"),
+             file.path(projeto, paste0(nome_projeto, ".Rproj")), useBytes = TRUE)
+  projeto
+}
+
 exportacao_criar_projeto <- function(destino, nome_projeto, dados_brutos,
                                      base_resolvida, dados_analise, pipeline,
                                      base_externa, registro_bases, cache_bases,
@@ -10502,14 +10624,20 @@ exportacao_criar_projeto <- function(destino, nome_projeto, dados_brutos,
     item
   })
   molde <- exportacao_molde_projeto_entrada(manifesto)
+  # Várias análises (ou uma que não vai ao Word): as peças de cada rota ClaRa,
+  # montadas num projeto só (exportacao_varias.R).
+  varias <- (is.null(molde) || isTRUE(molde$so_montador)) && exportacao_tudo_em_clara(manifesto)
+  if (varias) return(exportacao_varias_gravar(destino, nome_projeto, manifesto, import_info,
+    contexto = list(dados_brutos = dados_brutos, dados_analise = dados_analise, pipeline = pipeline,
+      base_externa = base_externa, registro_bases = registro_bases, cache_bases = cache_bases,
+      import_info = import_info, templates_dir = templates_dir)))
   if (isTRUE(molde$clara)) {
     manifesto$clara <- exportacao_clara_receita(manifesto, import_info, pipeline,
       registro_bases, base_externa, dados_analise, cache_bases)
     # Sem R/funcoes.R no projeto, moda() e converter_datas(), quando a
     # receita as usa, ficam definidas no roteiro e no relatório.
     auxiliares <- exportacao_clara_auxiliares(
-      readLines(file.path(templates_dir, molde$apoio %||% "regressao_linear", "funcoes.R"),
-                encoding = "UTF-8", warn = FALSE),
+      readLines(file.path(templates_dir, "clara_auxiliares.R"), encoding = "UTF-8", warn = FALSE),
       exportacao_sanitizar_molde(manifesto$clara$script))
     if (length(auxiliares)) {
       manifesto$clara$script <- c(auxiliares, manifesto$clara$script)
@@ -10706,7 +10834,10 @@ exportacao_criar_projeto <- function(destino, nome_projeto, dados_brutos,
                                           relatorio_artigo.qmd = "relatorio_artigo.qmd")
     for (arquivo in names(documentos)) {
       writeLines(
-        exportacao_molde_projeto_qmd(molde, arquivo, manifesto, titulo, import_info, templates_dir),
+        if (isTRUE(molde$clara)) exportacao_clara_capa(
+          exportacao_molde_projeto_qmd(molde, arquivo, manifesto, titulo, import_info, templates_dir),
+          manifesto$secoes_globais) else
+          exportacao_molde_projeto_qmd(molde, arquivo, manifesto, titulo, import_info, templates_dir),
         file.path(projeto, "relatorios", documentos[[arquivo]]), useBytes = TRUE
       )
     }

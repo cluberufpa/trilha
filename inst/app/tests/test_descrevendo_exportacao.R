@@ -26,8 +26,7 @@ for (i in seq_along(modos)) {
   item <- execucoes_criar(sprintf("execucao_%04d", i), estado, ctx, 1L)
   registro <- execucoes_adicionar(registro, item)
   env <- new.env(parent = globalenv()); env$dados <- ctx$df
-  eval(parse(text = exportacao_codigo_estudo(item, incluir_carregamento = FALSE)), env)
-  stopifnot(identical(env$resultado$tabela, resposta$tabela))
+  stopifnot(identical(eval(parse(text = trilha_codigo_descricao(p)), env)$tabela, resposta$tabela))
 }
 editorial <- comunicacao_sincronizar(comunicacao_estado_vazio(), registro)
 # A tabela de outliers tem 400 linhas; o relatório usa a síntese e a figura.
@@ -44,9 +43,13 @@ projeto <- exportacao_criar_projeto(destino, "abalone_descrevendo", dados, dados
   registro_execucoes = registro, manifesto = manifesto, revisao_origem = 1L,
   import_info = list(source = "package", package_dataset = "abalone_adultos"), templates_dir = "templates")
 script <- readLines(file.path(projeto, "R", "analise.R"), encoding = "UTF-8")
-qmd <- readLines(file.path(projeto, "relatorios", "relatorio_completo.qmd"), encoding = "UTF-8")
-stopifnot(any(grepl("stats::shapiro.test", script, fixed = TRUE)),
-          any(grepl("MASS::boxcox", script, fixed = TRUE)),
+qmd <- readLines(file.path(projeto, "relatorios", "relatorio.qmd"), encoding = "UTF-8")
+# Cada retrato tem o seu arquivo, com o código completo; o roteiro e o relatório o chamam.
+retratos <- list.files(file.path(projeto, "R"), "^explorar_.*[.]R$")
+codigo <- unlist(lapply(file.path(projeto, "R", retratos), readLines, encoding = "UTF-8"))
+stopifnot(length(retratos) == length(modos), length(unique(retratos)) == length(modos),
+          any(grepl("stats::shapiro.test", codigo, fixed = TRUE)),
+          any(grepl("MASS::boxcox", codigo, fixed = TRUE)),
           any(grepl("slice_sample", script, fixed = TRUE)),
-          sum(grepl("#| eval: false", qmd, fixed = TRUE)) == 2L)
-cat("OK: seis retratos e checagens exportados com base derivada de 200 por sexo.\nProjeto:", projeto, "\n")
+          all(vapply(retratos, function(x) any(grepl(x, script, fixed = TRUE)) && any(grepl(x, qmd, fixed = TRUE)), NA)))
+cat("OK: os retratos da exploração exportados com base derivada de 200 por sexo.\nProjeto:", projeto, "\n")
