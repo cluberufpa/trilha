@@ -3,7 +3,7 @@
 # Dados fictícios: 48 peixes medidos em três portos, com a idade lida por três
 # leitores. A sujeira é de propósito, e cada tipo dela está na aba "anotacoes".
 library(openxlsx)
-destino <- "inst/app/dados"
+destino <- "../ATIVIDADES/material_de_aula/planilha_suja"  # o material de aula, na pasta-mãe
 
 # ---- Os números limpos -------------------------------------------------------
 set.seed(2026)
@@ -82,4 +82,6 @@ linhas <- c(paste0(titulo, strrep(";", 11)),
 con <- file(file.path(destino, "Coleta-suja.csv"), "wb")
 writeBin(charToRaw(iconv(paste0(paste(linhas, collapse = "\r\n"), "\r\n"), "UTF-8", "windows-1252")), con)
 close(con)
-cat("Gravadas em", destino, "\n")
+# A cópia que os testes usam.
+stopifnot(file.copy(file.path(destino, c("Coleta-suja.xlsx", "Coleta-suja.csv")), "inst/app/tests/dados", overwrite = TRUE))
+cat("Gravadas em", destino, "e em inst/app/tests/dados\n")

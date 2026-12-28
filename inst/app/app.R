@@ -705,11 +705,7 @@ ui <- page_navbar(
                           accept = c(".csv", ".xlsx", ".xls"),
                           buttonLabel = "Procurar...", placeholder = "Nenhum arquivo escolhido"),
                 uiOutput("opcoes_leitura"),
-                uiOutput("opcao_linha"),
-                div(class = "importacao-treino small text-muted mb-1",
-                  "Para treinar, baixe uma planilha fictícia, suja como as de campo: ",
-                  downloadLink("baixar_treino_xlsx", "Excel"), " ou ", downloadLink("baixar_treino_csv", "CSV", .noWS = "after"),
-                  ". Depois, escolha-a no campo acima.")
+                uiOutput("opcao_linha")
               ),
               conditionalPanel(
                 condition = "input.data_source == 'package'",
@@ -3061,13 +3057,6 @@ trilha::run_app(launch.browser = TRUE)</pre>
     preparo_codigo_importacao(import_info())
   })
   output$codigo_importacao <- renderText(codigo_importacao())
-  # A planilha suja de treino: o aluno baixa, importa e resolve os pontos da conferência.
-  baixar_treino <- function(nome) downloadHandler(filename = nome,
-    content = function(file) if (!file.copy(file.path("dados", nome), file, overwrite = TRUE))
-      stop("A planilha de treino não foi encontrada nesta instalação. Instale a Trilha de novo.", call. = FALSE))
-  output$baixar_treino_xlsx <- baixar_treino("Coleta-suja.xlsx")
-  output$baixar_treino_csv <- baixar_treino("Coleta-suja.csv")
-
   output$baixar_codigo_importacao <- downloadHandler(
     filename = function() "importar_dados.R",
     content = function(file) writeLines(codigo_importacao(), file, useBytes = TRUE)

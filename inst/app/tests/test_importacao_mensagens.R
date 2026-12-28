@@ -98,10 +98,6 @@ testServer(server, {
   stopifnot(identical(names(raw_data()), names(lx$df)), is.null(troca_pendente_rv()),
     identical(import_info()$file_name, "coletas.xlsx"), import_info()$linha_cabecalho == 3L)
 
-  # Os links de treino entregam as duas planilhas, inteiras.
-  stopifnot(identical(unname(tools::md5sum(output$baixar_treino_xlsx)), unname(tools::md5sum("dados/Coleta-suja.xlsx"))),
-    identical(unname(tools::md5sum(output$baixar_treino_csv)), unname(tools::md5sum("dados/Coleta-suja.csv"))))
-
   # Com trabalho feito: avisa, e cancelar não muda nada.
   pipeline_rv(list(list(tipo = "remover_duplicatas", params = list(colunas = NULL), ativa = TRUE)))
   registro_bases_rv(bases_adicionar(bases_vazio(), bases_novo_registro("base_1", "Só Corvina", "base_corvina")))

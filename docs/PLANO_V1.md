@@ -95,6 +95,13 @@ que já não muda de nome nem de tela.
 
 ### Depois da V1
 
+**A arrumação das pastas** (pedido do professor, 28/12/2026). Com a Trilha e a ClaRa prontas e funcionando, limpar e
+arrumar a pasta-mãe inteira. O professor decide o que fica para as aulas, o que fica para o livro e o que sai.
+
+- Primeiro uma lista do que há em cada pasta, com uma sugestão; nada se apaga antes de o professor aprovar.
+- Não se perde: `ATIVIDADES/material_de_aula/`, que faz parte das aulas.
+- A ver: as pastas `aulas-*`, `CATALYSER/`, `catalyser-main-publicacao/`, `tmp/` e os `clara_*.tar.gz` soltos.
+
 **Na Trilha 1.1:** fatorial com doses e o F do desdobramento, PERMANOVA com dois fatores, blocos ou medidas repetidas, diversidade e análise de redundância, que o pessoal de Bragança
 usa muito. Também esperam: Dunnett, Scott-Knott, curvas
 logísticas por grupo, os mapas só anunciados (densidade, dependência espacial,
@@ -549,7 +556,7 @@ não podem mudar.
   - dois tratamentos novos: marcar um valor como ausente e trocar hífen por espaço;
   - a tela e o código dão a mesma base em 49 preparos, e a planilha suja vai até o Word com três análises;
   - quando a base compartilhada muda, um aviso diz quais derivadas recalcular e quais análises executar de novo.
-  A planilha suja ficou para baixar em Importar Dados (0.3.53), por decisão do professor; não entra na ClaRa.
+  A planilha suja é material de aula, em `ATIVIDADES/material_de_aula/planilha_suja/`, na pasta-mãe. Não apagar.
 - **Próxima: sessão 23,** planejamentos e Laboratório de Conceitos. Prompt da sessão:
 
 ```text

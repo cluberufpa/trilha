@@ -5,9 +5,9 @@ Para o fim da fila de sessões. Leva cerca de 20 minutos. Marque o que passou e 
 ## Antes de começar
 
 Instale a Trilha de novo (com o R recém-aberto, sem a Trilha rodando) e abra com `trilha::run_app()`. A planilha é
-a `Coleta-suja.xlsx`: baixe-a em **Preparar Dados > Importar Dados**, no link "Excel" abaixo do campo do arquivo.
+a `Coleta-suja.xlsx`, em `ATIVIDADES/material_de_aula/planilha_suja/`, na pasta-mãe do ecossistema.
 
-- [ ] Em **Sobre**, a versão é a 0.3.53 ou mais nova.
+- [ ] Em **Sobre**, a versão é a 0.3.52 ou mais nova.
 
 ## 1. Importar
 
@@ -66,7 +66,7 @@ Baixe o projeto, extraia o zip, abra o `.Rproj` e rode `R/analise.R` inteiro (Ct
 
 ## Se sobrar tempo
 
-- [ ] Baixe pelo link "CSV" e envie o `Coleta-suja.csv`: a Trilha acerta sozinha o ponto e vírgula, a vírgula decimal e os acentos.
+- [ ] Envie o `Coleta-suja.csv`: a Trilha acerta sozinha o ponto e vírgula, a vírgula decimal e os acentos.
 
 ## Anotações
 

@@ -1,7 +1,7 @@
 # A planilha suja da sessão 22, já sem a linha de total (o que se apaga no Excel),
 # e a trilha que a arruma, com todos os tratamentos da Base Compartilhada. Usada
 # por test_preparo_planilha_suja.R e por casos_varias_analises.R.
-suja_arquivo <- function(nome) file.path("dados", nome)
+suja_arquivo <- function(nome) file.path("tests", "dados", nome)
 suja_info <- function(nome = "Coleta-suja.xlsx") {
   info <- list(source = "local", file_name = nome, datapath = suja_arquivo(nome), vazios = TRUE)
   if (importacao_e_csv(info)) info[c("csv_sep", "csv_dec")] <- importacao_csv_sugerido(info$datapath) else info$excel_sheet <- "coletas"

@@ -1,8 +1,8 @@
 # Importar e preparar: da planilha suja à base (sessão 22)
 
 A sessão conferiu o caminho da planilha até a base, na tela e no Projeto R, com uma planilha suja como as de campo.
-Os números das análises não mudaram. A planilha se baixa em Importar Dados e está em `inst/app/dados/`
-(`Coleta-suja.xlsx` e `.csv`), gerada por `tools/gerar_planilha_suja.R`: 48 peixes, 3 linhas repetidas, uma linha de total e onze
+Os números das análises não mudaram. A planilha é material de aula e está em
+`ATIVIDADES/material_de_aula/planilha_suja/`, na pasta-mãe (`Coleta-suja.xlsx` e `.csv`), gerada por `tools/gerar_planilha_suja.R`: 48 peixes, 3 linhas repetidas, uma linha de total e onze
 colunas, com título, linhas vazias, aba de anotações, nomes repetidos, vírgula decimal, traço, zero que é ausência,
 duas formas de data, uma data impossível, grafias misturadas, hífen e três leituras de idade em formato largo.
 
@@ -38,8 +38,9 @@ em "pontos para conferir", separado por lugar: à esquerda, no Excel, na Trilha.
 6. **A base compartilhada mudou:** aparece um aviso com as bases derivadas a recalcular e as análises a executar de
    novo. O Projeto R não sai com resultado antigo.
 7. **Dois tratamentos novos,** porque a planilha pedia: "Marcar valor como ausente" e "Trocar hífen por espaço".
-8. **A planilha suja é um arquivo para baixar na tela Importar,** e não um conjunto da ClaRa (professor, 28/12/2026).
-   Um conjunto da ClaRa já chega lido, e o que ela ensina está em importar o arquivo.
+8. **A planilha suja é material de aula** (professor, 28/12/2026): não entra na ClaRa nem ganha botão na tela Importar.
+   O professor a entrega, e o aluno a importa como importaria a dele. Os testes usam uma cópia, em
+   `inst/app/tests/dados/`.
 
 ## Erros que a planilha mostrou, já corrigidos
 
