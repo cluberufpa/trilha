@@ -98,7 +98,7 @@ https://zenodo.org/records/22286950, CC BY 4.0). No dia 21 (n 71), F(3, 65) = 6,
 ## O planejamento: um desenho simples (sessão 23A)
 
 Pedido do professor em 28/12/2026: a V1 deve ter um planejamento experimental para superfície de resposta, só um,
-e simples. Os candidatos, com dois fatores numéricos:
+e simples. Os candidatos eram estes, com dois fatores numéricos:
 
 | Desenho | Unidades | Níveis por fator | GL do erro entre repetições | Erro padrão médio da previsão |
 |---|---|---|---|---|
@@ -109,7 +109,7 @@ e simples. Os candidatos, com dois fatores numéricos:
 O erro padrão é a média na região medida, com σ igual ao desvio padrão entre unidades. O Box-Behnken pede três
 fatores, e a `modelar_superficie()` aceita dois.
 
-**Proposta, a confirmar com o professor: o fatorial 3 × 3 com repetições.** O aluno já conhece o fatorial; a Trilha
+**Decidido pelo professor em 28/12/2026: o fatorial 3 × 3 com repetições, sem o composto central.** O aluno já conhece o fatorial; a Trilha
 já sorteia um; todas as combinações têm repetições, e a falta de ajuste se testa bem. O composto central gasta
 menos unidades, mas quase todo o erro vem do ponto central, com só 4 graus de liberdade.
 

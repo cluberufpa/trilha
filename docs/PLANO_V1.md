@@ -78,7 +78,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 21 | ~~Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`~~ (feita). O teste do professor, com duas ou mais análises e bases, fica para o fim da fila |
 | 22 | Importar, preparar e bases derivadas, com uma planilha suja |
 | 23 | Planejamentos e Laboratório de Conceitos |
-| 23A | Planejar um experimento para superfície de resposta: um desenho só, e simples (decisão 11). Se o script do professor já tiver chegado, a figura em 3D pode vir junto |
+| 23A | Planejar um experimento para superfície de resposta: o fatorial 3 × 3 com repetições, e só ele (decisão 11). Se o script do professor já tiver chegado, a figura em 3D pode vir junto |
 | 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
 | 25 | Balanço geral: rever as funções da ClaRa e a integração com a Trilha, com o que se aprendeu em todas as sessões, e decidir com o professor como continuar (ver "O balanço geral") |
 
@@ -221,9 +221,9 @@ fila diz onde continuar.
     Até lá, termina-se a fila.
 11. O planejamento de um experimento para superfície de resposta entra na V1, em sessão própria, a 23A
     (28/12/2026): quem vai analisar a superfície precisa saber que experimento montar. É **um desenho só,
-    simples, com dois fatores numéricos**. Compostos centrais rotacionais, Box-Behnken, fracionados e três ou
-    mais fatores continuam no projeto de quimiometria e planejamento de experimentos. A proposta, a confirmar
-    com o professor, é o fatorial 3 × 3 com repetições; ver `SUPERFICIE_DE_RESPOSTA.md`.
+    simples: o fatorial 3 × 3 com repetições**, com dois fatores numéricos. Compostos centrais, Box-Behnken, fracionados e três ou
+    mais fatores continuam no projeto de quimiometria e planejamento de experimentos. O que a sessão faz está
+    em `SUPERFICIE_DE_RESPOSTA.md`.
 
 ## O balanço geral
 
