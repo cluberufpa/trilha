@@ -79,6 +79,7 @@ source("modules/mod_permanova.R", encoding = "UTF-8")
 source("modules/mod_regressao_multipla.R", encoding = "UTF-8")
 source("modules/mod_superficie.R", encoding = "UTF-8")
 source("modules/mod_doses.R", encoding = "UTF-8")
+source("modules/mod_tendencia.R", encoding = "UTF-8")
 source("modules/mod_experimental_design.R", encoding = "UTF-8")
 source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 # Este R local falha ao converter alguns arquivos UTF-8 quando o argumento
@@ -1198,6 +1199,14 @@ ui <- page_navbar(
         "fluxo_superficie",
         tagList(mod_seletor_base_analise_ui("base_superficie"), mod_superficie_ui("superficie")),
         mod_registrar_execucao_ui("registrar_superficie")
+      )
+    ),
+    painel_sob_demanda("fluxo_tendencia",
+      title = "Tendência no tempo", icon = icon("clock"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_tendencia",
+        tagList(mod_seletor_base_analise_ui("base_tendencia"), mod_tendencia_ui("tendencia")),
+        mod_registrar_execucao_ui("registrar_tendencia")
       )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta binária")),
@@ -3212,6 +3221,18 @@ trilha::run_app(launch.browser = TRUE)</pre>
       "registrar_doses", analise$estado_execucao, seletor$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
       registro_bases_rv, cache_bases_rv, "doses", "A análise das doses"
+    )
+  })
+  iniciar_sob_demanda("fluxo_tendencia", function() {
+    seletor <- mod_seletor_base_analise_server(
+      "base_tendencia", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A tendência no tempo"
+    )
+    analise <- mod_tendencia_server("tendencia", seletor$dados)
+    mod_registrar_execucao_server(
+      "registrar_tendencia", analise$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "tendencia", "A tendência no tempo"
     )
   })
   iniciar_sob_demanda("fluxo_superficie", function() {

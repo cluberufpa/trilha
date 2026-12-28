@@ -21,7 +21,7 @@ exportacao_varias_tipos <- c(
   anova_medidas_repetidas = "repetidas", friedman = "friedman",
   mann_whitney = "medianas", kruskal_wallis = "medianas", wilcoxon_pareado = "medianas",
   regressao_linear = "reta", regressao_logistica = "logistica", curva = "curva",
-  regressao_multipla = "multipla", superficie = "superficie", doses = "doses",
+  regressao_multipla = "multipla", superficie = "superficie", doses = "doses", tendencia = "tendencia",
   regressao_poisson = "contagem", regressao_binomial_negativa = "contagem",
   qui_quadrado = "qui", qui_quadrado_aderencia = "aderencia", proporcao_uma = "proporcao",
   proporcao_duas = "proporcoes", mcnemar = "mcnemar", correlacao = "correlacao",
@@ -64,7 +64,7 @@ exportacao_varias_sufixos <- function(itens) {
     resposta <- primeiro(p$resposta, p$variavel, p$variavel_1, p$depois, p$y)
     if (!nzchar(resposta)) resposta <- if (identical(tipo, "exploracao")) primeiro(p$analise, tipo) else tipo
     grupos <- primeiro(p$fator, p$grupo, p$grupos, p$fator_a, p$condicao, p$momento, p$preditor,
-                       p$doses, p$preditores, p$x, p$outra)
+                       p$doses, p$preditores, p$x, p$outra, p$data)
     c(resposta, juntar(resposta, tipo), juntar(resposta, tipo, grupos))
   })
   # Um nome que a ClaRa usa por dentro (ou uma função dela) não serve: o código

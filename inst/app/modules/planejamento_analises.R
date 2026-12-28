@@ -54,7 +54,6 @@ planejamento_analises <- function(plano, variante = NULL) {
       dois_eixos = list(a("O efeito de um gradiente muda com o outro, ou há curva", "Superfície de Resposta"),
         a("Os dois gradientes somam os seus efeitos", "Linear Múltipla")),
       list(a("A relação é uma reta", "Linear Simples"), curva, contagem)),
-    # A tendência entra na Trilha na sessão 23C; até lá, a tela diz que ela falta.
     monitoramento = c(
       list(a("Ver a série inteira, antes de qualquer conta", "Linhas para eixo ordenado", "Ponha a data no eixo horizontal.")),
       switch(variante %||% "unica",
@@ -62,8 +61,10 @@ planejamento_analises <- function(plano, variante = NULL) {
           "Calcule esse valor antes: cada ponto conta uma vez, e cada grupo precisa de pelo menos dois pontos.")),
         covariavel = list(a("Ver a resposta e a covariável juntas", "Dispersão e tendência", "É só para olhar."),
           a("Testar se a resposta acompanha a covariável", character(), "A Trilha ainda não faz essa análise para séries. A correlação e a reta comuns tratam cada data como independente e enganam quando as duas têm o mesmo ciclo do ano."))),
-      list(a("Saber se a resposta aumenta ou diminui ao longo do tempo", character(),
-        "A Trilha ainda não faz essa análise. Não use a Linear Simples no lugar: ela não desconta a época do ano e trata cada data como independente."))),
+      list(a("Saber se a resposta aumenta ou diminui ao longo do tempo", "Tendência no tempo", paste0(
+        "A planilha preenchida entra direto: na tela, a data é data_prevista",
+        if (identical(variante, "paralelas")) " e os pontos são a coluna local. O resultado é a tendência da média dos pontos, com a de cada um ao lado",
+        ". São precisos pelo menos dois anos. Não use a Linear Simples no lugar: ela não desconta a época do ano e trata cada data como independente.")))),
     impacto = switch(variante %||% "baci",
       ba = list(a("Um valor antes e um depois em cada unidade", c("Teste t de Student", "Wilcoxon (pareado)"), "No teste t, escolha a forma pareada.")),
       ci = list(a("Uma resposta por área", "Teste t de Student"),
@@ -93,7 +94,8 @@ planejamento_menus <- function() c(
   "Qui-quadrado de independência" = "Frequências e Proporções",
   "Linhas para eixo ordenado" = "Explorar e Visualizar", "Dispersão e tendência" = "Explorar e Visualizar",
   "Linear Simples" = "Regressões Lineares e MLG", "Linear Múltipla" = "Regressões Lineares e MLG",
-  "Superfície de Resposta" = "Regressões Lineares e MLG", "Poisson e Binomial Negativa" = "Regressões Lineares e MLG",
+  "Superfície de Resposta" = "Regressões Lineares e MLG", "Tendência no tempo" = "Regressões Lineares e MLG",
+  "Poisson e Binomial Negativa" = "Regressões Lineares e MLG",
   "Descobrindo o Modelo" = "Regressão Não Linear", "PERMANOVA (várias respostas)" = "Estatística Multivariada")
 
 # O quadro "Depois da coleta": as mesmas linhas em todas as telas.

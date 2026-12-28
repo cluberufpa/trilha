@@ -41,9 +41,9 @@ for (plano in names(variantes)) for (v in variantes[[plano]]) {
   html <- as.character(planejamento_analises_ui(plano, if (!is.na(v)) v))
   stopifnot(grepl("Depois da coleta, na Trilha", html, fixed = TRUE))
 }
-# Até a sessão 23C, a tela diz que a tendência no tempo ainda não está na Trilha.
+# O Monitoramento leva à tendência no tempo, qualquer que seja o tipo de série.
 for (v in variantes$monitoramento) stopifnot(any(vapply(planejamento_analises("monitoramento", v),
-  function(i) !length(i$telas) && grepl("ao longo do tempo", i$quando) && grepl("ainda não faz", i$nota), logical(1))))
+  function(i) identical(i$telas, "Tendência no tempo") && grepl("ao longo do tempo", i$quando) && grepl("data_prevista", i$nota), logical(1))))
 stopifnot(setequal(usadas, names(indicadas)))
 stopifnot(length(planejamento_analises("inexistente")) == 0L, is.null(planejamento_analises_ui("inexistente")))
 stopifnot(identical(vapply(c("DIC", "DBC", "DQL", "fatorial", "superficie", "split_plot"), planejamento_id_experimental, character(1), USE.NAMES = FALSE),

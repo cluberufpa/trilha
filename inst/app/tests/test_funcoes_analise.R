@@ -83,11 +83,13 @@ resultados <- list(
   ), dados),
   trilha_executar(execucao("superficie", list(resposta = "y", preditores = c("x", "z"))), dados),
   trilha_executar(execucao("doses", list(resposta = "y", doses = "dose", grau = "auto", grau_usado = 1L)),
-                  transform(dados, dose = rep(c(0, 5, 10), 4)))
+                  transform(dados, dose = rep(c(0, 5, 10), 4))),
+  trilha_executar(execucao("tendencia", list(resposta = "cpue", data = "data", pontos = "embarcacao", mudanca = "unidade")),
+                  as.data.frame(clara::carregar_dados("cpue_tubarao")))
 )
 
 stopifnot(
-  length(resultados) == 17L,
+  length(resultados) == 18L,
   all(vapply(resultados, inherits, logical(1), "resultado_catalyser")),
   inherits(resultados[[2]]$objeto, "lm"),
   is.list(resultados[[3]]$objeto),
@@ -106,6 +108,7 @@ stopifnot(
   inherits(resultados[[15]]$objeto, "lm"),
   inherits(resultados[[16]]$objeto, "lm"),
   inherits(resultados[[17]]$objeto, "aov"),
+  inherits(resultados[[18]]$objeto, "gls"),
   identical(resultados[[14]]$tabela$Teste, rep(c("PERMANOVA", "Dispersão"), 3:2))
 )
 

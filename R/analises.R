@@ -959,6 +959,62 @@ trilha_doses <- function(dados, p) {
   )
 }
 
+#' Tendencia no tempo de um acompanhamento
+#'
+#' Diz se a resposta aumenta ou diminui ao longo dos anos, descontado o mês do ano.
+#' Os números e as frases são os de `clara::modelar_tendencia()`.
+#'
+#' @param dados Um data.frame.
+#' @param p Lista com `resposta`, `data` e `mudanca` (`"unidade"` ou
+#'   `"porcentagem"`). Opcionais: `pontos`, `rotulo_resposta`, `rotulo_pontos` e
+#'   `nivel_confianca`.
+#' @return Lista com `narrativa`, `descritivos` (os meses do ano), `tabela` (a
+#'   mudança por ano e no período), `grafico`, `pressupostos`, `diagnosticos`,
+#'   `console` e `objeto` (o `gls`), pela ClaRa.
+#' @export
+trilha_tendencia <- function(dados, p) {
+  escrito <- function(x) {
+    x <- trimws(as.character(trilha_ou(x, "")))
+    if (nzchar(x[1])) x[1] else NULL
+  }
+  pontos <- escrito(p$pontos)
+  trilha_colunas(dados, c(p$resposta, p$data, pontos))
+  resultado <- do.call(clara::modelar_tendencia, c(
+    list(as.data.frame(dados), resposta = as.name(p$resposta), data = as.name(p$data)),
+    if (!is.null(pontos)) list(pontos = as.name(pontos), rotulo_pontos = escrito(p$rotulo_pontos)),
+    list(mudanca = as.character(trilha_ou(p$mudanca, "unidade")), rotulo_resposta = escrito(p$rotulo_resposta),
+         confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95)))))
+  textos <- clara::escrever_resultados(resultado)
+  tendencia <- resultado$tendencia
+  periodo <- resultado$periodo
+  pressupostos <- resultado$pressupostos
+  resumo <- resultado$resumo
+  list(
+    # Sem o itálico do Markdown das frases da ClaRa (*p*).
+    narrativa = gsub("*", "", trimws(gsub(" +", " ", paste(textos$amostra, textos$teste, textos$periodo,
+      textos$mes, textos$autocorrelacao, textos$alerta))), fixed = TRUE),
+    descritivos = data.frame(
+      `Mês` = as.character(resumo$mes), Anos = resumo$anos_medidos, `Média` = resumo$media,
+      Estimada = resumo$estimada, `IC inferior` = resumo$ic_inf, `IC superior` = resumo$ic_sup, check.names = FALSE),
+    tabela = data.frame(
+      Termo = c("Mudança por ano", "Mudança no período", "Mês do ano"),
+      Estimativa = c(tendencia$mudanca, periodo$mudanca, NA), `IC inferior` = c(tendencia$ic_inf, periodo$ic_inf, NA),
+      `IC superior` = c(tendencia$ic_sup, periodo$ic_sup, NA),
+      Estatística = c(tendencia$t, NA, resultado$mes$f), `p-valor` = c(tendencia$p, NA, resultado$mes$p), check.names = FALSE),
+    grafico = clara::grafico_dispersao(resultado, explicacao = FALSE),
+    pressupostos = data.frame(
+      Verificação = sprintf("%s (%s)", pressupostos$pressuposto, pressupostos$teste),
+      Resultado = paste0(vapply(pressupostos$p, trilha_p, character(1)), ": ", pressupostos$leitura),
+      check.names = FALSE),
+    diagnosticos = data.frame(
+      Indicador = c("Meses com dado", "Meses faltando", "Linhas excluídas", "Pontos",
+                    "Correlação entre coletas vizinhas", "GL da tendência"),
+      Valor = c(resultado$amostra$meses, resultado$amostra$faltando, resultado$amostra$excluidas,
+                resultado$amostra$pontos, resultado$autocorrelacao$phi, resultado$autocorrelacao$gl)),
+    console = utils::capture.output(print(resultado)), objeto = resultado$modelo
+  )
+}
+
 #' Teste t de Student, nas tres variantes
 #'
 #' @param dados Um data.frame.
@@ -2665,6 +2721,7 @@ trilha_executar <- function(execucao, dados = NULL) {
     regressao_multipla = trilha_regressao_multipla(dados, p),
     superficie = trilha_superficie(dados, p),
     doses = trilha_doses(dados, p),
+    tendencia = trilha_tendencia(dados, p),
     regressao_logistica = trilha_regressao(dados, p, logistica = TRUE),
     regressao_poisson = trilha_regressao_contagem(dados, p, familia = "poisson"),
     regressao_binomial_negativa = trilha_regressao_contagem(dados, p, familia = "binomial_negativa"),

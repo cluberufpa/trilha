@@ -1,7 +1,7 @@
 Package: trilha
 Type: Package
 Title: Trilha: da Pergunta ao Relatório, uma Só Trilha de Análise em R
-Version: 0.3.56
+Version: 0.3.57
 Author: Evaldo Silva [aut, cre]
 Maintainer: Evaldo Silva <astuciasnor@gmail.com>
 Authors@R: c(
@@ -54,7 +54,7 @@ Imports:
     rcompanion,
     vistributions,
     patchwork,
-    clara (>= 0.43.0),
+    clara (>= 0.44.0),
     FSAdata
 Suggests:
     here,

@@ -10,7 +10,7 @@
 #
 # Telas que usam este arquivo: ANOVA de um fator, ANOVA fatorial/DBC/DQL,
 # ANCOVA, teste t (as três formas), regressão linear (uma reta ou uma por
-# grupo; simples e múltipla), superfície de resposta, doses, correlação, ANOVA com subamostras,
+# grupo; simples e múltipla), superfície de resposta, doses, tendência no tempo, correlação, ANOVA com subamostras,
 # parcelas subdivididas, variâncias (uma e duas), contagens,
 # curvas (as seis de modelar_curva()), PCA, agrupamentos, PCoA e NMDS, PERMANOVA, "Descobrindo o Modelo", logística,
 # proporções, medianas (Mann-Whitney, Kruskal-Wallis e Wilcoxon pareado) e a

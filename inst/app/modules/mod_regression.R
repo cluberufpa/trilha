@@ -73,6 +73,7 @@ mod_regression_ui <- function(id) {
             style = "padding: 12px 15px;",
             selectInput(ns("var_y"), "Variável Dependente (Y):", choices = NULL),
             selectInput(ns("var_x"), "Variável Independente (X):", choices = NULL),
+            uiOutput(ns("aviso_tempo")),
             helpText("Se os pontos fazem uma curva, use o menu Regressão Não Linear: potência",
                      "(peso e comprimento), Von Bertalanffy (crescimento) e outras."),
             selectInput(ns("var_group"), "Grupos (opcional):", choices = c("Nenhum" = "none")),
@@ -170,6 +171,11 @@ mod_regression_ui <- function(id) {
 mod_regression_server <- function(id, data_rv, import_info,
                                   base_contexto_externo = NULL) {
   moduleServer(id, function(input, output, session) {
+    # Tempo no eixo X: a pergunta costuma ser a tendência de um acompanhamento.
+    output$aviso_tempo <- renderUI({
+      df <- data_rv(); req(df, input$var_x, is.element(input$var_x, names(df)))
+      tendencia_aviso_ui(df[[input$var_x]], input$var_x)
+    })
     # A base vem do seletor da tela (base compartilhada ou derivada); sem
     # ele, a base compartilhada.
     base_contexto <- reactive({

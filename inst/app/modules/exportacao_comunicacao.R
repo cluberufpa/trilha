@@ -4763,6 +4763,169 @@ exportacao_doses_clara_marcadores_readme <- function(item, nome_projeto, import_
   ))
 }
 
+# ---- Tendência no tempo em ClaRa ---------------------------------------------------
+# A rota ClaRa da tela "Tendência no tempo" (tipo tendencia): modelar_tendencia()
+# (ClaRa 0.44.0), com um ou vários pontos. A figura principal é grafico_dispersao(). O
+# que daria ignorar a autocorrelação vai para o roteiro, e nunca para o Word. As
+# decisões estão em docs/TENDENCIA_NO_TEMPO.md.
+exportacao_tendencia_clara_parametros <- function(item) {
+  p <- item$parametros
+  resposta <- as.character(p$resposta %||% "resposta")
+  pontos <- trimws(as.character(p$pontos %||% ""))
+  pontos <- if (length(pontos) && nzchar(pontos[[1]])) pontos[[1]]
+  list(
+    resposta = resposta, data = as.character(p$data %||% "data"), pontos = pontos,
+    porcentagem = identical(as.character(p$mudanca %||% "unidade"), "porcentagem"),
+    rotulo_resposta = exportacao_clara_rotulo(p$rotulo_resposta, resposta),
+    rotulo_pontos = if (!is.null(pontos)) exportacao_clara_rotulo(p$rotulo_pontos, pontos),
+    rotulo_resposta_escrito = exportacao_clara_escrito(p$rotulo_resposta),
+    rotulo_pontos_escrito = exportacao_clara_escrito(p$rotulo_pontos),
+    confianca = p$nivel_confianca %||% .95,
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+exportacao_tendencia_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "tendencia")
+}
+
+exportacao_tendencia_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  q <- exportacao_tendencia_clara_parametros(item)
+  texto <- function(x) encodeString(x, quote = '"')
+  exportacao_clara_chamada(
+    "modelar_tendencia",
+    argumentos = c(
+      list(resposta = exportacao_nome_clara(q$resposta),
+           data     = exportacao_nome_clara(q$data)),
+      if (!is.null(q$pontos)) list(pontos = exportacao_nome_clara(q$pontos)),
+      list(mudanca         = texto(if (q$porcentagem) "porcentagem" else "unidade"),
+           rotulo_resposta = texto(q$rotulo_resposta)),
+      if (!is.null(q$pontos)) list(rotulo_pontos = texto(q$rotulo_pontos)),
+      list(confianca = format(q$confianca, digits = 15, decimal.mark = "."))),
+    notas = c(
+      data            = "várias medidas do mês viram uma média",
+      pontos          = "a pergunta é sobre a média deles",
+      mudanca         = if (q$porcentagem) "por cento ao ano" else "por ano, na unidade da resposta",
+      rotulo_resposta = paste0("no texto e na figura", if (!q$rotulo_resposta_escrito) ', ex.: "Captura (kg)"'),
+      rotulo_pontos   = paste0("no texto", if (!q$rotulo_pontos_escrito) ', ex.: "Porto"')
+    ),
+    forma = forma)
+}
+
+exportacao_tendencia_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_tendencia_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_dispersao",
+    list(titulo              = exportacao_clara_titulo_arg(q$titulo),
+         explicacao          = f$explicacao,
+         mostrar_tendencia   = "TRUE",
+         mostrar_faixa       = "TRUE",
+         mostrar_coeficiente = "TRUE",
+         tamanho_texto       = "12",
+         fonte               = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "fonte")],
+      mostrar_tendencia   = "a reta, na média dos meses do ano",
+      mostrar_faixa       = "o intervalo de confiança da reta",
+      mostrar_coeficiente = "a mudança por ano e o p no canto"),
+    forma = forma)
+}
+
+exportacao_tendencia_clara_pergunta <- function(q) {
+  sprintf("descontada a época do ano, %s aumenta ou diminui ao longo do tempo?", q$rotulo_resposta)
+}
+
+exportacao_tendencia_clara_textos <- function(item) {
+  q <- exportacao_tendencia_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta, diga por que esse acompanhamento foi feito e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Acompanhar o mesmo lugar por vários anos permite perguntar se uma resposta aumenta ou diminui. A pergunta",
+            "pede dois cuidados: a época do ano, que faz a resposta subir e descer todos os anos sem que haja mudança de",
+            "fundo, e a semelhança entre meses vizinhos, que repetem parte da informação [@zuur2009]."), "",
+      sprintf("Neste estudo, examinou-se se, descontada a época do ano, %s aumenta ou diminui ao longo do tempo.", q$rotulo_resposta)),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, os locais, o período, a frequência e o protocolo das coletas, o motivo dos meses sem dado e as unidades de medida.*", "",
+      paste(c(
+        "As análises foram feitas no R [@rcore2025].",
+        "As medidas do mesmo mês foram resumidas pela média.",
+        if (!is.null(q$pontos)) sprintf(paste(
+          "A série analisada é a média dos pontos (%s) em cada mês, descontado o nível próprio de cada um, para que um",
+          "ponto sem dado num mês não aparecesse como mudança."), q$rotulo_pontos),
+        "Os meses sem dado não foram preenchidos."), collapse = " "), "",
+      paste(c(
+        "A tendência foi estimada por um modelo linear com o tempo, em anos, e o mês do ano, ajustado por mínimos quadrados",
+        "generalizados (REML), com autocorrelação de primeira ordem entre coletas vizinhas, pelo pacote `nlme`",
+        "[@pinheiro2000].",
+        if (q$porcentagem) "A resposta foi analisada em logaritmo, e a mudança é apresentada em porcentagem por ano.",
+        "Os graus de liberdade do teste da tendência foram reduzidos conforme a autocorrelação, pelo tamanho efetivo da",
+        "amostra [@bayley1946].",
+        sprintf("Adotaram-se nível de significância de %s e intervalos de confiança de %s%%.", alfa, ic)), collapse = " "), "",
+      paste(
+        "Examinou-se se a mudança foi a mesma no período todo, comparando a reta com uma curva cúbica no tempo; se sobrou",
+        "autocorrelação, pelo teste de Ljung-Box [@ljung1978]; a normalidade, pelo de Shapiro-Wilk; e a homogeneidade das",
+        "variâncias, pelo de Breusch-Pagan. Os três últimos usaram os resíduos normalizados, lidos junto com os gráficos",
+        "[@kozak2018]. As figuras foram construídas com o `ggplot2` [@wickham2016].")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: descreva a série pela figura, com os anos em que a resposta mudou mais. Diga o que mudou no lugar, no esforço, no aparelho ou no jeito de medir durante o período, porque isso também produz tendência. Compare a mudança por ano com a de outros estudos.*", ""),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução e revise esta síntese depois de examinar a figura e os pressupostos.*", "")
+  )
+}
+
+exportacao_tendencia_clara_marcadores_script <- function(item) {
+  q <- exportacao_tendencia_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Tendência no tempo"),
+    PERGUNTA_COMENTARIO = strwrap(paste("Pergunta:", exportacao_tendencia_clara_pergunta(q)), width = 78, prefix = "# "),
+    COMENTARIO_PONTOS = if (!is.null(q$pontos)) c(
+      "# pontos: a série é a média deles, descontado o nível de cada um. Mais meses não",
+      "# são mais locais: a conclusão vale para estes pontos.") else c(
+      "# Um ponto só. Se as medidas do mesmo mês vêm de lugares diferentes, acrescente",
+      "# pontos = a coluna do lugar."),
+    COMENTARIO_MUDANCA = if (q$porcentagem) c(
+      "# mudanca = \"porcentagem\": a conta é feita no logaritmo da resposta, que não",
+      "# aceita zeros. Serve ao que varia mais quando é maior, como capturas e CPUE.") else c(
+      "# mudanca = \"unidade\": quanto a resposta muda por ano, na unidade dela. Se a",
+      "# variação cresce junto com a resposta, compare com \"porcentagem\"."),
+    COMENTARIO_POR_PONTO = if (!is.null(q$pontos))
+      "resultado$por_ponto           # cada ponto sozinho; as diferenças não são testadas",
+    SALVAR_POR_PONTO = if (!is.null(q$pontos))
+      "               por_ponto           = resultado$por_ponto,",
+    CHAMADA_MODELAR = exportacao_tendencia_clara_chamada(item, "script"),
+    FIGURA_PRINCIPAL = exportacao_tendencia_clara_figura(item, "script")
+  )
+}
+
+exportacao_tendencia_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_tendencia_clara_parametros(item)
+  citar <- function(x) encodeString(x, quote = '"')
+  c(exportacao_clara_secoes(manifesto, exportacao_tendencia_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_MODELAR = exportacao_tendencia_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_tendencia_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    FRASE_PONTOS = if (!is.null(q$pontos)) c("`r textos$pontos`", ""),
+    TBL_TENDENCIA_CAP = citar(sprintf("Tendência de %s ao longo do tempo, descontado o mês do ano.", q$rotulo_resposta)),
+    TBL_MESES_CAP = citar(sprintf("%s por mês do ano.", q$rotulo_resposta))
+  ))
+}
+
+exportacao_tendencia_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_tendencia_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    VARIAVEIS_README = c(
+      sprintf("- resposta: **%s**;", q$rotulo_resposta),
+      sprintf("- data: **%s**;", q$data),
+      if (!is.null(q$pontos)) sprintf("- pontos acompanhados: **%s**;", q$rotulo_pontos),
+      sprintf("- mudança por ano: **%s**;", if (q$porcentagem) "em porcentagem" else "na unidade da resposta")),
+    PERGUNTA_README = exportacao_tendencia_clara_pergunta(q)
+  ))
+}
+
 # ---- Proporções em ClaRa: o qui-quadrado de independência --------------------
 # A rota ClaRa da tela do qui-quadrado (tipo qui_quadrado):
 # comparar_proporcoes() (ClaRa 0.23.0), com uma linha por observação ou com a
@@ -7124,10 +7287,12 @@ exportacao_clara_receita_partes <- function(manifesto, import_info, pipeline, re
     (de_contagem && isTRUE(item$parametros$preditor_numerico))
   # Na correlação, as duas variáveis também entram como medidas.
   pareado <- is.element(item$tipo, c("teste_t_paired", "wilcoxon_pareado", "correlacao"))
-  sem_grupos <- regressao || pareado || is.element(item$tipo, c("teste_t_one_val", "qui_quadrado_variancia"))
+  sem_grupos <- regressao || pareado || is.element(item$tipo, c("teste_t_one_val", "qui_quadrado_variancia", "tendencia"))
   medidas <- if (pareado) c(item$parametros$variavel_1, item$parametros$variavel_2) else
     if (regressao) c(resposta, as.character(item$parametros$preditor %||% "preditor")) else resposta
   medidas <- as.character(medidas)
+  # Na tendência no tempo, o carimbo leva o período e a média da resposta.
+  no_tempo <- identical(item$tipo, "tendencia")
   # Na ANOVA, o fator; no teste t de duas amostras, o grupo.
   # Nos experimentos (DBC e DQL), os tratamentos.
   fator <- as.character(item$parametros$fator %||% item$parametros$grupo %||%
@@ -7299,6 +7464,19 @@ exportacao_clara_receita_partes <- function(manifesto, import_info, pipeline, re
     }
     c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero, em_lista = multivariada || multipla || superficie || (em_r_comum && length(medidas) > 6L)),
       unlist(lapply(contadas, contar)))
+  } else if (no_tempo) {
+    coluna_data <- as.character(item$parametros$data %||% "data")
+    datas <- as.Date(base_tela[[coluna_data]])
+    col_data <- exportacao_nome_clara(coluna_data)
+    c(strwrap(sprintf("De %s a %s; média de %s: %s.", format(min(datas, na.rm = TRUE), "%d/%m/%Y"),
+                      format(max(datas, na.rm = TRUE), "%d/%m/%Y"), resposta,
+                      numero(mean(base_tela[[resposta]], na.rm = TRUE))),
+              width = 76, initial = "# ", prefix = "#   "),
+      "base |>",
+      "  summarise(n = n(),",
+      sprintf("            inicio = min(as.Date(%s), na.rm = TRUE),", col_data),
+      sprintf("            fim = max(as.Date(%s), na.rm = TRUE),", col_data),
+      sprintf("            media = mean(%s, na.rm = TRUE))", col_resposta))
   } else if (sem_grupos && !regressao) {
     exportacao_clara_carimbo_medias(base_tela, medidas, numero)
   } else if (sem_grupos) c(
@@ -7537,6 +7715,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_doses_clara_marcadores_script,
     marcadores_qmd = exportacao_doses_clara_marcadores_qmd,
     marcadores_readme = exportacao_doses_clara_marcadores_readme),
+  # Tendência no tempo em ClaRa: modelar_tendencia().
+  tendencia_clara = molde_clara("tendencia", "tendencia_clara",
+    seleciona = exportacao_tendencia_clara_aceita,
+    marcadores_script = exportacao_tendencia_clara_marcadores_script,
+    marcadores_qmd = exportacao_tendencia_clara_marcadores_qmd,
+    marcadores_readme = exportacao_tendencia_clara_marcadores_readme),
   contagem_clara = molde_clara("regressao_poisson", "contagem_clara",
     seleciona = exportacao_contagem_clara_aceita,
     marcadores_script = exportacao_contagem_clara_marcadores_script,

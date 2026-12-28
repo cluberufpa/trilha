@@ -42,6 +42,10 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_regressao_multipla.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_superficie.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_doses.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_tendencia.R"), encoding = "UTF-8")
+  source(file.path("modules", "ficha_planejamento.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_monitoramento.R"), encoding = "UTF-8")
+  source(file.path("tests", "apoio_tendencia.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -707,6 +711,15 @@ set.seed(20)
 doses_simuladas <- expand.grid(bloco = paste0("B", 1:4), dose = c(0, 5, 10, 20, 40))
 doses_simuladas$peso <- round(20 + .9 * doses_simuladas$dose - .018 * doses_simuladas$dose^2 +
   c(-2, 0, 1, 3)[as.integer(doses_simuladas$bloco)] + rnorm(20), 2)
+# Tendência no tempo: vários pontos com meses faltando, em porcentagem; a série em que
+# ignorar a autocorrelação mudaria a conclusão; um ponto só; e a planilha do Monitoramento.
+caso_tendencia <- function(dados, resposta, data, arquivo, no_word, ..., no_script = NULL) {
+  p <- modifyList(list(resposta = resposta, data = data, pontos = "", mudanca = "unidade", titulo_grafico = "",
+    rotulo_resposta = "", rotulo_pontos = "", nivel_confianca = .95), list(...))
+  list(dados = dados, tela = tendencia_clara_rodar, item = item_distancias("tendencia", p), tolerancia = 1e-4,
+    esperado = function() tendencia_esperada(dados, p),
+    import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
+}
 caso_superficie <- function(dados, resposta, preditores, arquivo, no_word, ..., no_script = NULL) {
   p <- modifyList(list(resposta = resposta, preditores = preditores, rotulos = list(), titulo_grafico = "",
     falta_de_ajuste = FALSE, autocorrelacao = FALSE, nivel_confianca = .95), list(...))
@@ -719,6 +732,8 @@ caso_superficie <- function(dados, resposta, preditores, arquivo, no_word, ..., 
 }
 
 rotas_info <- list(
+  tendencia_clara = list(chamada = exportacao_tendencia_clara_chamada, figura = exportacao_tendencia_clara_figura,
+    estatistica = "resultado$tendencia$t", tabela = "Autocorrelação", resumo = "Anos"),
   doses_clara = list(chamada = exportacao_doses_clara_chamada, figura = exportacao_doses_clara_figura,
     estatistica = "resultado$anova$f[nrow(resultado$anova) - 1]", tabela = "quadrático", resumo = "Pela curva"),
   superficie_clara = list(chamada = exportacao_superficie_clara_chamada,
@@ -880,6 +895,20 @@ casos <- list(
   ),
   # PERMANOVA: comparar_perfis().
   # Superfície de resposta: modelar_superficie().
+  tendencia_clara = list(
+    tubaroes = caso_tendencia(as.data.frame(clara::carregar_dados("cpue_tubarao")), "cpue", "data", "cpue_tubarao.xlsx",
+      "diminuiu ao longo do tempo", pontos = "embarcacao", mudanca = "porcentagem", rotulo_resposta = "CPUE",
+      rotulo_pontos = "Embarcação", titulo_grafico = "CPUE de tubarões em três embarcações",
+      no_script = c("De 09/01/1995 a 20/12/2007", "resultado$por_ponto", "resultado$caminhos")),
+    pescada = caso_tendencia(as.data.frame(clara::carregar_dados("captura_pescada_amarela")), "peso_balanca", "mes_ano",
+      "pescada.xlsx", "não houve evidência", pontos = "embarcacao", rotulo_resposta = "Captura (kg)", rotulo_pontos = "Embarcação"),
+    anchova = caso_tendencia(as.data.frame(clara::carregar_dados("anchova_norte_california")), "desembarque_lb", "data",
+      "anchova.xlsx", "não foi a mesma no período todo", mudanca = "porcentagem", nivel_confianca = .9,
+      rotulo_resposta = "Desembarque (lb)", no_script = "Um ponto só"),
+    monitoramento = caso_tendencia(tendencia_planilha_monitoramento(), "captura_kg", "data_prevista", "monitoramento.xlsx",
+      "diminuiu ao longo do tempo", pontos = "local", rotulo_resposta = "Captura (kg)", rotulo_pontos = "Porto",
+      no_script = "Nenhum tratamento foi registrado")
+  ),
   doses_clara = list(
     saponina = caso_doses(camarao_saponina, "sod_u_ml", "saponina_g_kg", "camarao_saponina.xlsx",
       "máxima em Saponina (g/kg) = 6,35", unidade = "tanque", rotulo_unidade = "tanque",
