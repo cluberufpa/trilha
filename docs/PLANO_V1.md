@@ -493,8 +493,9 @@ não podem mudar.
   - o grau vai escrito; o automático da tela segue uma regra que está à vista;
   - a dose de máxima ou de mínima só se relata com evidência da curva e intervalo dentro da faixa testada;
   - a figura é `grafico_dispersao()`; as telas da ANOVA e da polinomial apontam para esta.
-  O exemplo da aula 17 é mesmo de medidas repetidas. **Dois conjuntos abertos esperam a aprovação do
-  professor,** com a ficha no mesmo documento: a saponina no camarão (principal) e o óleo essencial no acari (blocos).
+  O exemplo da aula 17 é mesmo de medidas repetidas. O professor aprovou um conjunto
+  novo, `camarao_saponina` (D66): quatro doses de saponina na dieta, em que o termo linear não é significativo e o
+  quadrático é. O do acari, em blocos, ficou fora; o DBC com doses só é testado com dados simulados.
 - **Próxima: sessão 21,** projeto R com várias análises. Prompt da sessão:
 
 ```text
@@ -541,15 +542,12 @@ Casos para o teste de render (test_clara_projeto_render.R), com conjuntos da Cla
 - duas análises, uma base: ANOVA de um fator e teste t em pinguins;
 - duas análises, duas bases: regressão linear simples em morfometria_barbo inteiro e, numa base derivada com um
   filtro, a correlação;
-- quatro análises de famílias diferentes, duas bases: descritiva, qui-quadrado, doses e PCA, para ver se nomes,
+- quatro análises de famílias diferentes, duas bases: descritiva, qui-quadrado, doses (camarao_saponina) e PCA, para ver se nomes,
   rótulos e pacotes se chocam;
 - a mesma análise duas vezes, com respostas diferentes: é o caso mais comum numa tese, e o que mais
   provoca nomes repetidos;
 - uma base com receita de preparo (filtro, cálculo, moda ou datas) e uma derivada por agrupar e sumarizar.
 Confira os números contra o projeto de uma análise só: têm de ser os mesmos.
-
-Se eu tiver aprovado os conjuntos da sessão 20 (saponina no camarão e óleo essencial no acari) e eles ainda não
-estiverem na ClaRa, comece por eles; a ficha está em POLINOMIOS_ORTOGONAIS.md.
 
 Faça o máximo sem me esperar. Antes de fechar, revise os números, a tela no navegador e o Word página por
 página. Tudo em português do Brasil.

@@ -15,7 +15,10 @@ em_blocos <- expand.grid(bloco = paste0("B", 1:4), dose = c(0, 5, 10, 20, 40))
 em_blocos$peso <- 20 + .9 * em_blocos$dose - .018 * em_blocos$dose^2 +
   c(-2, 0, 1, 3)[as.integer(em_blocos$bloco)] + rnorm(20)
 
+camaroes <- as.data.frame(clara::carregar_dados("camarao_saponina"))
 casos <- list(
+  saponina = list(dados = camaroes, y = "sod_u_ml", x = "saponina_g_kg", unidade = "tanque", f = 10.49, grau = 2,
+                  conclusao = "maximo", tela = "6,35"),
   maximo = list(dados = nanno, y = "sobrevivencia_pct", x = "nivel_substituicao_pct",
                 f = 36.6, grau = 2, conclusao = "maximo", tela = "alert-success"),
   fora = list(dados = nanno, y = "peso_final_medio_g", x = "nivel_substituicao_pct", f = NA, grau = 2,

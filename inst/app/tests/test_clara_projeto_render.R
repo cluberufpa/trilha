@@ -695,7 +695,8 @@ caso_doses <- function(dados, resposta, doses, arquivo, no_word, ..., no_script 
     },
     import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
 }
-# Doses: o máximo que se relata, o mínimo fora da faixa, a reta escolhida na tela, as
+camarao_saponina <- as.data.frame(clara::carregar_dados("camarao_saponina"))
+# Doses: quatro doses com subamostras (o principal), o máximo que se relata, o mínimo fora da faixa, a reta escolhida na tela, as
 # subamostras no tanque e os blocos. O último usa dados SIMULADOS, só para o teste.
 tilapias_nanno <- as.data.frame(clara::carregar_dados("tilapia_microalgas"))
 tilapias_tetra <- tilapias_nanno[tilapias_nanno$tipo_microalga != "nannochloropsis", ]
@@ -880,6 +881,10 @@ casos <- list(
   # PERMANOVA: comparar_perfis().
   # Superfície de resposta: modelar_superficie().
   doses_clara = list(
+    saponina = caso_doses(camarao_saponina, "sod_u_ml", "saponina_g_kg", "camarao_saponina.xlsx",
+      "máxima em Saponina (g/kg) = 6,35", unidade = "tanque", rotulo_unidade = "tanque",
+      rotulo_resposta = "SOD (U/mL)", rotulo_doses = "Saponina (g/kg)",
+      no_script = c("unidade         = tanque", "grau            = 2", "a Trilha escolheu pelos testes")),
     maximo = caso_doses(tilapias_nanno, "sobrevivencia_pct", "nivel_substituicao_pct", "tilapia.xlsx",
       "máxima em Microalga na ração (%) = 35,8", titulo_grafico = "Microalga na ração da tilápia",
       rotulo_resposta = "Sobrevivência (%)", rotulo_doses = "Microalga na ração (%)",
