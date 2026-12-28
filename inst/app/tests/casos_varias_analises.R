@@ -79,7 +79,7 @@ base_porto <- varios_base(varios_suja_pronta, "base_0002", "Média por porto e e
 
 casos_varios <- list(
   suja = list(dados = varios_suja, trilha = suja_trilha(), preparada = varios_suja_pronta,
-    arquivo = "Coleta-suja.xlsx", info = importacao_ler(suja_info())$info, bases = list(base_sorteio, base_porto),
+    arquivo = "Coleta-desarrumada.xlsx", info = importacao_ler(suja_info())$info, bases = list(base_sorteio, base_porto),
     nomes = c("condicao", "eviscerado", "correlacao"), itens = list(
       varios_item(varios_anova("condicao", "especie", "Fator de condição", "Espécie"), 1, "Condição por espécie"),
       varios_item(varios_t("eviscerado_g", "especie"), 2, "Peso eviscerado das duas pescadas", base_sorteio),

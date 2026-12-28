@@ -42,7 +42,7 @@ stopifnot(!length(completa$erros), nrow(base) == 45L, !anyNA(base$peso_g), !anyN
   inherits(base$data, "Date"), sum(is.na(base$sexo)) == sum(is.na(base$femea)), sum(is.na(base$sexo)) >= 2L)
 
 # O CSV chega à mesma base que o Excel, a menos do arredondamento da leitura.
-do_csv <- iguais(suja_ler("Coleta-suja.csv"), trilha, "CSV")
+do_csv <- iguais(suja_ler("Coleta-desarrumada.csv"), trilha, "CSV")
 stopifnot(!length(do_csv$erros), isTRUE(all.equal(do_csv$df, base, check.attributes = FALSE)))
 
 # Retirar um passo do meio, qualquer um; e trocar cada par de vizinhos.

@@ -1,9 +1,9 @@
-# Gera a planilha suja da sessão 22 (importar e preparar), em Excel e em CSV.
-#   Rscript tools/gerar_planilha_suja.R
+# Gera a planilha desarrumada da sessão 22 (importar e preparar), em Excel e em CSV.
+#   Rscript tools/gerar_planilha_desarrumada.R
 # Dados fictícios: 48 peixes medidos em três portos, com a idade lida por três
 # leitores. A sujeira é de propósito, e cada tipo dela está na aba "anotacoes".
 library(openxlsx)
-destino <- "../ATIVIDADES/material_de_aula/planilha_suja"  # o material de aula, na pasta-mãe
+destino <- "../ATIVIDADES/material_de_aula/planilha-desarrumada-exercicio"  # o material de aula, na pasta-mãe
 
 # ---- Os números limpos -------------------------------------------------------
 set.seed(2026)
@@ -72,16 +72,16 @@ writeData(wb, 2, data.frame(anotacao = c(
   "O primeiro Peso (g) é o do peixe inteiro; o segundo, o do peixe eviscerado.",
   "Traço e NA querem dizer que não foi medido. O peixe com peso 0 ficou sem balança.",
   "A data 31/02/2026 não existe; no caderno de campo está 28/02/2026.")))
-saveWorkbook(wb, file.path(destino, "Coleta-suja.xlsx"), overwrite = TRUE)
+saveWorkbook(wb, file.path(destino, "Coleta-desarrumada.xlsx"), overwrite = TRUE)
 
 # ---- CSV do Excel brasileiro: ponto e vírgula, vírgula decimal, Windows-1252 --
 linhas <- c(paste0(titulo, strrep(";", 11)),
   paste0("Equipe da disciplina, medidas em ictiômetro e balança", strrep(";", 10)),
   strrep(";", 11), strrep(";", 11), paste0(paste(nomes, collapse = ";"), ";"),
   paste0(apply(tab, 1, paste, collapse = ";"), ";"), paste0(paste(total, collapse = ";"), ";"))
-con <- file(file.path(destino, "Coleta-suja.csv"), "wb")
+con <- file(file.path(destino, "Coleta-desarrumada.csv"), "wb")
 writeBin(charToRaw(iconv(paste0(paste(linhas, collapse = "\r\n"), "\r\n"), "UTF-8", "windows-1252")), con)
 close(con)
 # A cópia que os testes usam.
-stopifnot(file.copy(file.path(destino, c("Coleta-suja.xlsx", "Coleta-suja.csv")), "inst/app/tests/dados", overwrite = TRUE))
+stopifnot(file.copy(file.path(destino, c("Coleta-desarrumada.xlsx", "Coleta-desarrumada.csv")), "inst/app/tests/dados", overwrite = TRUE))
 cat("Gravadas em", destino, "e em inst/app/tests/dados\n")

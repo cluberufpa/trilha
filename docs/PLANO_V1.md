@@ -556,7 +556,7 @@ não podem mudar.
   - dois tratamentos novos: marcar um valor como ausente e trocar hífen por espaço;
   - a tela e o código dão a mesma base em 49 preparos, e a planilha suja vai até o Word com três análises;
   - quando a base compartilhada muda, um aviso diz quais derivadas recalcular e quais análises executar de novo.
-  A planilha suja é material de aula, em `ATIVIDADES/material_de_aula/planilha_suja/`, na pasta-mãe. Não apagar.
+  A planilha desarrumada é material de aula, em `ATIVIDADES/material_de_aula/planilha-desarrumada-exercicio/`, na pasta-mãe. Não apagar.
 - **Próxima: sessão 23,** planejamentos e Laboratório de Conceitos. Prompt da sessão:
 
 ```text
