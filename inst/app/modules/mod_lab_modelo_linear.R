@@ -22,7 +22,10 @@ lab_ml_dados <- function(rotulos, medias, desvio, n, fiel, rodada, semente) {
 }
 
 # Um número com sinal, para escrever o salto ("+30,0" ou "−12,5").
-lab_ml_sinal <- function(x, casas = 1) paste0(if (x >= 0) "+" else "−", lab_num(abs(x), casas))
+lab_ml_sinal <- function(x, casas = 1) {
+  x <- round(x, casas)
+  paste0(if (x > 0) "+" else if (x < 0) "−" else "", lab_num(abs(x), casas))
+}
 
 # ---- Cálculos ------------------------------------------------------------------
 
@@ -63,7 +66,7 @@ lab_ml_saltos <- function(dados, referencia) {
 lab_ml_tema <- function() {
   ggplot2::theme_minimal(base_size = 13) +
     ggplot2::theme(
-      plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F"),
+      plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F", size = 13), plot.title.position = "plot",
       plot.subtitle = ggplot2::element_text(colour = "#495057", size = 10.5),
       panel.grid.minor = ggplot2::element_blank(),
       panel.grid.major.x = ggplot2::element_blank())
@@ -82,7 +85,8 @@ lab_ml_grafico_dois <- function(r, rotulos, reta = TRUE) {
   d$xp <- d$x + lab_ml_espalhar(d$grupo, 0.16)
   b0 <- r$b0; b1 <- r$b1
   rotulos_x <- paste0(rotulos, "\n(x = ", 0:1, ")")
-  faixa_y <- range(c(d$valor, b0, b0 + b1))
+  # A reta tracejada passa dos dois grupos: a escala a inclui, ou ela some.
+  faixa_y <- range(c(d$valor, b0, b0 + b1, if (reta) c(b0 - 0.35 * b1, b0 + 1.35 * b1)))
   folga <- diff(faixa_y) * 0.08
   g <- ggplot2::ggplot() +
     ggplot2::geom_point(data = d, ggplot2::aes(x = xp, y = valor, colour = grupo), alpha = 0.55, size = 2, show.legend = FALSE) +
@@ -98,7 +102,7 @@ lab_ml_grafico_dois <- function(r, rotulos, reta = TRUE) {
       ggplot2::annotate("segment", x = 1.22, xend = 1.22, y = b0, yend = b0 + b1, colour = "#E76F51", linewidth = 0.9,
         arrow = grid::arrow(length = grid::unit(0.22, "cm"), type = "closed")) +
       ggplot2::annotate("label", x = 1.25, y = b0 + b1 / 2, hjust = 0, size = 3.5, linewidth = 0, fill = "#FFFFFFDD",
-        colour = "#E76F51", fontface = "bold", label = paste0("b1 = ", lab_ml_sinal(b1), "\n(inclinação = diferença)")) +
+        colour = "#E76F51", fontface = "bold", label = paste0("b1 = ", lab_ml_sinal(b1), "\n(inclinação =\ndiferença)")) +
       ggplot2::annotate("point", x = 0, y = b0, shape = 21, size = 3.6, fill = "#2E7D8F", colour = "black") +
       ggplot2::annotate("label", x = -0.05, y = b0, hjust = 1, size = 3.5, linewidth = 0, fill = "#FFFFFFDD",
         colour = "#2E7D8F", fontface = "bold", label = paste0("b0 = ", lab_num(b0, 1), "\n(intercepto)"))
@@ -141,7 +145,7 @@ lab_ml_grafico_saltos <- function(dados, r) {
       linewidth = 0, fill = "#FFFFFFDD", colour = "#2E7D8F", fontface = "bold",
       label = paste0("Intercepto = ", lab_num(r$intercepto, 1))) +
     ggplot2::scale_colour_manual(values = rep(lab_ml_cores, length.out = k)) +
-    ggplot2::scale_x_continuous(breaks = seq_len(k), labels = rotulos_x, limits = c(0.4, k + 0.75)) +
+    ggplot2::scale_x_continuous(breaks = seq_len(k), labels = rotulos_x, limits = c(-0.25, k + 0.75)) +
     ggplot2::scale_y_continuous(limits = c(faixa_y[1] - folga, faixa_y[2] + folga)) +
     ggplot2::labs(title = "Cada coeficiente é um salto a partir da referência",
       subtitle = "Tracejado: média da referência (intercepto).\nSetas: o salto de cada ração até a sua média.",
@@ -162,7 +166,7 @@ lab_ml_codigo <- function(...) shiny::tags$pre(class = "lab-ml-codigo", paste(c(
 
 lab_ml_layout <- function(ns, controles, titulo_grafico, titulo_lado) {
   shiny::tagList(bslib::layout_columns(
-    col_widths = c(3, 5, 4), fill = FALSE, class = "lab-simulador lab-modelo",
+    col_widths = bslib::breakpoints(sm = 12, lg = c(5, 7, 12), xxl = c(3, 5, 4)), fill = FALSE, class = "lab-simulador lab-modelo",
     bslib::card(
       bslib::card_header(shiny::tagList(shiny::icon("sliders"), " Experimente")),
       bslib::card_body(controles)),

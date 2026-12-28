@@ -314,3 +314,12 @@
 
 /* CI: aviso dispensado pelo autor, inclusive com controlador já carregado. */
 .obs-estudio-impacto .tab-pane:has(select[id$="-tipo_impacto"] option[value="ci"]:checked) .obs-layout-aviso { display: none !important; }
+
+/* Janela estreita: os dois painéis se empilham, com a altura do conteúdo, para o texto não virar uma tira. */
+@media (max-width: 900px) {
+  .obs-estudio.obs-layout-global .obs-layout-grade.obs-layout-grade.obs-layout-grade { grid-template-columns: minmax(0,1fr) !important; }
+  .obs-estudio.obs-layout-global .obs-layout-grade.obs-layout-grade.obs-layout-grade > .obs-layout-painel,
+  .obs-estudio.obs-layout-global .obs-layout-grade.obs-layout-grade.obs-layout-grade > .obs-layout-painel > .obs-layout-conteudo {
+    height: auto !important; min-height: 0 !important; max-height: none !important;
+  }
+}

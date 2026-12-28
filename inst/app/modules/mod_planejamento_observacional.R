@@ -1,3 +1,4 @@
+source(if (file.exists("modules/planejamento_analises.R")) "modules/planejamento_analises.R" else "inst/app/modules/planejamento_analises.R", encoding = "UTF-8", local = TRUE)
 # Painéis sob demanda (nao_suspender); no app já vem carregado, nos testes do módulo isolado, não.
 if (!exists("nao_suspender", mode = "function")) source(if (file.exists(file.path("modules", "paineis_sob_demanda.R"))) file.path("modules", "paineis_sob_demanda.R") else file.path("inst", "app", "modules", "paineis_sob_demanda.R"), encoding = "UTF-8")
 source(if (file.exists(file.path("modules", "conceitos_planejamento.R"))) file.path("modules", "conceitos_planejamento.R") else file.path("inst", "app", "modules", "conceitos_planejamento.R"), encoding = "UTF-8", local = TRUE)
@@ -130,8 +131,8 @@ cuidados_gradiente_variante <- function(variante) {
       "Cubra a amplitude do gradiente, incluindo valores intermediários, sem grandes lacunas.")),
     analise = c(switch(variante,
       categoria = "Avalie diferenças de nível, inclinação e forma. A interação sozinha não testa toda a igualdade das curvas. Considere dependência por sítio somente se o desenho exigir.",
-      dois_eixos = "Se X1 e X2 variam quase sempre juntos, fica difícil estimar separadamente suas associações com Y. Considere interação, polinômios ou GAM bidimensional.",
-      "Use regressão com X contínuo: linear, NLS ou GAM conforme a resposta e a forma da relação."),
+      dois_eixos = "Se X1 e X2 variam quase sempre juntos, fica difícil estimar separadamente suas associações com Y. Considere a interação entre eles e a curva de cada um.",
+      "Use regressão com X contínuo: uma reta ou uma curva, conforme a resposta e a forma da relação."),
       "A identificação de curvatura depende da cobertura, amplitude, replicação e variabilidade; não há quantidade universal que a garanta.",
       "Associação não demonstra causalidade. A dependência espacial ou temporal deve corresponder à organização real das observações."))
 }
@@ -275,7 +276,7 @@ escrever_excel_transversal <- function(coleta, orientacoes, arquivo,
   corpo <- openxlsx::createStyle(fontName = "Calibri", fontSize = 11, valign = "top", halign = "center")
   for (aba in names(tabelas)) {
     openxlsx::addWorksheet(wb, aba)
-    tabela <- tabelas[[aba]]
+    tabela <- planejamento_tipos_excel(tabelas[[aba]])
     openxlsx::writeData(wb, aba, tabela, headerStyle = cabecalho, withFilter = FALSE,
       borders = "all", borderColour = "#CBDDE4")
     if (nrow(tabela) > 0L) {
@@ -1389,9 +1390,9 @@ obs_transversal_exemplos_ui <- function() {
     "Compara a massa entre espécies na seca e na chuva, com novos peixes em cada ocasião.")
   analises <- c(
     "ANOVA de um fator ou Kruskal-Wallis, conforme os dados.",
-    "ANOVA de dois fatores com interação; ANCOVA se houver covariável pertinente.",
-    "ANOVA com uma resposta por sítio; modelo misto se houver medidas internas, conforme a dependência.",
-    "ANOVA de grupo × tempo; ANCOVA se houver covariável pertinente.")
+    "ANOVA fatorial, com a interação; ANCOVA se houver uma medida que acompanhe a resposta.",
+    "ANOVA com subamostras, com o sítio como unidade; com um só valor por sítio, teste t ou ANOVA de um fator.",
+    "ANOVA fatorial de grupo × ocasião; ANCOVA se houver uma medida que acompanhe a resposta.")
   shiny::tags$ul(class = "obs-exemplos-orientacao",
     lapply(seq_along(exemplos), function(i) {
       e <- exemplos[[i]]
@@ -2097,7 +2098,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
       shiny::textInput(
         ns("fator_niveis"), if (tipo_resolvido == "transversal_comparativo") "Grupos ou categorias (separe por vírgula):" else "Níveis ou grupos (separados por vírgula):",
         value = if (tipo_resolvido == "transversal_comparativo") "Grupo A, Grupo B, Grupo C" else if (tipo_resolvido == "longitudinal") "Caeté, Emboraí Velho, Quatipuru" else "Tambaqui, Gurijuba, Pescada Amarela, Pargo, Camurupim",
-        placeholder = if (tipo_resolvido == "transversal_comparativo") "Ex.: Tambaqui, Gurijuba, Pescada-amarela (espécies) ou Macho, Fêmea (sexos)" else "Ex.: Tambaqui, Gurijuba, Pescada Amarela",
+        placeholder = if (tipo_resolvido == "transversal_comparativo") "Ex.: Tambaqui, Gurijuba, Pescada Amarela (espécies) ou Macho, Fêmea (sexos)" else "Ex.: Tambaqui, Gurijuba, Pescada Amarela",
         width = "100%"
       ),
       # O segundo fator aparece nas variantes "Dois fatores" e "Tempo como fator".
@@ -3066,7 +3067,7 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
                 shiny::h6(shiny::icon("triangle-exclamation"), " Cuidados na interpretação"),
                 shiny::tags$ul(
                   shiny::tags$li(shiny::strong("Evite extrapolação: "), "fora do trecho compartilhado de X, diferenças entre curvas dependem de previsões do modelo sem cobertura equivalente dos grupos."),
-                  shiny::tags$li(shiny::strong("Escolha um modelo coerente: "), "em um modelo linear com X × grupo, a interação avalia diferenças de inclinação. Curvas não lineares ou GAM exigem uma comparação adequada às formas modeladas."),
+                  shiny::tags$li(shiny::strong("Escolha um modelo coerente: "), "em um modelo linear com X × grupo, a interação avalia diferenças de inclinação. Se a relação faz curva, compare os grupos com cuidado: a interação das retas não basta."),
                   shiny::tags$li(shiny::strong("Preserve a independência: "), "subamostras da mesma UA não aumentam o número de UAs independentes. Considere dependência entre locais ou visitas quando o desenho exigir.")),
                 shiny::p(class = "obs-categoria-pergunta", shiny::strong("Pergunta central: "),
                   "a relação entre X e Y muda entre os grupos? Associação não demonstra causalidade."))),
@@ -4657,16 +4658,14 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       if (identical(tipo_resolvido, "impacto")) {
         if (identical(tipo_impacto(), "ba")) return("Impacto")
         txt <- ou_vazio(input$fator_niveis, "Impacto, Referência")
-        partes <- trimws(unlist(strsplit(txt, ",")))
-        partes <- partes[nzchar(partes)]
+        partes <- planejamento_niveis(txt)
         {
           shiny::validate(shiny::need(length(partes) == 2L && !anyDuplicated(partes), "Informe duas condições distintas: primeiro impacto, depois referência."))
           partes
         }
       } else {
         txt <- ou_vazio(input$fator_niveis, if (tipo_resolvido == "transversal_comparativo") "Grupo A, Grupo B, Grupo C" else if (tipo_resolvido == "longitudinal") longitudinal_exemplo_campos(tipo_longitudinal())$fator_niveis else "Tambaqui, Gurijuba, Pescada Amarela, Pargo, Camurupim")
-        partes <- trimws(unlist(strsplit(txt, ",")))
-        partes <- partes[nzchar(partes)]
+        partes <- planejamento_niveis(txt)
         if (!length(partes)) c("Grupo 1", "Grupo 2", "Grupo 3") else partes
       }
     })
@@ -4685,8 +4684,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       if (!segundo_fator()) return(data.frame(primeiro = primeiro, segundo = "", rotulo = primeiro))
       fator2_coluna()
       txt <- if (identical(tipo_transversal(), "tempo_fator")) ou_vazio(input$ocasioes_transversal, ou_vazio(input$fator2_niveis, "T1, T2")) else ou_vazio(input$fator2_niveis, "Nível 1, Nível 2")
-      niveis <- unique(trimws(strsplit(txt, ",")[[1]]))
-      niveis <- niveis[nzchar(niveis)]
+      niveis <- unique(planejamento_niveis(txt))
       shiny::validate(shiny::need(length(niveis) >= 2, "Informe pelo menos dois níveis para o segundo fator."))
       cruzamento <- expand.grid(segundo = niveis, primeiro = primeiro, stringsAsFactors = FALSE)
       cruzamento$rotulo <- paste(cruzamento$primeiro, cruzamento$segundo, sep = " · ")
@@ -4716,7 +4714,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     gradiente_em_faixas <- shiny::reactive(identical(tipo_gradiente(), "faixas"))
     gradiente_categoria <- shiny::reactive(identical(tipo_gradiente(), "categoria"))
     gradiente_grupos <- shiny::reactive({
-      v <- trimws(strsplit(ou_vazio(input$gradiente_grupos, "Grupo A, Grupo B"), ",")[[1]])
+      v <- planejamento_niveis(ou_vazio(input$gradiente_grupos, "Grupo A, Grupo B"))
       shiny::validate(shiny::need(length(v) >= 2 && all(nzchar(v)) && !anyDuplicated(v), "Informe dois ou mais grupos distintos."))
       v
     })
@@ -4845,7 +4843,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
       v
     })
     faixas_nomes <- shiny::reactive({
-      nomes <- trimws(unlist(strsplit(ou_vazio(input$faixas_nomes, "Baixa, Média, Alta"), ",")))
+      nomes <- planejamento_niveis(ou_vazio(input$faixas_nomes, "Baixa, Média, Alta"))
       nomes <- unique(nomes[nzchar(nomes)])
       shiny::validate(shiny::need(length(nomes) >= 2L, "Informe ao menos duas faixas."))
       nomes
@@ -5489,7 +5487,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         if (gradiente_dois_eixos()) {
           return(shiny::div(class = "alert alert-success py-2 px-3 small mb-0",
             shiny::tags$b(sprintf("✓ %d pares previstos = %d UAs. ", n, n)),
-            "Análise indicada: ", shiny::tags$b(sprintf("regressão múltipla da resposta contra %s e %s", coluna, gradiente2_coluna())), "."))
+            "Análise indicada: ", shiny::tags$b(sprintf("superfície de resposta, com %s e %s", coluna, gradiente2_coluna())), "."))
         }
         if (poucas_estacoes()) {
           return(shiny::div(class = "alert alert-warning py-2 px-3 small mb-0",
@@ -6194,7 +6192,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         "Ex.: Como a composição lipídica varia entre espécies de peixes?")
       shiny::updateTextInput(session, "fator_nome", placeholder = if (sitios) "Ex.: habitat, região" else "Ex.: especie, sexo, local, estagio")
       shiny::updateTextInput(session, "fator_niveis", placeholder = if (sitios) "Ex.: Natural, Artificial; cada categoria terá seus próprios sítios" else
-        "Ex.: Tambaqui, Gurijuba, Pescada-amarela (espécies) ou Macho, Fêmea (sexos)")
+        "Ex.: Tambaqui, Gurijuba, Pescada Amarela (espécies) ou Macho, Fêmea (sexos)")
       shiny::updateTextInput(session, "unidade_item", placeholder = if (sitios)
         "Ex.: transecto; estrutura de fixação de alga; parcela dentro do sítio" else
         "Ex.: peixe; garrafa de água (1 L); trecho de canal")
@@ -6409,7 +6407,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         analise_txt <- if (gradiente_em_faixas()) "A resposta será relacionada ao X exato medido em cada UA por regressão contínua, com termos não lineares quando pertinentes. As faixas organizam a coleta; somente seus rótulos permitem comparar categorias, não o gradiente planejado. Uma fonte isolada limita a generalização; revisitas não aumentam o número de UAs independentes."
           else if (gradiente_dois_eixos()) "A resposta será relacionada aos dois gradientes por regressão linear múltipla, com termo de interação quando cabível, avaliando a forma das relações, a correlação entre os eixos, a distribuição da resposta e possíveis dependências espaciais ou temporais. Revisitas não aumentam o número de estações independentes."
           else "A análise deverá relacionar a resposta ao gradiente medido, considerando a forma da relação, a distribuição da resposta e possíveis dependências espaciais ou temporais. Uma fonte isolada limita a generalização; revisitas não aumentam o número de estações independentes. O registro distingue UA e campanha; vários sistemas exigem identificação adicional."
-        if (gradiente_categoria()) analise_txt <- "Avaliar X, grupo e interação X × grupo; ANCOVA para relações lineares ou modelos não lineares/GAM. Distinguir nível, inclinação e forma: interação isolada não testa igualdade completa das curvas. Dependência por sítio somente conforme a organização real."
+        if (gradiente_categoria()) analise_txt <- "Avaliar X, grupo e interação X × grupo; uma reta por grupo quando as relações forem lineares; ANCOVA quando as retas forem paralelas. Distinguir nível, inclinação e forma: interação isolada não testa igualdade completa das curvas. Dependência por sítio somente conforme a organização real."
         paragrafos <- c(
           paste("UA:", ou_vazio(input$gradiente_ua, "A definir"), "— Seleção:", ou_vazio(input$gradiente_estrategia, "A definir"), "— Lacunas:", ou_vazio(input$gradiente_lacunas, "A avaliar")),
           "ORIENTAÇÃO INICIAL — Minuta de planejamento, sujeita à revisão na literatura específica. Não constitui um delineamento validado nem um relato de coleta realizada.",
@@ -6562,7 +6560,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
     })
 
     # Card do Modelo Estatístico
-    output$card_modelo_estatistico <- shiny::renderUI({
+    cartao_modelo <- shiny::reactive({
       if (identical(tipo_resolvido, "transversal_comparativo")) {
         if (identical(tipo_transversal(), "sitios_categorias")) {
           textos <- obs_transversal_sitios_modelo()
@@ -6663,6 +6661,12 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           )
         )
       }
+    })
+    # Antes do modelo, em palavras simples: que tela da Trilha vem depois da coleta.
+    output$card_modelo_estatistico <- shiny::renderUI({
+      plano <- if (identical(tipo_resolvido, "transversal_comparativo")) "transversal" else tipo_resolvido
+      variante <- switch(plano, transversal = tipo_transversal(), gradiente = tipo_gradiente(), impacto = tipo_impacto(), NULL)
+      shiny::tagList(planejamento_analises_ui(plano, variante), cartao_modelo())
     })
 
     output$limites_modelo_impacto <- shiny::renderUI({
@@ -7348,7 +7352,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           return(invisible(NULL))
         }
         ficha_tbl <- ficha_tabela(ficha())
-        writexl::write_xlsx(list(coleta = coleta, dicionario = dicionario, ficha_planejamento = ficha_tbl), file)
+        writexl::write_xlsx(list(coleta = planejamento_tipos_excel(coleta), dicionario = dicionario, ficha_planejamento = ficha_tbl), file)
       }
     )
 
@@ -7503,7 +7507,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         # Dados da coleta
         coleta <- tabela_coleta_dados()
         dicionario <- dicionario_dados()
-        writexl::write_xlsx(list(coleta = coleta, dicionario = dicionario), file.path(proj_dir, "dados", "planilha_coleta.xlsx"))
+        writexl::write_xlsx(list(coleta = planejamento_tipos_excel(coleta), dicionario = dicionario), file.path(proj_dir, "dados", "planilha_coleta.xlsx"))
         utils::write.csv(coleta, file.path(proj_dir, "dados", "planilha_coleta.csv"), row.names = FALSE, fileEncoding = "UTF-8")
 
         # Script modelo R

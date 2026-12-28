@@ -206,7 +206,7 @@ mod_sortear_amostra_ui <- function(id) {
        });", ns("abas_liberadas"), ns("passos")))),
     planejamento_contexto_ui(
       "Sortear antes de medir",
-      "Faça a lista das unidades, sorteie quais serão visitadas e declare o que medir em cada uma. O resultado é a planilha de coleta, já com as colunas do sorteio preenchidas. Para recortar dados que já foram medidos, use Sortear subamostra em Preparar Dados."
+      "Faça a lista das unidades, sorteie quais serão visitadas e declare o que medir em cada uma. O resultado é a planilha de coleta, já com as colunas do sorteio preenchidas. Para recortar dados que já foram medidos, use Preparar Bases Derivadas › Sortear subamostra, em Preparar Dados."
     ),
     # Cabeçalho "Planejamento atual", lido da ficha.
     shiny::uiOutput(ns("planejamento_atual")),
@@ -879,7 +879,7 @@ mod_sortear_amostra_server <- function(id, ficha_destino_rv = NULL) {
       n <- suppressWarnings(as.integer(input$n))
       shiny::req(m, !is.na(n), n >= 1)
       if (!isTRUE(input$corrigir_finita)) {
-        return(shiny::helpText("Útil quando o n veio de um cálculo que supõe população infinita (por exemplo, em Quantos coletar) e o marco é pequeno."))
+        return(shiny::helpText("Útil quando o n veio de um cálculo que supõe população infinita (por exemplo, em Quanto amostrar) e o marco é pequeno."))
       }
       shiny::helpText(sprintf("Com N = %d, o n = %d passa a %d unidades.", nrow(m), n, corrigir_n_finito(n, nrow(m))))
     })

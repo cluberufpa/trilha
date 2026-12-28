@@ -176,7 +176,12 @@ importacao_conferir <- function(df, relato = list(), info = list()) {
 
   # A linha de total se esconde na última linha de dados.
   padrao_total <- "^\\s*(sub)?(total|totais|soma|m[ée]dia|m[ée]dias)( geral)?\\s*:?\\s*$"
-  de_total <- which(rowSums(as.data.frame(lapply(df[texto], function(x) grepl(padrao_total, as.character(x), ignore.case = TRUE)))) > 0)
+  # "Média" ao lado de "Baixa" e "Alta" é uma categoria, e não uma linha de médias.
+  de_faixa <- function(x) any(grepl("^(baix|alt|pequen|grande|fina|grossa|fraca|forte|leve)", trimws(x), ignore.case = TRUE), na.rm = TRUE)
+  de_total <- which(rowSums(as.data.frame(lapply(df[texto], function(x) {
+    x <- as.character(x)
+    grepl(padrao_total, x, ignore.case = TRUE) & !(grepl("^\\s*m[ée]dia", x, ignore.case = TRUE) & de_faixa(x))
+  }))) > 0)
   if (any(texto) && length(de_total)) item("total", sprintf("A linha %s da prévia, com a palavra %s, parece de total ou de média, e não uma observação.", importacao_lista(de_total),
       importacao_lista(Filter(function(v) grepl(padrao_total, v, ignore.case = TRUE), unlist(lapply(df[de_total, texto, drop = FALSE], as.character))))),
     "Apague essa linha no Excel e importe de novo. Se ela ficar, entra nas contas.")
@@ -242,7 +247,8 @@ importacao_conferir <- function(df, relato = list(), info = list()) {
     if (length(troca)) item("grafias", sprintf("Em %s, o mesmo nome aparece escrito de mais de um jeito: %s.", nome,
         importacao_lista(c(rbind(unname(troca), names(troca))), 4L)),
       "Use Recodificar categorias > Detectar variações.")
-    com_hifen <- unique(x[grepl("-", x, fixed = TRUE)])
+    # O código da unidade nas planilhas do planejamento (G1-UA1) não é um grupo.
+    com_hifen <- unique(x[grepl("-", x, fixed = TRUE) & !grepl("^[A-Z]+[0-9]+(-[A-Z]+[0-9]+)*-UA[0-9]+$", x)])
     if (length(com_hifen)) item("hifen", sprintf("%s tem hífen no nome das categorias: %s. As comparações entre grupos não aceitam hífen.", nome, importacao_lista(com_hifen, 3L)),
       "Se for usar essa coluna como grupo, use Limpeza > Padronizar texto > Trocar hífen por espaço.")
   }

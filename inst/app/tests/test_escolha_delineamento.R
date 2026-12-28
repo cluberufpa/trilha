@@ -42,7 +42,7 @@ stopifnot(sum(vapply(c(exemplos$experimental, exemplos$observacional), function(
 seguro <- as.character(pergunta1_texto_ui("**destaque** <script>alert(1)</script>"))
 stopifnot(grepl("<strong>destaque</strong>", seguro, fixed=TRUE),
   !grepl("<script>", seguro, fixed=TRUE), grepl("&lt;script&gt;", seguro, fixed=TRUE))
-stopifnot(length(mapa$observacional) == 4L, length(mapa$experimental) == 5L)
+stopifnot(length(mapa$observacional) == 4L, length(mapa$experimental) == 6L)
 stopifnot(identical(vapply(mapa$observacional, function(x) x$quantidade, integer(1)),
   c(transversal=4L, longitudinal=3L, gradiente=4L, impacto=4L)))
 stopifnot(all(vapply(mapa$experimental, function(x) is.null(x$quantidade), logical(1))))
@@ -51,9 +51,32 @@ for (caminho in percursos) {
   html <- as.character(mapa_delineamentos_ui(candidatos_escolha_delineamento(estado$atual)))
   stopifnot(grepl(paste0('data-mapa-grupo="', estado$atual, '"'), html, fixed=TRUE))
 }
+# Cada percurso tem o destino que se espera dele, escrito à mão: uma resposta que
+# passe a levar a outro delineamento aparece aqui.
+esperado <- c(
+  "experimental > duas" = "split_plot",
+  "experimental > uma > nenhum > um" = "dic", "experimental > uma > nenhum > dois" = "fatorial",
+  "experimental > uma > um > um" = "dbc", "experimental > uma > um > dois" = "fatorial_dbc",
+  "experimental > uma > dois" = "dql",
+  "observacional > impacto" = "impacto", "observacional > gradiente" = "gradiente",
+  "observacional > grupos > mesmas" = "longitudinal", "observacional > grupos > novas" = "transversal",
+  "observacional > tempo > trajetorias" = "longitudinal", "observacional > tempo > novas" = "transversal")
+obtido <- stats::setNames(vapply(percursos, function(p) estado_escolha_delineamento(p)$atual, character(1)),
+  vapply(percursos, function(p) paste(vapply(p, function(r) r$opcao, character(1)), collapse = " > "), character(1)))
+stopifnot(setequal(names(obtido), names(esperado)), identical(obtido[names(esperado)], esperado))
+# Ninguém chega ao fim sem delineamento, sem tela no menu e sem análise indicada.
+app <- paste(readLines("inst/app/app.R", encoding = "UTF-8", warn = FALSE), collapse = "\n")
+observacionais <- c("Transversal comparativo", "Longitudinal Comparativo", "Estudo de gradiente", "Estudos de impacto")
+fonte_obs <- paste(readLines("inst/app/modules/mod_planejamento_observacional.R", encoding = "UTF-8", warn = FALSE), collapse = "\n")
+for (id in names(resultados)) {
+  fonte <- if (resultados[[id]]$alvo %in% observacionais) fonte_obs else app
+  stopifnot(grepl(paste0('titulo = "', resultados[[id]]$alvo, '"'), fonte, fixed = TRUE) ||
+    grepl(paste0('title = "', resultados[[id]]$alvo, '"'), fonte, fixed = TRUE))
+  stopifnot(length(planejamento_analises(id)) > 0L)
+}
 alvo <- NULL
 shiny::testServer(mod_escolha_delineamento_server, args = list(on_abrir = function(x) alvo <<- x), {
-  # O mapa abre os nove módulos sem responder nem preencher o planejamento.
+  # O mapa abre os dez módulos sem responder nem preencher o planejamento.
   for (grupo in names(resultados)) {
     session$setInputs(abrir_grupo = grupo)
     stopifnot(identical(alvo, resultados[[grupo]]$alvo), estado()$atual == "inicio", length(caminho()) == 0L)
@@ -82,4 +105,4 @@ shiny::testServer(mod_escolha_delineamento_server, args = list(on_abrir = functi
   session$setInputs(acao="reiniciar")
   stopifnot(estado()$atual == "inicio", length(caminho()) == 0L)
 })
-cat("OK:", length(percursos), "percursos, 9 destinos, candidatos, revisão, evento obsoleto, reinício, apoio e navegação direta pelo mapa.\n")
+cat("OK:", length(percursos), "percursos, 10 destinos, candidatos, revisão, evento obsoleto, reinício, apoio e navegação direta pelo mapa.\n")

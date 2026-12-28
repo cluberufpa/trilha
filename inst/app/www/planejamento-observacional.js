@@ -272,7 +272,8 @@
           // Usar sua proporção mantém os rótulos legíveis na largura inteira.
           let height=!plot.closest('.exp-estudio') && img?.naturalWidth>0?
             Math.ceil(plot.clientWidth*img.naturalHeight/img.naturalWidth):
-            Math.max(160,Math.floor((window.visualViewport?.height || innerHeight)-top-18));
+            // Empilhado sob a configuração, o croqui não se espreme: a página rola.
+            Math.max(plot.closest('.exp-dic-croqui')?420:160,Math.floor((window.visualViewport?.height || innerHeight)-top-18));
           const viewport=plot.closest('[data-planejamento-escala]');
           if(viewport && img?.naturalWidth>0) {
             // Ampliação sobre o encaixe integral na janela, limitada à largura

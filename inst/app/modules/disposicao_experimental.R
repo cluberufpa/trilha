@@ -103,7 +103,7 @@ gerar_delineamento_fatorial_dbc <- function(fator_a_name, fator_a_levels, fator_
     # Permuta as combinações sem retirar nenhuma do bloco.
     sorteada <- combinacoes[sample.int(nrow(combinacoes)), , drop = FALSE]
     # Conserva fatores e bloco em colunas próprias.
-    data.frame(Bloco = bloco, Fator_A = sorteada$A, Fator_B = sorteada$B, Tratamento = paste0(sorteada$A, "-", sorteada$B), Repeticao = bloco, stringsAsFactors = FALSE)
+    data.frame(Bloco = bloco, Fator_A = sorteada$A, Fator_B = sorteada$B, Tratamento = paste0(sorteada$A, " × ", sorteada$B), Repeticao = bloco, stringsAsFactors = FALSE)
   })
   # Reúne os blocos na ordem da coleta inicial.
   d <- do.call(rbind, partes); rownames(d) <- NULL
@@ -114,7 +114,7 @@ gerar_delineamento_fatorial_dbc <- function(fator_a_name, fator_a_levels, fator_
   # Reserva as respostas para a coleta.
   for (nome in response_var) d[[nome]] <- NA_real_
   # Reutiliza a paleta dos croquis atuais.
-  cores <- stats::setNames(rep(c("#FF6B6B", "#4D96FF", "#6BCB77", "#FFE66D", "#B983FF", "#FF9F29"), length.out = nrow(combinacoes)), paste0(combinacoes$A, "-", combinacoes$B))
+  cores <- stats::setNames(rep(c("#FF6B6B", "#4D96FF", "#6BCB77", "#FFE66D", "#B983FF", "#FF9F29"), length.out = nrow(combinacoes)), paste0(combinacoes$A, " × ", combinacoes$B))
   # Associa a cor legada ao tratamento completo para os consumidores existentes.
   d$Cor <- unname(cores[d$Tratamento])
   # Devolve a estrutura já utilizada pelo planejamento e pela metodologia.

@@ -71,6 +71,8 @@ experimental_abas_avaliacoes <- function(dados, opcoes) {
 
 # Mantém as tabelas tidy e registra o cabeçalho nas páginas impressas do Excel.
 experimental_escrever_xlsx <- function(abas, arquivo, plano = NULL) {
+  da_coleta <- names(abas) == "coleta" | vapply(abas, function(a) "Avaliação" %in% names(a), logical(1))
+  abas[da_coleta] <- lapply(abas[da_coleta], planejamento_tipos_excel)
   writexl::write_xlsx(abas, arquivo)
   if (is.null(plano$observacoes) || !isTRUE(plano$observacoes$ativa)) return(invisible(arquivo))
   pasta <- tempfile("cabecalho_coleta_"); dir.create(pasta)

@@ -386,7 +386,7 @@ variantes_transversal <- function() {
       campos = c("ambiente", "fator2"),
       esquema = esquema_transversal_svg("dois_fatores"),
       analises = list(
-        analise_prevista("anova_dois_fatores", "ANOVA de dois fatores com interação", TRUE),
+        analise_prevista("anova_dois_fatores", "ANOVA fatorial, com a interação", TRUE),
         analise_prevista("ancova", "ANCOVA (com uma covariável medida)"))
     ),
     sitios_categorias = list(
@@ -395,8 +395,8 @@ variantes_transversal <- function() {
       campos = character(),
       esquema = esquema_transversal_svg("sitios"),
       analises = list(
-        analise_prevista("anova_um_fator", "Comparação com síntese por sítio (quando adequada)"),
-        analise_prevista("modelo_misto_sitio", "modelo misto, com o sítio dentro da categoria"))
+        analise_prevista("anova_um_fator", "Teste t ou ANOVA de um fator, com um valor por sítio"),
+        analise_prevista("modelo_misto_sitio", "ANOVA com subamostras, com o sítio como unidade"))
     ),
     tempo_fator = list(
       rotulo = "Tempo como fator",
@@ -406,7 +406,7 @@ variantes_transversal <- function() {
       analises = list(
         analise_prevista("anova_um_fator", "ANOVA de um fator (somente ocasião; UAs independentes)"),
         analise_prevista("kruskal_wallis", "Kruskal-Wallis (somente ocasião; conforme a resposta e os pressupostos)"),
-        analise_prevista("anova_dois_fatores", "ANOVA de dois fatores (se houver grupo × ocasião)", TRUE),
+        analise_prevista("anova_dois_fatores", "ANOVA fatorial (se houver grupo × ocasião)", TRUE),
         analise_prevista("ancova", "ANCOVA (com uma covariável medida)"))
     )
   )
@@ -443,20 +443,20 @@ variantes_gradiente <- function() {
     rotulo = rotulo, guia = paste(subtitulo, texto, pergunta, sep = " — "),
     campos = character(),
     esquema = sprintf('<svg viewBox="0 98 1536 926" width="100%%" role="img" aria-label="%s"><image href="%s" width="1536" height="1024"/></svg>', rotulo, arquivo),
-    analises = list(analise_prevista(switch(arquivo, "gradiente-categoria-referencia.webp" = "ancova", "gradiente-dois-referencia.webp" = "regressao_multipla", "regressao_linear_simples"), analise, TRUE)))
+    analises = list(analise_prevista(switch(arquivo, "gradiente-categoria-referencia.webp" = "ancova", "gradiente-dois-referencia.webp" = "superficie", "regressao_linear_simples"), analise, TRUE)))
   list(
     continuo = criar("Gradiente contínuo", "UAs distribuídas ao longo de X",
       "As unidades amostrais cobrem um eixo contínuo sem grandes lacunas. Em uma ocasião de coleta, cada UA recebe o X medido no campo e a resposta Y.",
-      "Como Y varia ao longo de X?", "gradiente-continuo-referencia.webp", "Regressão linear, NLS ou GAM, conforme a resposta e a relação"),
+      "Como Y varia ao longo de X?", "gradiente-continuo-referencia.webp", "Regressão com X contínuo: uma reta ou uma curva, conforme a relação"),
     faixas = criar("Gradiente em faixas", "UAs distribuídas em trechos do gradiente",
       "As faixas organizam a coleta. Mesmo dentro de cada faixa, meça o X exato de cada UA e utilize-o na análise.",
-      "Como Y varia com o X medido nas UAs distribuídas entre as faixas?", "gradiente-faixas-referencia.png", "Regressão com X contínuo; termos não lineares quando pertinentes"),
+      "Como Y varia com o X medido nas UAs distribuídas entre as faixas?", "gradiente-faixas-referencia.png", "Regressão com X contínuo: uma reta ou uma curva, conforme a relação"),
     categoria = criar("Gradiente × categoria", "Comparação de curvas entre grupos",
       "O mesmo gradiente é amostrado em grupos preexistentes com amplitudes comparáveis de X.",
-      "A relação entre X e Y muda entre os grupos?", "gradiente-categoria-referencia.webp", "X, grupo e interação; ANCOVA, modelos não lineares ou GAM"),
+      "A relação entre X e Y muda entre os grupos?", "gradiente-categoria-referencia.webp", "Uma reta por grupo, com o teste da interação; ANCOVA se as retas forem paralelas"),
     dois_eixos = criar("Dois gradientes", "UAs distribuídas no plano X1 × X2",
       "Cada UA tem X1 e X2 medidos no campo. Cubra diferentes combinações ambientalmente disponíveis.",
-      "O efeito de X1 sobre Y muda conforme X2?", "gradiente-dois-referencia.webp", "Regressão múltipla com interação, polinômios ou GAM bidimensional")
+      "O efeito de X1 sobre Y muda conforme X2?", "gradiente-dois-referencia.webp", "Superfície de resposta, com a interação e as curvas; regressão múltipla se os efeitos só se somam")
   )
 }
 

@@ -1,3 +1,4 @@
+source(if (file.exists("modules/planejamento_analises.R")) "modules/planejamento_analises.R" else "inst/app/modules/planejamento_analises.R", encoding = "UTF-8", local = TRUE)
 source(if (file.exists("modules/observacoes_experimentais.R")) "modules/observacoes_experimentais.R" else "inst/app/modules/observacoes_experimentais.R", encoding = "UTF-8", local = TRUE)
 # Planejamento de variáveis: ponte entre a coleta, a planilha tidy e a análise.
 library(shiny)
@@ -59,11 +60,12 @@ variaveis_dic_conciliar <- function(nomes, cadastro = variaveis_dic_cadastro_vaz
 # Relaciona cada tipo de dado ao próximo menu que costuma ajudar na análise.
 guia_analise_variavel <- function(tipo) {
   dplyr::case_when(
-    tipo == "Quantitativa contínua" ~ "Testes paramétricos e regressão",
-    tipo == "Quantitativa discreta, de contagem" ~ "Regressão de Poisson e Binomial Negativa",
-    tipo %in% c("Qualitativa nominal", "Binária, de dois níveis") ~ "Frequências, proporções e qui-quadrado",
-    tipo == "Qualitativa ordinal" ~ "Testes não paramétricos",
-    tipo == "Data ou tempo" ~ "Menu Séries Temporais",
+    tipo == "Quantitativa contínua" ~ "Testes Paramétricos; Regressões Lineares e MLG",
+    tipo == "Quantitativa discreta, de contagem" ~ "Poisson e Binomial Negativa",
+    tipo == "Qualitativa nominal" ~ "Frequências e Proporções",
+    tipo == "Binária, de dois níveis" ~ "Frequências e Proporções; Logística Binária",
+    tipo == "Qualitativa ordinal" ~ "Testes Não Paramétricos",
+    tipo == "Data ou tempo" ~ "Serve para calcular dias ou idade; não é analisada diretamente",
     TRUE ~ "Identificador: rótulo da unidade, não entra na análise"
   )
 }
@@ -77,12 +79,16 @@ guia_analise_planejada <- function(tipo, delineamento_rv = NULL) {
   estrutura <- dplyr::case_when(
     tipo_delineamento == "DBC" ~ "respeitando os blocos",
     tipo_delineamento == "split_plot" ~ "com a estrutura de erro de parcelas subdivididas",
+    tipo_delineamento == "DQL" ~ "respeitando linhas e colunas",
+    tipo_delineamento == "fatorial_dbc" ~ "com os blocos, os efeitos principais e a interação",
     tipo_delineamento == "fatorial" ~ "com efeitos principais e interação entre os fatores",
     TRUE ~ "respeitando o delineamento declarado"
   )
+  telas <- planejamento_analises(planejamento_id_experimental(tipo_delineamento))
+  tela <- if (length(telas)) telas[[1]]$telas[[1]] else "Testes Paramétricos"
   dplyr::case_when(
-    tipo == "Quantitativa contínua" ~ paste("ANOVA ou regressão", estrutura),
-    tipo == "Quantitativa discreta, de contagem" ~ paste("Poisson ou Binomial Negativa", estrutura),
+    tipo == "Quantitativa contínua" ~ paste0(tela, ", ", estrutura),
+    tipo == "Quantitativa discreta, de contagem" ~ paste0("Poisson e Binomial Negativa, ", estrutura),
     TRUE ~ guia_base
   )
 }
@@ -102,8 +108,8 @@ mod_planejamento_variaveis_ui <- function(id, experimental = FALSE,
       conditionalPanel(
         condition = sprintf("input['%s'] === 'subunidade'", ns("relacao_ue")),
         radioButtons(ns("caminho_subunidade"), "Como registrar a subunidade?",
-          choices = c("Usar a média por UE, caminho simples e correto na v1" = "agregar",
-                      "Manter id da UE e id da subunidade, estrutura hierárquica para a v2" = "hierarquico"),
+          choices = c("Registrar só a média de cada UE (mais simples)" = "agregar",
+                      "Registrar cada subunidade, com o código da UE e o dela" = "hierarquico"),
           selected = "agregar"),
         conditionalPanel(
           condition = sprintf("input['%s'] === 'hierarquico'", ns("caminho_subunidade")),
@@ -113,7 +119,7 @@ mod_planejamento_variaveis_ui <- function(id, experimental = FALSE,
     )
   } else {
     # Nos delineamentos observacionais, as linhas vêm do mesmo sorteio da tela Como sortear a amostra.
-    helpText("As linhas desta ficha vêm do último sorteio feito em Como sortear a amostra, com as colunas do marco amostral.")
+    helpText("As linhas desta ficha vêm do último sorteio feito em Como amostrar, com as colunas do marco amostral.")
   }
   # Cartão da unidade amostral: no modo sorteio, a unidade já é a linha do marco.
   cartao_unidade <- card(
@@ -149,7 +155,7 @@ mod_planejamento_variaveis_ui <- function(id, experimental = FALSE,
         selected = "nao", inline = TRUE),
       conditionalPanel(sprintf("input['%s'] === 'sim'", ns("medidas_repetidas")),
         textInput(ns("ocasioes"), "Ocasiões ou datas previstas, separadas por vírgula:", placeholder = "Ex.: 0, 15, 30 dias"),
-        div(class = "alert alert-info mb-0", "A ficha ficará no formato longo: cada unidade aparecerá uma vez por ocasião. O módulo misto atual cobre subamostras em um momento; a extensão longitudinal, com dependência no tempo, será construída depois.")))
+        div(class = "alert alert-info mb-0", "A ficha ficará no formato longo: cada unidade aparecerá uma vez por ocasião. As medidas da mesma unidade são ligadas entre si: não as conte como repetições.")))
     )
   )
   if (identical(modo, "experimental")) cartao_medicoes <- conditionalPanel(sprintf("!input['%s']", ns("observacoes_croqui")), cartao_medicoes)
@@ -542,7 +548,7 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
         "Medições dentro da mesma unidade não acrescentam repetições independentes. Preserve os identificadores e escolha a agregação ou um modelo que respeite os blocos, os fatores e os níveis de casualização deste planejamento."))
       if (identical(input$caminho_subunidade, "agregar")) {
         div(class = "alert alert-warning mt-3 mb-0", strong("Atenção: pseudorreplicação. "),
-          "Vários indivíduos no mesmo tanque não são réplicas independentes do tratamento. Na v1, registre a resposta agregada, como a média por tanque, e mantenha uma linha por UE.")
+          "Vários indivíduos no mesmo tanque não são réplicas independentes do tratamento. Registre a média por tanque, com uma linha por UE; ou registre cada subunidade com o código do tanque e use a ANOVA com subamostras.")
       } else {
         div(class = "alert alert-info mt-3 mb-0", strong("Estrutura hierárquica reconhecida. "),
           "A ficha manterá a identificação da UE e da subunidade. Para um fator e um nível de agrupamento, use ANOVA com subamostras; a ficha pode preencher essas colunas na análise.")
@@ -860,7 +866,8 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
       if (!is.null(c$invalido)) return(p(c$invalido))
       tipo <- c$especificacao$tipo[variavel_metodo_indice()]
       if (!identical(tipo, "Quantitativa contínua")) return(p(class = "met-nota", "Para esta escala de resposta: ", metodo_orientacao_tipo(tipo), ". O modelo e o quadro da ANOVA são apresentados para respostas contínuas."))
-      tagList(metodo_modelo_ui(c), h6("Quadro da ANOVA"), metodo_quadro_ui(c$quadro))
+      tagList(metodo_modelo_ui(c), h6("Quadro da ANOVA"), metodo_quadro_ui(c$quadro),
+        planejamento_analises_ui(planejamento_id_experimental(delineamento_rv()$design_type)))
     })
     output$metodo_pressupostos <- renderUI({
       c <- metodologia_conteudo(); req(c, is.null(c$invalido))

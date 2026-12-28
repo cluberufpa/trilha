@@ -221,7 +221,7 @@ gerar_delineamento_dql <- function(factor_name, levels_vec, seed, response_var =
 gerar_delineamento_fatorial <- function(fator_a_name, fator_a_levels, fator_b_name, fator_b_levels, reps, nrows, ncols, seed, response_var = "Resposta") {
   set.seed(seed)
   comb <- expand.grid(B = fator_b_levels, A = fator_a_levels)
-  treats_comb <- paste0(comb$A, "-", comb$B)
+  treats_comb <- paste0(comb$A, " × ", comb$B)
   k <- length(treats_comb)
   total_units <- k * reps
   
@@ -254,15 +254,12 @@ gerar_delineamento_fatorial <- function(fator_a_name, fator_a_levels, fator_b_na
   df$Fator_A <- as.character(rep(comb$A, each = reps)[ord])
   df$Fator_B <- as.character(rep(comb$B, each = reps)[ord])
   
-  make_fatorial_label <- function(treat, r_val) {
-    parts <- strsplit(treat, "-")[[1]]
-    p1 <- parts[1]
-    p2 <- parts[2]
+  make_fatorial_label <- function(p1, p2, r_val) {
     if (nchar(p1) > 2) p1 <- substr(p1, 1, 2)
     if (nchar(p2) > 2) p2 <- substr(p2, 1, 2)
     paste0(p1, p2, r_val)
   }
-  df$Rotulo <- mapply(make_fatorial_label, df$Tratamento, df$Repeticao)
+  df$Rotulo <- mapply(make_fatorial_label, df$Fator_A, df$Fator_B, df$Repeticao, USE.NAMES = FALSE)
   for (rv in response_var) df[[rv]] <- NA_real_
   
   palette <- c("#FF6B6B", "#4D96FF", "#6BCB77", "#FFE66D", "#B983FF", "#FF9F29", "#35858B", "#FF8AAE", "#95CD41", "#8758FF", "#54BAB9", "#FF9F43")
@@ -316,7 +313,7 @@ gerar_delineamento_split_plot <- function(fator_main_name, fator_main_levels, fa
           Bloco = b,
           Fator_Main = main_level,
           Fator_Sub = sub_level,
-          Tratamento = paste0(main_level, "-", sub_level),
+          Tratamento = paste0(main_level, " × ", sub_level),
           stringsAsFactors = FALSE
         )
         idx <- idx + 1

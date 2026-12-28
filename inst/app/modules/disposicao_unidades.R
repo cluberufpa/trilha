@@ -525,9 +525,6 @@ plotar_disposicao <- function(resultado, cores = NULL, largura = 900, altura = N
   mais_um_ponto <- 1 / ggplot2::.pt
   fonte_numero_base <- if (isTRUE(resultado$grade_ampla)) 3.9 else 3.6
   fonte_numero <- fonte_numero_base + mais_um_ponto
-  # Compensa a âncora para o número maior continuar dentro do contorno da UE.
-  ancora_numero <- 0.5 + 3.5 * fonte_numero_base / fonte_numero
-  if (identical(resultado$metadados$tipo, "DQL")) ancora_numero <- ancora_numero - 0.4
   # Mantém os rótulos completos com o incremento solicitado.
   fonte <- rep(if (isTRUE(resultado$grade_ampla) && !is.element("fator_a", names(d))) 3.6 else 3.2, nrow(d)) + mais_um_ponto
   subobservacoes <- !is.null(observacoes) && isTRUE(observacoes$k > 1)
@@ -565,7 +562,7 @@ plotar_disposicao <- function(resultado, cores = NULL, largura = 900, altura = N
   if (nrow(a$setas)) grafico <- grafico + ggplot2::geom_segment(data = a$setas, ggplot2::aes(x = x, y = y, xend = xend, yend = yend), arrow = grid::arrow(length = grid::unit(2, "mm")), color = "#79838B")
   # Identifica as estruturas e os elementos ambientais nas posições reservadas.
   if (nrow(a$rotulos)) grafico <- grafico + ggplot2::geom_text(data = a$rotulos, ggplot2::aes(x = x, y = y, label = texto), size = 3.2 + mais_um_ponto, color = "#52616B")
-  if (!is.null(resultado$rotulos_laterais) && nrow(resultado$rotulos_laterais)) grafico <- grafico + ggplot2::geom_text(data = resultado$rotulos_laterais, ggplot2::aes(x = x, y = y, label = texto), size = 3.8 + mais_um_ponto, fontface = "bold", color = "#0F3B5F")
+  if (!is.null(resultado$rotulos_laterais) && nrow(resultado$rotulos_laterais)) grafico <- grafico + ggplot2::geom_text(data = resultado$rotulos_laterais, ggplot2::aes(x = x, y = y, label = texto), hjust = 0.35, size = 3.8 + mais_um_ponto, fontface = "bold", color = "#0F3B5F")
   # Desenha a fonte ambiental a partir da tabela auxiliar.
   if (nrow(a$fonte)) grafico <- grafico + ggplot2::geom_rect(data = a$fonte, ggplot2::aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax), fill = "#E89B3C", color = NA)
   # Cria símbolos com rótulos completos e duas pistas visuais nos fatoriais.
@@ -583,8 +580,9 @@ plotar_disposicao <- function(resultado, cores = NULL, largura = 900, altura = N
   d$rotulo <- if (is.element("fator_a", names(d))) paste(d$fator_a, d$fator_b, sep = "\n") else as.character(d$tratamento)
   # Usa fonte de pelo menos 12 px nas unidades e seus números.
   grafico <- grafico + ggplot2::geom_text(data = d, ggplot2::aes(x = x, y = y, label = rotulo), size = fonte, vjust = if (subobservacoes) -0.12 else 0.5, lineheight = 0.9, color = "#172B3A", fontface = "bold")
-  # Mostra o número que liga a unidade à ficha de campo.
-  grafico <- grafico + ggplot2::geom_text(data = d, ggplot2::aes(x = x, y = y, label = ue), vjust = ancora_numero, size = fonte_numero, fontface = "bold", color = "#52616B")
+  # O número da ficha de campo fica logo abaixo do símbolo, em qualquer tamanho de tela.
+  d$y_numero <- as.numeric(tapply(simbolos$y, simbolos$ue, min)[as.character(d$ue)])
+  grafico <- grafico + ggplot2::geom_text(data = d, ggplot2::aes(x = x, y = y_numero, label = ue), vjust = 1.3, size = fonte_numero, fontface = "bold", color = "#52616B")
   if (subobservacoes) {
     k <- observacoes$k
     n <- if (k > 8) 3L else k

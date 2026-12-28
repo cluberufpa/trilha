@@ -1,3 +1,4 @@
+source(if (file.exists("modules/planejamento_analises.R")) "modules/planejamento_analises.R" else "inst/app/modules/planejamento_analises.R", encoding = "UTF-8", local = TRUE)
 # Escolha orientada: perguntas e resultados compartilham um grafo explícito.
 # O percurso apenas navega: não modifica fichas, variantes nem formulários.
 opcao_escolha <- function(titulo, texto, destino) list(titulo = titulo, texto = texto, destino = destino)
@@ -171,17 +172,23 @@ arvore_escolha_delineamento <- function() {
         uma = opcao_escolha("Em uma única escala de aplicação", "Cada tanque, mesa ou outra unidade recebe seu tratamento: um nível ou uma combinação de níveis dos fatores.", "exp_blocos"))),
     exp_blocos = list(etapa = "Variação entre unidades", titulo = "Há diferenças prévias que precisam ser controladas?",
       ajuda = "Antes de aplicar os tratamentos, as unidades podem diferir por posição, lote ou tamanho inicial. Blocar é reuni-las por semelhança para comparar os tratamentos dentro desses grupos.",
-      nota = "Blocos reúnem unidades semelhantes e recebem sorteio interno. Não são os próprios tratamentos.",
+      nota = "Blocos reúnem unidades semelhantes e recebem sorteio interno. Não são os próprios tratamentos. Com duas fontes de diferença, o quadrado latino compara um fator só; para cruzar dois fatores, controle a fonte mais importante com blocos.",
       opcoes = list(
         nenhum = opcao_escolha("As unidades são suficientemente semelhantes", "Posso sortear os tratamentos entre todas elas, sem formar blocos.", "exp_fatores"),
-        um = opcao_escolha("Quero controlar uma fonte de diferença", "Por exemplo, agrupo tanques por lote e sorteio todos os tratamentos dentro de cada bloco.", "dbc"),
+        um = opcao_escolha("Quero controlar uma fonte de diferença", "Por exemplo, agrupo tanques por lote e sorteio todos os tratamentos dentro de cada bloco.", "exp_fatores_blocos"),
         dois = opcao_escolha("Quero controlar duas fontes de diferença", "Organizo linhas e colunas; cada tratamento aparece uma vez em cada linha e em cada coluna.", "dql"))),
     exp_fatores = list(etapa = "Fatores de interesse", titulo = "Quantos fatores você pretende combinar?",
       ajuda = "Fator é uma característica que você varia; níveis são suas opções. Ração pode ter três níveis: A, B e C. Ao cruzar ração e densidade, cada combinação forma um tratamento.",
-      nota = "Fatorial descreve a combinação dos fatores. Na Trilha, o módulo disponível é o fatorial em DIC.",
+      nota = "Fatorial descreve a combinação dos fatores. A Trilha planeja e analisa até dois; com três, estude os dois mais importantes e mantenha o outro igual em todas as unidades.",
       opcoes = list(
         um = opcao_escolha("Um fator", "Por exemplo, três rações sorteadas entre tanques independentes.", "dic"),
-        dois = opcao_escolha("Dois fatores cruzados", "Por exemplo, ração × densidade, com todas as combinações.", "fatorial")))
+        dois = opcao_escolha("Dois fatores cruzados", "Por exemplo, ração × densidade, com todas as combinações.", "fatorial"))),
+    exp_fatores_blocos = list(etapa = "Fatores de interesse", titulo = "Quantos fatores você pretende combinar dentro dos blocos?",
+      ajuda = "Fator é uma característica que você varia, como ração ou densidade. O bloco não conta como fator: ele só reúne unidades parecidas.",
+      nota = "Cada bloco recebe todos os tratamentos. Com dois fatores, o bloco precisa ter uma unidade para cada combinação.",
+      opcoes = list(
+        um = opcao_escolha("Um fator", "Por exemplo, três rações sorteadas dentro de cada lote de tanques.", "dbc"),
+        dois = opcao_escolha("Dois fatores cruzados", "Por exemplo, 2 rações × 3 densidades: seis tanques em cada bloco, um para cada combinação.", "fatorial_dbc")))
   )
 }
 
@@ -213,15 +220,19 @@ resultados_escolha_delineamento <- function() {
     dbc = resultado("DBC · blocos casualizados", "DBC (Blocos Casualizados)",
       "Uma fonte conhecida de variação pode ser controlada formando blocos de unidades semelhantes.",
       "Sortear todas as rações dentro de cada bloco de tanques.",
-      "Cada bloco completo precisa conter os tratamentos. Se combinar fatores, planeje também sua estrutura fatorial.", "experimental"),
+      "Cada bloco completo precisa conter todos os tratamentos. Se o bloco não tem unidades para todos, reveja o número de tratamentos ou de blocos.", "experimental"),
     dql = resultado("DQL · quadrado latino", "DQL (Quadrado Latino)",
       "Você pretende controlar duas fontes de variação pela organização em linhas e colunas.",
       "Distribuir quatro tratamentos em um quadrado de quatro linhas por quatro colunas.",
-      "O número de tratamentos, linhas e colunas deve coincidir. O modelo usual pressupõe ausência das interações com os bloqueios.", "experimental"),
+      "O número de tratamentos, linhas e colunas deve coincidir. O modelo usual pressupõe ausência das interações com os bloqueios, e compara um fator só.", "experimental"),
     fatorial = resultado("Fatorial em DIC", "Fatorial (em DIC)",
       "Você pretende cruzar dois fatores, sorteando suas combinações entre unidades comparáveis.",
       "Combinar duas rações e três densidades em todas as seis condições.",
-      "Planeje repetições independentes por combinação e a interação. Se precisar de blocos, o fatorial em DIC exige adaptação.", "experimental"),
+      "Planeje repetições independentes por combinação: sem elas, a interação não pode ser testada.", "experimental"),
+    fatorial_dbc = resultado("Fatorial em DBC", "Fatorial (em DBC)",
+      "Você pretende cruzar dois fatores e controlar uma fonte conhecida de variação com blocos.",
+      "Combinar duas rações e três densidades dentro de cada lote de tanques, com seis condições por bloco.",
+      "Cada bloco completo precisa conter todas as combinações. Os blocos fazem o papel das repetições.", "experimental"),
     split_plot = resultado("Parcelas subdivididas", "Parcelas Subdivididas (Split-Plot)",
       "Os fatores são atribuídos em duas escalas: parcelas e subparcelas.",
       "Sortear um manejo nas parcelas e um segundo fator nas subparcelas de cada parcela.",
@@ -265,7 +276,7 @@ catalogo_mapa_delineamentos <- function() {
       impacto = grupo("Estudos de impacto", "variantes_impacto")),
     experimental = list(
       dic = grupo("DIC · inteiramente casualizado"), dbc = grupo("DBC · blocos casualizados"), dql = grupo("DQL · quadrado latino"),
-      fatorial = grupo("Fatorial em DIC"), split_plot = grupo("Parcelas subdivididas")))
+      fatorial = grupo("Fatorial em DIC"), fatorial_dbc = grupo("Fatorial em DBC"), split_plot = grupo("Parcelas subdivididas")))
 }
 
 mapa_delineamentos_ui <- function(candidatos) {
@@ -346,7 +357,8 @@ painel_escolha_delineamento <- function(estado, id = "escolha-pergunta1") {
             shiny::p(texto_escolha_destaque(resultado$cuidado,
               c("UAs independentes", "mesma UA", "amplitude do gradiente", "Diferenças preexistentes", "Dependência temporal",
                 "unidade que recebe o tratamento independentemente", "Cada bloco completo", "deve coincidir",
-                "a interação", "interações com os bloqueios", "erros distintos")))),
+                "a interação", "interações com os bloqueios", "erros distintos", "todas as combinações")))),
+          planejamento_analises_ui(estado$atual),
           shiny::tags$button(type = "button", class = "btn btn-primary escolha-abrir", `data-escolha-acao` = "abrir", "Abrir este delineamento ", shiny::icon("arrow-right"))),
         if (!concluido) shiny::div(class = "escolha-nota", shiny::icon("lightbulb"),
           shiny::span(shiny::strong("Para distinguir: "), texto_escolha_destaque(no$nota,

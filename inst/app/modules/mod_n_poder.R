@@ -2,8 +2,9 @@
 # famílias. Para estimar: uma média e uma proporção (margem de erro). Para
 # comparar: médias (teste t/ANOVA, stats), proporções (pwr::pwr.2p.test) e
 # relação entre variáveis (pwr::pwr.r.test). Os cálculos são premissas para
-# planejar a coleta, não resultados dos dados; todas as abas oferecem a
-# correção opcional de população finita.
+# planejar a coleta, não resultados dos dados. As duas abas de estimação oferecem
+# a correção de população finita; as de comparação, não: os testes da Trilha não
+# usam essa correção, e o n reduzido teria menos poder do que o prometido.
 # As duas abas de estimação têm, na coluna da direita, uma sub-aba
 # "Visualização gráfica" com a curva da distribuição do estimador e a faixa
 # do intervalo de confiança; a "média esperada" digitada só centraliza esse
@@ -12,6 +13,11 @@
 # dos grupos; proporções amostrais dos grupos; correlação sob H0 e sob a
 # esperada), e os cinco cartões de premissas usam a mesma grade interna de
 # duas colunas.
+
+# Números com vírgula decimal, como no resto da Trilha.
+n_num <- function(x, casas = 2) formatC(x, format = "f", digits = casas, decimal.mark = ",")
+n_eixo <- function(x) ifelse(is.na(x), NA, format(x, decimal.mark = ",", trim = TRUE))
+n_curto <- function(x) format(x, decimal.mark = ",", digits = 6, trim = TRUE)
 
 planejamento_contexto_ui <- function(titulo, texto = NULL) {
   shiny::div(
@@ -84,7 +90,7 @@ mod_n_poder_ui <- function(id) {
       "#", ns("premissas"), " .selectize-dropdown .option { white-space: nowrap; }"
     ))),
     planejamento_contexto_ui(
-      "Quantos indivíduos para comparar médias?",
+      "Quantas unidades para comparar médias?",
       "Use esta opção antes da coleta quando você espera uma diferença entre grupos e quer uma chance definida de detectá-la. O n é por grupo e conta unidades experimentais independentes, não subamostras de um mesmo tanque."
     ),
     bslib::layout_columns(
@@ -262,15 +268,18 @@ mod_n_poder_server <- function(id, ficha_destino_rv = NULL) {
     })
 
     output$resultado <- shiny::renderUI({
+      if (!isTRUE(input$calcular > 0)) {
+        return(shiny::p(class = "small text-muted mb-0", "Informe os valores e clique em Calcular n."))
+      }
       res <- resultado()
       if (inherits(res, "error")) return(shiny::div(class = "alert alert-warning mb-0", conditionMessage(res)))
       metodo <- if (res$metodo == "t") "teste t bilateral, com grupos independentes e desvio-padrão comum" else "ANOVA de um fator, com grupos balanceados e desvio-padrão comum"
       shiny::tagList(
         shiny::h3(sprintf("%d por grupo", res$n_por_grupo), style = "color:#0F3B5F;"),
         shiny::p(sprintf("Total planejado: %d unidades experimentais independentes em %d grupos.", res$n_total, res$grupos)),
-        shiny::div(class = "alert alert-info", sprintf("Premissas: %s; poder de %.0f%%; α = %.0f%%; desvio-padrão %.2f.",
-          metodo, 100 * res$poder, 100 * res$alfa, res$desvio)),
-        shiny::p("O arredondamento foi feito para cima. Este n não incorpora perdas de seguimento, blocos, tanques compartilhados, pool ou variâncias diferentes entre grupos."),
+        shiny::div(class = "alert alert-info", sprintf("Premissas: %s; poder de %.0f%%; α = %.0f%%; desvio-padrão %s.",
+          metodo, 100 * res$poder, 100 * res$alfa, n_num(res$desvio))),
+        shiny::p("O arredondamento foi feito para cima. Este n não desconta perdas durante o estudo, nem considera blocos ou variâncias diferentes entre os grupos. Se espera perder unidades, colete algumas a mais."),
         if (is.function(ficha_destino_rv)) shiny::p(class = "small text-success", shiny::icon("link"),
           " Este n foi registrado na ficha de planejamento e segue para a planilha de coleta e o Projeto R."),
         shiny::p(class = "small text-muted mb-0", "Pelo princípio dos 3Rs, planeje o menor número de animais que ainda responda à pergunta. Justifique a premissa de efeito e a unidade experimental antes da coleta.")
@@ -303,8 +312,9 @@ mod_n_poder_server <- function(id, ficha_destino_rv = NULL) {
         ggplot2::scale_colour_manual(values = curvas_cores_n_poder(res$grupos), name = NULL) +
         ggplot2::scale_fill_manual(values = curvas_cores_n_poder(res$grupos)) +
         ggplot2::labs(x = "valor da variável", y = "densidade",
-                      caption = sprintf("Planejamento: n = %d por grupo; desvio-padrão %.2f; poder %.0f%%; α = %.0f%%.",
-                                        res$n_por_grupo, res$desvio, 100 * res$poder, 100 * res$alfa)) +
+                      caption = sprintf("Planejamento: n = %d por grupo; desvio-padrão %s; poder %.0f%%; α = %.0f%%.",
+                                        res$n_por_grupo, n_num(res$desvio), 100 * res$poder, 100 * res$alfa)) +
+        ggplot2::scale_x_continuous(labels = n_eixo) + ggplot2::scale_y_continuous(labels = n_eixo) +
         ggplot2::theme_minimal(base_size = 12) +
         ggplot2::theme(legend.position = "bottom")
     })
@@ -329,17 +339,17 @@ validar_populacao <- function(N) {
   }
 }
 
-# Correção de população finita, opcional em todas as abas: quando a população
+# Correção de população finita, opcional nas abas de estimação: quando a população
 # N é conhecida e pequena, o n necessário cai. Como todo n daqui, sobe no teto.
 ajustar_populacao_finita <- function(n, N) {
   as.integer(ceiling(n / (1 + (n - 1) / N)))
 }
 
-# Campos da correção de população finita, iguais nas quatro abas: a caixa liga
+# Campos da correção de população finita, iguais nas duas abas de estimação: a caixa liga
 # a correção e, com ela ligada, aparece o campo do N.
 populacao_finita_ui <- function(ns) {
   shiny::tagList(
-    shiny::checkboxInput(ns("pf_usar"), "Corrigir para população finita (N conhecido)", value = FALSE),
+    shiny::checkboxInput(ns("pf_usar"), "A população é pequena e sei o tamanho dela (N)", value = FALSE),
     shiny::conditionalPanel(sprintf("input['%s']", ns("pf_usar")),
       shiny::numericInput(ns("pf_N"), "Tamanho da população (N):", value = 500, min = 2, step = 1))
   )
@@ -380,10 +390,11 @@ servidor_n_calculo <- function(id, ficha_destino_rv, conta, grafico = NULL,
       ficha_destino_rv(ficha_mesclar(ficha_destino_rv(), ficha_parte_n_calculo(res)))
     })
     output$resultado <- shiny::renderUI({
-      res <- resultado()
-      if (is.null(res)) {
+      # Antes do primeiro clique, o painel diz o que fazer em vez de ficar vazio.
+      if (!isTRUE(input$calcular > 0)) {
         return(shiny::p(class = "small text-muted mb-0", "Informe os valores e clique em Calcular n."))
       }
+      res <- resultado()
       if (inherits(res, "error")) {
         return(shiny::div(class = "alert alert-warning mb-0", conditionMessage(res)))
       }
@@ -461,8 +472,9 @@ grafico_ic_ggplot <- function(info, rotulo_eixo, n) {
     ggplot2::geom_vline(xintercept = info$centro, colour = "#0F3B5F", linewidth = 0.7) +
     ggplot2::geom_vline(xintercept = info$centro + c(-1, 1) * info$meia_largura, colour = "#E76F51", linetype = "dashed", linewidth = 0.7) +
     ggplot2::labs(x = rotulo_eixo, y = "densidade",
-                  caption = sprintf("Planejamento: n = %d; erro-padrão %.2f; faixa sombreada: IC de %s (centro ± %.2f).",
-                                    n, info$ep, rotulo_confianca(info$confianca), info$meia_largura)) +
+                  caption = sprintf("Planejamento: n = %d; erro-padrão %s; faixa sombreada: IC de %s (centro ± %s).",
+                                    n, n_num(info$ep, 3), rotulo_confianca(info$confianca), n_num(info$meia_largura, 3))) +
+    ggplot2::scale_x_continuous(labels = n_eixo) + ggplot2::scale_y_continuous(labels = n_eixo) +
     ggplot2::theme_minimal(base_size = 12)
 }
 
@@ -540,6 +552,7 @@ grafico_poder_ggplot <- function(curvas, coluna_grupo, rotulo_x, legenda) {
     ggplot2::scale_colour_manual(values = curvas_cores_n_poder(nlevels(curvas[[coluna_grupo]])), name = NULL) +
     ggplot2::scale_fill_manual(values = curvas_cores_n_poder(nlevels(curvas[[coluna_grupo]]))) +
     ggplot2::labs(x = rotulo_x, y = "densidade", caption = legenda) +
+    ggplot2::scale_x_continuous(labels = n_eixo) + ggplot2::scale_y_continuous(labels = n_eixo) +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(legend.position = "bottom")
 }
@@ -577,12 +590,12 @@ calcular_n_media <- function(desvio, margem, confianca, N = NULL) {
     metodo_descricao = "n para estimar uma média: n = (z * desvio / margem)^2",
     premissas = c(list(desvio = desvio, margem = margem, confianca = confianca),
                   if (!is.null(N)) list(N = N, n_bruto = n_bruto)),
-    destaque = sprintf("%d indivíduos", n),
-    destaque_bruto = sprintf("%d indivíduos", n_bruto),
-    frase = sprintf("São necessários %d indivíduos para estimar a média com margem de erro de ±%g e %s de confiança.",
-                    n, margem, rotulo_confianca(confianca)),
-    premissas_texto = sprintf("Premissas: desvio-padrão %.2f; margem de erro ±%g; confiança de %s (z = %.2f).",
-                              desvio, margem, rotulo_confianca(confianca), z)
+    destaque = sprintf("%d unidades", n),
+    destaque_bruto = sprintf("%d unidades", n_bruto),
+    frase = sprintf("São necessárias %d unidades para estimar a média com margem de erro de ±%s e %s de confiança.",
+                    n, n_curto(margem), rotulo_confianca(confianca)),
+    premissas_texto = sprintf("Premissas: desvio-padrão %s; margem de erro ±%s; confiança de %s (z = %s).",
+                              n_num(desvio), n_curto(margem), rotulo_confianca(confianca), n_num(z))
   )
 }
 
@@ -590,7 +603,7 @@ mod_n_media_ui <- function(id) {
   ns <- shiny::NS(id)
   shiny::tagList(
     planejamento_contexto_ui(
-      "Quantos indivíduos para estimar uma média?",
+      "Quantas unidades para estimar uma média?",
       "Use antes da coleta quando o objetivo é estimar a média de uma variável (ex.: o peso médio dos peixes de uma fazenda) com uma margem de erro definida. O n conta unidades independentes, não subamostras de um mesmo tanque."
     ),
     bslib::layout_columns(
@@ -671,12 +684,12 @@ calcular_n_proporcao <- function(p, margem, confianca, N = NULL) {
     metodo_descricao = "n para estimar uma proporção: n = z^2 * p * (1 - p) / E^2",
     premissas = c(list(p = p, margem = margem, confianca = confianca),
                   if (!is.null(N)) list(N = N, n_bruto = n_bruto)),
-    destaque = sprintf("%d indivíduos", n),
-    destaque_bruto = sprintf("%d indivíduos", n_bruto),
-    frase = sprintf("São necessários %d indivíduos para estimar a proporção com margem de erro de ±%g e %s de confiança.",
-                    n, margem, rotulo_confianca(confianca)),
-    premissas_texto = sprintf("Premissas: proporção esperada %.2f; margem de erro ±%g; confiança de %s (z = %.2f).",
-                              p, margem, rotulo_confianca(confianca), z)
+    destaque = sprintf("%d unidades", n),
+    destaque_bruto = sprintf("%d unidades", n_bruto),
+    frase = sprintf("São necessárias %d unidades para estimar a proporção com margem de erro de ±%s e %s de confiança.",
+                    n, n_curto(margem), rotulo_confianca(confianca)),
+    premissas_texto = sprintf("Premissas: proporção esperada %s; margem de erro ±%s; confiança de %s (z = %s).",
+                              n_num(p), n_curto(margem), rotulo_confianca(confianca), n_num(z))
   )
 }
 
@@ -684,7 +697,7 @@ mod_n_proporcao_ui <- function(id) {
   ns <- shiny::NS(id)
   shiny::tagList(
     planejamento_contexto_ui(
-      "Quantos indivíduos para estimar uma proporção?",
+      "Quantas unidades para estimar uma proporção?",
       "Use antes da coleta quando o objetivo é estimar uma proporção da população (ex.: a proporção de fêmeas no desembarque ou a prevalência de uma doença no viveiro) com uma margem de erro definida. O n conta unidades independentes."
     ),
     bslib::layout_columns(
@@ -764,10 +777,10 @@ calcular_n_duas_prop <- function(p1, p2, poder, alfa, N = NULL) {
                   if (!is.null(N)) list(N = N, n_bruto_por_grupo = n_bruto)),
     destaque = sprintf("%d por grupo", n),
     destaque_bruto = sprintf("%d por grupo", n_bruto),
-    frase = sprintf("São necessários %d indivíduos por grupo (%d no total) para comparar %.0f%% com %.0f%%.",
+    frase = sprintf("São necessárias %d unidades por grupo (%d no total) para comparar %.0f%% com %.0f%%.",
                     n, 2L * n, 100 * p1, 100 * p2),
-    premissas_texto = sprintf("Premissas: proporções %.2f e %.2f (h de Cohen = %.2f); poder de %.0f%%; α = %.0f%%, bilateral.",
-                              p1, p2, h, 100 * poder, 100 * alfa)
+    premissas_texto = sprintf("Premissas: proporções %s e %s (h de Cohen = %s); poder de %.0f%%; α = %.0f%%, bilateral.",
+                              n_num(p1), n_num(p2), n_num(h), 100 * poder, 100 * alfa)
   )
 }
 
@@ -775,7 +788,7 @@ mod_n_duas_prop_ui <- function(id) {
   ns <- shiny::NS(id)
   shiny::tagList(
     planejamento_contexto_ui(
-      "Quantos indivíduos para comparar duas proporções?",
+      "Quantas unidades para comparar duas proporções?",
       "Use antes da coleta quando você espera uma diferença entre as proporções de dois grupos (ex.: sobrevivência em dois tratamentos) e quer uma chance definida de detectá-la. O n é por grupo e conta unidades independentes."
     ),
     bslib::layout_columns(
@@ -784,8 +797,8 @@ mod_n_duas_prop_ui <- function(id) {
         bslib::card_header("Premissas da coleta"),
         bslib::card_body(
           # Grade de duas colunas dentro do cartão, igual à do Comparar
-          # médias: à esquerda as proporções; à direita poder, significância,
-          # população finita e o botão.
+          # médias: à esquerda as proporções; à direita poder, significância
+          # e o botão.
           bslib::layout_columns(
             col_widths = c(6, 6),
             shiny::div(
@@ -796,7 +809,6 @@ mod_n_duas_prop_ui <- function(id) {
             shiny::div(style = "display:flex; flex-direction:column; height:100%;",
               shiny::sliderInput(ns("poder"), "Poder desejado:", min = 0.5, max = 0.95, value = 0.8, step = 0.05),
               shiny::selectInput(ns("alfa"), "Nível de significância:", choices = c("5%" = "0.05", "1%" = "0.01", "10%" = "0.10"), selected = "0.05"),
-              populacao_finita_ui(ns),
               shiny::div(style = "margin-top:auto; padding-top:10px;",
                 shiny::actionButton(ns("calcular"), "Calcular n", class = "btn-primary w-100"))
             )
@@ -825,7 +837,7 @@ mod_n_duas_prop_server <- function(id, ficha_destino_rv = NULL) {
   servidor_n_calculo(id, ficha_destino_rv, function(input) {
     shiny::req(input$p1, input$p2, input$poder, input$alfa)
     tryCatch(
-      calcular_n_duas_prop(input$p1, input$p2, input$poder, as.numeric(input$alfa), ler_populacao(input)),
+      calcular_n_duas_prop(input$p1, input$p2, input$poder, as.numeric(input$alfa)),
       error = function(e) e)
   }, grafico = grafico_poder_duas_prop,
      grafico_orientacao = "Clique em Calcular n para ver as distribuições da proporção amostral dos dois grupos com o n planejado.")
@@ -851,10 +863,10 @@ calcular_n_correlacao <- function(r, poder, alfa, N = NULL) {
                   if (!is.null(N)) list(N = N, n_bruto = n_bruto)),
     destaque = sprintf("%d pares de observações", n),
     destaque_bruto = sprintf("%d pares de observações", n_bruto),
-    frase = sprintf("São necessários %d indivíduos, cada um com as duas medidas, para detectar uma correlação de %.2f.",
-                    n, r),
-    premissas_texto = sprintf("Premissas: correlação esperada %.2f; poder de %.0f%%; α = %.0f%%, bilateral.",
-                              r, 100 * poder, 100 * alfa)
+    frase = sprintf("São necessárias %d unidades, cada uma com as duas medidas, para detectar uma correlação de %s.",
+                    n, n_num(r)),
+    premissas_texto = sprintf("Premissas: correlação esperada %s; poder de %.0f%%; α = %.0f%%, bilateral.",
+                              n_num(r), 100 * poder, 100 * alfa)
   )
 }
 
@@ -863,7 +875,7 @@ mod_n_correlacao_ui <- function(id) {
   shiny::tagList(
     planejamento_contexto_ui(
       "Quantos pares para medir uma relação entre variáveis?",
-      "Use antes da coleta quando o objetivo é medir a força da relação entre duas variáveis quantitativas (ex.: peso e comprimento) com uma chance definida de detectá-la. Cada indivíduo fornece um par de medidas; a análise desses dados é a correlação, ponte para a regressão no menu Modelos de Regressão."
+      "Use antes da coleta quando o objetivo é medir a força da relação entre duas variáveis quantitativas (ex.: peso e comprimento) com uma chance definida de detectá-la. Cada indivíduo fornece um par de medidas; a análise desses dados é a correlação, ponte para a regressão no menu Regressões Lineares e MLG."
     ),
     bslib::layout_columns(
       col_widths = c(5, 7),
@@ -871,8 +883,8 @@ mod_n_correlacao_ui <- function(id) {
         bslib::card_header("Premissas da coleta"),
         bslib::card_body(
           # Grade de duas colunas dentro do cartão, igual à do Comparar
-          # médias: à esquerda a correlação; à direita poder, significância,
-          # população finita e o botão.
+          # médias: à esquerda a correlação; à direita poder, significância
+          # e o botão.
           bslib::layout_columns(
             col_widths = c(6, 6),
             shiny::div(
@@ -882,7 +894,6 @@ mod_n_correlacao_ui <- function(id) {
             shiny::div(style = "display:flex; flex-direction:column; height:100%;",
               shiny::sliderInput(ns("poder"), "Poder desejado:", min = 0.5, max = 0.95, value = 0.8, step = 0.05),
               shiny::selectInput(ns("alfa"), "Nível de significância:", choices = c("5%" = "0.05", "1%" = "0.01", "10%" = "0.10"), selected = "0.05"),
-              populacao_finita_ui(ns),
               shiny::div(style = "margin-top:auto; padding-top:10px;",
                 shiny::actionButton(ns("calcular"), "Calcular n", class = "btn-primary w-100"))
             )
@@ -911,7 +922,7 @@ mod_n_correlacao_server <- function(id, ficha_destino_rv = NULL) {
   servidor_n_calculo(id, ficha_destino_rv, function(input) {
     shiny::req(input$r, input$poder, input$alfa)
     tryCatch(
-      calcular_n_correlacao(input$r, input$poder, as.numeric(input$alfa), ler_populacao(input)),
+      calcular_n_correlacao(input$r, input$poder, as.numeric(input$alfa)),
       error = function(e) e)
   }, grafico = grafico_poder_correlacao,
      grafico_orientacao = "Clique em Calcular n para ver a distribuição da correlação amostral sob H0 e sob a correlação esperada, com o n planejado.")

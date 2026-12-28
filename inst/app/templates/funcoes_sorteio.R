@@ -15,7 +15,7 @@
 # Aqui ainda não há nada medido. Por isso estas funções só escolhem QUAIS
 # unidades visitar; estimar médias e totais é trabalho da análise, depois.
 #
-# A mesma função serve a tela "Como sortear a amostra" e os delineamentos
+# A mesma função serve a tela "Como amostrar" e os delineamentos
 # (por exemplo, sortear os indivíduos de cada espécie no comparativo).
 #
 # Seções:
@@ -30,7 +30,7 @@
 # ---- 1. Correção para população finita ---------------------------------------
 
 # Reduz o n planejado quando a população é pequena e conhecida.
-# n: tamanho calculado como se a população fosse infinita (ex.: em "Quantos coletar").
+# n: tamanho calculado como se a população fosse infinita (ex.: em "Quanto amostrar").
 # N: total de unidades do marco amostral.
 corrigir_n_finito <- function(n, N) {
   # A fórmula usual é n / (1 + (n - 1) / N), arredondada para cima.

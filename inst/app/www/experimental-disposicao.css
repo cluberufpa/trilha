@@ -15,7 +15,7 @@
 .exp-espacial .exp-semente-gerar .btn{min-height:32px;font-size:13px;}
 .exp-espacial .exp-info,.exp-espacial .disp-info{color:#2e7d8f;font-weight:400;cursor:help;font-size:13px;}
 .exp-espacial .disposicao-unidades h6{font-size:13px;margin:8px 0 6px;}
-.exp-espacial .disp-compacta .disp-cartoes{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;}
+.exp-espacial .disp-compacta .disp-cartoes{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:4px;}
 .exp-espacial .disp-compacta .disp-cartoes .disp-cartao.btn{min-height:54px;padding:4px 1px;font-size:12px;border-radius:6px;line-height:1.1;}
 .exp-espacial .disp-cartao .action-label{gap:4px;}
 .exp-espacial .disp-cartao .action-label>i,.exp-espacial .disp-cartao .action-label>svg{font-size:18px;}

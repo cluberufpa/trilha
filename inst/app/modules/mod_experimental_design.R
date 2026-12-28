@@ -17,10 +17,7 @@ if (file.exists("templates/funcoes_experimental_design.R")) {
 
 # Separar e limpar níveis digitados pelo usuário
 parse_levels <- function(text) {
-  parts <- strsplit(text, ",")[[1]]
-  parts <- trimws(parts)
-  parts <- parts[parts != ""]
-  return(parts)
+  planejamento_niveis(text)
 }
 
 mod_experimental_design_ui_legado <- function(id, variaveis_ui = NULL, tipo_fixo = NULL,
@@ -240,23 +237,23 @@ mod_experimental_design_ui <- function(id, variaveis_ui = NULL, tipo_fixo = NULL
       shiny::radioButtons(ns("dql_aplicacao"), "Aplicação", c("Espacial" = "espacial", "Reversível (crossover)" = "reversivel"), inline = TRUE),
       shiny::conditionalPanel(sprintf("input['%s'] === 'reversivel'", ns("dql_aplicacao")),
         shiny::div(class = "exp-crossover-campos", shiny::textInput(ns("dql_unidade"), "Nome da unidade", "Animal"), shiny::textInput(ns("dql_duracao"), "Duração do período", ""), shiny::textInput(ns("dql_adaptacao"), "Adaptação entre períodos", "")))),
-    fatorial = shiny::tagList(fator("fat_factor_a", "Adubo", "A1, A2", "Fator A"), fator("fat_factor_b", "Irrigacao", "I1, I2, I3", "Fator B")),
-    fatorial_dbc = shiny::tagList(fator("fat_factor_a", "Adubo", "A1, A2", "Fator A"), fator("fat_factor_b", "Irrigacao", "I1, I2, I3", "Fator B")),
-    split_plot = shiny::tagList(fator("sp_factor_main", "Espacamento", "E1, E2", "Parcela: fator A"), fator("sp_factor_sub", "Variedade", "V1, V2, V3", "Subparcela: fator B")))
+    fatorial = shiny::tagList(fator("fat_factor_a", "Ração", "R1, R2", "Fator A"), fator("fat_factor_b", "Temperatura", "T1, T2, T3", "Fator B")),
+    fatorial_dbc = shiny::tagList(fator("fat_factor_a", "Ração", "R1, R2", "Fator A"), fator("fat_factor_b", "Temperatura", "T1, T2, T3", "Fator B")),
+    split_plot = shiny::tagList(fator("sp_factor_main", "Salinidade", "S1, S2", "Parcela: fator A"), fator("sp_factor_sub", "Ração", "R1, R2, R3", "Subparcela: fator B")))
   # Mantém repetições e blocos no seu nível estatístico correto.
   quantidade_ui <- switch(tipo_fixo,
-    DIC = shiny::tagList(shiny::numericInput(ns("dic_reps"), "Repetições por tratamento", 5, min = 1), dimensoes("dic", 5, 3)),
-    DBC = shiny::tagList(shiny::numericInput(ns("dbc_blocks"), ajuda("Blocos", "Cada bloco contém todos os tratamentos. Linhas e colunas da grade acompanham blocos e níveis."), 4, min = 1), dimensoes("dbc", 4, 3)),
+    DIC = shiny::tagList(shiny::numericInput(ns("dic_reps"), "Repetições por tratamento", 5, min = 2), dimensoes("dic", 5, 3)),
+    DBC = shiny::tagList(shiny::numericInput(ns("dbc_blocks"), ajuda("Blocos", "Cada bloco contém todos os tratamentos. Linhas e colunas da grade acompanham blocos e níveis."), 4, min = 2), dimensoes("dbc", 4, 3)),
     DQL = NULL,
-    fatorial = shiny::tagList(shiny::numericInput(ns("fat_reps"), "Repetições por combinação", 3, min = 1), dimensoes("fat", 6, 3)),
-    fatorial_dbc = shiny::numericInput(ns("fat_blocks"), "Blocos", 3, min = 1),
-    split_plot = shiny::tagList(shiny::numericInput(ns("sp_blocks"), "Blocos", 3, min = 1), dimensoes("sp", 3, 6)))
+    fatorial = shiny::tagList(shiny::numericInput(ns("fat_reps"), "Repetições por combinação", 3, min = 2), dimensoes("fat", 6, 3)),
+    fatorial_dbc = shiny::numericInput(ns("fat_blocks"), "Blocos", 3, min = 2),
+    split_plot = shiny::tagList(shiny::numericInput(ns("sp_blocks"), "Blocos", 3, min = 2), dimensoes("sp", 3, 6)))
   # Mantém os controles no painel esquerdo sem rolagem interna.
   configuracao_ui <- bslib::card(class = "exp-config-compacta",
     bslib::card_header("Configuração do planejamento"), bslib::card_body(
       shiny::div(style = "display:none", shiny::selectInput(ns("design_type"), NULL, choices = c("DIC", "DBC", "DQL", "fatorial", "fatorial_dbc", "split_plot"), selected = tipo_fixo)),
       fatores_ui, quantidade_ui,
-      shiny::textInput(ns("response_var"), ajuda("Respostas", "Cada nome vira uma coluna vazia na ficha. Separe as respostas por vírgula, como Peso, Comprimento."), "Produtividade"),
+      shiny::textInput(ns("response_var"), ajuda("Respostas", "Cada nome vira uma coluna vazia na ficha. Separe as respostas por vírgula, como Peso, Comprimento."), "Peso final"),
       shiny::conditionalPanel(sprintf("input['%s'] !== 'DQL' || input['%s'] !== 'reversivel'", ns("design_type"), ns("dql_aplicacao")),
         shiny::div(class = "exp-observacoes-linha",
           shiny::numericInput(ns("observacoes_ue"), ajuda("Observações por UE", "Quantos indivíduos ou amostras serão medidos dentro de cada unidade experimental. Exemplo: 5 peixes por tanque. Eles não são repetições: o número de repetições continua sendo o número de UEs por tratamento."), 1, min = 1, max = 30, step = 1),
@@ -285,6 +282,25 @@ mod_experimental_design_ui <- function(id, variaveis_ui = NULL, tipo_fixo = NULL
       bslib::nav_panel("Conceitos de apoio", value = "conceitos_apoio", icon = shiny::icon("book-open"), bslib::card_body(shiny::uiOutput(ns("conceitos_observacoes")), if (identical(tipo_fixo, "DIC")) conceitos_dic_ui() else conceitos_experimentais_ui(tipo_fixo))))))
 }
 
+# O que impede o sorteio: número apagado ou fora do limite, e níveis repetidos.
+experimental_problema_entrada <- function(tipo, input) {
+  inteiro <- function(id, nome, minimo) {
+    v <- suppressWarnings(as.numeric(input[[id]]))
+    if (!length(v) || !is.finite(v[1]) || v[1] != floor(v[1]) || v[1] < minimo)
+      paste0(sprintf("%s: informe um número inteiro, de %d em diante.", nome, minimo),
+        if (minimo == 2) " Sem repetir os tratamentos, não há como estimar o erro.")
+  }
+  niveis <- function(id, nome) if (anyDuplicated(tolower(parse_levels(input[[id]]))))
+    sprintf("%s: há níveis repetidos. Escreva cada nível uma vez.", nome)
+  unlist(c(inteiro("seed", "Semente", 0), switch(tipo,
+    DIC = c(niveis("dic_levels", "Níveis do fator"), inteiro("dic_reps", "Repetições", 2)),
+    DBC = c(niveis("dbc_levels", "Níveis do fator"), inteiro("dbc_blocks", "Blocos", 2)),
+    DQL = niveis("dql_levels", "Níveis do fator"),
+    fatorial = c(niveis("fat_factor_a_levels", "Fator A"), niveis("fat_factor_b_levels", "Fator B"), inteiro("fat_reps", "Repetições", 2)),
+    fatorial_dbc = c(niveis("fat_factor_a_levels", "Fator A"), niveis("fat_factor_b_levels", "Fator B"), inteiro("fat_blocks", "Blocos", 2)),
+    split_plot = c(niveis("sp_factor_main_levels", "Fator da parcela"), niveis("sp_factor_sub_levels", "Fator da subparcela"), inteiro("sp_blocks", "Blocos", 2)))))[1]
+}
+
 mod_experimental_design_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
@@ -295,6 +311,12 @@ mod_experimental_design_server <- function(id) {
     # Geração do croqui: sorteia com os valores atuais do formulário.
     gerar_croqui <- function(avisar = TRUE) {
       type <- input$design_type
+      # Um campo apagado ou um nível repetido vira aviso, e não uma sessão que cai.
+      problema <- experimental_problema_entrada(type, input)
+      if (!is.null(problema)) {
+        if (avisar) showNotification(problema, type = "error")
+        return()
+      }
       resp <- parse_levels(input$response_var)   # vetor: uma coluna por resposta
       if (length(resp) == 0) resp <- "Resposta"
       resp <- resp[!duplicated(tolower(resp))]

@@ -61,7 +61,7 @@ stopifnot(nlevels(curvas_a$grupo) == 3L, startsWith(levels(curvas_a$grupo)[3], "
 
 # 6. Fio visível: cabeçalho e dica leem a ficha; sem delineamento, aviso gentil.
 vazio <- as.character(ficha_cabecalho_ui(ficha_nova()))
-stopifnot(grepl("monte o delineamento primeiro", vazio, ignore.case = TRUE))
+stopifnot(grepl("ainda não escolheu o delineamento", vazio, ignore.case = TRUE))
 comparativo <- ficha_mesclar(NULL, list(tipo = "dic", eixos = list(grupos = list(coluna = "especie", niveis = 5)),
                                         analise_sugerida = "anova_um_fator"))
 cab <- as.character(ficha_cabecalho_ui(comparativo))
@@ -115,8 +115,8 @@ testServer(mod_n_proporcao_server, args = list(ficha_destino_rv = compartilhada)
             identical(compartilhada()$n_planejado$total, 97L))
 })
 
-# 13. Aba de duas proporções grava por grupo e total; ligar a população finita
-# reduz o n gravado.
+# 13. Aba de duas proporções grava por grupo e total; os testes que comparam não usam a
+# correção de população finita: ligar a caixa não muda o n.
 compartilhada(ficha_mesclar(NULL, list(tipo = "comparativo")))
 testServer(mod_n_duas_prop_server, args = list(ficha_destino_rv = compartilhada), {
   session$setInputs(p1 = 0.4, p2 = 0.6, poder = 0.8, alfa = "0.05", pf_usar = FALSE, calcular = 1)
@@ -125,7 +125,7 @@ testServer(mod_n_duas_prop_server, args = list(ficha_destino_rv = compartilhada)
             identical(compartilhada()$n_planejado$total, 2L * res_2p$n))
   session$setInputs(pf_usar = TRUE, pf_N = 200, calcular = 2)
   session$flushReact()
-  stopifnot(compartilhada()$n_planejado$valor < res_2p$n)
+  stopifnot(compartilhada()$n_planejado$valor == res_2p$n)
 })
 
 # 14. Curva da distribuição do estimador com a faixa do IC: a grade cobre

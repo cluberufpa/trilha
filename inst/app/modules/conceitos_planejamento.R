@@ -33,7 +33,7 @@ conceitos_coleta <- function() {
       titulo = "Organize os tratamentos antes de medir", chamada = "O desenho do experimento muda a análise.",
       texto = "O delineamento define como os tratamentos são distribuídos e quais diferenças devem ser controladas. O croqui torna essa decisão visível antes da coleta.",
       exemplo = "Num DIC, as unidades recebem tratamentos por sorteio. Num DBC, blocos ajudam a lidar com uma diferença conhecida entre locais ou lotes. Parcelas subdivididas exigem atenção a duas escalas de unidade experimental.",
-      cuidado = "Cada delineamento tem a sua análise: DIC, DBC, quadrado latino, fatorial e parcelas subdivididas estão em Testes Paramétricos. Analisar um desenho com o modelo de outro muda o erro do teste e pode mudar a conclusão.",
+      cuidado = "Cada delineamento tem a sua análise: DIC, DBC, quadrado latino, fatorial e parcelas subdivididas têm telas próprias em Testes Paramétricos. O quadro “Depois da coleta”, em cada delineamento, diz qual é a sua. Analisar um desenho com o modelo de outro muda o erro do teste e pode mudar a conclusão.",
       esquema = c("Unidade + fatores", "Sorteio e croqui", "Análise compatível"),
       proximo = "Abra o delineamento do seu caso (DIC, DBC, DQL, Fatorial ou Parcelas Subdivididas), no grupo “Delineamentos experimentais”, para criar o croqui e, na aba “Variáveis do experimento”, estruturar a coleta."
     ),
@@ -51,7 +51,7 @@ conceitos_coleta <- function() {
       exemplo = "Oito tanques em duas fileiras com sombra diferente? Cada fileira vira um bloco e as rações são sorteadas dentro dela. Alevinos de dois lotes com peso inicial distinto? Cada lote vira um bloco, e os tratamentos são comparados em condições parecidas.",
       cuidado = "O bloco reúne unidades experimentais semelhantes: pode representar uma fileira de tanques ou um lote de origem, conforme o experimento. Antes da coleta, liste o que pode variar entre unidades (posição, luz, manejo, peso inicial) e escolha um fator para blocar.",
       esquema = c("O que varia", "Blocos homogêneos", "Sorteio dentro do bloco"),
-      proximo = "Para montar o croqui em blocos, abra “DBC (Blocos Casualizados)”, no grupo “Delineamentos experimentais” deste mesmo menu. Na aba “Croqui”, informe os níveis do fator e o número de blocos: cada linha do croqui é um bloco, e tratamento e bloco seguem identificáveis na planilha."
+      proximo = "Para montar o croqui em blocos, abra “DBC (Blocos Casualizados)”, no grupo “Delineamentos experimentais” deste mesmo menu. Na aba “Configurações do planejamento e croqui”, informe os níveis do fator e o número de blocos: cada linha do croqui é um bloco, e tratamento e bloco seguem identificáveis na planilha."
     ),
     tamanho = list(
       titulo = "Escolha n com uma premissa visível", chamada = "Quantas unidades independentes bastam?",
@@ -67,7 +67,7 @@ conceitos_coleta <- function() {
       exemplo = "Se desembarques vêm de portos de tamanhos diferentes, a estratificação ajuda a representar cada porto. Se todos os peixes elegíveis estão numa lista confiável, o sorteio simples pode bastar.",
       cuidado = "Defina a população elegível, a lista de unidades e o motivo de incluir cada estrato antes de sortear.",
       esquema = c("População definida", "AAS ou estratos", "Unidades selecionadas"),
-      proximo = "As opções AAS, estratificada proporcional e sistemática fazem o sorteio depois que você escolhe n."
+      proximo = "Em “Como amostrar”, escolha entre aleatória simples, estratificada, sistemática e por conglomerados, e faça o sorteio depois de escolher n."
     ),
     responsabilidade = list(
       titulo = "Planeje uma coleta responsável", chamada = "O menor n que responde à pergunta.",

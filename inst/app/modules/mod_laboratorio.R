@@ -14,11 +14,15 @@ lab_valor <- function(input, id, padrao) {
   if (is.null(valor)) padrao else valor
 }
 
-# Seletor da barra em torno da média, comum aos simuladores do teste t e da ANOVA.
+# Eixos dos gráficos com vírgula decimal.
+lab_eixo <- function(x) ifelse(is.na(x), NA, format(x, decimal.mark = ",", trim = TRUE))
+
+# Seletor da barra do limite central. A terceira opção é uma faixa em torno das
+# médias, e não um intervalo de confiança, que sai de uma amostra só.
 lab_barra_ui <- function(ns) {
   shiny::tagList(
     shiny::radioButtons(ns("barra"), "Barra em torno da média:",
-      choices = c("Erro-padrão (EP)" = "ep", "Desvio-padrão (DP)" = "dp", "Intervalo de confiança de 95%" = "ic"),
+      choices = c("Erro-padrão (EP)" = "ep", "Desvio-padrão da população (σ)" = "dp", "Faixa de 95% das médias" = "ic"),
       selected = "ep"),
     shiny::uiOutput(ns("explica_barra")))
 }
@@ -184,7 +188,7 @@ lab_testes <- function(dados, cenario) {
 # Por que o teste indicado é aquele, em uma frase.
 lab_motivo_teste <- function(cenario, dois) {
   if (!identical(cenario$forma, "normal")) return(paste("População não normal (veja a curva): o",
-    if (dois) "Mann-Whitney" else "Kruskal-Wallis", "não supõe a curva normal.",
+    if (dois) "Mann-Whitney" else "Kruskal-Wallis", "não supõe a curva normal e compara os valores pela ordem, e não pelas médias.",
     "Com poucos dados, o Shapiro-Wilk pode não perceber."))
   if (cenario$iguais) return(paste("População normal e desvios iguais: vale o", if (dois) "t de Student." else "ANOVA clássica, que junta a variação de todos os grupos num só erro." ))
   paste("População normal, mas desvios diferentes: o", if (dois) "t de Welch" else "ANOVA de Welch", "não supõe variâncias iguais.")
@@ -232,7 +236,10 @@ lab_leitura_ui <- function(dados, cenario, testes, desvios) {
   shiny::tags$div(
     class = if (significativo) "lab-leitura alert alert-success mt-1 mb-0" else "lab-leitura alert alert-light border mt-1 mb-0",
     shiny::tags$p(style = "margin-bottom: 4px;", shiny::tags$b(paste0(testes$tabela$teste[i], ": ", testes$tabela$estatistica[i], "; ", lab_p(p), ". ")),
-      if (significativo) "A diferença entre as médias é grande em relação à variação dentro dos grupos: há evidência contra a hipótese de médias iguais."
+      # O teste de postos não compara médias: a frase acompanha o teste indicado.
+      if (i == 3L) { if (significativo) "Os valores de um grupo tendem a ser maiores que os de outro: há evidência contra a hipótese de distribuições iguais."
+        else "A diferença entre os grupos não se destacou da variação dentro deles. Isso não prova grupos iguais; só falta evidência contra a igualdade." }
+      else if (significativo) "A diferença entre as médias é grande em relação à variação dentro dos grupos: há evidência contra a hipótese de médias iguais."
       else "A diferença entre as médias não se destacou da variação dentro dos grupos. Isso não prova médias iguais; só falta evidência contra elas."),
     if (!cenario$fiel) {
       # Na amostra, entre parênteses o valor escolhido para a população.
@@ -303,6 +310,7 @@ lab_grafico_grupos <- function(dados, barra, cores, titulo, cenario = NULL) {
     ggplot2::labs(title = if (com_curva) NULL else titulo,
       subtitle = if (com_curva) NULL else paste0("Losango coral: média do grupo. Barra preta: ", nome_barra, "."),
       x = NULL, y = "Valor simulado") +
+    ggplot2::scale_y_continuous(labels = lab_eixo) +
     ggplot2::theme_minimal(base_size = 13) +
     ggplot2::theme(
       plot.title = ggplot2::element_text(face = "bold", colour = "#0F3B5F"),
@@ -342,6 +350,7 @@ lab_curva_h0 <- function(curva, nome) {
     ggplot2::geom_line(colour = "#0F3B5F", linewidth = 0.9) +
     ggplot2::geom_vline(xintercept = linhas_criticas, colour = "#E89B3C", linewidth = 0.9, linetype = "dashed") +
     ggplot2::geom_vline(xintercept = curva$valor, colour = "#E76F51", linewidth = 0.9) +
+    ggplot2::scale_x_continuous(labels = lab_eixo) +
     ggplot2::labs(title = paste(letra, "sob H0 —", nome), subtitle = paste0("Crítico (α = 5%): ", lab_num(critico), "  |  obtido: ", lab_num(curva$valor)),
       x = letra, y = NULL) +
     ggplot2::theme_minimal(base_size = 11) +
@@ -355,7 +364,9 @@ lab_curva_h0 <- function(curva, nome) {
 # com a altura do conteúdo (presos à janela, em 768 px o gráfico encolhia).
 lab_simulador_layout <- function(ns, controles) {
   bslib::layout_columns(
-    col_widths = c(4, 5, 3), fill = FALSE, class = "lab-simulador",
+    # Três colunas só em tela larga: com a barra lateral aberta, em 1200 px os
+    # controles ficavam cortados.
+    col_widths = bslib::breakpoints(sm = 12, lg = c(5, 7, 12), xxl = c(4, 5, 3)), fill = FALSE, class = "lab-simulador",
     bslib::card(
       bslib::card_header(shiny::tagList(shiny::icon("sliders"), " Experimente")),
       bslib::card_body(controles)),
@@ -378,14 +389,15 @@ lab_simulador_layout <- function(ns, controles) {
       .lab-simulador .lab-cenario-rodape { display:flex; flex-wrap: wrap; align-items:center; justify-content:space-between; gap:4px 8px; margin-top: 2px; }
       .lab-simulador .lab-cenario-rodape .form-group, .lab-simulador .lab-cenario-rodape .checkbox { margin: 0; }
       .lab-simulador .irs--shiny .irs-min, .lab-simulador .irs--shiny .irs-max { display: none !important; }
-      .lab-simulador .lab-cenario-rodape label, .lab-simulador .lab-cenario-rodape .btn { white-space: nowrap; }
+      .lab-simulador .lab-cenario-rodape .btn { white-space: nowrap; }
       .lab-simulador .lab-grupo-cabecalho { line-height: 1; margin-top: 2px; }
       .lab-simulador .lab-grupo-linha + .lab-grupo-linha { margin-top: -4px; }
       .lab-simulador .form-group.shiny-input-container .irs { margin-top: -4px; }
       .lab-simulador .lab-grupo-linha .irs { margin-top: 0 !important; }
-      .lab-simulador .lab-barra-linha { display:flex; align-items:center; gap:10px; }
+      .lab-simulador .lab-barra-linha { display:flex; flex-wrap: wrap; align-items:center; gap:10px; }
       .lab-simulador .lab-barra-linha .form-group { margin: 0; display:flex; align-items:center; gap:6px; flex: none; }
       .lab-simulador .lab-barra-linha select { width: 200px; }
+      .lab-simulador .lab-barra-linha > .shiny-html-output { flex: 1 1 180px; min-width: 0; }
       .lab-simulador .lab-barra-linha p { margin: 0 !important; font-size: 0.74rem; line-height: 1.2; }
       .lab-simulador .lab-cenario-titulo { color:#0F3B5F; font-weight:700; margin:2px 0 -4px; }
       .lab-simulador .form-group { margin-bottom: 4px; }

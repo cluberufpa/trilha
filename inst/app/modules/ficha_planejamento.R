@@ -105,9 +105,11 @@ ficha_rotulo_analise <- function(analise) {
     mann_whitney = "Mann-Whitney",
     teste_t_pareado = "teste t pareado",
     wilcoxon_pareado = "Wilcoxon pareado",
-    anova_dois_fatores = "ANOVA de dois fatores com interação",
+    anova_dois_fatores = "ANOVA fatorial, com a interação",
     t_diferenca_baci = "teste t da diferença (depois − antes) entre impacto e referência",
-    modelo_misto_sitio = "modelo misto, com o sítio como efeito aleatório",
+    modelo_misto_sitio = "ANOVA com subamostras, com o sítio como unidade",
+    superficie = "superfície de resposta",
+    regressao_multipla = "regressão linear múltipla",
     kruskal_wallis = "Kruskal-Wallis",
     ancova = "ANCOVA"
   )
@@ -222,9 +224,8 @@ ficha_cabecalho_ui <- function(ficha) {
   if (is.null(nome)) {
     return(shiny::div(class = "alert alert-light border py-2 mb-3 small",
       shiny::icon("circle-info"), " ",
-      "Ainda não há um planejamento atual. Monte o delineamento primeiro em ",
-      shiny::tags$b("Delineamentos observacionais"),
-      " e clique em Usar esta ficha nas análises. Você pode seguir aqui mesmo assim, digitando os valores."))
+      "Digite aqui os valores do seu plano. Se ainda não escolheu o delineamento, comece por ",
+      shiny::tags$b("Conceitos antes da coleta \u203a Escolha do delineamento"), "."))
   }
   eixo <- ficha_eixo_principal(ficha)
   # Eixo contínuo (estudo de gradiente): a contagem é de estações, não níveis.
@@ -278,10 +279,44 @@ ficha_dica_analise_ui <- function(ficha) {
   texto <- switch(sugerida,
     anova_um_fator = "com este desenho, os dados provavelmente pedirão uma ANOVA de um fator; se houver subamostras dentro de cada unidade (sub-pooling), uma ANOVA com subamostras.",
     anova_mista_subamostras = "com este desenho, os dados provavelmente pedirão uma ANOVA com subamostras: a réplica é a unidade, o teste usa a média de cada uma, e o modelo misto, com a unidade como efeito aleatório, confere.",
-    regressao_linear_simples = "com este desenho, os dados provavelmente pedirão uma regressão da resposta contra a variável do gradiente, começando pela reta; se a relação não for reta, considere transformação ou termo quadrático.",
+    regressao_linear_simples = "com este desenho, os dados provavelmente pedirão uma regressão da resposta contra a variável do gradiente, começando pela reta; se a relação não for reta, procure a curva em Descobrindo o Modelo.",
     paste0("com este desenho, os dados provavelmente pedirão: ", ficha_rotulo_analise(sugerida), ".")
   )
   shiny::div(class = "small mt-1", style = "color:#2E7D8F;",
     shiny::icon("lightbulb"), " ", shiny::tags$b("Análise futura: "), texto,
     shiny::tags$span(class = "text-muted", " É uma orientação; a escolha fica com você."))
+}
+
+# ---- Os nomes digitados e a planilha de coleta ------------------------------
+# A planilha de coleta sai como a importação espera: o que o aluno baixa,
+# preenche e importa não pode voltar com pontos a corrigir.
+
+# As comparações entre grupos não aceitam hífen: "Pescada-amarela" vira
+# "Pescada amarela" e "10-20" vira "10 a 20". O sinal de menos (-5) fica.
+planejamento_niveis <- function(texto) {
+  x <- trimws(unlist(strsplit(if (length(texto)) as.character(texto) else "", ",", fixed = TRUE)))
+  x <- x[nzchar(x)]
+  x <- gsub("([0-9])\\s*-\\s*(?=[0-9])", "\\1 a ", x, perl = TRUE)
+  gsub("(\\S)\\s*-\\s*(?=\\S)", "\\1 ", x, perl = TRUE)
+}
+
+# Data vira data e número vira número; o resto fica como está. Um código com
+# zero à esquerda (01, 02) continua texto.
+planejamento_tipos_excel <- function(tabela) {
+  if (!nrow(tabela)) return(tabela)
+  for (nome in names(tabela)) {
+    x <- tabela[[nome]]
+    if (is.factor(x)) x <- as.character(x)
+    if (!is.character(x)) next
+    cheios <- trimws(x[!is.na(x) & nzchar(trimws(x))])
+    if (!length(cheios)) { tabela[[nome]] <- NA; next }
+    limpo <- ifelse(is.na(x) | !nzchar(trimws(x)), NA, trimws(x))
+    if (all(grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", cheios))) {
+      data <- as.Date(limpo, format = "%Y-%m-%d")
+      if (!anyNA(data[!is.na(limpo)])) tabela[[nome]] <- data
+    } else if (all(grepl("^-?(0|[1-9][0-9]*)([.,][0-9]+)?$", cheios))) {
+      tabela[[nome]] <- as.numeric(sub(",", ".", limpo, fixed = TRUE))
+    }
+  }
+  tabela
 }
