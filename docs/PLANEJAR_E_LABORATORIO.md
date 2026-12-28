@@ -8,7 +8,8 @@ delineamento, e os números das análises não mudaram.
 **Da escolha do delineamento à análise**
 
 - O fatorial em blocos existia no menu, mas nenhuma resposta levava a ele. Agora os dez delineamentos têm caminho, e
-  nenhum caminho termina sem saída.
+  nenhum caminho termina sem saída. A sessão 23A acrescentou o décimo primeiro, o fatorial 3 × 3 para superfície de
+  resposta (ver `SUPERFICIE_DE_RESPOSTA.md`).
 - As telas citavam análises com nomes que não estão no menu. Um registro só, `modules/planejamento_analises.R`, diz
   que análise cada delineamento indica, e o teste confere cada nome contra o menu. Entraram as novas: doses,
   superfície de resposta, PERMANOVA, regressão múltipla e medidas repetidas.

@@ -113,7 +113,7 @@ fatores, e a `modelar_superficie()` aceita dois.
 já sorteia um; todas as combinações têm repetições, e a falta de ajuste se testa bem. O composto central gasta
 menos unidades, mas quase todo o erro vem do ponto central, com só 4 graus de liberdade.
 
-O que a sessão faz:
+O que se combinou para a sessão:
 
 1. Um desenho novo no planejamento, sobre o sorteio do fatorial (`gerar_delineamento_fatorial()`): para cada
    fator, o menor e o maior valor; o do meio sai sozinho. Nome, unidade e repetições, 2 ou mais.
@@ -124,6 +124,18 @@ O que a sessão faz:
 4. A indicação da análise: "Superfície de Resposta", com a falta de ajuste marcada. A ficha não precisa chegar à
    análise, como nos outros planejamentos.
 5. O teste: uma planilha sorteada, com resposta simulada e declarada assim, passa pela `modelar_superficie()`.
+
+**Como ficou (28/12/2026, Trilha 0.3.55):** a tela "Fatorial 3 × 3 (Superfície)", em Planejando sua Pesquisa. O que é
+próprio dela está em `modules/planejamento_superficie.R`; o resto é o módulo comum dos experimentos.
+
+- Os valores do croqui e do Word levam vírgula decimal; na planilha, as colunas dos fatores são números.
+- No croqui, a cor escurece do menor ao maior valor do primeiro fator, e o contorno mostra o segundo.
+- O quadro previsto separa os 9r − 1 graus de liberdade em 5 do modelo, 3 da falta de ajuste e 9(r − 1) do erro entre
+  repetições. O texto da metodologia fala em superfície e falta de ajuste, e não em comparação de médias.
+- Não há "Avaliações no tempo" na configuração: a análise ajusta uma superfície por vez. Medir vários peixes por tanque
+  é possível, e a tela manda tirar a média do tanque antes da análise, porque a `modelar_superficie()` não tem `unidade`.
+- `test_planejamento_superficie.R` simula uma resposta com ótimo em 25 °C e 35 % de proteína: a análise devolve um máximo
+  nesse lugar, e a falta de ajuste só acusa quando uma combinação é tirada da superfície.
 
 ## Para a revisão do professor: a superfície em 3D
 

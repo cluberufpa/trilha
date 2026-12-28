@@ -78,7 +78,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 21 | ~~Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`~~ (feita). O teste do professor, com duas ou mais análises e bases, fica para o fim da fila |
 | 22 | ~~Importar, preparar e bases derivadas, com uma planilha suja~~ (feita) |
 | 23 | ~~Planejamentos e Laboratório de Conceitos~~ (feita) |
-| 23A | Planejar um experimento para superfície de resposta: o fatorial 3 × 3 com repetições, e só ele (decisão 11). Se o script do professor já tiver chegado, a figura em 3D pode vir junto |
+| 23A | ~~Planejar um experimento para superfície de resposta: o fatorial 3 × 3 com repetições, e só ele (decisão 11)~~ (feita). A figura em 3D espera o script do professor |
 | 23B | Trazer de volta o planejamento de Monitoramento (acompanhamento no tempo), guardado em `PROJETOS_FUTUROS/` (decisão de 28/12/2026) |
 | 23C | "Tendência no tempo", uma análise simples em Regressões Lineares e MLG, da tela ao Projeto R (decisão de 28/12/2026) |
 | 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
@@ -263,6 +263,11 @@ não podem mudar.
 - `comparar_proporcoes()` tem 17 argumentos e `relacionar_variaveis()`, 15: ver se as contagens e o
   McNemar pedem função própria, como a correlação e a PERMANOVA já ganharam.
 - `grafico_dispersao()` e `grafico_medias()` têm 18 argumentos cada: ver quais só valem para uma análise.
+- `modelar_superficie()` procura a região de confiança do ponto ótimo numa grade de passos de 0,025 (1/80 da faixa de
+  cada preditor). Quando o erro é muito pequeno, a região cabe em poucos passos e os limites saem estreitos demais. Numa
+  simulação de 200 ensaios 3 × 3 com 3 repetições, em que ela tinha uns poucos passos, o intervalo de um dos fatores cobriu o ótimo em
+  menos de 10% das vezes; com erro cinco vezes maior, em 94% e 98%. A estimativa do ponto não muda. Corrigir pede uma
+  grade mais fina em volta do ponto, e muda números: decidir com o professor.
 - A ClaRa recusa grupos com hífen no nome, e um conjunto de exemplo tem sítios assim (OP-CR). Desde a sessão 22 a
   tela avisa e diz como trocar; ver se a ClaRa pode aceitar o hífen.
 - `exportacao_comunicacao.R` ainda tem uns 7824 linhas, depois de perder o exportador antigo: dividir por
@@ -573,46 +578,17 @@ não podem mudar.
 - 28/12/2026, por decisão do professor, os itens "em construção" do Laboratório e os três de Mapear e Analisar **saíram
   do menu até a 1.1** (Trilha 0.3.54). O código ficou guardado, e `test_menu_sem_construcao.R` confere que o menu só
   mostra o que funciona.
-- **Próxima: sessão 23A,** planejar um experimento para superfície de resposta. Prompt da sessão:
-
-```text
-Sessão 23A: Planejar superfície de resposta
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 23A: Planejar superfície de resposta".
-
-Leia TRILHA/docs/PLANO_V1.md, TRILHA/docs/SUPERFICIE_DE_RESPOSTA.md (a decisão de 28/12/2026) e
-TRILHA/docs/PLANEJAR_E_LABORATORIO.md e siga a rotina de uma sessão. Ela cria um desenho só no menu "Planejando sua
-Pesquisa": o fatorial 3 × 3 com repetições, para dois fatores numéricos. Composto central, Box-Behnken, fracionados e
-três ou mais fatores não entram.
-
-Os meus testes ficam para o fim da fila: não espere por eles.
-
-O que a tela faz:
-1. para cada fator, pede nome, unidade, menor e maior valor; o do meio sai sozinho. Pede também as repetições, 2 ou
-   mais, a resposta e a semente. Use o sorteio do fatorial, gerar_delineamento_fatorial();
-2. mostra o croqui, a planilha de coleta e a ficha, como nos outros. Na planilha, os níveis são números, e não A1, A2;
-3. explica como escolher a faixa, com o ótimo esperado no meio; que cada repetição é outra unidade sorteada (outro
-   tanque), e não outra medida do mesmo tanque; e que o ótimo se confirma com um novo ensaio;
-4. indica a análise "Superfície de Resposta", com a falta de ajuste marcada, pelo registro
-   modules/planejamento_analises.R. A ficha não precisa chegar à análise.
-
-Inclua o desenho na escolha do delineamento, com uma pergunta que separe quem quer comparar combinações de quem
-procura a melhor combinação de dois valores numéricos. Os outros caminhos não mudam.
-
-Testes: a mesma semente repete o sorteio, na tela e no código; cada combinação aparece o mesmo número de vezes; a
-planilha preenchida passa pela importação sem ponto a corrigir; e, com resposta simulada (e declarada assim) com ótimo
-conhecido, modelar_superficie() recupera esse ótimo e testa a falta de ajuste. Acrescente o desenho aos testes da
-sessão 23 (caminhos e planilhas). Os números das análises não mudam.
-
-A figura em 3D só entra se eu já tiver enviado o meu script: me pergunte por ele no começo e, sem resposta, siga sem ela.
-
-Faça o máximo sem me esperar. Antes de fechar, revise as contas e veja cada tela no navegador, também em janela
-estreita. Tudo em português do Brasil.
-
-Para fechar: testes passando, commits, plano atualizado e um roteiro curto para eu testar. O prompt da sessão 23B já
-está no PLANO_V1.md: ajuste só o que esta sessão mudou. Pergunte antes de enviar ao GitHub.
-```
-
-- **Depois, sessão 23B.** Prompt:
+- 28/12/2026, **sessão 23A feita** (Trilha 0.3.55, ClaRa 0.43.0, sem mudança nela): planejar um experimento para
+  superfície de resposta. Como ficou, em `SUPERFICIE_DE_RESPOSTA.md`; o teste do professor, em
+  `testes/TESTE_PLANEJAR_SUPERFICIE.md`. Em resumo:
+  - tela nova em Planejando sua Pesquisa, "Fatorial 3 × 3 (Superfície)", com o sorteio do fatorial, três valores por
+    fator e níveis numéricos na planilha;
+  - a escolha do delineamento ganhou a pergunta "comparar combinações ou procurar a melhor?", só para dois fatores
+    sem blocos: são 13 percursos e 11 delineamentos;
+  - com resposta simulada, a planilha sorteada devolve o ótimo conhecido e a falta de ajuste é testada;
+  - de passagem, em todos os planejamentos: o artigo da resposta sai da primeira palavra ("o ganho de massa"), e a
+    tabela da ficha está em português.
+- **Próxima: sessão 23B.** Prompt:
 
 ```text
 Sessão 23B: Planejar um acompanhamento no tempo
