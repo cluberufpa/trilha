@@ -86,6 +86,7 @@ source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 source("modules/registro_variantes.R", encoding = "UTF-8")
 source("modules/mod_planejamento_observacional.R")
 source("modules/mod_n_poder.R", encoding = "UTF-8")
+source("modules/mod_monitoramento.R", encoding = "UTF-8")
 source("modules/mod_conceitos_coleta.R", encoding = "UTF-8")
 source("modules/mod_nonparametric.R", encoding = "UTF-8")
 source("modules/mod_qui_quadrado.R", encoding = "UTF-8")
@@ -623,6 +624,10 @@ ui <- page_navbar(
     planejamento_observacional_painel("longitudinal", sob_demanda = TRUE),
     planejamento_observacional_painel("gradiente", sob_demanda = TRUE),
     planejamento_observacional_painel("impacto", sob_demanda = TRUE),
+    painel_sob_demanda("monitoramento",
+      title = "Monitoramento (Séries Temporais)", icon = icon("chart-line"),
+      conteudo = function() mod_monitoramento_ui("monitoramento")
+    ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Delineamentos experimentais")),
     painel_sob_demanda("experimental_dic",
       title = "DIC (Inteiramente Casualizado)",
@@ -3710,6 +3715,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
       )
     })
   })
+  iniciar_sob_demanda("monitoramento", function() mod_monitoramento_server("monitoramento"))
   for (tipo in names(catalogo_delineamentos_observacionais())) local({
     chave <- tipo
     iniciar_sob_demanda(paste0("obs_", chave), function() {

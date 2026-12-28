@@ -54,6 +54,16 @@ planejamento_analises <- function(plano, variante = NULL) {
       dois_eixos = list(a("O efeito de um gradiente muda com o outro, ou há curva", "Superfície de Resposta"),
         a("Os dois gradientes somam os seus efeitos", "Linear Múltipla")),
       list(a("A relação é uma reta", "Linear Simples"), curva, contagem)),
+    # A tendência entra na Trilha na sessão 23C; até lá, a tela diz que ela falta.
+    monitoramento = c(
+      list(a("Ver a série inteira, antes de qualquer conta", "Linhas para eixo ordenado", "Ponha a data no eixo horizontal.")),
+      switch(variante %||% "unica",
+        paralelas = list(a("Comparar dois ou mais grupos de pontos, com um valor por ponto, como a média do período", c("Teste t de Student", "ANOVA de um fator"),
+          "Calcule esse valor antes: cada ponto conta uma vez, e cada grupo precisa de pelo menos dois pontos.")),
+        covariavel = list(a("Ver a resposta e a covariável juntas", "Dispersão e tendência", "É só para olhar."),
+          a("Testar se a resposta acompanha a covariável", character(), "A Trilha ainda não faz essa análise para séries. A correlação e a reta comuns tratam cada data como independente e enganam quando as duas têm o mesmo ciclo do ano."))),
+      list(a("Saber se a resposta aumenta ou diminui ao longo do tempo", character(),
+        "A Trilha ainda não faz essa análise. Não use a Linear Simples no lugar: ela não desconta a época do ano e trata cada data como independente."))),
     impacto = switch(variante %||% "baci",
       ba = list(a("Um valor antes e um depois em cada unidade", c("Teste t de Student", "Wilcoxon (pareado)"), "No teste t, escolha a forma pareada.")),
       ci = list(a("Uma resposta por área", "Teste t de Student"),
@@ -81,6 +91,7 @@ planejamento_menus <- function() c(
   "Mann-Whitney (2 grupos)" = "Testes Não Paramétricos", "Wilcoxon (pareado)" = "Testes Não Paramétricos",
   "Kruskal-Wallis (k grupos)" = "Testes Não Paramétricos", "Friedman (k grupos pareados)" = "Testes Não Paramétricos",
   "Qui-quadrado de independência" = "Frequências e Proporções",
+  "Linhas para eixo ordenado" = "Explorar e Visualizar", "Dispersão e tendência" = "Explorar e Visualizar",
   "Linear Simples" = "Regressões Lineares e MLG", "Linear Múltipla" = "Regressões Lineares e MLG",
   "Superfície de Resposta" = "Regressões Lineares e MLG", "Poisson e Binomial Negativa" = "Regressões Lineares e MLG",
   "Descobrindo o Modelo" = "Regressão Não Linear", "PERMANOVA (várias respostas)" = "Estatística Multivariada")
@@ -94,7 +105,7 @@ planejamento_analises_ui <- function(plano, variante = NULL) {
     style = "border:1px solid #b9d7d8;border-left:4px solid #2E7D8F;border-radius:8px;background:#f1f8f8;padding:9px 12px;margin:0 0 12px;font-size:13px;line-height:1.4;",
     shiny::strong(class = "plano-analises-titulo", style = "color:#0F3B5F;", shiny::icon("calculator"), " Depois da coleta, na Trilha"),
     shiny::tags$ul(style = "margin:4px 0 0;padding-left:18px;", lapply(itens, function(item) shiny::tags$li(
-      item$quando, ": ",
+      paste0(item$quando, ": "),
       if (length(item$telas)) shiny::tagList(lapply(seq_along(item$telas), function(i) shiny::tagList(
         if (i > 1L) " ou ", shiny::tags$b(.noWS = "after", title = paste0("Menu ", menus[[item$telas[[i]]]]), item$telas[[i]]))), ". "),
       item$nota))))

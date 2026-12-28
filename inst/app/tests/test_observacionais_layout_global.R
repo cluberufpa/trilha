@@ -15,3 +15,9 @@ for (tipo in names(catalogo_delineamentos_observacionais())) {
 }
 stopifnot(identical(obs_tabela_opcoes()$scrollX, FALSE), obs_tabela_opcoes()$pageLength == 10L)
 source("inst/app/tests/test_transversal_definicoes_ui.R", encoding = "UTF-8")
+source("inst/app/modules/mod_monitoramento.R", encoding = "UTF-8")
+doc_mon <- xml2::read_html(htmltools::renderTags(mod_monitoramento_ui("monitoramento"))$html)
+stopifnot(length(xml2::xml_find_all(doc_mon, "//*[@data-obs-delineamento='monitoramento']")) == 1L)
+ids_mon <- xml2::xml_attr(xml2::xml_find_all(doc_mon, "//*[@id]"), "id")
+stopifnot(!anyDuplicated(ids_mon), all(paste0("monitoramento-metodologia_",c("esquerda","direita")) %in% ids_mon))
+cat("OK: monitoramento integrado ao mesmo componente, com IDs únicos.\n")

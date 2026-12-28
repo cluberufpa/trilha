@@ -1,7 +1,7 @@
 # Os atalhos do caminho abrem destinos conhecidos sem responder ao guia.
 library(shiny)
 source("inst/app/modules/registro_variantes.R", encoding = "UTF-8")
-for (item in list(c("longitudinal_plano.R", "variantes_longitudinal"))) {
+for (item in list(c("longitudinal_plano.R", "variantes_longitudinal"), c("mod_monitoramento.R", "variantes_monitoramento"))) {
   for (expressao in parse(file.path("inst/app/modules", item[[1]]), encoding = "UTF-8")) {
     if (is.call(expressao) && identical(expressao[[1]], as.name("<-")) && identical(expressao[[2]], as.name(item[[2]]))) eval(expressao)
   }

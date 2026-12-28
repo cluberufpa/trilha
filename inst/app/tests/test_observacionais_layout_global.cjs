@@ -17,8 +17,9 @@ const designs=[
  {menu:'Transversal comparativo',id:'obs_transversal_comparativo',input:'tipo_transversal',variants:['um_fator','dois_fatores','sitios_categorias','tempo_fator']},
  {menu:'Longitudinal Comparativo',id:'obs_longitudinal',variants:['longitudinal']},
  {menu:'Estudo de gradiente',id:'obs_gradiente',input:'tipo_gradiente',variants:['continuo','dois_eixos','faixas']},
- {menu:'Estudos de impacto',id:'obs_impacto',input:'tipo_impacto',variants:['ci','ba','baci']}
-];
+ {menu:'Estudos de impacto',id:'obs_impacto',input:'tipo_impacto',variants:['ci','ba','baci']},
+ {menu:'Monitoramento',id:'monitoramento',nav:'abas',variants:['mensal','diaria','semanal','quinzenal']}
+].filter(d=>!process.argv.includes('--only-monitoramento')||d.id==='monitoramento');
 async function run(zoom){
  const profile=fs.mkdtempSync(path.join(out,'perfil-'+Math.round(zoom*100)+'-'));fs.mkdirSync(path.join(profile,'Default'),{recursive:true});
  fs.writeFileSync(path.join(profile,'Default','Preferences'),JSON.stringify({partition:{default_zoom_level:{x:Math.log(zoom)/Math.log(1.2)}}}));
@@ -76,6 +77,12 @@ async function run(zoom){
     }
     await mainLinks().filter({hasText:'Tipo'}).click();
     if(design.input)await page.locator('#'+design.id+'-'+design.input).selectOption(variant);
+    if(design.id==='monitoramento'){
+     await mainLinks().filter({hasText:'Definições'}).click();
+     await root.getByRole('tab',{name:'Tempo e calendário',exact:true}).click();
+     await page.locator('#monitoramento-frequencia input[value='+variant+']').check();await idle();
+     await mainLinks().filter({hasText:'Tipo'}).click();
+    }
     await idle();
     if(variant==='tempo_fator'){
      await root.getByRole('tab',{name:'Definições'}).click();
@@ -91,12 +98,12 @@ async function run(zoom){
       if(sub)await root.locator('ul.nav:not([id$="-etapas"]):not([id$="-abas"]):visible >li >a').filter({hasText:sub}).click();
       await idle();
       if(main==='Desenho'){
-       const plot=design.id==='obs_transversal_comparativo'?'esquema_transversal':'desenho_observacional';
+       const plot=design.id==='monitoramento'?({'Estrutura da série':'desenho','Calendário anual':'calendario','Visitas por local':'desenho_locais'})[sub]:design.id==='obs_transversal_comparativo'?'esquema_transversal':'desenho_observacional';
        await page.locator('#'+design.id+'-'+plot+' >img').waitFor({state:'visible'});
-       await page.locator('#'+design.id+'-resumo_desenho_layout p').first().waitFor({state:'visible'});
+       if(design.id!=='monitoramento')await page.locator('#'+design.id+'-resumo_desenho_layout p').first().waitFor({state:'visible'});
       }
       if(main==='Tabelas de coleta')await root.locator('[data-planejamento-layout="amplo"] table:visible').first().waitFor();
-      if(sub==='Metodologia'&&design.id!=='obs_transversal_comparativo')await page.locator('#'+design.id+'-'+'texto_metodologia_parte1'+' p').first().waitFor({state:'visible'});
+      if(sub==='Metodologia'&&design.id!=='obs_transversal_comparativo')await page.locator('#'+design.id+'-'+(design.id==='monitoramento'?'metodologia_esquerda':'texto_metodologia_parte1')+' p').first().waitFor({state:'visible'});
       const name=[design.id,variant,main,sub].filter(Boolean).join(' / ');await check(name);
       if(variant===design.variants[0])await shot([design.id,main,sub].filter(Boolean).join('-').replace(/[^\p{L}\p{N}-]/gu,'_'));
      }
@@ -139,6 +146,15 @@ async function run(zoom){
     assert.ok(await enlarged.evaluate(img=>img.naturalWidth>0));
     await page.locator('.obs-layout-desenho-dialogo[open] button').click();
     console.log(Math.round(zoom*100)+'% '+design.id+' adicionais, janela, sidebar e ampliação OK');
+   }
+  }
+  if(process.argv.includes('--only-monitoramento')){
+   for(const [menu,id] of [['Transversal comparativo','obs_transversal_comparativo'],['Longitudinal Comparativo','obs_longitudinal'],['Estudo de gradiente','obs_gradiente'],['Estudos de impacto','obs_impacto']]){
+    await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua Pesquisa'}).click();
+    await page.locator('.trilha-flyout-item').filter({hasText:menu}).click();
+    await page.locator('#'+id+'-etapas >li >a').filter({hasText:'Tipo'}).click();await idle();
+    if(id==='obs_transversal_comparativo')await page.locator('#'+id+'-variante_esquema figure >svg:visible').waitFor();
+    await check(id+' / revisão final / Tipo');await shot(id+'-Tipo');
    }
   }
   assert.deepEqual(errors,[]);

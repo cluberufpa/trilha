@@ -1,6 +1,6 @@
 ---
 name: refinar-delineamentos-catalyser
-description: Refinar telas, navegação e apresentação dos delineamentos da Trilha/CatalyseR, incluindo observacionais e experimentais, preservando os controles e contratos do planejamento. Usar ao ajustar layouts, desenhos ou tabelas de coleta desses módulos.
+description: Refinar telas, navegação e apresentação dos delineamentos da Trilha/CatalyseR, incluindo observacionais, monitoramento e experimentais, preservando os controles e contratos do planejamento. Usar ao ajustar layouts, desenhos ou tabelas de coleta desses módulos.
 ---
 
 # Refinar delineamentos da Trilha
@@ -86,7 +86,7 @@ altere contagens para resolver um problema de apresentação.
 ## Fontes e conferência
 
 Os módulos principais ficam em `inst/app/modules/mod_planejamento_observacional.R`,
-`mod_experimental_design.R`. As regras compartilhadas
+`mod_monitoramento.R` e `mod_experimental_design.R`. As regras compartilhadas
 estão em `inst/app/www/planejamento-observacional.css` e `.js`.
 
 Preserve IDs, nomes internos das abas, vínculos reativos e contratos de ficha,

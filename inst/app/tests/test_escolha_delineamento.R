@@ -2,7 +2,7 @@
 library(shiny)
 source("inst/app/modules/registro_variantes.R", encoding = "UTF-8")
 # Ler os catálogos canônicos sem carregar os motores dos módulos.
-for (item in list(c("longitudinal_plano.R", "variantes_longitudinal"))) {
+for (item in list(c("longitudinal_plano.R", "variantes_longitudinal"), c("mod_monitoramento.R", "variantes_monitoramento"))) {
   expressoes <- parse(file.path("inst/app/modules", item[[1]]), encoding = "UTF-8")
   for (expressao in expressoes) if (is.call(expressao) && identical(expressao[[1]], as.name("<-")) && identical(expressao[[2]], as.name(item[[2]]))) eval(expressao)
 }
@@ -42,9 +42,9 @@ stopifnot(sum(vapply(c(exemplos$experimental, exemplos$observacional), function(
 seguro <- as.character(pergunta1_texto_ui("**destaque** <script>alert(1)</script>"))
 stopifnot(grepl("<strong>destaque</strong>", seguro, fixed=TRUE),
   !grepl("<script>", seguro, fixed=TRUE), grepl("&lt;script&gt;", seguro, fixed=TRUE))
-stopifnot(length(mapa$observacional) == 4L, length(mapa$experimental) == 7L)
+stopifnot(length(mapa$observacional) == 5L, length(mapa$experimental) == 7L)
 stopifnot(identical(vapply(mapa$observacional, function(x) x$quantidade, integer(1)),
-  c(transversal=4L, longitudinal=3L, gradiente=4L, impacto=4L)))
+  c(transversal=4L, longitudinal=3L, gradiente=4L, impacto=4L, monitoramento=3L)))
 stopifnot(all(vapply(mapa$experimental, function(x) is.null(x$quantidade), logical(1))))
 for (caminho in percursos) {
   estado <- estado_escolha_delineamento(caminho)
@@ -60,7 +60,7 @@ esperado <- c(
   "experimental > uma > dois" = "dql",
   "observacional > impacto" = "impacto", "observacional > gradiente" = "gradiente",
   "observacional > grupos > mesmas" = "longitudinal", "observacional > grupos > novas" = "transversal",
-  "observacional > tempo > trajetorias" = "longitudinal", "observacional > tempo > novas" = "transversal")
+  "observacional > tempo > trajetorias" = "longitudinal", "observacional > tempo > serie" = "monitoramento", "observacional > tempo > novas" = "transversal")
 obtido <- stats::setNames(vapply(percursos, function(p) estado_escolha_delineamento(p)$atual, character(1)),
   vapply(percursos, function(p) paste(vapply(p, function(r) r$opcao, character(1)), collapse = " > "), character(1)))
 stopifnot(setequal(names(obtido), names(esperado)), identical(obtido[names(esperado)], esperado))
@@ -76,7 +76,7 @@ for (id in names(resultados)) {
 }
 alvo <- NULL
 shiny::testServer(mod_escolha_delineamento_server, args = list(on_abrir = function(x) alvo <<- x), {
-  # O mapa abre os onze módulos sem responder nem preencher o planejamento.
+  # O mapa abre os doze módulos sem responder nem preencher o planejamento.
   for (grupo in names(resultados)) {
     session$setInputs(abrir_grupo = grupo)
     stopifnot(identical(alvo, resultados[[grupo]]$alvo), estado()$atual == "inicio", length(caminho()) == 0L)
@@ -107,4 +107,4 @@ shiny::testServer(mod_escolha_delineamento_server, args = list(on_abrir = functi
   session$setInputs(acao="reiniciar")
   stopifnot(estado()$atual == "inicio", length(caminho()) == 0L)
 })
-cat("OK:", length(percursos), "percursos, 11 destinos, candidatos, revisão, evento obsoleto, reinício, apoio e navegação direta pelo mapa.\n")
+cat("OK:", length(percursos), "percursos, 12 destinos, candidatos, revisão, evento obsoleto, reinício, apoio e navegação direta pelo mapa.\n")

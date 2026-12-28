@@ -4,6 +4,7 @@ library(shiny)
 `%||%` <- function(a, b) if (is.null(a) || !length(a)) b else a
 for (m in c("planejamento_analises.R", "registro_variantes.R", "mod_conceitos_coleta.R"))
   source(file.path("inst/app/modules", m), encoding = "UTF-8")
+source("inst/app/modules/mod_monitoramento.R", encoding = "UTF-8")
 
 # O menu, lido do próprio app.R: cada nav_menu e os títulos dentro dele.
 app <- parse("inst/app/app.R", encoding = "UTF-8", keep.source = FALSE)
@@ -28,7 +29,7 @@ for (tela in names(indicadas)) {
   if (!indicadas[[tela]] %in% onde) stop(tela, " está em ", onde, ", e não em ", indicadas[[tela]])
 }
 variantes <- list(transversal = names(variantes_transversal()), gradiente = names(variantes_gradiente()),
-  impacto = names(variantes_impacto()), longitudinal = NA, dic = NA, dbc = NA, dql = NA, fatorial = NA, superficie = NA, fatorial_dbc = NA, split_plot = NA)
+  impacto = names(variantes_impacto()), monitoramento = names(variantes_monitoramento()), longitudinal = NA, dic = NA, dbc = NA, dql = NA, fatorial = NA, superficie = NA, fatorial_dbc = NA, split_plot = NA)
 usadas <- character()
 for (plano in names(variantes)) for (v in variantes[[plano]]) {
   itens <- planejamento_analises(plano, if (!is.na(v)) v)
@@ -40,6 +41,9 @@ for (plano in names(variantes)) for (v in variantes[[plano]]) {
   html <- as.character(planejamento_analises_ui(plano, if (!is.na(v)) v))
   stopifnot(grepl("Depois da coleta, na Trilha", html, fixed = TRUE))
 }
+# Até a sessão 23C, a tela diz que a tendência no tempo ainda não está na Trilha.
+for (v in variantes$monitoramento) stopifnot(any(vapply(planejamento_analises("monitoramento", v),
+  function(i) !length(i$telas) && grepl("ao longo do tempo", i$quando) && grepl("ainda não faz", i$nota), logical(1))))
 stopifnot(setequal(usadas, names(indicadas)))
 stopifnot(length(planejamento_analises("inexistente")) == 0L, is.null(planejamento_analises_ui("inexistente")))
 stopifnot(identical(vapply(c("DIC", "DBC", "DQL", "fatorial", "superficie", "split_plot"), planejamento_id_experimental, character(1), USE.NAMES = FALSE),

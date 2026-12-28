@@ -151,7 +151,7 @@ arvore_escolha_delineamento <- function() {
         impacto = opcao_escolha("Avaliar o efeito de um evento ou intervenção", "Por exemplo, mudanças após uma dragagem, comparando antes e depois e/ou áreas de referência.", "impacto"),
         gradiente = opcao_escolha("Relacionar a resposta a um gradiente", "Gradiente é uma variação ordenada, como salinidade, profundidade ou distância de uma fonte.", "gradiente"),
         grupos = opcao_escolha("Comparar grupos ou ambientes", "Por exemplo, comparar o crescimento das ostras entre estuários ou medidas entre espécies.", "obs_unidades"),
-        tempo = opcao_escolha("Entender a evolução ao longo do tempo", "Por exemplo, acompanhar o crescimento das mesmas mesas ou comparar estações do ano com novas coletas.", "obs_tempo"))),
+        tempo = opcao_escolha("Entender a evolução ao longo do tempo", "Por exemplo, acompanhar o crescimento das mesmas mesas comparar estações do ano com novas coletas ou seguir a captura mensal de um porto.", "obs_tempo"))),
     obs_unidades = list(etapa = "Organização da comparação", titulo = "Você vai medir novamente as mesmas unidades?",
       ajuda = "Unidade é aquilo que você acompanha ou compara: uma mesa de ostras, um indivíduo ou um ponto de coleta, conforme a pergunta.",
       nota = "Ter várias datas não basta para ser longitudinal. É preciso preservar a identidade da unidade acompanhada.",
@@ -159,10 +159,11 @@ arvore_escolha_delineamento <- function() {
         mesmas = opcao_escolha("Sim, as mesmas unidades identificadas", "Volto às mesmas mesas de ostras, por exemplo, e comparo sua evolução entre ambientes.", "longitudinal"),
         novas = opcao_escolha("Não, cada unidade será medida uma vez", "Comparo os grupos em uma ocasião ou uso novas unidades a cada data, sem seguir as anteriores.", "transversal"))),
     obs_tempo = list(etapa = "Papel do tempo", titulo = "O que você pretende acompanhar?",
-      ajuda = "Trajetória é a sequência de medidas da mesma unidade. Sem voltar às mesmas unidades, cada data é uma nova amostra.",
-      nota = "Uma série longa de um só indicador, como a captura mensal, é uma série temporal: pede planejamento e análise próprios, que a Trilha não faz.",
+      ajuda = "Trajetória é a sequência de medidas da mesma unidade. Série temporal é a sequência de um indicador num mesmo ponto, como a captura mensal de um porto. Sem voltar às mesmas unidades, cada data é uma nova amostra.",
+      nota = "Conte as unidades e as ocasiões. Várias unidades em poucas ocasiões: longitudinal. Um ou poucos pontos em muitas ocasiões seguidas: monitoramento. Mais datas não são mais locais.",
       opcoes = list(
-        trajetorias = opcao_escolha("Trajetórias das mesmas unidades", "Comparar sua evolução entre categorias, preservando os identificadores.", "longitudinal"),
+        trajetorias = opcao_escolha("Várias unidades, em poucas ocasiões", "Por exemplo, 12 mesas de ostras medidas 4 vezes. Comparo a trajetória das mesmas unidades, entre elas ou entre grupos.", "longitudinal"),
+        serie = opcao_escolha("Um ou poucos pontos, em muitas ocasiões seguidas", "Por exemplo, a captura de um porto, mês a mês, por cinco anos. Quero saber se a série sobe, desce ou repete um ciclo.", "monitoramento"),
         novas = opcao_escolha("Grupos em datas distintas, com novas unidades", "Comparar ocasiões sem acompanhar as mesmas unidades.", "transversal"))),
     exp_escalas = list(etapa = "Aplicação dos tratamentos", titulo = "Os tratamentos serão aplicados em uma ou duas escalas?",
       ajuda = "Pense em onde cada condição é aplicada: ao tanque inteiro ou também a subdivisões dentro dele. Fator é a característica que você varia, como ração ou manejo.",
@@ -219,6 +220,10 @@ resultados_escolha_delineamento <- function() {
       "Sua pergunta investiga uma intervenção ou mudança ambiental observada.",
       "Avaliar mudanças associadas à dragagem, com áreas de referência e campanhas.",
       "A disponibilidade de referências e de dados anteriores orientará o subtipo. Diferenças preexistentes limitam conclusões causais.", "observacional"),
+    monitoramento = resultado("Monitoramento · séries temporais", "Monitoramento (Séries Temporais)",
+      "Você volta a um ou poucos pontos em muitas ocasiões seguidas, e a pergunta é sobre a evolução da série.",
+      "Acompanhar todo mês, por cinco anos, a captura por viagem num porto.",
+      "A unidade é o ponto: 60 meses num porto não são 60 locais. Mantenha o método, o esforço e o calendário, porque uma mudança neles parece uma tendência.", "observacional"),
     dic = resultado("DIC · inteiramente casualizado", "DIC (Inteiramente Casualizado)",
       "Você aplica um fator a unidades comparáveis, com distribuição inteiramente ao acaso.",
       "Sortear três rações entre tanques independentes sob condições semelhantes.",
@@ -283,7 +288,8 @@ catalogo_mapa_delineamentos <- function() {
       transversal = grupo("Transversal comparativo", "variantes_transversal"),
       longitudinal = grupo("Longitudinal comparativo", "variantes_longitudinal"),
       gradiente = grupo("Estudo de gradiente", "variantes_gradiente"),
-      impacto = grupo("Estudos de impacto", "variantes_impacto")),
+      impacto = grupo("Estudos de impacto", "variantes_impacto"),
+      monitoramento = grupo("Monitoramento", "variantes_monitoramento")),
     experimental = list(
       dic = grupo("DIC · inteiramente casualizado"), dbc = grupo("DBC · blocos casualizados"), dql = grupo("DQL · quadrado latino"),
       fatorial = grupo("Fatorial em DIC"), superficie = grupo("Superfície de resposta"), fatorial_dbc = grupo("Fatorial em DBC"), split_plot = grupo("Parcelas subdivididas")))
@@ -344,7 +350,7 @@ painel_escolha_delineamento <- function(estado, id = "escolha-pergunta1") {
         if (primeira) pergunta1_ui(id) else shiny::tagList(
         shiny::h3(class = "escolha-foco", tabindex = "-1", if (concluido) resultado$titulo else no$titulo),
         shiny::p(class = "escolha-ajuda", texto_escolha_destaque(if (concluido) resultado$motivo else no$ajuda,
-          c("Tratamento", "Unidade", "Trajetória", "Fator", "Blocar",
+          c("Tratamento", "Unidade", "Trajetória", "Série temporal", "evolução da série", "Fator", "Blocar",
             "grupos preexistentes", "unidades identificadas", "variação ordenada", "mudança ambiental observada",
             "um fator", "dois fatores", "dois valores numéricos", "duas fontes de variação", "duas escalas"))),
         if (!concluido && !is.null(no$exemplo)) shiny::div(class = "escolha-conceito",
@@ -357,7 +363,7 @@ painel_escolha_delineamento <- function(estado, id = "escolha-pergunta1") {
           op <- no$opcoes[[id]]
           shiny::tags$button(type = "button", class = "escolha-opcao", `data-escolha-no` = estado$atual, `data-escolha-opcao` = id,
             shiny::strong(op$titulo), shiny::span(texto_escolha_destaque(op$texto,
-              c("Experimental", "Observacional", "Gradiente", "mesmas mesas", "novas unidades", "dentro de cada bloco", "todas as combinações"))),
+              c("Experimental", "Observacional", "Gradiente", "mesmas mesas", "novas unidades", "dentro de cada bloco", "todas as combinações", "poucas ocasiões", "muitas ocasiões"))),
             shiny::icon("arrow-right"))
         })) else shiny::tagList(
           shiny::div(class = "escolha-exemplo", shiny::strong("Por exemplo"),
@@ -365,7 +371,7 @@ painel_escolha_delineamento <- function(estado, id = "escolha-pergunta1") {
               c("mesmas mesas de ostras", "áreas de referência", "tanques independentes", "dentro de cada bloco", "seis condições", "subparcelas")))),
           shiny::div(class = "escolha-cuidado", shiny::strong("Ao planejar"),
             shiny::p(texto_escolha_destaque(resultado$cuidado,
-              c("UAs independentes", "mesma UA", "amplitude do gradiente", "Diferenças preexistentes", "Dependência temporal",
+              c("UAs independentes", "mesma UA", "A unidade é o ponto", "amplitude do gradiente", "Diferenças preexistentes", "Dependência temporal",
                 "unidade que recebe o tratamento independentemente", "Cada bloco completo", "deve coincidir",
                 "a interação", "interações com os bloqueios", "erros distintos", "todas as combinações")))),
           planejamento_analises_ui(estado$atual),

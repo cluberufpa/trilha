@@ -8,11 +8,11 @@ fs.mkdirSync(out, {recursive:true});
 const paths = [
  ['observacional','impacto'], ['observacional','gradiente'],
  ['observacional','grupos','mesmas'], ['observacional','grupos','novas'],
- ['observacional','tempo','trajetorias'], ['observacional','tempo','novas'],
+ ['observacional','tempo','trajetorias'], ['observacional','tempo','serie'], ['observacional','tempo','novas'],
  ['experimental','duas'], ['experimental','uma','um','um'], ['experimental','uma','um','dois'], ['experimental','uma','dois'],
  ['experimental','uma','nenhum','um'], ['experimental','uma','nenhum','dois','comparar'], ['experimental','uma','nenhum','dois','melhor']
 ];
-const expected = ['Estudos de impacto','Estudo de gradiente','Longitudinal comparativo','Transversal comparativo','Longitudinal comparativo','Transversal comparativo','Parcelas subdivididas','DBC · blocos casualizados','Fatorial em DBC','DQL · quadrado latino','DIC · inteiramente casualizado','Fatorial em DIC','Superfície de resposta · fatorial 3 × 3'];
+const expected = ['Estudos de impacto','Estudo de gradiente','Longitudinal comparativo','Transversal comparativo','Longitudinal comparativo','Monitoramento · séries temporais','Transversal comparativo','Parcelas subdivididas','DBC · blocos casualizados','Fatorial em DBC','DQL · quadrado latino','DIC · inteiramente casualizado','Fatorial em DIC','Superfície de resposta · fatorial 3 × 3'];
 const report=[];
 const cases=process.argv[4] ? JSON.parse(process.argv[4]) : [[1606,900,1],[1366,768,1],[1280,720,1],[1366,768,.75]];
 (async()=>{
@@ -46,11 +46,11 @@ const cases=process.argv[4] ? JSON.parse(process.argv[4]) : [[1606,900,1],[1366,
    await geometry('inicio');
    assert.equal(await guide.locator('.pergunta1-abas [role=tab]').count(),3);
    assert.ok((await guide.locator('.pergunta1-abertura').innerText()).includes('Explore as abas antes de escolher.'));
-   assert.equal(await guide.locator('.escolha-mapa-no').count(),10);
-   assert.equal(await guide.locator('[data-mapa-ramo=observacional] .escolha-mapa-no').count(),4);
-   assert.equal(await guide.locator('[data-mapa-ramo=experimental] .escolha-mapa-no').count(),6);
-   assert.deepEqual(await guide.locator('[data-mapa-ramo=observacional] .escolha-mapa-numero').allTextContents(),['4','3','4','4']);
-   assert.deepEqual(await guide.locator('[data-mapa-ramo=experimental] .escolha-mapa-numero').allTextContents(),['—','—','—','—','—','—']);
+   assert.equal(await guide.locator('.escolha-mapa-no').count(),12);
+   assert.equal(await guide.locator('[data-mapa-ramo=observacional] .escolha-mapa-no').count(),5);
+   assert.equal(await guide.locator('[data-mapa-ramo=experimental] .escolha-mapa-no').count(),7);
+   assert.deepEqual(await guide.locator('[data-mapa-ramo=observacional] .escolha-mapa-numero').allTextContents(),['4','3','4','4','3']);
+   assert.deepEqual(await guide.locator('[data-mapa-ramo=experimental] .escolha-mapa-numero').allTextContents(),['—','—','—','—','—','—','—']);
    await p.screenshot({path:path.join(out,label+'-mapa-inicial.png')});
    // Abertura direta também funciona com teclado e conserva o percurso.
    const direct=guide.getByRole('button',{name:'Abrir Transversal comparativo',exact:true});
