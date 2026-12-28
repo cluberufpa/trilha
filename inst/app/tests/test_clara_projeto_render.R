@@ -39,6 +39,7 @@ suppressPackageStartupMessages({
   source(file.path("modules", "mod_escalonamentos.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_permanova.R"), encoding = "UTF-8")
   source(file.path("modules", "mod_regressao_multipla.R"), encoding = "UTF-8")
+  source(file.path("modules", "mod_superficie.R"), encoding = "UTF-8")
 })
 
 # O Quarto é a peça que gera o Word. Sem ele, a verificação não acontece, e
@@ -669,7 +670,31 @@ caso_multipla <- function(dados, resposta, preditores, arquivo, no_word, ..., re
     import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
 }
 
+# Superfície de resposta: o experimento com o máximo impreciso (artêmia), a sela, o ponto fora dos dados, a curva desnecessária,
+# a falta de ajuste e o máximo que se relata. O último usa dados SIMULADOS, só
+# para o teste: nenhum conjunto da ClaRa tem um máximo a relatar. O esperado é o
+# F da segunda ordem, direto do anova().
+artemia_eclosao <- as.data.frame(clara::carregar_dados("artemia_eclosao"))
+trutas_crescimento <- as.data.frame(clara::carregar_dados("truta_riacho_crescimento"))
+set.seed(19)
+tanques_simulados <- expand.grid(temperatura = c(20, 23, 26, 29, 32), salinidade = c(10, 15, 20, 25, 30), tanque = 1:3)
+tanques_simulados$sobrevivencia <- round(88 - .55 * (tanques_simulados$temperatura - 26.5)^2 -
+  .13 * (tanques_simulados$salinidade - 19)^2 + rnorm(75, 0, 4), 1)
+caso_superficie <- function(dados, resposta, preditores, arquivo, no_word, ..., no_script = NULL) {
+  p <- modifyList(list(resposta = resposta, preditores = preditores, rotulos = list(), titulo_grafico = "",
+    falta_de_ajuste = FALSE, autocorrelacao = FALSE, nivel_confianca = .95), list(...))
+  list(dados = dados, tela = superficie_clara_rodar, item = item_distancias("superficie", p),
+    esperado = function() {
+      d <- na.omit(dados[c(resposta, preditores)]); names(d) <- c("y", "a", "b")
+      anova(lm(y ~ a + b, d), lm(y ~ a + b + I(a^2) + I(b^2) + a:b, d))$F[2]
+    },
+    import_info = list(source = "local", file_name = arquivo), no_word = no_word, no_script = no_script)
+}
+
 rotas_info <- list(
+  superficie_clara = list(chamada = exportacao_superficie_clara_chamada,
+    figura = exportacao_superficie_clara_figura,
+    estatistica = "resultado$testes$f[2]", tabela = "Segunda ordem", resumo = "B de -1 a 1"),
   multipla_clara = list(chamada = exportacao_multipla_clara_chamada,
     figura = exportacao_multipla_clara_figura,
     estatistica = "resultado$ajuste$f", tabela = "IC 95%", resumo = "R² parcial"),
@@ -825,6 +850,26 @@ casos <- list(
       "2 ficaram de fora", distancia = "manhattan", padronizar = FALSE)
   ),
   # PERMANOVA: comparar_perfis().
+  # Superfície de resposta: modelar_superficie().
+  superficie_clara = list(
+    artemia = caso_superficie(artemia_eclosao, "eclosao_pct", c("fotoperiodo_h", "temperatura_c"), "artemia.xlsx",
+      "confiança", titulo_grafico = "Eclosão da artêmia por luz e temperatura",
+      rotulos = list(eclosao_pct = "Eclosão (%)", fotoperiodo_h = "Luz (horas por dia)", temperatura_c = "Temperatura (°C)"),
+      no_script = "avaliar_falta_de_ajuste = FALSE"),
+    sela = caso_superficie(solha_2008, "log_cpue_g", c("temperatura_fundo_c", "salinidade"), "solha.xlsx", "é uma sela",
+      rotulos = list(log_cpue_g = "ln(CPUE)", temperatura_fundo_c = "Temperatura do fundo (°C)", salinidade = "Salinidade"),
+      no_script = c("avaliar_falta_de_ajuste = FALSE", "grafico_contornos(")),
+    fora = caso_superficie(solha_2008, "log_cpue_g", c("oxigenio_dissolvido_mg_l", "profundidade_m"), "solha.xlsx",
+      "fica fora da região medida", autocorrelacao = TRUE, no_script = "avaliar_autocorrelacao"),
+    camaroes = caso_superficie(camarao_biometria, "peso_g", c("comprimento_cm", "cefalotorax_cm"), "camaroes.xlsx",
+      "falta de ajuste", falta_de_ajuste = TRUE, no_script = "avaliar_falta_de_ajuste = TRUE"),
+    trutas = caso_superficie(trutas_crescimento, "crescimento_especifico_pct_dia", c("racao_g", "massa_inicial_g"),
+      "trutas.xlsx", "o acaso da amostra", nivel_confianca = .99),
+    simulados = caso_superficie(tanques_simulados, "sobrevivencia", c("temperatura", "salinidade"), "simulados.xlsx",
+      "O ponto de máximo da superfície fica em Temperatura (°C) = 26,", falta_de_ajuste = TRUE,
+      titulo_grafico = "Dados simulados",
+      rotulos = list(sobrevivencia = "Sobrevivência (%)", temperatura = "Temperatura (°C)", salinidade = "Salinidade"))
+  ),
   # Regressão múltipla: modelar_resposta().
   multipla_clara = list(
     pinguins = caso_multipla(pinguins, "massa_g", c("comprimento_nadadeira_mm", "comprimento_bico_mm",

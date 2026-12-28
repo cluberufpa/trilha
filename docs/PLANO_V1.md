@@ -28,19 +28,19 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples, retas por grupo e regressão linear múltipla, logística binária, Poisson e binomial negativa, PCA, agrupamento hierárquico, k-means, PCoA, NMDS, PERMANOVA, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples, retas por grupo, regressão linear múltipla e superfície de resposta, logística binária, Poisson e binomial negativa, PCA, agrupamento hierárquico, k-means, PCoA, NMDS, PERMANOVA, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
 | **Vai para o Projeto R pelo molde antigo** | Nenhuma, desde a sessão 15 |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Só anunciado no menu** | Densidade, dependência espacial, ambiente nos pontos |
 
 ### O que falta levar para a ClaRa
 
-Eram 21 itens em 23/12/2026; com as sessões 1 a 18 prontas, não resta
+Eram 21 itens em 23/12/2026; com as sessões 1 a 19 prontas, não resta
 nenhum.
 
 Das análises construídas do zero, que o professor pôs na V1 em 24 e 26/12/2026, já estão
-prontas as parcelas subdivididas, o k-means, a PCoA, o NMDS, a PERMANOVA e a
-regressão linear múltipla. **Faltam duas:** o modelo de superfície de resposta e os polinômios ortogonais.
+prontas as parcelas subdivididas, o k-means, a PCoA, o NMDS, a PERMANOVA, a
+regressão linear múltipla e o modelo de superfície de resposta. **Falta uma:** os polinômios ortogonais.
 
 ## A fila
 
@@ -68,8 +68,8 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 16 | ~~k-means (análise nova)~~ (feita) | `formar_grupos(metodo = "kmeans")` |
 | 17 | ~~PERMANOVA, PCoA (métrico) e NMDS (não métrico) (análises novas)~~ (feita) | `comparar_perfis()` e `explorar_semelhancas(metodo = "pcoa"` ou `"nmds")` |
 | 18 | ~~Regressão linear múltipla (análise nova)~~ (feita) | verbo novo, `modelar_resposta()` |
-| 19 | Superfície de resposta, só o modelo (termos quadráticos e interação) | dentro de `modelar_resposta()`, ou função própria se a chamada ficar mais clara |
-| 20 | Fator com níveis numéricos (doses, densidades, temperaturas): polinômios ortogonais, com o efeito dividido em linear, quadrático e cúbico e o teste da falta de ajuste (análise nova). Junto, se couber, o F do desdobramento no fatorial | argumento em `comparar_medias()`, se couber |
+| 19 | ~~Superfície de resposta, só o modelo (termos quadráticos e interação)~~ (feita) | verbo novo, `modelar_superficie()`, com a figura nova `grafico_contornos()` |
+| 20 | Fator com níveis numéricos (doses, densidades, temperaturas): polinômios ortogonais, com o efeito dividido em linear, quadrático e cúbico e o teste da falta de ajuste (análise nova). Junto, se couber, o F do desdobramento no fatorial | argumento em `comparar_medias()`, ou função própria se a chamada ficar mais clara |
 
 ### Etapa 2: revisão geral
 
@@ -171,13 +171,13 @@ fila diz onde continuar.
   - Sem exagero: função muito parecida com outra não entra, e o nome segue a gramática da ClaRa.
   - *Referência de tamanho:* umas 50 funções ao fim, com folga para distribuir bem as análises. É
     uma referência, e não uma meta.
-  Saldo em 27/12/2026: 39 funções exportadas (14 de análise, 13 gráficos e 12 de apoio).
+  Saldo em 27/12/2026: 41 funções exportadas (15 de análise, 14 gráficos e 12 de apoio).
   O que deve ser rearrumado se anota em "O balanço geral" e se decide na sessão 25. No fim do
   projeto, o professor revisa todas, uma por uma.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
 - **Pacotes:** só CRAN, mais `clara`, `trilha` e, até a sessão 21, `EAPADados`.
-- **Dois arquivos grandes,** `exportacao_comunicacao.R` (10.439 linhas em 27/12/2026) e
+- **Dois arquivos grandes,** `exportacao_comunicacao.R` (10.641 linhas em 27/12/2026) e
   `mod_planejamento_observacional.R` (7.554), só se dividem na revisão geral, um
   de cada vez, sem mudar o comportamento.
 
@@ -250,6 +250,11 @@ não podem mudar.
 - A prévia da importação mostrou um alerta de coluna ausente numa troca de conjunto.
 - `exportacao_comunicacao.R` passou de 10 mil linhas: dividir por família de análise, sem mudar o
   comportamento.
+- `medir_efeito()`: em casos raros, a conta do pacote `effectsize` (`F_to_eta2()`) falha e devolve um
+  intervalo errado: com F(5, 12) = 79,42, o limite superior saiu 0,962, abaixo do próprio valor, 0,971. Em
+  1.500 sorteios, 2 divergiram. Atinge várias análises: ver se a ClaRa deve fazer essa conta sozinha.
+- `test_longitudinal_navegacao.R` falha de vez em quando (`!anyDuplicated(ids)`) e passa na rodada seguinte: o
+  Shiny sorteia o número de cada grupo de abas, e dois podem coincidir. A saída é dar um `id` próprio a elas.
 - Faltam os exercícios de revisão do professor das sessões 11 em diante.
 
 ## Andamento
@@ -459,68 +464,85 @@ não podem mudar.
   - a figura é `grafico_dispersao()`, com um painel por preditor e os outros na média;
   - o resultado é refeito com erro robusto e sem a linha que mais pesa, e o texto avisa se a conclusão muda.
   No Word de todas as análises, a figura e a sua legenda agora ficam na mesma página.
-- **Próxima: sessão 19,** superfície de resposta, só o modelo. Prompt da sessão:
+- 27/12/2026, **sessão 19 feita** (Trilha 0.3.49, ClaRa 0.42.0): superfície de resposta, da tela ao
+  Projeto R, com `modelar_superficie()` e a figura nova `grafico_contornos()`. As decisões e a
+  conferência estão em `SUPERFICIE_DE_RESPOSTA.md`. Em resumo:
+  - só dois preditores numéricos; o ajuste é de -1 a 1, e os coeficientes saem nas duas escalas;
+  - os testes têm ordem: a superfície, a curva, a interação e cada preditor inteiro;
+  - a falta de ajuste só se testa quando o pesquisador diz que as repetições são unidades separadas;
+  - o ponto estacionário só vai ao texto como ótimo se for máximo ou mínimo, cair onde há dados e a sua
+    região de confiança também; nos outros casos, o texto diz por que não;
+  - a figura fica em branco onde não há dados.
+  O professor aprovou um conjunto novo, `artemia_eclosao` (D65): eclosão por luz, temperatura e salinidade,
+  de Arun et al. (2017). É também candidato a exemplo do livro: a pergunta é simples, os 18 ensaios cabem
+  numa página, e o máximo quase em 24 h mostra o que não se pode afirmar. O caso de um máximo a relatar
+  continua só com dados simulados.
+- **Próxima: sessão 20,** polinômios ortogonais. Prompt da sessão:
 
 ```text
-Sessão 19: Superfície de resposta
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 19: Superfície de resposta".
+Sessão 20: Polinômios ortogonais
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 20: Polinômios ortogonais".
 
-Leia TRILHA/docs/PLANO_V1.md e TRILHA/docs/REGRESSAO_MULTIPLA.md e siga a rotina de uma sessão.
-Construa a superfície de resposta, só o modelo (dois preditores numéricos, com os termos quadráticos e
-a interação), da tela ao Projeto R em ClaRa, nesta ordem: ClaRa, tela, Projeto R e testes. É análise
-nova. O planejamento completo (composto central, Box-Behnken) fica para o projeto de quimiometria.
+Leia TRILHA/docs/PLANO_V1.md (a decisão 8 do professor) e TRILHA/docs/SUPERFICIE_DE_RESPOSTA.md e siga a
+rotina de uma sessão. Construa a análise de um fator com níveis numéricos (doses, densidades,
+temperaturas) por polinômios ortogonais, da tela ao Projeto R em ClaRa, nesta ordem: ClaRa, tela,
+Projeto R e testes. É análise nova. É a aula 17 da bioestatística: com níveis numéricos, a pergunta é a
+forma da resposta, e não quais médias diferem, e o Tukey não a responde.
 
 Decida e explique:
-1. onde entra na ClaRa: um argumento de modelar_resposta() ou uma função própria? Vale a chamada mais
-   fácil de entender;
-2. quantos preditores: só dois, ou três com o terceiro parado num valor; o que recusar (menos de três
-   valores diferentes num preditor, categorias, poucas linhas para seis coeficientes);
-3. a escala: centrar ou codificar de -1 a 1 para ajustar e devolver os coeficientes e o ótimo na
-   unidade do aluno;
-4. os testes, em ordem: o modelo; os termos de segunda ordem juntos (a curva é necessária?); a
-   interação; e a falta de ajuste, só quando há combinações repetidas;
-5. o ponto estacionário: máximo, mínimo ou sela, pelos autovalores; quando relatar e quando não
-   (fora da faixa medida, sela, curva sem evidência); se cabe um intervalo de confiança;
-6. a figura principal: contornos com os pontos medidos por cima, para se ver onde não há dado. Uma
-   função de figura nova só se nenhuma das que existem servir; nada de gráfico 3D como principal;
-7. os pressupostos e o ponto influente, reaproveitando a regressão múltipla;
-8. a leitura: não ler um coeficiente sozinho; previsão só onde há pontos; dados de campo descrevem, e
-   não otimizam;
-9. o que se reaproveita da tela, do motor e do molde da múltipla sem copiar, e onde a tela da múltipla
-   e a da polinomial devem apontar para esta.
+1. onde entra na ClaRa: argumento de comparar_medias(), que já tem 23, ou função própria? Vale a chamada
+   mais fácil de entender;
+2. os delineamentos: DIC e DBC. O fatorial com doses e o F do desdobramento, só se couberem;
+3. os testes: a ANOVA com o efeito do fator dividido em linear, quadrático e cúbico, todos com o erro da
+   ANOVA, e a falta de ajuste (o que sobra dos níveis depois do grau escolhido);
+4. quem escolhe o grau, e como: a escolha vai escrita na chamada; a tela pode ter um automático, com a
+   regra à vista. Com 3 níveis, o grau 2 passa pelas três médias, e não há falta de ajuste a testar;
+5. níveis com espaços ou repetições desiguais (0, 10, 50): os coeficientes de tabela não servem; conferir
+   com poly() e com contrastes calculados para os níveis;
+6. a dose de máxima ou mínima resposta: só com evidência da curva e dentro da faixa testada, com
+   intervalo. Reaproveitar o que a polinomial e a superfície já fazem;
+7. a figura: as médias com a curva escolhida, se possível com uma figura que já existe;
+8. os pressupostos e o tamanho de efeito, reaproveitando a ANOVA; o que recusar (menos de 3 níveis,
+   níveis que são categorias, uma unidade por nível);
+9. a diferença para a polinomial de "Regressão Não Linear" (que não usa o erro entre repetições) e para o
+   Tukey, e onde as telas da ANOVA e da polinomial apontam para esta.
 
-Falta um conjunto. Nenhum dos 48 da ClaRa tem dois fatores numéricos cruzados, com três ou mais níveis
-cada, que é o caso clássico. Procure primeiro um experimento real de pesca, aquicultura ou tecnologia do
-pescado com os dados abertos (licença que permita redistribuir) e traga a ficha para eu aprovar antes de
-pôr na ClaRa. Se não houver, use os quatro abaixo e diga o que ficou sem exemplo. Não invente dados sem
-dizer que são simulados.
+O exemplo da aula (conversão alimentar em 98 dias) parece ser de medidas repetidas, com o tempo no lugar da
+dose: confira, e use como principal um experimento com doses sorteadas.
 
-Conjuntos conferidos no R comum (lm com a, b, a:b, a² e b², só linhas completas; F dos três termos de
-segunda ordem contra o modelo de retas):
-- solha_baltico_2008_t4 (179): log_cpue_g por temperatura_fundo_c e salinidade. R² de 0,426 para 0,590;
-  F(3, 173) 22,96, p < 0,001; interação p < 0,001. O ponto estacionário (12,95 °C; 10,18) cai dentro da
-  faixa, mas é uma SELA (autovalores 0,255 e -0,159): é o caso para não relatar um ótimo.
-- solha_baltico_2008_t4 (179): log_cpue_g por oxigenio_dissolvido_mg_l e profundidade_m. R² de 0,602
-  para 0,637; F(3, 173) 5,41, p 0,001. É máximo, mas em 10,73 mg/l, e a faixa vai até 8,12: é o caso do
-  ótimo fora dos dados. Nenhum dos três termos conta sozinho (p de 0,16 a 0,76), só juntos.
-- camarao_vannamei_biometria (148): peso_g por comprimento_cm e cefalotorax_cm. R² de 0,934 para 0,954;
-  F(3, 142) 21,07, p < 0,001; falta de ajuste F(121, 21) 0,84, p 0,729 (há 21 linhas repetidas). É sela
-  fora da faixa. Confira se a linha 65 ainda pesa muito com a curva no modelo.
-- truta_riacho_crescimento (69): crescimento_especifico_pct_dia por racao_g e massa_inicial_g. R² de
-  0,507 para 0,535; F(3, 63) 1,30, p 0,28; falta de ajuste F(57, 6) 0,42, p 0,958; resíduos bons. É o caso em
-  que a curva não é necessária. A ração tem 7 valores, mas a temperatura muda junto com ela (15 e 22 °C),
-  e os peixes vivem em tanques: as linhas não são independentes.
-A falta de ajuste na solha dá F enorme com só 4 a 7 graus de liberdade de repetição: são arrastos quase
-iguais, e não repetições de verdade. Decida como não enganar o aluno nesse caso.
+Conjuntos conferidos no R comum (aov e poly, com o erro da ANOVA):
+- tilapia_microalgas, controle e Nannochloropsis (0, 25 e 50% de substituição, 3 tanques cada, n 9):
+  - sobrevivencia_pct (61,1; 87,0; 85,2): F(2, 6) 36,60, p < 0,001; linear F(1, 6) 50,70; quadrático 22,50,
+    p 0,003; máximo em 35,8%, dentro da faixa;
+  - peso_final_medio_g (2,125; 1,334; 1,004): quadrático F(1, 6) 6454,68, mas o mínimo cai em 55,4%, fora
+    da faixa: não relatar;
+  - hemoglobina_g_dl (6,83; 8,30; 7,47): linear F 11,52, p 0,015; quadrático 50,65, p < 0,001; máximo em 28,4%.
+- tilapia_microalgas, controle e Tetraselmis (n 9): triglicerideos_mg_dl (213,6; 208,6; 201,9): linear
+  F(1, 6) 564,91, p < 0,001; quadrático 4,11, p 0,089: a reta basta.
+  Nos dois, o controle é o mesmo, e a variação entre tanques é muito pequena em várias medidas: diga isso
+  ao aluno, e não faça dos F enormes o exemplo principal.
+- whitefish_salinidade (0, 15 e 30 ppt), com a média de cada tanque (n 19: 7, 6 e 6): lactato_mmol_l
+  F(2, 16) 0,15, p 0,858; glicose_mmol_l F 0,23, p 0,798. É o caso sem efeito, com repetições desiguais e
+  peixes que são subamostras. Metade dos tanques é fria e metade é quente, com 174 e 252 dias: a
+  temperatura fica no erro.
+- gammarus_dieta_temperatura_resumo (4 temperaturas de 5 a 20 °C, 3 dietas, 4 repetições) tem 4 níveis
+  igualmente espaçados, mas só médias e DP, sem as linhas: a ClaRa não o analisa. Serve para conferir a
+  conta, pela taxa de crescimento: em Fucus, F(3, 12) 32,05; linear 84,75, quadrático 2,00, cúbico 9,42.
+- truta_riacho_crescimento NÃO serve: há 7 rações em 7 tanques, um por ração, e a temperatura muda junto.
+
+Falta o conjunto principal: nenhum da ClaRa tem 4 ou mais doses sorteadas com as repetições linha a linha,
+nem doses em blocos. Procure um experimento real de aquicultura com dados abertos e licença que permita
+redistribuir, e traga a ficha para eu aprovar antes de pôr na ClaRa. O artemia_eclosao, da sessão 19, tem só
+3 níveis por fator, e a luz não tem repetição de verdade: não serve como principal. Não invente dados sem dizer que são simulados.
 
 Faça o máximo sem me esperar. Antes de fechar, revise os números contra o R comum, a tela no
 navegador e o Word página por página. Tudo em português do Brasil.
 
-Para fechar: testes passando, commits na ClaRa e na Trilha, plano atualizado e o prompt da sessão
-20 (fator com níveis numéricos: polinômios ortogonais), com conjuntos conferidos, começando por
-"Sessão 20: Polinômios ortogonais" e pela ordem de renomear. Pergunte antes de enviar ao GitHub.
+Para fechar: testes passando, commits na ClaRa e na Trilha, plano atualizado e o prompt da sessão 21
+(projeto R com várias análises, retirada dos moldes antigos e do EAPADados), começando por "Sessão 21: Projeto
+R com várias análises" e pela ordem de renomear. Pergunte antes de enviar ao GitHub.
 ```
-- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (112
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (113
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o
   `test_relatorio_rds.R`, que pede a pasta de um projeto.

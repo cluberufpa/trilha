@@ -114,7 +114,8 @@ curva_telas <- list(
       "O p testa se o termo de maior grau melhora a curva. Se não melhora, fique com o grau abaixo: a reta ou a parábola.",
       "No grau 2, a curva tem um ponto de máximo ou de mínimo. Ele só aparece nas frases quando o seu intervalo cabe na faixa medida.",
       "Os coeficientes não têm um sentido biológico próprio, como o Linf ou o b da potência. Leia a forma da curva.",
-      "Fora da faixa medida, a curva sobe ou desce sem parar: não a prolongue.")
+      "Fora da faixa medida, a curva sobe ou desce sem parar: não a prolongue.",
+      "Dois preditores numéricos ao mesmo tempo, como temperatura e salinidade: Regressões Lineares e MLG, Superfície de Resposta.")
   )
 )
 

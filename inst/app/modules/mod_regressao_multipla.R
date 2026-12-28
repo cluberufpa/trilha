@@ -103,6 +103,7 @@ mod_regressao_multipla_ui <- function(id) {
           tags$ul(style = "padding-left:16px; margin:4px 0 0 0;",
             tags$li("Comparar tratamentos, descontando uma medida inicial: ANCOVA."),
             tags$li("Saber se a inclinação muda entre os grupos: Linear Simples, com uma reta por grupo."),
+            tags$li("Achar a melhor combinação de dois preditores numéricos, ou uma resposta que sobe e depois desce: Superfície de Resposta."),
             tags$li("Resposta sim ou não: Logística. Contagem: Poisson e Binomial Negativa."),
             tags$li("Relação curva, como peso e comprimento: use os logaritmos, criados em Calcular Variável, ou a curva de potência."),
             tags$li("Vários peixes do mesmo tanque, ou estações vizinhas: as linhas não são independentes, e o p sai pequeno demais."))))

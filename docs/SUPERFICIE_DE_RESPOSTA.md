@@ -1,0 +1,96 @@
+# Superfície de resposta
+
+**Situação em 27/12/2026 (Trilha 0.3.49, ClaRa 0.42.0, sessão 19):** da tela ao Projeto R em
+ClaRa, com duas funções novas, `modelar_superficie()` e `grafico_contornos()`. A tela é
+`modules/mod_superficie.R`, o tipo e o `analise_id` são `superficie`, e o molde é
+`templates/superficie_clara/`. É só o modelo: o planejamento (composto central, Box-Behnken) fica
+para o projeto de quimiometria.
+
+```r
+base |>
+  modelar_superficie(resposta                = log_cpue_g,
+                     preditores              = c(temperatura_fundo_c, salinidade),
+                     avaliar_falta_de_ajuste = FALSE)
+```
+
+## As decisões
+
+1. **Função própria.** Em `modelar_resposta()`, os argumentos de referência não serviriam aqui, e a
+   falta de ajuste não serviria lá. As perguntas também são outras: a resposta faz curva? Há uma
+   combinação melhor?
+2. **Só dois preditores numéricos,** que cabem numa figura. Um terceiro "parado num valor" esconderia
+   a escolha desse valor. A ClaRa recusa, e explica: um ou mais de dois preditores; categorias; menos
+   de três valores diferentes num preditor; menos de 9 linhas; combinações que não separam os seis
+   termos; ajuste perfeito.
+3. **A escala.** O ajuste é feito com cada preditor de -1 (menor valor) a 1 (maior), o que evita
+   erro numérico e torna os coeficientes comparáveis. Os coeficientes saem nas duas escalas; o ponto
+   e a figura, na unidade do aluno.
+4. **Os testes, em ordem:** a superfície inteira; os três termos de segunda ordem juntos (a curva é
+   necessária?); a interação; cada preditor com os seus três termos.
+5. **A falta de ajuste só com `avaliar_falta_de_ajuste = TRUE`.** Só o pesquisador sabe se as linhas
+   repetidas são outros tanques ou quase a mesma medida. Na solha, com arrastos quase iguais, o erro
+   das repetições é pequeno demais, e o teste acusaria qualquer modelo. A tela pergunta, a ClaRa diz
+   quantas linhas repetem, e avisa quando há muitos valores diferentes (dados de campo) ou menos de 5
+   graus de liberdade nas repetições.
+6. **O ponto estacionário** é classificado pelos autovalores, e o resultado diz o que fazer com ele, em
+   `resultado$conclusao`:
+
+   | Conclusão | Quando | O texto |
+   |---|---|---|
+   | `sem_curva` | sem evidência da segunda ordem | um plano basta; não há ponto a relatar |
+   | `sela` | autovalores de sinais opostos | não é ótimo |
+   | `fora_da_regiao` | máximo ou mínimo fora dos pontos medidos | mostra para que lado medir |
+   | `impreciso` | dentro, mas a região de confiança sai dos dados | não dá para dizer onde fica |
+   | `maximo`, `minimo` | dentro, e a região de confiança também | relata, com intervalo |
+
+   "Dentro" é dentro do contorno dos pontos medidos, e não da faixa de cada preditor. O intervalo vem da
+   região de confiança conjunta de Box e Hunter (1954). `resultado$extremos` dá sempre a menor e a
+   maior resposta estimadas onde há dados.
+7. **A figura são os contornos,** com os pontos medidos por cima e em branco onde não há dado. O
+   losango e a região tracejada só aparecem quando o ponto se relata. É função nova porque as que
+   existem põem a resposta num eixo; aqui os dois eixos são preditores.
+8. **Pressupostos e influência** são os da múltipla (Tukey, Shapiro-Wilk, Breusch-Pagan e, se pedido,
+   Durbin-Watson). `resultado$caminhos` refaz os testes com HC3 e o ajuste sem a linha de maior distância
+   de Cook; o texto avisa quando a conclusão muda.
+9. **A leitura.** Um coeficiente não se lê sozinho; a previsão só vale onde há pontos; dados de campo
+   descrevem, não otimizam; num experimento, o ótimo ainda se confirma com um novo ensaio.
+10. **O que se reaproveitou:** na ClaRa, os trechos de pressupostos, influência e tabelas da múltipla
+    agora servem às duas; na Trilha, `clara_tela.R`, a leitura dos rótulos e as peças comuns do
+    exportador. A tela da múltipla e a da polinomial apontam para esta.
+
+## Conferência contra o R comum (`lm()`, `anova()`) e o pacote `rsm`
+
+| Dados | Curva | Ponto |
+|---|---|---|
+| `artemia_eclosao`, luz e temperatura | F(3, 12) = 26,12; R² 0,779 para 0,971 | máximo em 23,8 h e 26,2 °C, impreciso |
+| `solha_baltico_2008_t4`, temperatura e salinidade | F(3, 173) = 22,96; R² 0,426 para 0,590 | sela em 12,95 °C e 10,18 |
+| `solha_baltico_2008_t4`, oxigênio e profundidade | F(3, 173) = 5,41; R² 0,602 para 0,637 | máximo fora dos dados, em 10,73 mg/l; sem a linha 158, vira sela |
+| `camarao_vannamei_biometria`, comprimento e cefalotórax | F(3, 142) = 21,07; R² 0,934 para 0,954 | sela; falta de ajuste F(121, 21) = 0,84, p 0,729 |
+| `truta_riacho_crescimento`, ração e massa inicial | F(3, 63) = 1,30, p 0,281 | não se relata: um plano basta |
+
+O `rsm` serviu só para conferir e não é dependência.
+
+**A linha 65 do camarão** (4 cm) ainda pesa, mas já não muda a conclusão: sem ela, a segunda ordem vai de
+F(3, 142) = 21,07 a F(3, 141) = 7,18 (p < 0,001), e o R² parcial, de 0,308 a 0,133. A linha de maior
+distância de Cook agora é a 112. Era a curva que faltava ao modelo de retas.
+
+**Na truta,** os peixes vivem em tanques e a temperatura muda com a ração: as linhas não são
+independentes. Serve para mostrar a curva desnecessária, e não para concluir sobre a ração.
+
+## O conjunto novo: `artemia_eclosao` (D65)
+
+Aprovado pelo professor em 27/12/2026, para a ClaRa e como candidato a exemplo do livro. Vem da Tabela 3 de Arun
+et al. (2017), *Scientific Reports* 7:40394, https://doi.org/10.1038/srep40394, CC BY 4.0. São 18 ensaios, em
+formato *tidy* e só com as colunas do estudo: ensaio, luz, temperatura, salinidade e eclosão.
+
+- Luz e temperatura fazem curva: F(3, 12) = 26,12, p < 0,001; R² de 0,779 para 0,971; sem interação (p 0,890).
+- O máximo cai em 23,8 h e 26,2 °C, mas a sua região de confiança sai dos dados: `"impreciso"`.
+- Cada fotoperíodo teve um só conjunto de aquários: o p da luz é otimista.
+- As seis repetições do centro ficaram no mesmo aquário: `avaliar_falta_de_ajuste = FALSE`.
+
+## O que ficou sem exemplo
+
+Nenhum conjunto da ClaRa tem um máximo a relatar com intervalo. Esse caso só é testado com dados
+**simulados**, assim declarados nos testes. Um segundo conjunto aberto fica como reserva, fora da ClaRa: o
+crescimento da alga *Protoceratium reticulatum* por temperatura e salinidade (Zenodo,
+https://zenodo.org/records/22286950, CC BY 4.0). No dia 21 (n 71), F(3, 65) = 6,98, e o máximo também é impreciso.

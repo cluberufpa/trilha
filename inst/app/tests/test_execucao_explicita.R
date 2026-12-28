@@ -21,7 +21,7 @@ stopifnot(
 
 modulos_explicitos <- c(
   "mod_description.R", "mod_agrupamentos.R", "mod_nonparametric.R",
-  "mod_parametric.R", "mod_pca.R", "mod_escalonamentos.R", "mod_permanova.R", "mod_regression.R", "mod_regressao_multipla.R", "mod_viz_extra.R"
+  "mod_parametric.R", "mod_pca.R", "mod_escalonamentos.R", "mod_permanova.R", "mod_regression.R", "mod_regressao_multipla.R", "mod_superficie.R", "mod_viz_extra.R"
 )
 stopifnot(all(vapply(modulos_explicitos, function(arquivo) {
   codigo <- paste(

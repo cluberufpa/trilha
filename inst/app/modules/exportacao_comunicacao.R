@@ -410,6 +410,7 @@ exportacao_tipo_legivel <- function(tipo) {
     grafico_linhas = "grafico_de_linhas",
     regressao_linear = "regressao_linear",
     regressao_multipla = "regressao_multipla",
+    superficie = "superficie_de_resposta",
     regressao_logistica = "regressao_logistica",
     correlacao = "correlacao",
     curva = "curva",
@@ -471,6 +472,8 @@ exportacao_pergunta <- function(execucao) {
     regressao_linear = sprintf("'%s' varia em função de '%s'?", p$resposta, p$preditor),
     regressao_multipla = sprintf("como '%s' varia com %s, considerados juntos?", p$resposta,
                                  paste0("'", unlist(p$preditores), "'", collapse = ", ")),
+    superficie = sprintf("que combinação de %s acompanha a maior, ou a menor, resposta em '%s'?",
+                         paste0("'", unlist(p$preditores), "'", collapse = " e "), p$resposta),
     regressao_logistica = sprintf("o que prevê a ocorrência de '%s'?", p$resposta),
     correlacao = sprintf("'%s' e '%s' variam juntas?", p$variavel_1, p$variavel_2),
     curva = sprintf("que curva descreve '%s' em função de '%s'?", p$resposta, p$preditor),
@@ -752,6 +755,28 @@ exportacao_codigo_estudo <- function(execucao, incluir_carregamento = TRUE,
       "stats::drop1(modelo, test = \"F\")  # cada preditor, com os outros no modelo",
       "car::vif(modelo)                   # os preditores repetem a mesma informação?"
     ),
+    superficie = local({
+      nome <- function(x) if (identical(make.names(x), x)) x else sprintf("`%s`", x)
+      y <- nome(p$resposta); a <- nome(unlist(p$preditores)[1]); b <- nome(unlist(p$preditores)[2])
+      c(
+        sprintf("variaveis_modelo <- %s", vetor_r(c(p$resposta, unlist(p$preditores)))),
+        "# Só as linhas com a resposta e os dois preditores.",
+        "dados_modelo <- stats::na.omit(as.data.frame(dados)[variaveis_modelo])",
+        "# A superfície: os dois preditores, os quadrados e a interação.",
+        sprintf("modelo <- stats::lm(%s ~ %s + %s + I(%s^2) + I(%s^2) + %s:%s, data = dados_modelo, tol = 1e-14)",
+                y, a, b, a, b, a, b),
+        "summary(modelo)",
+        "# A curva é necessária? A superfície contra o plano.",
+        sprintf("plano <- stats::lm(%s ~ %s + %s, data = dados_modelo)", y, a, b),
+        "stats::anova(plano, modelo)",
+        "# O ponto estacionário: máximo, mínimo ou sela? Os sinais dos autovalores dizem",
+        "# (dois negativos, máximo; dois positivos, mínimo; um de cada, sela).",
+        "b <- unname(stats::coef(modelo))",
+        "curvas <- matrix(c(b[4], b[6] / 2, b[6] / 2, b[5]), nrow = 2)",
+        "solve(curvas, -b[2:3] / 2, tol = 0)",
+        "eigen(curvas)$values"
+      )
+    }),
     regressao_logistica = c(
       sprintf(
         "formula_modelo <- stats::reformulate(%s, response = %s)",
@@ -6358,6 +6383,174 @@ exportacao_multipla_clara_marcadores_readme <- function(item, nome_projeto, impo
   ))
 }
 
+# ---- Superfície de resposta em ClaRa ---------------------------------------------
+# A rota ClaRa da tela "Superfície de resposta" (tipo superficie):
+# modelar_superficie() (ClaRa 0.42.0), com dois preditores numéricos, os
+# quadrados e a interação. A figura principal é grafico_contornos(). As decisões
+# estão em docs/SUPERFICIE_DE_RESPOSTA.md.
+exportacao_superficie_clara_parametros <- function(item) {
+  p <- item$parametros
+  preditores <- as.character(unlist(p$preditores))
+  resposta <- as.character(p$resposta %||% "resposta")
+  rotulos <- unlist(p$rotulos)
+  nome_de <- function(coluna) unname(ifelse(is.element(coluna, names(rotulos)), rotulos[coluna], coluna))
+  list(
+    resposta = resposta,
+    rotulo_resposta = nome_de(resposta),
+    preditores = preditores,
+    rotulos = rotulos[intersect(preditores, names(rotulos))],
+    nomes = nome_de(preditores),
+    falta_de_ajuste = isTRUE(p$falta_de_ajuste),
+    autocorrelacao = isTRUE(p$autocorrelacao),
+    confianca = p$nivel_confianca %||% .95,
+    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+  )
+}
+
+exportacao_superficie_clara_aceita <- function(manifesto) {
+  item <- exportacao_clara_execucao_unica(manifesto)
+  !is.null(item) && identical(as.character(item$tipo %||% ""), "superficie")
+}
+
+exportacao_superficie_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
+  forma <- match.arg(forma)
+  q <- exportacao_superficie_clara_parametros(item)
+  argumentos <- c(
+    list(resposta = exportacao_nome_clara(q$resposta), preditores = "",
+         rotulo_resposta = encodeString(q$rotulo_resposta, quote = '"')),
+    if (length(q$rotulos)) list(rotulos = ""),
+    list(confianca = format(q$confianca, digits = 15, decimal.mark = "."),
+         avaliar_falta_de_ajuste = if (q$falta_de_ajuste) "TRUE" else "FALSE"),
+    if (q$autocorrelacao) list(avaliar_autocorrelacao = "TRUE"))
+  antes <- nchar("  modelar_superficie(") + max(nchar(names(argumentos))) + 3L
+  argumentos$preditores <- exportacao_clara_vetor(
+    vapply(q$preditores, exportacao_nome_clara, "", USE.NAMES = FALSE), antes)
+  if (length(q$rotulos)) argumentos$rotulos <- exportacao_clara_vetor_rotulos(q$rotulos, antes)
+  notas <- c(
+    avaliar_falta_de_ajuste = "TRUE só se as repetições são unidades separadas",
+    avaliar_autocorrelacao = "as linhas estão na ordem da coleta")
+  chamada <- exportacao_clara_chamada("modelar_superficie", argumentos, notas = notas, forma = forma)
+  unlist(strsplit(chamada, "\n", fixed = TRUE))
+}
+
+exportacao_superficie_clara_figura <- function(item, forma = c("script", "relatorio", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_superficie_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_contornos",
+    list(titulo        = exportacao_clara_titulo_arg(q$titulo),
+         explicacao    = f$explicacao,
+         mostrar_ponto = "TRUE",
+         faixas        = "8",
+         cores         = '"ocean"',
+         tamanho_texto = "12",
+         fonte         = f$fonte),
+    notas_script = c(exportacao_clara_figura_notas[c("explicacao", "fonte")],
+      mostrar_ponto = "o máximo ou o mínimo, só quando se pode relatar",
+      faixas        = "quantas faixas de cor, mais ou menos",
+      cores         = '"ocean", "cinza" ou cores da menor à maior resposta'),
+    forma = forma)
+}
+
+exportacao_superficie_clara_pergunta <- function(q) {
+  sprintf("que combinação de %s acompanha a maior, ou a menor, resposta em %s?",
+          exportacao_clara_lista(q$nomes), q$rotulo_resposta)
+}
+
+exportacao_superficie_clara_textos <- function(item) {
+  q <- exportacao_superficie_clara_parametros(item)
+  ic <- format(100 * q$confianca, trim = TRUE, decimal.mark = ",")
+  alfa <- format(1 - q$confianca, trim = TRUE, decimal.mark = ",")
+  list(
+    introducao = c(
+      "*Sugestão de redação: adapte a pergunta, diga por que esses dois preditores foram escolhidos e acrescente referências do seu tema antes de compartilhar o relatório.*", "",
+      paste("Quando dois fatores numéricos agem juntos, o melhor valor de um pode depender do valor do outro, e estudar",
+            "um de cada vez pode levar à combinação errada. A superfície de resposta descreve os dois ao mesmo tempo,",
+            "com a curva de cada um e a interação entre eles [@boxwilson1951; @myers2016]."), "",
+      sprintf("Neste estudo, examinou-se como %s varia com a combinação de %s.", q$rotulo_resposta,
+              exportacao_clara_lista(q$nomes))),
+    metodos = c(
+      "*Sugestão de redação: complete a origem dos dados, os valores de cada preditor, como foram combinados e sorteados, o número de repetições e a unidade experimental ou amostral.*", "",
+      paste(c(
+        "As análises foram feitas no R [@rcore2025].",
+        sprintf("A variação de %s foi descrita por uma superfície de resposta de segunda ordem, com %s, os seus quadrados e a interação, ajustada por mínimos quadrados.",
+                q$rotulo_resposta, exportacao_clara_lista(q$nomes)),
+        "No ajuste, cada preditor foi posto numa escala de -1 (menor valor medido) a 1 (maior).",
+        sprintf("Adotaram-se intervalos de confiança de %s%% e nível de significância de %s.", ic, alfa)), collapse = " "), "",
+      paste("Os três termos de segunda ordem foram testados juntos, pelo teste F, contra o plano formado só pelos dois",
+            "preditores; em seguida, a interação e cada preditor com todos os seus termos. O ponto estacionário foi",
+            "classificado como máximo, mínimo ou sela pelos autovalores da matriz dos termos de segunda ordem",
+            "[@myers2016]. Ele só é relatado como ótimo quando há evidência de curva, quando cai na região cercada pelos",
+            "pontos medidos e quando a sua região de confiança [@boxhunter1954] também cabe nela."), "",
+      paste(c(
+        if (q$falta_de_ajuste) paste("A falta de ajuste foi testada contra a variação entre as repetições da mesma",
+                                     "combinação, que são unidades separadas."),
+        "A forma da superfície foi conferida pelo teste de não aditividade de Tukey; a normalidade dos resíduos,",
+        "pelo de Shapiro-Wilk; e a constância da variância, pelo de Breusch-Pagan, com o pacote `car` [@fox2019].",
+        "Os testes foram lidos junto com os gráficos dos resíduos [@kozak2018]. A segunda ordem e a interação foram",
+        "também testadas com erros padrão robustos (HC3) [@longervin2000], e o modelo foi refeito sem a observação de",
+        "maior distância de Cook [@cook1977]. As figuras foram construídas com o `ggplot2` [@wickham2016]."), collapse = " "), "",
+      if (q$autocorrelacao) paste("A independência das observações foi conferida pelo teste de Durbin-Watson na ordem",
+        "das linhas, que corresponde à ordem da coleta.") else paste(
+        "A independência das observações depende do delineamento e deve ser justificada pela unidade amostral.")),
+    discussao = c(
+      "*Sugestão para desenvolver a discussão: descreva para que lado a resposta cresce, com os valores da figura. Se houver um ponto de máximo ou de mínimo a relatar, compare-o com outros estudos e proponha um ensaio que o confirme; se não houver, diga em que direção faltam dados.*", ""),
+    conclusao = c(
+      "*Sugestão de redação: retome a pergunta da introdução e revise esta síntese depois de examinar os diagnósticos.*", "")
+  )
+}
+
+exportacao_superficie_clara_marcadores_script <- function(item) {
+  q <- exportacao_superficie_clara_parametros(item)
+  list(
+    TITULO_COMENTARIO = toupper(if (nzchar(q$titulo)) q$titulo else "Superfície de resposta"),
+    PERGUNTA_COMENTARIO = strwrap(paste("Pergunta:", exportacao_superficie_clara_pergunta(q)),
+                                  width = 78, prefix = "# "),
+    COMENTARIO_FALTA = if (q$falta_de_ajuste) c(
+      "# avaliar_falta_de_ajuste = TRUE: as linhas com a mesma combinação são unidades",
+      "# separadas (tanques, lotes), que passaram pelo experimento inteiro. Se forem",
+      "# medidas da mesma unidade, troque por FALSE: o teste acusaria qualquer modelo.") else c(
+      "# avaliar_falta_de_ajuste = TRUE compara a superfície com as médias das",
+      "# combinações repetidas. Só vale se elas são unidades separadas (tanques, lotes).",
+      "# Duas medidas do mesmo tanque, ou dois arrastos quase iguais, não são."),
+    COMENTARIO_ORDEM = if (q$autocorrelacao) c(
+      "# avaliar_autocorrelacao = TRUE só vale quando as linhas da planilha estão na",
+      "# ordem da coleta.") else c(
+      "# Se as linhas estão na ordem da coleta, acrescente avaliar_autocorrelacao = TRUE."),
+    CHAMADA_MODELAR = exportacao_superficie_clara_chamada(item, "script"),
+    FIGURA_PRINCIPAL = exportacao_superficie_clara_figura(item, "script")
+  )
+}
+
+exportacao_superficie_clara_marcadores_qmd <- function(item, manifesto, import_info) {
+  q <- exportacao_superficie_clara_parametros(item)
+  citar <- function(x) encodeString(x, quote = '"')
+  c(exportacao_clara_secoes(manifesto, exportacao_superficie_clara_textos(item)), list(
+    TRECHO_PREPARO_QMD = manifesto$clara$qmd,
+    CHAMADA_MODELAR = exportacao_superficie_clara_chamada(item, "relatorio"),
+    FIGURA_PRINCIPAL = exportacao_superficie_clara_figura(item, "relatorio"),
+    TITULO_RELATORIO = if (nzchar(q$titulo)) q$titulo else "Título do trabalho (preencher)",
+    TBL_TESTES_CAP = citar(sprintf("Testes da superfície de resposta de %s.", q$rotulo_resposta)),
+    TBL_COEFICIENTES_CAP = citar(sprintf("Coeficientes da superfície de resposta de %s.", q$rotulo_resposta)),
+    # Sem o teste, a frase explica o que faltou ao aluno, e não ao leitor.
+    FRASE_FALTA = if (q$falta_de_ajuste) c("`r textos$falta_de_ajuste`", ""),
+    FRASE_FIGURA = paste0("A @fig-superficie mostra ", q$rotulo_resposta, " estimada para cada combinação de ",
+                          exportacao_clara_lista(q$nomes), ", onde há dados.")
+  ))
+}
+
+exportacao_superficie_clara_marcadores_readme <- function(item, nome_projeto, import_info) {
+  q <- exportacao_superficie_clara_parametros(item)
+  c(exportacao_clara_readme_comum(q$titulo, nome_projeto, import_info, q$confianca), list(
+    VARIAVEIS_README = c(
+      sprintf("- resposta: **%s**;", q$rotulo_resposta),
+      sprintf("- preditores: **%s**, na horizontal da figura, e **%s**, na vertical;", q$nomes[1], q$nomes[2]),
+      sprintf("- falta de ajuste: **%s**;", if (q$falta_de_ajuste)
+        "testada, com as repetições como unidades separadas" else "não testada")),
+    PERGUNTA_README = exportacao_superficie_clara_pergunta(q)
+  ))
+}
+
 # ---- Proporções em ClaRa: o qui-quadrado de independência --------------------
 # A rota ClaRa da tela do qui-quadrado (tipo qui_quadrado):
 # comparar_proporcoes() (ClaRa 0.23.0), com uma linha por observação ou com a
@@ -8746,8 +8939,11 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
   # numéricos, e a contagem de cada categoria.
   multipla <- identical(item$tipo, "regressao_multipla")
   if (multipla) multipla_q <- exportacao_multipla_clara_parametros(item)
-  descricao <- multivariada || multipla || identical(item$tipo, "estatistica_descritiva")
+  # Na superfície de resposta, as médias da resposta e dos dois preditores.
+  superficie <- identical(item$tipo, "superficie")
+  descricao <- multivariada || multipla || superficie || identical(item$tipo, "estatistica_descritiva")
   descritas <- if (multipla) c(multipla_q$resposta, multipla_q$preditores) else
+    if (superficie) as.character(c(item$parametros$resposta, unlist(item$parametros$preditores))) else
     as.character(unlist(item$parametros$variaveis))
   ramo <- identical(item$base_tipo, "derivada")
 
@@ -8887,7 +9083,7 @@ exportacao_clara_receita <- function(manifesto, import_info, pipeline, registro_
         "base |>",
         sprintf("  count(%s)", exportacao_nome_clara(coluna)))
     }
-    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero, em_lista = multivariada || multipla),
+    c(if (length(medidas)) exportacao_clara_carimbo_medias(base_tela, medidas, numero, em_lista = multivariada || multipla || superficie),
       unlist(lapply(contadas, contar)))
   } else if (sem_grupos && !regressao) {
     exportacao_clara_carimbo_medias(base_tela, medidas, numero)
@@ -9149,6 +9345,12 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_multipla_clara_marcadores_script,
     marcadores_qmd = exportacao_multipla_clara_marcadores_qmd,
     marcadores_readme = exportacao_multipla_clara_marcadores_readme),
+  # Superfície de resposta em ClaRa: modelar_superficie().
+  superficie_clara = molde_clara("superficie", "superficie_clara",
+    seleciona = exportacao_superficie_clara_aceita,
+    marcadores_script = exportacao_superficie_clara_marcadores_script,
+    marcadores_qmd = exportacao_superficie_clara_marcadores_qmd,
+    marcadores_readme = exportacao_superficie_clara_marcadores_readme),
   contagem_clara = molde_clara("regressao_poisson", "contagem_clara",
     seleciona = exportacao_contagem_clara_aceita,
     marcadores_script = exportacao_contagem_clara_marcadores_script,

@@ -77,6 +77,7 @@ source("modules/mod_agrupamentos.R", encoding = "UTF-8")
 source("modules/mod_escalonamentos.R", encoding = "UTF-8")
 source("modules/mod_permanova.R", encoding = "UTF-8")
 source("modules/mod_regressao_multipla.R", encoding = "UTF-8")
+source("modules/mod_superficie.R", encoding = "UTF-8")
 source("modules/mod_experimental_design.R", encoding = "UTF-8")
 source("modules/mod_planejamento_variaveis.R", encoding = "UTF-8")
 # Este R local falha ao converter alguns arquivos UTF-8 quando o argumento
@@ -1122,6 +1123,14 @@ ui <- page_navbar(
         "fluxo_regressao_multipla",
         tagList(mod_seletor_base_analise_ui("base_regressao_multipla"), mod_regressao_multipla_ui("regressao_multipla")),
         mod_registrar_execucao_ui("registrar_regressao_multipla")
+      )
+    ),
+    painel_sob_demanda("fluxo_superficie",
+      title = "Superfície de Resposta", icon = icon("mountain"),
+      conteudo = function() mod_analise_registravel_ui(
+        "fluxo_superficie",
+        tagList(mod_seletor_base_analise_ui("base_superficie"), mod_superficie_ui("superficie")),
+        mod_registrar_execucao_ui("registrar_superficie")
       )
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta binária")),
@@ -3057,6 +3066,18 @@ trilha::run_app(launch.browser = TRUE)</pre>
       "registrar_regressao_multipla", analise$estado_execucao, seletor$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
       registro_bases_rv, cache_bases_rv, "regressao_multipla", "A regressão múltipla"
+    )
+  })
+  iniciar_sob_demanda("fluxo_superficie", function() {
+    seletor <- mod_seletor_base_analise_server(
+      "base_superficie", dados_analise, registro_bases_rv, cache_bases_rv,
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "A superfície de resposta"
+    )
+    analise <- mod_superficie_server("superficie", seletor$dados)
+    mod_registrar_execucao_server(
+      "registrar_superficie", analise$estado_execucao, seletor$contexto,
+      registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
+      registro_bases_rv, cache_bases_rv, "superficie", "A superfície de resposta"
     )
   })
   iniciar_sob_demanda("regressao_contagem", function() {

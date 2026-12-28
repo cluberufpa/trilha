@@ -32,7 +32,7 @@ execucoes_tipos_reconstruiveis <- c(
   "curva",
   "qui_quadrado_variancia", "teste_f_variancias", "qui_quadrado",
   "proporcao_uma", "proporcao_duas", "qui_quadrado_aderencia", "pca", "hca", "kmeans",
-  "escalonamento", "permanova", "regressao_multipla"
+  "escalonamento", "permanova", "regressao_multipla", "superficie"
 )
 
 execucoes_tipo_reconstruivel <- function(tipo) {

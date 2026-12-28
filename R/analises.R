@@ -831,6 +831,70 @@ trilha_regressao_multipla <- function(dados, p) {
   )
 }
 
+#' Superficie de resposta
+#'
+#' Relaciona uma resposta numérica com dois preditores numéricos, os seus
+#' quadrados e a interação. Os números e as frases são os de
+#' `clara::modelar_superficie()`.
+#'
+#' @param dados Um data.frame.
+#' @param p Lista com `resposta` e `preditores` (dois). Opcionais: `rotulos` (uma
+#'   lista com o nome de cada coluna), `falta_de_ajuste` (`TRUE` quando as
+#'   combinações repetidas são unidades separadas), `autocorrelacao` e
+#'   `nivel_confianca`.
+#' @return Lista com `narrativa`, `descritivos` (os testes, em ordem), `tabela`
+#'   (os coeficientes), `grafico`, `pressupostos`, `diagnosticos`, `console` e
+#'   `objeto` (o `lm`), pela ClaRa.
+#' @export
+trilha_superficie <- function(dados, p) {
+  preditores <- unique(as.character(unlist(p$preditores)))
+  trilha_colunas(dados, c(p$resposta, preditores))
+  escritos <- unlist(p$rotulos)
+  rotulos <- escritos[intersect(preditores, names(escritos))]
+  resultado <- do.call(clara::modelar_superficie, c(
+    list(as.data.frame(dados), resposta = as.name(p$resposta),
+         preditores = as.call(c(as.name("c"), lapply(preditores, as.name))),
+         rotulo_resposta = if (is.element(p$resposta, names(escritos))) unname(escritos[p$resposta]) else p$resposta,
+         confianca = as.numeric(trilha_ou(p$nivel_confianca, 0.95)),
+         avaliar_falta_de_ajuste = isTRUE(p$falta_de_ajuste),
+         avaliar_autocorrelacao = isTRUE(p$autocorrelacao)),
+    if (length(rotulos)) list(rotulos = rotulos)))
+  textos <- clara::escrever_resultados(resultado)
+  testes <- resultado$testes
+  falta <- resultado$falta_de_ajuste
+  coeficientes <- resultado$coeficientes
+  pressupostos <- resultado$pressupostos
+  ajuste <- resultado$ajuste
+  nomes <- unname(resultado$nomes$rotulos)
+  list(
+    # Sem o itálico do Markdown das frases da ClaRa (*p*).
+    narrativa = gsub("*", "", trimws(gsub(" +", " ", paste(textos$amostra, textos$teste, textos$curva,
+      textos$interacao, textos$ponto, textos$extremos, if (!is.null(falta)) textos$falta_de_ajuste,
+      textos$alerta))), fixed = TRUE),
+    descritivos = data.frame(
+      Teste = c("Superfície inteira", "Segunda ordem", "Interação", paste0(nomes, ", inteiro"),
+                if (!is.null(falta)) "Falta de ajuste"),
+      GL = c(testes$gl, falta$gl), `GL residuais` = c(testes$gl_residuos, falta$gl_repeticoes),
+      F = c(testes$f, falta$f), `p-valor` = c(testes$p, falta$p), check.names = FALSE),
+    tabela = data.frame(
+      Termo = c("Intercepto", nomes, paste0(nomes, "²"), paste(nomes, collapse = " × ")),
+      Estimativa = coeficientes$estimativa, `De -1 a 1` = coeficientes$codificado,
+      `Erro-padrão` = coeficientes$ep, t = coeficientes$t, `p-valor` = coeficientes$p,
+      `IC inferior` = coeficientes$ic_inf, `IC superior` = coeficientes$ic_sup, check.names = FALSE),
+    grafico = clara::grafico_contornos(resultado, explicacao = FALSE),
+    pressupostos = data.frame(
+      Verificação = sprintf("%s (%s)", pressupostos$pressuposto, pressupostos$teste),
+      Resultado = paste0(vapply(pressupostos$p, trilha_p, character(1)), ": ", pressupostos$leitura),
+      check.names = FALSE),
+    diagnosticos = data.frame(
+      Indicador = c("N", "Linhas excluídas", "Combinações", "R²", "R² ajustado", "R² do plano",
+                    "Erro padrão dos resíduos", "GL residuais"),
+      Valor = c(ajuste$n, resultado$amostra$excluidas, resultado$repeticoes$combinacoes, ajuste$r2,
+                ajuste$r2_ajustado, ajuste$r2_plano, ajuste$erro_padrao, ajuste$gl_residuos)),
+    console = utils::capture.output(print(resultado)), objeto = resultado$modelo
+  )
+}
+
 #' Teste t de Student, nas tres variantes
 #'
 #' @param dados Um data.frame.
@@ -2536,6 +2600,7 @@ trilha_executar <- function(execucao, dados = NULL) {
     estatistica_descritiva = trilha_resumo_descritivo(dados, p),
     regressao_linear = trilha_regressao(dados, p, logistica = FALSE),
     regressao_multipla = trilha_regressao_multipla(dados, p),
+    superficie = trilha_superficie(dados, p),
     regressao_logistica = trilha_regressao(dados, p, logistica = TRUE),
     regressao_poisson = trilha_regressao_contagem(dados, p, familia = "poisson"),
     regressao_binomial_negativa = trilha_regressao_contagem(dados, p, familia = "binomial_negativa"),
