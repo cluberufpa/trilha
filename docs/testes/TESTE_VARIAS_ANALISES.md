@@ -1,6 +1,6 @@
 # Teste do professor: um projeto com várias análises
 
-Antes da sessão 22. Leva cerca de 20 minutos: três análises, duas bases, um projeto. Marque o que
+Para o fim da fila de sessões. Leva cerca de 20 minutos: três análises, duas bases, um projeto. Marque o que
 passou e escreva embaixo o que estranhou; a sessão 22 começa por aqui.
 
 ## Antes de começar

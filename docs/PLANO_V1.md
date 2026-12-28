@@ -75,7 +75,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 
 | # | Sessão |
 |---|---|
-| 21 | ~~Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`~~ (feita). Falta o teste do professor, antes de começar a 22: um projeto com duas ou mais análises e duas ou mais bases |
+| 21 | ~~Projeto R com várias análises juntas, e retirada dos moldes antigos e do `EAPADados`~~ (feita). O teste do professor, com duas ou mais análises e bases, fica para o fim da fila |
 | 22 | Importar, preparar e bases derivadas, com uma planilha suja |
 | 23 | Planejamentos e Laboratório de Conceitos |
 | 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
@@ -258,6 +258,10 @@ não podem mudar.
   há rótulo; ele vira o subtítulo no Word.
 - Os retratos da exploração vão ao Projeto R em R comum. Ver se `descrever_variaveis()` e as figuras da ClaRa já
   dão conta deles. Os números das figuras ainda saem com ponto decimal.
+- **Tirar o que só servia a projetos antigos (sessão 24):** `trilha_executar()` e as `trilha_*()`. Antes, ver quem
+  ainda usa cada uma: a tela do DBC e do DQL usa `trilha_anova_experimento()`, e vários testes comparam a ClaRa
+  com esse motor; nesses, trocar a comparação pelo R comum (`aov`, `lm`, `car`), sem perder a conferência.
+- Um projeto usa uma planilha só, com quantas bases se queira. Ver se vale juntar planilhas diferentes (1.1).
 - `medir_efeito()`: em casos raros, a conta do pacote `effectsize` (`F_to_eta2()`) falha e devolve um
   intervalo errado: com F(5, 12) = 79,42, o limite superior saiu 0,962, abaixo do próprio valor, 0,971. Em
   1.500 sorteios, 2 divergiram. Atinge várias análises: ver se a ClaRa deve fazer essa conta sozinha.
@@ -323,7 +327,7 @@ não podem mudar.
   nos conjuntos de exemplo saía com o arquivo errado; e o EAPADados no README.
   **Fica para depois:** o projeto com várias análises e várias bases não foi
   testado. Esse teste, com duas ou mais análises e duas ou mais bases, fecha a
-  sessão 21 e é do professor, antes de começar a 22.
+  sessão 21 e é do professor, no fim da fila.
 - 25/12/2026, **sessão 7 feita** (Trilha 0.3.35, ClaRa 0.29.0): exponencial,
   logarítmica, polinomial (grau 2 ou 3, escrito na chamada) e logística em
   `modelar_curva()`, da tela ao Projeto R, sem função nova na ClaRa. As telas
@@ -516,7 +520,12 @@ não podem mudar.
   - o `EAPADados` não é mais instalado; os testes usam os conjuntos da ClaRa.
   A suíte achou, no caminho, uma base derivada por sorteio que não se refazia no projeto com várias análises:
   consertado. No Word, as tabelas largas da exploração deixaram de passar da margem.
-- **Teste do professor (antes da sessão 22):** o roteiro está em `testes/TESTE_VARIAS_ANALISES.md`.
+- 28/12/2026, o professor aprovou a forma do projeto com várias análises e decidiu:
+  - ele testa tudo no fim da fila; o roteiro desta sessão está em `testes/TESTE_VARIAS_ANALISES.md`;
+  - não há projeto de aluno a preservar: quem precisar refaz. `trilha_executar()` e as `trilha_*()` que só
+    servem a projetos antigos podem sair, na sessão 24;
+  - reunir várias bases e várias análises num projeto só é um dos pontos fortes da Trilha, ao lado do
+    planejamento e das várias formas de tratar os dados: dizer isso na ajuda e na apresentação (sessão 24).
 - **Próxima: sessão 22,** importar, preparar e bases derivadas. Prompt da sessão:
 
 ```text
@@ -526,8 +535,11 @@ Antes de tudo, renomeie esta sessão para exatamente "Sessão 22: Importar e pre
 Leia TRILHA/docs/PLANO_V1.md e TRILHA/docs/PROJETO_VARIAS_ANALISES.md e siga a rotina de uma sessão. Esta sessão
 não cria análise: ela confere o caminho da planilha até a base, na tela e no Projeto R, com uma planilha suja.
 
-Primeiro, veja se eu anotei algo do meu teste em TRILHA/docs/testes/TESTE_VARIAS_ANALISES.md. O que falhou lá vem
-antes de tudo.
+Os meus testes ficam para o fim da fila: não espere por eles.
+
+Primeiro, a troca de conjunto. Hoje, abrir outra planilha apaga, sem avisar, a trilha de preparo, as bases derivadas
+e as análises registradas (app.R, observeEvent(raw_data())). A tela deve avisar antes, dizer o que se perde e deixar
+cancelar ou ir gerar o Projeto R. Cancelar não pode mudar nada.
 
 A planilha: monte uma em Excel, de pesca ou aquicultura, suja como as de campo. Comece pelos conjuntos treino_* da
 ClaRa e por inst/app/dados/Treino-Transformacoes.xlsx, e veja o que falta neles. Ela deve ter:
