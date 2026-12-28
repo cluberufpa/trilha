@@ -54,8 +54,9 @@ A tela que saiu na 0.3.28 voltou, com série única, séries paralelas e série 
   menos de dois anos, porque aí não se separa a tendência da época do ano.
 - **A planilha.** Só a aba `dados` se analisa. A covariável medida em cada linha entra nela; a que vale para várias
   linhas, como a chuva do mês em toda a região, fica em aba própria, para um valor só não parecer várias medições.
-- **As análises.** A série se vê em "Linhas para eixo ordenado". Até a sessão 23C, a tela diz que a tendência ainda não
-  está na Trilha e pede para não usar a regressão linear simples no lugar.
+- **As análises.** A série se vê em "Linhas para eixo ordenado". Se a resposta aumenta ou diminui, responde
+  "Tendência no tempo" (sessão 23C, `TENDENCIA_NO_TEMPO.md`): a planilha preenchida entra direto. A regressão linear
+  simples não serve no lugar.
 
 ## O que fica para a 1.1
 

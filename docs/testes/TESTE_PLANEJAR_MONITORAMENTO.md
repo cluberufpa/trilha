@@ -34,7 +34,6 @@ Em **Monitoramento (Séries Temporais)**:
 
 ## O que ficou de fora
 
-A análise da tendência é a da sessão 23C. Até lá, a tela diz que a Trilha ainda não faz essa conta e avisa para não usar
-a regressão linear simples no lugar.
+A análise da tendência chegou na sessão 23C e tem o seu teste, em `TESTE_TENDENCIA_NO_TEMPO.md`.
 
 ## O que estranhei

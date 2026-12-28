@@ -28,7 +28,7 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 | Situação | Análises |
 |---|---|
-| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples, retas por grupo, regressão linear múltipla e superfície de resposta, doses (polinômios ortogonais), logística binária, Poisson e binomial negativa, PCA, agrupamento hierárquico, k-means, PCoA, NMDS, PERMANOVA, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
+| **Em ClaRa, da tela ao Word** | ANOVA de um fator, DBC, DQL, fatorial, fatorial em blocos, ANCOVA, teste t (três formas), Mann-Whitney, Kruskal-Wallis, Wilcoxon pareado, Friedman, medidas repetidas, ANOVA com subamostras, parcelas subdivididas, qui-quadrado para uma variância e F para duas, regressão linear simples, retas por grupo, regressão linear múltipla e superfície de resposta, doses (polinômios ortogonais), tendência no tempo, logística binária, Poisson e binomial negativa, PCA, agrupamento hierárquico, k-means, PCoA, NMDS, PERMANOVA, qui-quadrado de independência, uma proporção, aderência, duas proporções, McNemar, correlação (Pearson e Spearman), estatística descritiva e frequências, as seis curvas (potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial) |
 | **Várias análises num projeto só** | Sai em ClaRa desde a sessão 21, com um roteiro e um relatório. Os moldes antigos não existem mais |
 | **Não vai para o Projeto R** | "Descobrindo o Modelo", que é exploração: vai a curva escolhida; mapas |
 | **Guardado para a 1.1, fora do menu** | Densidade, dependência espacial, ambiente nos pontos |
@@ -80,7 +80,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 23 | ~~Planejamentos e Laboratório de Conceitos~~ (feita) |
 | 23A | ~~Planejar um experimento para superfície de resposta: o fatorial 3 × 3 com repetições, e só ele (decisão 11)~~ (feita). A figura em 3D espera o script do professor |
 | 23B | ~~Trazer de volta o planejamento de Monitoramento (acompanhamento no tempo), guardado em `PROJETOS_FUTUROS/` (decisão de 28/12/2026)~~ (feita) |
-| 23C | "Tendência no tempo", uma análise simples em Regressões Lineares e MLG, da tela ao Projeto R (decisão de 28/12/2026) |
+| 23C | ~~"Tendência no tempo", uma análise simples em Regressões Lineares e MLG, da tela ao Projeto R (decisão de 28/12/2026)~~ (feita): `modelar_tendencia()` |
 | 24 | Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR |
 | 25 | Balanço geral: rever as funções da ClaRa e a integração com a Trilha, com o que se aprendeu em todas as sessões, e decidir com o professor como continuar (ver "O balanço geral") |
 
@@ -181,7 +181,7 @@ fila diz onde continuar.
   - Sem exagero: função muito parecida com outra não entra, e o nome segue a gramática da ClaRa.
   - *Referência de tamanho:* umas 50 funções ao fim, com folga para distribuir bem as análises. É
     uma referência, e não uma meta.
-  Saldo em 27/12/2026: 42 funções exportadas (16 de análise, 14 gráficos e 12 de apoio).
+  Saldo em 28/12/2026: 43 funções exportadas (17 de análise, 14 gráficos e 12 de apoio).
   O que deve ser rearrumado se anota em "O balanço geral" e se decide na sessão 25. No fim do
   projeto, o professor revisa todas, uma por uma.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
@@ -599,44 +599,49 @@ não podem mudar.
   - saíram das figuras e dos textos os métodos que a Trilha não tem (STL, GAM, ARIMA, GLS, correlação cruzada).
 - **Para o balanço (sessão 25):** na série com covariável, a tela diz que a Trilha não testa se a resposta acompanha a
   covariável. A 23C responde só pela tendência. Ver se a covariável entra depois, na 1.1.
-- **Próxima: sessão 23C.** Prompt:
+- 28/12/2026, **sessão 23C feita** (Trilha 0.3.57, ClaRa 0.44.0): "Tendência no tempo", da tela ao Projeto R. Como ficou,
+  em `TENDENCIA_NO_TEMPO.md`; o teste do professor, em `testes/TESTE_TENDENCIA_NO_TEMPO.md`. Em resumo:
+  - função nova, `modelar_tendencia()`: reta no tempo e mês do ano, com autocorrelação entre coletas vizinhas, e a mudança
+    por ano com intervalo, na unidade ou em porcentagem;
+  - em séries simuladas sem tendência, a regressão comum acusa uma em 20% a 24% das vezes; a função, em 5% a 7% com cinco
+    anos ou mais, e em 10% com três anos (a tela avisa);
+  - a comparação com a regressão comum fica na tela e no roteiro, nunca no Word;
+  - a planilha do Monitoramento, preenchida, chega ao Word sem preparo;
+  - a Linear Simples avisa quando o eixo X é o tempo.
+- **Para o professor decidir:** o conjunto de exemplo. Proposta: `cpue_tubarao`, com `captura_pescada_amarela` em segundo.
+- **Para o balanço (sessão 25):** com autocorrelação de 0,5, séries de três anos ainda acusam tendência em 10% das vezes.
+  Ver com o professor se o mínimo de dois anos deve subir para três.
+- **Próxima: sessão 24.** Prompt:
 
 ```text
-Sessão 23C: Tendência no tempo
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 23C: Tendência no tempo".
+Sessão 24: Limpeza do menu, da ajuda e dos textos
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 24: Limpeza do menu, da ajuda e dos textos".
 
-Leia TRILHA/docs/PLANO_V1.md (o que está decidido para a 23C) e TRILHA/docs/PLANEJAR_E_LABORATORIO.md, e siga a
-rotina de uma sessão. Ela cria uma análise só, da ClaRa ao Projeto R, para uma pergunta só: a resposta aumenta ou
-diminui ao longo do tempo, descontado o mês?
-Os meus testes ficam para o fim da fila: não espere por eles.
+Leia TRILHA/docs/PLANO_V1.md e siga a rotina de uma sessão. Ela não cria análise nem muda conta: revê o que o aluno lê
+na Trilha, do menu ao Projeto R. Os meus testes ficam para o fim da fila: não espere por eles.
 
-1. Na ClaRa, uma função própria, com as escolhas escritas na chamada. Proposta a conferir: regressão com tendência e
-   mês, com autocorrelação entre medidas vizinhas (nlme::gls), e a mudança por ano com intervalo. Confira os números
-   contra o R comum e com séries simuladas de tendência conhecida, inclusive nenhuma. Diga o que fazer com mês
-   faltando, série curta e mais de um ponto.
-2. Ao lado, só na tela e no roteiro, nunca no Word, o que daria ignorar a autocorrelação.
-3. Na Trilha, a tela "Tendência no tempo" em Regressões Lineares e MLG, no fluxo Executar e Adicionar ao Projeto R, e o
-   molde do projeto com o Word, com a mesma chamada da tela.
-4. Em modules/planejamento_analises.R, troque o "ainda não faz" do Monitoramento pela tela nova, com o teste. A
-   planilha do Monitoramento, preenchida, tem de chegar ao Word sem preparo além do que a tela pedir.
-5. Sem previsão, sem ARIMA e sem menu próprio. A análise antiga (mod_series_temporais.R) não volta.
+1. CatalyseR: ache onde o nome antigo ainda aparece para o usuário (menus, ajuda, Sobre, mensagens, planilhas, Words,
+   README do projeto) e troque por Trilha. O que é histórico, ou nome interno que outra coisa usa, fica: diga quais e por quê.
+2. Menu: abra cada item, um por um. O nome diz o que ele faz? A ordem ajuda um aluno a achar? Alguma tela repete outra?
+   Mudança de nome ou de lugar grande, proponha antes de fazer, numa lista só.
+3. Ajuda: confira se cada texto de "Como ler" e "Quando não é o caso" ainda é verdade, se os nomes de telas citados existem
+   no menu, e se alguma tela diz "a Trilha ainda não faz" algo que ela já faz.
+4. Textos: frases curtas, português do Brasil, a mesma palavra para a mesma coisa em todas as telas (base, planilha,
+   resposta, grupo). As mensagens de erro dizem o que fazer e onde.
+5. Janela estreita: a maioria das telas de análise põe as três colunas lado a lado e obriga a rolar para o lado. Faça-as
+   se empilhar, como já faz a Tendência no tempo (`mod_tendencia.R`), com uma regra só para todas.
+6. README, ARQUITETURA e MATRIZ_TELAS_DADOS: o que ainda descreve o que já saiu, atualize ou marque como histórico.
 
-Escolha o conjunto de exemplo e me proponha, com a razão; anchova_norte_california era o da tela antiga. Os números das
-outras análises não mudam.
-Faça o máximo sem me esperar. Antes de fechar, veja cada tela no navegador, também em janela estreita, e abra o Word.
+Deixe um teste que falhe se o nome antigo voltar a uma tela. Os números das análises não mudam.
+Faça o máximo sem me esperar. Antes de fechar, veja no navegador as telas que mudaram, também em janela estreita.
 Tudo em português do Brasil.
 
-Para fechar: testes passando, commits nos dois repositórios, plano atualizado, um roteiro curto para eu testar e o
-prompt da sessão 24 ("Sessão 24: Limpeza do menu, da ajuda e dos textos"). Pergunte antes de enviar ao GitHub.
+Para fechar: testes passando, commits nos repositórios que mudarem, plano atualizado, um roteiro curto para eu testar e o
+prompt da sessão 25 ("Sessão 25: Balanço geral"), que é comigo: traga reunido tudo o que está anotado para o balanço.
+Pergunte antes de enviar ao GitHub.
 ```
 
-- **O que está decidido para a 23C** (28/12/2026): uma pergunta só, "a resposta aumenta ou diminui ao longo do tempo,
-  descontado o mês?". Função própria na ClaRa, tela em Regressões Lineares e MLG, com o nome "Tendência no tempo", e
-  Projeto R com o Word, como as outras análises. Proposta a conferir na sessão: regressão com tendência e mês e
-  com autocorrelação entre medidas vizinhas (`nlme::gls`, que a ClaRa já usa); a mudança por ano com intervalo; ao
-  lado, só na tela e no roteiro, o que daria ignorar a autocorrelação. Sem previsão nem ARIMA. Escolher o conjunto de
-  exemplo com o professor; `anchova_norte_california` era o da tela antiga.
-- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (121
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (122
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o
   `test_relatorio_rds.R`, que pede a pasta de um projeto.

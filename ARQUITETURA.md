@@ -1,5 +1,12 @@
 # Arquitetura da CatalyseR — mapa de entrada
 
+### Tendência no tempo (0.3.57, 28/12/2026)
+
+`mod_tendencia.R`, em Regressões Lineares e MLG, no contrato das telas que vão para o Projeto R: roda
+`clara::modelar_tendencia()` com a chamada de `exportacao_tendencia_clara_chamada()`. O registro
+`planejamento_analises.R` leva o Monitoramento a ela. A Linear Simples aponta para lá quando o eixo X é o tempo
+(`tendencia_aviso_ui()`). Decisões em `docs/TENDENCIA_NO_TEMPO.md`.
+
 ### O planejamento de Monitoramento voltou (0.3.56, 28/12/2026)
 
 `mod_monitoramento.R` está de novo no menu dos observacionais, montado quando aberto. O guia de escolha tem 14
