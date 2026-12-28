@@ -3,12 +3,12 @@
 # Mantém a compatibilidade em uma única tabela editável por delineamento.
 experimental_compatibilidade <- function() {
   # Cada linha registra os seis estados da mesma página.
-  data.frame(tipo = c("DIC", "DBC", "DQL", "fatorial", "fatorial_dbc", "split_plot"),
+  data.frame(tipo = c("DIC", "DBC", "DQL", "fatorial", "superficie", "fatorial_dbc", "split_plot"),
     grade = "disponivel", serpentina = "disponivel",
-    estante = c("alerta", "disponivel", "indisponivel", "alerta", "disponivel", "disponivel"),
-    linear = c("alerta", "disponivel", "indisponivel", "alerta", "disponivel", "disponivel"),
-    agrupamentos = c("alerta", "disponivel", "indisponivel", "alerta", "disponivel", "disponivel"),
-    radial = c("alerta", "disponivel", "indisponivel", "alerta", "disponivel", "indisponivel"))
+    estante = c("alerta", "disponivel", "indisponivel", "alerta", "alerta", "disponivel", "disponivel"),
+    linear = c("alerta", "disponivel", "indisponivel", "alerta", "alerta", "disponivel", "disponivel"),
+    agrupamentos = c("alerta", "disponivel", "indisponivel", "alerta", "alerta", "disponivel", "disponivel"),
+    radial = c("alerta", "disponivel", "indisponivel", "alerta", "alerta", "disponivel", "indisponivel"))
 }
 
 # Guarda os alertas aprovados sem duplicá-los no fatorial em DIC.
@@ -33,7 +33,7 @@ experimental_unidades_disposicao <- function(plano) {
   # Entrega a coluna cruzada do quadrado latino.
   if (identical(tipo, "DQL")) u$coluna <- d$Coluna
   # Usa os fatores explícitos, sem separar rótulos por hífen.
-  if (is.element(tipo, c("fatorial", "fatorial_dbc"))) {
+  if (is.element(tipo, c("fatorial", "superficie", "fatorial_dbc"))) {
     # A cor identifica o nível do primeiro fator.
     u$cor <- as.character(d$Fator_A)
     # O contorno identifica o nível do segundo fator.
@@ -41,7 +41,7 @@ experimental_unidades_disposicao <- function(plano) {
     # Conserva as colunas dos fatores para a ficha.
     u$fator_a <- as.character(d$Fator_A); u$fator_b <- as.character(d$Fator_B)
     # Mostra a combinação completa sem abreviar nomes dos níveis.
-    u$tratamento <- paste0(u$fator_a, u$fator_b)
+    u$tratamento <- paste0(u$fator_a, if (identical(tipo, "superficie")) " × ", u$fator_b)
   }
   # Conserva as duas hierarquias das parcelas subdivididas em blocos.
   if (identical(tipo, "split_plot")) {
@@ -82,12 +82,17 @@ experimental_metadados_disposicao <- function(plano, aplicacao = "espacial", uni
   paleta <- c("#FF6B6B", "#4D96FF", "#6BCB77", "#FFE66D", "#B983FF", "#FF9F29", "#35858B", "#FF8AAE")
   # Associa a primeira pista visual ao fator A nos fatoriais.
   if (is.element(tipo, c("fatorial", "fatorial_dbc"))) cores <- stats::setNames(rep(paleta, length.out = length(plano$fator_a_levels)), plano$fator_a_levels)
+  # Com fatores numéricos, a cor é uma escala, do menor ao maior valor.
+  if (identical(tipo, "superficie")) cores <- planejar_sup_cores(plano$fator_a_levels)
   # Associa as cores às subparcelas mantendo a parcela principal identificada pelo contorno.
   if (identical(tipo, "split_plot")) cores <- stats::setNames(rep(paleta, length.out = length(plano$fator_sub_levels)), plano$fator_sub_levels)
   # Usa os nomes declarados dos fatores nas duas legendas.
   nomes_fatores <- if (identical(tipo, "split_plot")) c(plano$fator_main_name, plano$fator_sub_name) else c(plano$fator_a_name, plano$fator_b_name)
+  # Na legenda, os fatores numéricos aparecem com a unidade e do menor ao maior valor.
+  legenda <- if (identical(tipo, "superficie")) list(rotulos_fatores = c(planejar_sup_rotulo(plano$fator_a_name, plano$fator_a_unidade), planejar_sup_rotulo(plano$fator_b_name, plano$fator_b_unidade)),
+    niveis_fatores = list(plano$fator_a_levels, plano$fator_b_levels))
   # Entrega os metadados que não participam do sorteio.
-  list(nome = experimental_tipo_info(tipo)$sigla, tipo = tipo, tem_grupos = tem_grupos, rotulo_grupo = if (identical(tipo, "DQL")) "Linha" else "Bloco", estados = estados, cores = cores, semente = plano$seed, nomes_fatores = nomes_fatores, aplicacao = aplicacao, unidade = unidade, duracao = duracao, adaptacao = adaptacao, parcelas_lado_a_lado = identical(tipo, "split_plot"))
+  c(legenda, list(nome = experimental_tipo_info(tipo)$sigla, tipo = tipo, tem_grupos = tem_grupos, rotulo_grupo = if (identical(tipo, "DQL")) "Linha" else "Bloco", estados = estados, cores = cores, semente = plano$seed, nomes_fatores = nomes_fatores, aplicacao = aplicacao, unidade = unidade, duracao = duracao, adaptacao = adaptacao, parcelas_lado_a_lado = identical(tipo, "split_plot")))
 }
 
 # Cria apenas o novo sorteio fatorial em blocos, mantendo os cinco motores existentes.
@@ -132,7 +137,7 @@ experimental_coleta_espacial <- function(plano, geometria) {
   # Recupera as linhas na mesma ordem da ficha.
   original <- original[order(d$ue), , drop = FALSE]
   # Acrescenta os fatores explícitos com os nomes informados pelo pesquisador.
-  if (is.element(plano$design_type, c("fatorial", "fatorial_dbc", "split_plot"))) {
+  if (is.element(plano$design_type, c("fatorial", "superficie", "fatorial_dbc", "split_plot"))) {
     # Distingue fatores com nomes iguais ou reservados sem sobrescrever identificadores.
     nomes <- geometria$metadados$nomes_fatores
     # Usa um prefixo semântico apenas quando o nome já existe ou está duplicado.
@@ -141,6 +146,8 @@ experimental_coleta_espacial <- function(plano, geometria) {
     coleta[[nomes[1]]] <- if (identical(plano$design_type, "split_plot")) original$Fator_Main else original$Fator_A
     # Conserva o fator B na mesma linha da unidade.
     coleta[[nomes[2]]] <- if (identical(plano$design_type, "split_plot")) original$Fator_Sub else original$Fator_B
+    # Na superfície de resposta, os níveis são números: é assim que a análise os lê.
+    if (identical(plano$design_type, "superficie")) for (nome in nomes) coleta[[nome]] <- planejar_sup_valor(coleta[[nome]])
     # Ordena os identificadores conforme a ficha solicitada.
     coleta <- coleta[, c(setdiff(names(coleta), "Tratamento"), "Tratamento"), drop = FALSE]
   }

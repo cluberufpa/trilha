@@ -66,6 +66,7 @@ conceitos_crossover <- function() {
 }
 
 conceitos_experimentais <- function(tipo) {
+  if (identical(tipo, "superficie")) return(planejar_sup_conceitos())
   # Reutiliza os oito tópicos do fatorial adaptando a casualização e o modelo aos blocos.
   if (identical(tipo, "fatorial_dbc")) {
     # Mantém a organização didática do fatorial já aprovado.

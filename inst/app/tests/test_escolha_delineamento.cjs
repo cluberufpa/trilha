@@ -10,9 +10,9 @@ const paths = [
  ['observacional','grupos','mesmas'], ['observacional','grupos','novas'],
  ['observacional','tempo','trajetorias'], ['observacional','tempo','novas'],
  ['experimental','duas'], ['experimental','uma','um','um'], ['experimental','uma','um','dois'], ['experimental','uma','dois'],
- ['experimental','uma','nenhum','um'], ['experimental','uma','nenhum','dois']
+ ['experimental','uma','nenhum','um'], ['experimental','uma','nenhum','dois','comparar'], ['experimental','uma','nenhum','dois','melhor']
 ];
-const expected = ['Estudos de impacto','Estudo de gradiente','Longitudinal comparativo','Transversal comparativo','Longitudinal comparativo','Transversal comparativo','Parcelas subdivididas','DBC · blocos casualizados','Fatorial em DBC','DQL · quadrado latino','DIC · inteiramente casualizado','Fatorial em DIC'];
+const expected = ['Estudos de impacto','Estudo de gradiente','Longitudinal comparativo','Transversal comparativo','Longitudinal comparativo','Transversal comparativo','Parcelas subdivididas','DBC · blocos casualizados','Fatorial em DBC','DQL · quadrado latino','DIC · inteiramente casualizado','Fatorial em DIC','Superfície de resposta · fatorial 3 × 3'];
 const report=[];
 const cases=process.argv[4] ? JSON.parse(process.argv[4]) : [[1606,900,1],[1366,768,1],[1280,720,1],[1366,768,.75]];
 (async()=>{

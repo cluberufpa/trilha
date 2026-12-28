@@ -81,6 +81,7 @@ guia_analise_planejada <- function(tipo, delineamento_rv = NULL) {
     tipo_delineamento == "split_plot" ~ "com a estrutura de erro de parcelas subdivididas",
     tipo_delineamento == "DQL" ~ "respeitando linhas e colunas",
     tipo_delineamento == "fatorial_dbc" ~ "com os blocos, os efeitos principais e a interação",
+    tipo_delineamento == "superficie" ~ "com a falta de ajuste marcada",
     tipo_delineamento == "fatorial" ~ "com efeitos principais e interação entre os fatores",
     TRUE ~ "respeitando o delineamento declarado"
   )
@@ -634,7 +635,7 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
         }
         parte$eixos$grupos <- list(coluna = "Tratamento", niveis = length(unique(experimental$Tratamento)))
         # Conserva os papéis dos fatores mesmo quando a ficha usa os nomes informados.
-        if (!is.null(delineamento_rv()$coleta_espacial) && is.element(tipo_exp, c("fatorial", "fatorial_dbc", "split_plot"))) {
+        if (!is.null(delineamento_rv()$coleta_espacial) && is.element(tipo_exp, c("fatorial", "superficie", "fatorial_dbc", "split_plot"))) {
           # Recupera os nomes na ordem A/B do contrato da disposição.
           nomes_fatores <- delineamento_rv()$geometria$metadados$nomes_fatores
           # Reproduz a proteção contra nomes reservados usada na coleta.
@@ -694,6 +695,9 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
       d <- especificacao()
       d$guia_analise <- vapply(d$tipo, guia_analise_planejada, character(1), delineamento_rv = delineamento_rv)
       base <- contexto_observacional()
+      # Na superfície de resposta, os fatores também são números com unidade: entram no dicionário.
+      if (!is.null(contexto_experimental()) && identical(delineamento_rv()$design_type, "superficie"))
+        return(rbind(planejar_sup_dicionario(delineamento_rv(), names(contexto_experimental())), d[, setdiff(names(d), "artigo")]))
       if (is.null(base) || !is.null(contexto_experimental())) return(d)
       id <- sorteio_atual()$registro$id
       estruturais <- names(base)
@@ -737,8 +741,8 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
         if (!is.na(indice) && is.element(indice, seq_len(o$t))) dados <- dados[dados$Avaliação == o$rotulos[indice], , drop = FALSE]
       }
       ficha_compacta <- em_colunas && !is.null(delineamento_rv) &&
-        isTRUE(is.element(delineamento_rv()$design_type, c("DIC", "DBC", "DQL", "fatorial", "fatorial_dbc", "split_plot")))
-      opcoes <- list(pageLength = if (em_colunas) 10 else 12, scrollX = TRUE, dom = "tip")
+        isTRUE(is.element(delineamento_rv()$design_type, c("DIC", "DBC", "DQL", "fatorial", "superficie", "fatorial_dbc", "split_plot")))
+      opcoes <- list(pageLength = if (em_colunas) 10 else 12, scrollX = TRUE, dom = "tip", language = preparo_idioma_tabela())
       if (ficha_compacta) {
         # A largura acompanha o cabeçalho inteiro; a primeira coluna nem sempre é UE.
         opcoes$autoWidth <- TRUE
@@ -747,11 +751,15 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
           if (length(coluna_ue)) list(list(targets = coluna_ue, className = "dt-center exp-ficha-ue", width = "3.5rem")),
           list(list(targets = "_all", className = "dt-center", width = "7.2rem")))
       }
+      # A vírgula decimal é só da tela: na planilha, o valor continua número.
+      if (ficha_compacta && identical(delineamento_rv()$design_type, "superficie"))
+        opcoes$columnDefs <- c(list(list(targets = match(planejar_sup_colunas(delineamento_rv(), names(dados)), names(dados)) - 1L, className = "dt-center", width = "7.2rem",
+          render = DT::JS("function(v, tipo) { return tipo === 'display' && v !== null ? String(v).replace('.', ',') : v; }"))), opcoes$columnDefs)
       datatable(dados, rownames = FALSE, options = opcoes,
         class = paste("stripe hover", if (ficha_compacta) "exp-ficha-uniforme" else ""))
     })
     output$dicionario <- renderDT({
-      datatable(dicionario_completo(), rownames = FALSE, options = list(pageLength = if (em_colunas) 10 else 12, scrollX = TRUE, dom = "tip"), class = "stripe hover")
+      datatable(dicionario_completo(), rownames = FALSE, options = list(pageLength = if (em_colunas) 10 else 12, scrollX = TRUE, dom = "tip", language = preparo_idioma_tabela()), class = "stripe hover")
     })
     # Os fatores têm metadados de análise próprios; as caixas não participam do sorteio.
     fatores_metodo_atuais <- reactive({
@@ -772,6 +780,8 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
     avisos_quantitativos <- reactiveVal(character())
     output$fatores_quantitativos <- renderUI({
       n <- numero_fatores_metodo()
+      # Na superfície de resposta, os fatores já são números, com a unidade dada no planejamento.
+      if (!is.null(delineamento_rv()) && identical(isolate(delineamento_rv())$design_type, "superficie")) return(NULL)
       if (!n) return(NULL)
       fatores <- isolate(fatores_metodo())
       # Os controles só são recriados quando muda o número de fatores.

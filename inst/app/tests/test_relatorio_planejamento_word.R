@@ -12,6 +12,7 @@ casos <- list(
   DIC = list(design_type = "DIC", dic_factor_name = "Ração", dic_levels = "R1, R2, R3, R4", dic_reps = 5, dic_nrows = 5, dic_ncols = 4),
   DBC = list(design_type = "DBC", dbc_factor_name = "Ração", dbc_levels = "R1, R2, R3, R4", dbc_blocks = 4, dbc_nrows = 4, dbc_ncols = 4),
   fatorial = list(design_type = "fatorial", fat_factor_a_name = "Ração", fat_factor_a_levels = "A1, A2", fat_factor_b_name = "Densidade", fat_factor_b_levels = "B1, B2, B3", fat_reps = 3, fat_nrows = 6, fat_ncols = 3),
+  superficie = list(design_type = "superficie", sup_a_nome = "Temperatura", sup_a_unidade = "°C", sup_a_menor = 22, sup_a_maior = 27, sup_b_nome = "Proteína na ração", sup_b_unidade = "%", sup_b_menor = 28, sup_b_maior = 40, sup_reps = 3),
   DQL_reversivel = list(design_type = "DQL", dql_factor_name = "Ração", dql_levels = "A, B, C", dql_aplicacao = "reversivel", dql_unidade = "Vaca"))
 for (nome in names(casos)) {
   plano <- NULL
@@ -46,6 +47,13 @@ for (nome in names(casos)) {
         any(grepl("contornos tracejados delimitam os blocos", texto$text, fixed = TRUE)),
         any(grepl("Uma linha escura separa os blocos", texto$text, fixed = TRUE)),
         any(grepl("β: efeito do bloco", texto$text, fixed = TRUE)))
+    }
+    if (nome == "superficie") {
+      # Os níveis saem com vírgula e unidade, e o texto não promete comparar médias.
+      todo <- paste(texto$text, collapse = "\n")
+      stopifnot(grepl("22; 24,5 e 27 °C", todo, fixed = TRUE), "24,5" %in% texto$text, !grepl("24.5", todo, fixed = TRUE),
+        grepl("superfície de resposta de segunda ordem", todo, fixed = TRUE), grepl("falta de ajuste", todo, fixed = TRUE),
+        !grepl("Tukey|análise de variância|comparação de médias", todo))
     }
     if (nome == "DQL_reversivel") {
       # A tabela dos tratamentos não repete período nem unidade, que variam dentro do tratamento.

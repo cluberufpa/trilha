@@ -192,7 +192,7 @@ ficha_aviso_analise_ui <- function(ficha, analise_id) {
 ficha_nome_delineamento <- function(tipo) {
   if (is.null(tipo) || !nzchar(tipo)) return(NULL)
   observacionais <- if (exists("catalogo_delineamentos_observacionais")) catalogo_delineamentos_observacionais() else list()
-  experimentais <- c(dic = "DIC", dbc = "DBC", dql = "Quadrado latino", fatorial = "Fatorial", fatorial_dbc = "Fatorial em DBC",
+  experimentais <- c(dic = "DIC", dbc = "DBC", dql = "Quadrado latino", fatorial = "Fatorial", superficie = "Fatorial 3 × 3 para superfície de resposta", fatorial_dbc = "Fatorial em DBC",
                      split_plot = "Parcelas subdivididas")
   if (tipo %in% names(observacionais)) return(observacionais[[tipo]]$titulo)
   if (tipo %in% names(experimentais)) return(unname(experimentais[tipo]))

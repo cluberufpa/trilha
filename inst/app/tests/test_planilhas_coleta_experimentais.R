@@ -6,17 +6,18 @@ source("app.R", encoding = "UTF-8")
 source("tests/apoio_planilhas_coleta.R", encoding = "UTF-8")
 # ---- Experimentais: o croqui e a ficha de coleta, com e sem subamostras ------
 planos <- new.env()
-for (tipo in c("DIC", "DBC", "DQL", "fatorial", "fatorial_dbc", "split_plot")) testServer(mod_experimental_design_server, {
+for (tipo in c("DIC", "DBC", "DQL", "fatorial", "superficie", "fatorial_dbc", "split_plot")) testServer(mod_experimental_design_server, {
   session$setInputs(design_type = tipo, response_var = "Peso final, Comprimento", seed = 42,
     dic_factor_name = "Ração", dic_levels = "A, B, C", dic_reps = 4,
     dbc_factor_name = "Ração", dbc_levels = "A, B, C", dbc_blocks = 4,
     dql_factor_name = "Ração", dql_levels = "A, B, C, D", dql_aplicacao = "espacial",
     fat_factor_a_name = "Ração", fat_factor_a_levels = "Pescada-amarela, Tilápia", fat_factor_b_name = "Densidade", fat_factor_b_levels = "10, 20, 30", fat_reps = 3, fat_blocks = 3,
     sp_factor_main_name = "Manejo", sp_factor_main_levels = "A1, A2", sp_factor_sub_name = "Ração", sp_factor_sub_levels = "B1, B2, B3", sp_blocks = 3,
+    sup_a_nome = "Temperatura", sup_a_unidade = "°C", sup_a_menor = 22, sup_a_maior = 27, sup_b_nome = "Proteína na ração", sup_b_unidade = "%", sup_b_menor = 28, sup_b_maior = 40, sup_reps = 2,
     observacoes_ue = 1, avaliacoes_tempo = 1, btn_generate = 1)
   session$flushReact()
   planos[[tipo]] <- plano_apresentado()
-  session$setInputs(observacoes_ue = 5, avaliacoes_tempo = 3, rotulos_avaliacoes = "Dia 0, Dia 30, Dia 60"); session$flushReact()
+  session$setInputs(observacoes_ue = 5, avaliacoes_tempo = if (tipo != "superficie") 3, rotulos_avaliacoes = "Dia 0, Dia 30, Dia 60"); session$flushReact()
   planos[[paste0(tipo, " com peixes e tempo")]] <- plano_apresentado()
   if (tipo == "DQL") { session$setInputs(dql_aplicacao = "reversivel"); session$flushReact(); planos[["DQL reversível"]] <- plano_apresentado() }
 })

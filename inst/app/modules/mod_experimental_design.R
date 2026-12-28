@@ -5,6 +5,7 @@ source(if (file.exists(file.path("modules", "conceitos_planejamento.R"))) file.p
 source(if (file.exists(file.path("modules", "conceitos_dic.R"))) file.path("modules", "conceitos_dic.R") else file.path("inst", "app", "modules", "conceitos_dic.R"), encoding = "UTF-8", local = TRUE)
 source(if (file.exists(file.path("modules", "planejamento_experimental.R"))) file.path("modules", "planejamento_experimental.R") else file.path("inst", "app", "modules", "planejamento_experimental.R"), encoding = "UTF-8", local = TRUE)
 source(if (file.exists(file.path("modules", "conceitos_experimentais.R"))) file.path("modules", "conceitos_experimentais.R") else file.path("inst", "app", "modules", "conceitos_experimentais.R"), encoding = "UTF-8", local = TRUE)
+source(if (file.exists("modules/planejamento_superficie.R")) "modules/planejamento_superficie.R" else "inst/app/modules/planejamento_superficie.R", encoding = "UTF-8", local = TRUE)
 # Módulo de Planejamento Experimental e Geração de Croqui - Trilha
 library(shiny)
 library(bslib)
@@ -238,6 +239,7 @@ mod_experimental_design_ui <- function(id, variaveis_ui = NULL, tipo_fixo = NULL
       shiny::conditionalPanel(sprintf("input['%s'] === 'reversivel'", ns("dql_aplicacao")),
         shiny::div(class = "exp-crossover-campos", shiny::textInput(ns("dql_unidade"), "Nome da unidade", "Animal"), shiny::textInput(ns("dql_duracao"), "Duração do período", ""), shiny::textInput(ns("dql_adaptacao"), "Adaptação entre períodos", "")))),
     fatorial = shiny::tagList(fator("fat_factor_a", "Ração", "R1, R2", "Fator A"), fator("fat_factor_b", "Temperatura", "T1, T2, T3", "Fator B")),
+    superficie = planejar_sup_campos_ui(ns),
     fatorial_dbc = shiny::tagList(fator("fat_factor_a", "Ração", "R1, R2", "Fator A"), fator("fat_factor_b", "Temperatura", "T1, T2, T3", "Fator B")),
     split_plot = shiny::tagList(fator("sp_factor_main", "Salinidade", "S1, S2", "Parcela: fator A"), fator("sp_factor_sub", "Ração", "R1, R2, R3", "Subparcela: fator B")))
   # Mantém repetições e blocos no seu nível estatístico correto.
@@ -246,20 +248,23 @@ mod_experimental_design_ui <- function(id, variaveis_ui = NULL, tipo_fixo = NULL
     DBC = shiny::tagList(shiny::numericInput(ns("dbc_blocks"), ajuda("Blocos", "Cada bloco contém todos os tratamentos. Linhas e colunas da grade acompanham blocos e níveis."), 4, min = 2), dimensoes("dbc", 4, 3)),
     DQL = NULL,
     fatorial = shiny::tagList(shiny::numericInput(ns("fat_reps"), "Repetições por combinação", 3, min = 2), dimensoes("fat", 6, 3)),
+    superficie = shiny::tagList(shiny::numericInput(ns("sup_reps"), ajuda("Repetições por combinação", "Quantas unidades diferentes, como tanques, recebem cada combinação. Medir de novo a mesma unidade não conta."), 3, min = 2),
+      shiny::uiOutput(ns("sup_total"), class = "exp-sup-niveis"), planejar_sup_orientacao_ui()),
     fatorial_dbc = shiny::numericInput(ns("fat_blocks"), "Blocos", 3, min = 2),
     split_plot = shiny::tagList(shiny::numericInput(ns("sp_blocks"), "Blocos", 3, min = 2), dimensoes("sp", 3, 6)))
   # Mantém os controles no painel esquerdo sem rolagem interna.
   configuracao_ui <- bslib::card(class = "exp-config-compacta",
     bslib::card_header("Configuração do planejamento"), bslib::card_body(
-      shiny::div(style = "display:none", shiny::selectInput(ns("design_type"), NULL, choices = c("DIC", "DBC", "DQL", "fatorial", "fatorial_dbc", "split_plot"), selected = tipo_fixo)),
+      shiny::div(style = "display:none", shiny::selectInput(ns("design_type"), NULL, choices = c("DIC", "DBC", "DQL", "fatorial", "superficie", "fatorial_dbc", "split_plot"), selected = tipo_fixo)),
       fatores_ui, quantidade_ui,
-      shiny::textInput(ns("response_var"), ajuda("Respostas", "Cada nome vira uma coluna vazia na ficha. Separe as respostas por vírgula, como Peso, Comprimento."), "Peso final"),
+      shiny::textInput(ns("response_var"), ajuda("Respostas", "Cada nome vira uma coluna vazia na ficha. Separe as respostas por vírgula, como Peso, Comprimento."), if (identical(tipo_fixo, "superficie")) "Ganho de massa" else "Peso final"),
       shiny::conditionalPanel(sprintf("input['%s'] !== 'DQL' || input['%s'] !== 'reversivel'", ns("design_type"), ns("dql_aplicacao")),
         shiny::div(class = "exp-observacoes-linha",
           shiny::numericInput(ns("observacoes_ue"), ajuda("Observações por UE", "Quantos indivíduos ou amostras serão medidos dentro de cada unidade experimental. Exemplo: 5 peixes por tanque. Eles não são repetições: o número de repetições continua sendo o número de UEs por tratamento."), 1, min = 1, max = 30, step = 1),
           shiny::conditionalPanel(sprintf("input['%s'] > 1", ns("observacoes_ue")), shiny::textInput(ns("unidade_observada"), "Unidade observada", "peixe")),
-          shiny::numericInput(ns("avaliacoes_tempo"), ajuda("Avaliações no tempo", "Quantas vezes cada unidade experimental será medida ao longo do experimento, como em biometrias periódicas. As avaliações não são repetições: são medidas da mesma UE em momentos diferentes."), 1, min = 1, max = 12, step = 1),
-          shiny::conditionalPanel(sprintf("input['%s'] > 1", ns("avaliacoes_tempo")), shiny::textInput(ns("rotulos_avaliacoes"), "Rótulos", "", placeholder = "Dia 0, Dia 15, Dia 30")))),
+          # Uma superfície por vez: a tela de análise não junta avaliações no tempo.
+          if (!identical(tipo_fixo, "superficie")) shiny::numericInput(ns("avaliacoes_tempo"), ajuda("Avaliações no tempo", "Quantas vezes cada unidade experimental será medida ao longo do experimento, como em biometrias periódicas. As avaliações não são repetições: são medidas da mesma UE em momentos diferentes."), 1, min = 1, max = 12, step = 1),
+          if (!identical(tipo_fixo, "superficie")) shiny::conditionalPanel(sprintf("input['%s'] > 1", ns("avaliacoes_tempo")), shiny::textInput(ns("rotulos_avaliacoes"), "Rótulos", "", placeholder = "Dia 0, Dia 15, Dia 30")))),
       shiny::conditionalPanel(sprintf("input['%s'] === 'DQL' && input['%s'] === 'reversivel'", ns("design_type"), ns("dql_aplicacao")), shiny::p(class = "exp-crossover-nota", "No reversível, cada período já é uma avaliação no tempo.")),
       shiny::div(class = "exp-semente-gerar", shiny::numericInput(ns("seed"), "Semente aleatória", 42, min = 1), shiny::actionButton(ns("btn_generate"), "Gerar Croqui", class = "btn-primary")),
       shiny::conditionalPanel(sprintf("input['%s'] !== 'DQL' || input['%s'] !== 'reversivel'", ns("design_type"), ns("dql_aplicacao")), mod_disposicao_unidades_ui(ns("espacial"), compacto = TRUE)),
@@ -272,7 +277,7 @@ mod_experimental_design_ui <- function(id, variaveis_ui = NULL, tipo_fixo = NULL
   ficha_ui <- shiny::div(class = "exp-ficha-grade", `data-planejamento-layout` = "amplo", shiny::div(class = "exp-ficha-tabela", shiny::uiOutput(ns("cabecalho_ficha_espacial")), tabela_ui), shiny::tags$aside(class = "exp-ficha-downloads", ficha_downloads_ui))
   # Mantém os nomes internos das abas e os bindings existentes.
   shiny::div(class = paste("exp-estudio exp-padrao exp-espacial", paste0("exp-", tolower(tipo_fixo))), `data-experimental-tipo` = tipo_fixo,
-    shiny::tags$head(shiny::tags$link(rel = "stylesheet", href = "planejamento-observacional.css?v=20261101-cabecalhos"), shiny::tags$link(rel = "stylesheet", href = "experimental-disposicao.css?v=4-formato"), shiny::tags$script(src = "planejamento-observacional.js")),
+    shiny::tags$head(shiny::tags$link(rel = "stylesheet", href = "planejamento-observacional.css?v=20261101-cabecalhos"), shiny::tags$link(rel = "stylesheet", href = "experimental-disposicao.css?v=20261228-sup4"), shiny::tags$script(src = "planejamento-observacional.js")),
     shiny::div(class = "exp-resultados", bslib::navset_card_tab(
       bslib::nav_panel("Configurações do planejamento e croqui", value = "Croqui", icon = shiny::icon("table-cells"),
         bslib::card_body(shiny::div(class = "exp-dic-planejamento", configuracao_ui, shiny::div(class = "exp-dic-croqui", `data-planejamento-layout` = "amplo", shiny::uiOutput(ns("resumo_observacoes")), shiny::plotOutput(ns("plot_croqui"), height = "450px"))))),
@@ -297,6 +302,7 @@ experimental_problema_entrada <- function(tipo, input) {
     DBC = c(niveis("dbc_levels", "Níveis do fator"), inteiro("dbc_blocks", "Blocos", 2)),
     DQL = niveis("dql_levels", "Níveis do fator"),
     fatorial = c(niveis("fat_factor_a_levels", "Fator A"), niveis("fat_factor_b_levels", "Fator B"), inteiro("fat_reps", "Repetições", 2)),
+    superficie = inteiro("sup_reps", "Repetições", 2),
     fatorial_dbc = c(niveis("fat_factor_a_levels", "Fator A"), niveis("fat_factor_b_levels", "Fator B"), inteiro("fat_blocks", "Blocos", 2)),
     split_plot = c(niveis("sp_factor_main_levels", "Fator da parcela"), niveis("sp_factor_sub_levels", "Fator da subparcela"), inteiro("sp_blocks", "Blocos", 2)))))[1]
 }
@@ -383,6 +389,15 @@ mod_experimental_design_server <- function(id) {
           seed = input$seed,
           response_var = resp
         )
+      } else if (type == "superficie") {
+        # O menor e o maior valor viram três níveis; o sorteio é o do fatorial.
+        cfg <- planejar_sup_configuracao(input)
+        problema <- planejar_sup_problema(cfg, resp)
+        if (!is.null(problema)) {
+          if (avisar) showNotification(problema, type = "error")
+          return()
+        }
+        res <- planejar_sup_sortear(cfg, resp)
       } else if (type == "fatorial_dbc") {
         # Lê os mesmos dois fatores usados no fatorial inteiramente casualizado.
         levels_a <- parse_levels(input$fat_factor_a_levels)
@@ -436,6 +451,11 @@ mod_experimental_design_server <- function(id) {
       }
     }
     observeEvent(input$btn_generate, gerar_croqui())
+    for (f in c("a", "b")) local({
+      fator <- f
+      output[[paste0("sup_", fator, "_niveis")]] <- renderUI(planejar_sup_niveis_ui(planejar_sup_configuracao(input), fator))
+    })
+    output$sup_total <- renderUI(planejar_sup_total_ui(planejar_sup_configuracao(input)$reps))
 
     # Primeiro croqui: o painel já abre com o sorteio dos valores iniciais.
     # (O antigo "clique simulado" mudava o valor do botão pelo servidor, o que
@@ -509,6 +529,10 @@ mod_experimental_design_server <- function(id) {
         cfg$fator_sub_name <- valor("sp_factor_sub_name", res$fator_sub_name)
         cfg$fator_sub_levels <- niveis("sp_factor_sub_levels", res$fator_sub_levels)
         cfg$blocks <- valor("sp_blocks", res$blocks)
+      } else if (identical(res$design_type, "superficie")) {
+        # Campo apagado ou faixa invertida não muda o texto: vale o último sorteio.
+        atual <- planejar_sup_configuracao(input)
+        cfg <- if (is.null(planejar_sup_problema(atual)) && isTRUE(atual$reps >= 2 && atual$reps == floor(atual$reps)) && !is.na(atual$seed)) atual else res[names(atual)]
       } else {
         cfg$fator_a_name <- valor("fat_factor_a_name", res$fator_a_name)
         cfg$fator_a_levels <- niveis("fat_factor_a_levels", res$fator_a_levels)
@@ -545,6 +569,10 @@ mod_experimental_design_server <- function(id) {
       res$disposicao <- if (reversivel) "Reversível (crossover)" else disposicoes_catalogo()$nome[match(espacial$disposicao(), disposicoes_catalogo()$id)]
       # Mantém a semente do sorteio, mesmo se o campo ainda não foi confirmado pelo botão.
       res$metadados_coleta <- data.frame(Delineamento = experimental_tipo_info(res$design_type)$sigla, Disposição = res$disposicao, Semente = res$seed, Aplicação = if (reversivel) "Unidades × períodos" else "Espacial", check.names = FALSE)
+      if (identical(res$design_type, "superficie")) {
+        res$metadados_coleta$Primeiro_fator <- paste0(planejar_sup_rotulo(res$fator_a_name, res$fator_a_unidade), ": ", planejar_sup_lista(res$fator_a_levels))
+        res$metadados_coleta$Segundo_fator <- paste0(planejar_sup_rotulo(res$fator_b_name, res$fator_b_unidade), ": ", planejar_sup_lista(res$fator_b_levels))
+      }
       if (res$observacoes$ativa) {
         res$metadados_coleta$Observações_por_UE <- res$observacoes$k
         res$metadados_coleta$Unidade_observada <- res$observacoes$unidade

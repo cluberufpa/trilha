@@ -667,6 +667,15 @@ ui <- page_navbar(
           ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_fatorial"),
           metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_fatorial")))
     ),
+    painel_sob_demanda("experimental_superficie",
+      title = "Fatorial 3 × 3 (Superfície)", icon = icon("mountain-sun"),
+      conteudo = function() div(class = "planejamento-experimental-modulo",
+        planejamento_contexto_ui(experimental_tipo_info("superficie")$titulo),
+        mod_experimental_design_ui("experimental_superficie", mod_planejamento_variaveis_ui("variables_exp_superficie", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "superficie",
+          ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_superficie"),
+          ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_superficie"),
+          metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_superficie")))
+    ),
     painel_sob_demanda("experimental_fatorial_dbc",
       title = "Fatorial (em DBC)", icon = icon("diagram-project"),
       conteudo = function() div(class = "planejamento-experimental-modulo",
@@ -3689,7 +3698,7 @@ trilha::run_app(launch.browser = TRUE)</pre>
   # Cada delineamento experimental e cada estudo observacional mora num menu
   # sob demanda com a sua ficha de variáveis; os dois servidores começam juntos
   # quando o menu é aberto.
-  for (tipo in c("dic", "dbc", "dql", "fatorial", "fatorial_dbc", "split_plot")) local({
+  for (tipo in c("dic", "dbc", "dql", "fatorial", "superficie", "fatorial_dbc", "split_plot")) local({
     chave <- tipo
     iniciar_sob_demanda(paste0("experimental_", chave), function() {
       delineamento <- mod_experimental_design_server(paste0("experimental_", chave))

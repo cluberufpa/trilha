@@ -12,9 +12,11 @@ planos <- list(
   DBC = gerar_delineamento_dbc("Ração", c("A", "B", "C"), 4, 4, 3, 42, "Peso"),
   DQL = gerar_delineamento_dql("Ração", c("A", "B", "C"), 42, "Peso"),
   fatorial = gerar_delineamento_fatorial("Ração", c("A1", "A2"), "Densidade", c("B1", "B2", "B3"), 3, 6, 3, 42, "Peso"),
+  superficie = planejar_sup_sortear(list(fator_a_name = "Temperatura", fator_a_unidade = "°C", fator_a_levels = planejar_sup_niveis(22, 27),
+    fator_b_name = "Proteína", fator_b_unidade = "%", fator_b_levels = planejar_sup_niveis(28, 40), reps = 2, seed = 42), "Peso"),
   fatorial_dbc = gerar_delineamento_fatorial_dbc("Ração", c("A1", "A2"), "Densidade", c("B1", "B2", "B3"), 3, 42, "Peso"),
   split_plot = gerar_delineamento_split_plot("Manejo", c("A1", "A2"), "Ração", c("B1", "B2", "B3"), 3, 3, 6, 42, "Peso"))
-stopifnot(nrow(experimental_compatibilidade()) == 6L,
+stopifnot(nrow(experimental_compatibilidade()) == 7L,
   identical(planos$DBC$df$Tratamento, c("A","C","B","A","B","C","B","C","A","C","B","A")),
   all(table(planos$fatorial_dbc$df$Bloco, planos$fatorial_dbc$df$Tratamento) == 1))
 for (tipo in names(planos)) {
@@ -35,9 +37,10 @@ for (tipo in names(planos)) {
       }
     }
     if (is.element(tipo, c("fatorial", "fatorial_dbc"))) stopifnot(all(is.element(c("Ração", "Densidade", "Tratamento"), names(coleta))), all(is.element(c("contorno", "fator_a", "fator_b"), names(z$dados))))
+    if (tipo == "superficie") stopifnot(is.numeric(coleta$Temperatura), is.numeric(coleta$Proteína), all(table(coleta$Temperatura, coleta$Proteína) == 2L), all(is.element(c("contorno", "fator_a", "fator_b"), names(z$dados))))
     ggplot2::ggsave(paste0("../../outputs/disposicoes-integradas/", tipo, "-", disposicao, ".png"), plotar_disposicao(z), width = 11, height = 6.5, dpi = 96, bg = "white")
   }
-  stopifnot(length(conceitos_experimentais(if (tipo == "DIC") "DBC" else tipo)) == if (tipo == "DQL") 10L else 8L)
+  stopifnot(length(conceitos_experimentais(if (tipo == "DIC") "DBC" else tipo)) == if (tipo %in% c("DQL", "superficie")) 10L else 8L)
   if (tipo != "DIC") stopifnot(nzchar(experimental_modelo_referencia(p)$equacao))
 }
 p <- planos$DQL
@@ -54,6 +57,7 @@ for (tipo in names(planos)) testServer(mod_experimental_design_server, {
     dbc_factor_name = "Ração", dbc_levels = "A, B, C", dbc_blocks = 4, dbc_nrows = 4, dbc_ncols = 3,
     dql_factor_name = "Ração", dql_levels = "A, B, C", dql_aplicacao = "espacial", dql_unidade = "Animal", dql_duracao = "21 dias", dql_adaptacao = "7 dias",
     fat_factor_a_name = "Ração", fat_factor_a_levels = "A1, A2", fat_factor_b_name = "Densidade", fat_factor_b_levels = "B1, B2, B3", fat_reps = 3, fat_blocks = 3, fat_nrows = 6, fat_ncols = 3,
+    sup_a_nome = "Temperatura", sup_a_unidade = "°C", sup_a_menor = 22, sup_a_maior = 27, sup_b_nome = "Proteína", sup_b_unidade = "%", sup_b_menor = 28, sup_b_maior = 40, sup_reps = 2,
     sp_factor_main_name = "Manejo", sp_factor_main_levels = "A1, A2", sp_factor_sub_name = "Ração", sp_factor_sub_levels = "B1, B2, B3", sp_blocks = 3, sp_nrows = 3, sp_ncols = 6, btn_generate = 1)
   session$flushReact()
   sorteio <- delineamento_rv()$df
@@ -78,7 +82,7 @@ for (tipo in names(planos)) {
     session$flushReact()
     stopifnot(identical(planilha()[names(integrado$coleta_espacial)], integrado$coleta_espacial), is.element("disposicao", names(abas_planilha())))
     stopifnot(is.null(ficha_analise()$analise_sugerida))
-    if (is.element(integrado$design_type, c("fatorial", "fatorial_dbc", "split_plot"))) stopifnot(is.element(ficha_analise()$eixos$fator_a$coluna, names(planilha())), is.element(ficha_analise()$eixos$fator_b$coluna, names(planilha())))
+    if (is.element(integrado$design_type, c("fatorial", "superficie", "fatorial_dbc", "split_plot"))) stopifnot(is.element(ficha_analise()$eixos$fator_a$coluna, names(planilha())), is.element(ficha_analise()$eixos$fator_b$coluna, names(planilha())))
     if (identical(integrado$design_type, "split_plot")) stopifnot(ficha_analise()$hierarquia$unidade_fator_principal == "Parcela")
     conteudo <- metodologia_conteudo()
     stopifnot(nzchar(conteudo$relato))
@@ -97,4 +101,4 @@ testServer(mod_experimental_design_server, {
 })
 # Antes de gerar, os consumidores continuam recebendo NULL.
 testServer(mod_experimental_design_server, { stopifnot(is.null(plano_apresentado())) })
-cat("OK: seis delineamentos ligados, novo fatorial em DBC, crossover, sorteios preservados, fichas e exportações.\n")
+cat("OK: sete delineamentos ligados, novo fatorial em DBC, crossover, sorteios preservados, fichas e exportações.\n")

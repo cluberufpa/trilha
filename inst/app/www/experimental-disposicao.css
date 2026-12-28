@@ -78,3 +78,14 @@
 /* O segundo fator e os blocos pedem menos intervalo, mantendo fontes e controles. */
 .exp-espacial.exp-fatorial_dbc .exp-config-compacta .card-body{padding:2px 12px!important;}
 .exp-espacial.exp-fatorial_dbc .exp-dic-planejamento label{margin-bottom:1px!important;}
+
+.exp-espacial .exp-observacoes-linha>.shiny-input-container:first-child:has(+.shiny-panel-conditional:last-child:not(.shiny-conditional--shown)) label{min-height:0;}
+/* Superfície de resposta: nome, unidade e faixa de cada fator numa linha. */
+.exp-sup-campos{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:6px;align-items:end;}
+.exp-sup-niveis{font-size:12px;line-height:1.3;color:#35556b;margin:0 0 9px;}
+.exp-sup-falta{color:#a33b20;font-weight:600;}
+.exp-sup-orientacao{font-size:12.5px;line-height:1.4;margin:2px 0 9px;padding:7px 10px;border-left:3px solid #E89B3C;border-radius:0 6px 6px 0;background:#fdf6ec;}
+.exp-sup-orientacao ul{margin:0;padding-left:16px;}
+.exp-sup-orientacao li+li{margin-top:3px;}
+.exp-sup-faixa{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;text-align:center;font-size:13px;}
+@media(max-width:480px){.exp-sup-campos{grid-template-columns:minmax(0,2fr) minmax(0,1fr);}}

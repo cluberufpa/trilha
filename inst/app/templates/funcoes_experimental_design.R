@@ -613,6 +613,12 @@ relatar_delineamento <- function(r, design_type) {
       "O experimento foi planejado em %s para avaliar a interação entre dois fatores. O Fator A '%s' possui %d níveis (%s) e o Fator B '%s' possui %d níveis (%s), totalizando %d combinações de tratamentos. O experimento conta com %d repetições por combinação, totalizando %d unidades experimentais organizadas de forma casualizada. As respostas previstas são: %s. A semente de randomização foi %d.",
       design_name, r$fator_a_name, length(r$fator_a_levels), levels_a, r$fator_b_name, length(r$fator_b_levels), levels_b, k, r$reps, nrow(r$df), resp_text, r$seed
     )
+  } else if (design_type == "superficie") {
+    niveis <- function(x, u) paste0(paste(x, collapse = if (any(grepl(",", x, fixed = TRUE))) "; " else ", "), if (nzchar(u)) paste0(" ", u))
+    txt <- sprintf(
+      "O experimento foi planejado em fatorial 3 × 3 inteiramente casualizado, para superfície de resposta, com três valores de '%s' (%s) e três de '%s' (%s). As nove combinações têm %d repetições cada, totalizando %d unidades experimentais. As respostas previstas são: %s. A semente do sorteio foi %d.",
+      r$fator_a_name, niveis(r$fator_a_levels, r$fator_a_unidade), r$fator_b_name, niveis(r$fator_b_levels, r$fator_b_unidade), as.integer(r$reps), nrow(r$df), resp_text, as.integer(r$seed)
+    )
   } else if (design_type == "split_plot") {
     design_name <- "Delineamento em Parcelas Subdivididas (Split-Plot)"
     levels_main <- paste(r$fator_main_levels, collapse = ", ")

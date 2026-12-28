@@ -11,7 +11,8 @@ metodo_lista <- function(x) {
   if (length(x) < 2) return(paste(x, collapse = ""))
   paste0(paste(head(x, -1), collapse = ", "), " e ", tail(x, 1))
 }
-metodo_artigo <- function(nome) ifelse(grepl("(ade|ção|gem|ura|a)$", tolower(trimws(nome))), "a", "o")
+# Quem decide é a primeira palavra: o ganho de massa, a massa final.
+metodo_artigo <- function(nome) ifelse(grepl("(ade|ção|gem|ura|a)$", sub("[[:space:]].*$", "", tolower(trimws(nome)))), "a", "o")
 metodo_artigo_unidade <- function(nome) {
   raiz <- strsplit(tolower(trimws(nome)), " ", fixed = TRUE)[[1]][1]
   if (is.element(raiz, c("rede", "árvore", "espécie", "estante"))) "a" else metodo_artigo(raiz)
@@ -36,6 +37,7 @@ metodo_fatores <- function(plano) {
   tipo <- p$design_type
   if (identical(tipo, "split_plot")) return(list(list(nome = p$fator_main_name, niveis = p$fator_main_levels), list(nome = p$fator_sub_name, niveis = p$fator_sub_levels)))
   if (is.element(tipo, c("fatorial", "fatorial_dbc"))) return(list(list(nome = p$fator_a_name, niveis = p$fator_a_levels), list(nome = p$fator_b_name, niveis = p$fator_b_levels)))
+  if (identical(tipo, "superficie")) return(list(list(nome = p$fator_a_name, niveis = p$fator_a_levels, unidade = p$fator_a_unidade), list(nome = p$fator_b_name, niveis = p$fator_b_levels, unidade = p$fator_b_unidade)))
   list(list(nome = metodo_texto(p$factor_name, "Tratamento"), niveis = p$levels_vec))
 }
 
@@ -47,7 +49,7 @@ metodo_contexto <- function(plano, unidade = "tanque", unidade_livre = "", quant
     fatores[[i]]$n <- length(fatores[[i]]$niveis)
     q <- if (length(quantitativos) >= i) quantitativos[[i]] else list()
     fatores[[i]]$quantitativo <- isTRUE(q$quantitativo) && metodo_niveis_numericos(fatores[[i]]$niveis)
-    fatores[[i]]$unidade <- metodo_texto(q$unidade)
+    if (identical(p$design_type, "superficie")) fatores[[i]]$quantitativo <- TRUE else fatores[[i]]$unidade <- metodo_texto(q$unidade)
   }
   tipo <- p$design_type
   fatorial <- length(fatores) == 2
@@ -116,6 +118,7 @@ metodo_secoes <- function(c, especificacao, tempo = "futuro") {
     DBC = paste0(abertura, "delineamento em blocos casualizados (DBC), com ", descricao, " e ", numero(c$r), if (c$r == 1) " bloco" else " blocos", total, " Os blocos ", verbo("serão usados", "foram usados"), " para controlar a variação entre grupos de unidades semelhantes, de modo que cada bloco ", verbo("receba", "recebesse"), " todos os tratamentos uma única vez."),
     DQL = if (c$reversivel) paste0(abertura, "delineamento reversível (crossover) organizado em quadrado latino ", m(paste(c$a, "×", c$a)), ", com ", descricao, " aplicados a ", numero(c$a), " ", m(c$ues), " em ", numero(c$a), " períodos", if (nzchar(metodo_texto(p$duracao_periodo))) paste0(", de ", m(p$duracao_periodo)), ". Cada ", m(c$ue), " ", verbo("receberá", "recebeu"), " todos os tratamentos, um em cada período, e cada tratamento ", verbo("aparecerá", "apareceu"), " uma única vez em cada período.") else paste0(abertura, "delineamento em quadrado latino (DQL) ", m(paste(c$a, "×", c$a)), ", com ", descricao, total, " As linhas e as colunas do quadrado ", verbo("serão usadas", "foram usadas"), " para controlar dois gradientes de variação ao mesmo tempo, de modo que cada tratamento ", verbo("apareça", "aparecesse"), " uma única vez em cada linha e em cada coluna."),
     fatorial = paste0(abertura, "delineamento inteiramente casualizado, em esquema fatorial ", m(paste(c$a, "×", c$b)), ", combinando ", numero(c$a), " níveis de ", nome(1), " (", niveis(1), ") e ", numero(c$b), " níveis de ", nome(2), " (", niveis(2), "), com ", numero_f(c$r), if (c$r == 1) " repetição" else " repetições", total),
+    superficie = planejar_sup_desenho(c, verbo),
     fatorial_dbc = paste0(abertura, "delineamento em blocos casualizados, em esquema fatorial ", m(paste(c$a, "×", c$b)), ", combinando ", numero(c$a), " níveis de ", nome(1), " (", niveis(1), ") e ", numero(c$b), " níveis de ", nome(2), " (", niveis(2), "), com ", numero(c$r), if (c$r == 1) " bloco" else " blocos", total, " Cada bloco ", verbo("receberá", "recebeu"), " todas as combinações de níveis uma única vez."),
     split_plot = paste0(abertura, "delineamento ", if (c$em_blocos) "em blocos casualizados" else "inteiramente casualizado", ", em esquema de parcelas subdivididas, com ", numero(c$a), " níveis de ", nome(1), " (", niveis(1), ") nas parcelas e ", numero(c$b), " níveis de ", nome(2), " (", niveis(2), ") nas subparcelas, com ", if (c$em_blocos) numero(c$r) else numero_f(c$r), if (c$em_blocos) " blocos" else if (c$r == 1) " repetição" else " repetições", ", totalizando ", m(c$parcelas), " parcelas e ", m(c$n), " subparcelas."))
   unidade <- if (c$reversivel) paste0("A unidade experimental ", verbo("será", "foi"), " ", c$artigo_ue, " ", m(c$ue), " em cada período", if (nzchar(metodo_texto(p$adaptacao))) paste0(", e entre períodos consecutivos ", verbo("haverá", "houve"), " ", m(p$adaptacao), " de adaptação, para evitar que o efeito de um tratamento ", verbo("interfira", "interferisse"), " no período seguinte") else "", ".") else if (identical(c$tipo, "split_plot")) paste0("Cada parcela ", verbo("será constituída", "foi constituída"), " por ", m(c$ue_indefinida), ", ", if (c$artigo_ue == "a") "dividida" else "dividido", " em ", numero_f(c$b), " subparcelas. As parcelas ", verbo("constituirão", "constituíram"), " as repetições do fator principal.") else paste0("Cada unidade experimental ", verbo("será constituída", "foi constituída"), " por ", m(c$ue_indefinida), ", que ", verbo("receberá", "recebeu"), " um único tratamento e ", verbo("corresponderá", "correspondeu"), " a uma repetição independente.")
@@ -138,18 +141,21 @@ metodo_secoes <- function(c, especificacao, tempo = "futuro") {
   analise <- character()
   continuas <- especificacao$tipo == "Quantitativa contínua"
   if (o$k > 1 && any(continuas)) analise <- paste0("Os valores ", if (observacao_feminina) "das " else "dos ", numero_observacoes(o$k), " ", m(metodo_plural(o$unidade)), if (!all(continuas)) " nas variáveis contínuas" else "", " de cada ", local_observacao, " ", verbo("serão resumidos", "foram resumidos"), if (identical(c$tipo, "split_plot")) " pela média da subparcela, que " else " pela média da unidade, que ", verbo("constituirá", "constituiu"), " a observação utilizada na análise.")
+  if (identical(c$tipo, "superficie") && any(continuas)) analise <- c(analise, planejar_sup_analise(c, verbo, all(continuas)))
+  # As frases seguintes são da ANOVA; a superfície de resposta já tem as suas.
+  de_anova <- !identical(c$tipo, "superficie")
   tipo_extenso <- switch(c$tipo, DIC = "delineamento inteiramente casualizado", DBC = "delineamento em blocos casualizados", DQL = if (c$reversivel) "delineamento reversível em quadrado latino" else "delineamento em quadrado latino", fatorial = "esquema fatorial em delineamento inteiramente casualizado", fatorial_dbc = "esquema fatorial em delineamento em blocos casualizados", split_plot = "esquema de parcelas subdivididas")
   continuas <- especificacao$tipo == "Quantitativa contínua"
-  if (any(continuas) && c$estimavel) analise <- c(analise, paste0(if (all(continuas)) "Os dados de cada variável" else "Os dados das variáveis quantitativas contínuas", " ", verbo("serão submetidos", "foram submetidos"), " à análise de variância (ANOVA) para o ", m(tipo_extenso), ", após a verificação da normalidade dos resíduos pelo teste de Shapiro-Wilk e da homogeneidade das variâncias pelo teste de Levene."))
-  if (any(continuas) && !c$estimavel) analise <- c(analise, paste0("Os dados ", verbo("não poderão ser submetidos", "não puderam ser submetidos"), " ao teste F usual, pois o planejamento ", verbo("não fornecerá", "não forneceu"), " graus de liberdade residuais positivos."))
+  if (de_anova && any(continuas) && c$estimavel) analise <- c(analise, paste0(if (all(continuas)) "Os dados de cada variável" else "Os dados das variáveis quantitativas contínuas", " ", verbo("serão submetidos", "foram submetidos"), " à análise de variância (ANOVA) para o ", m(tipo_extenso), ", após a verificação da normalidade dos resíduos pelo teste de Shapiro-Wilk e da homogeneidade das variâncias pelo teste de Levene."))
+  if (de_anova && any(continuas) && !c$estimavel) analise <- c(analise, paste0("Os dados ", verbo("não poderão ser submetidos", "não puderam ser submetidos"), " ao teste F usual, pois o planejamento ", verbo("não fornecerá", "não forneceu"), " graus de liberdade residuais positivos."))
   if (c$reversivel) analise <- c(analise, paste0("O modelo ", verbo("considerará", "considerou"), " os efeitos de ", m(c$ue), ", de período e de tratamento."))
   if (identical(c$tipo, "split_plot")) analise <- c(analise, paste0("O fator ", nome(1), " ", verbo("será testado", "foi testado"), " com o resíduo das parcelas, e o fator ", nome(2), " e a interação, com o resíduo das subparcelas."))
-  if (o$t > 1) analise <- c(analise, paste0("As avaliações ao longo do tempo ", verbo("serão analisadas", "foram analisadas"), " no esquema de parcelas subdivididas no tempo, considerando os efeitos do tempo e ", if (c$fatorial) "das interações entre os fatores e o tempo." else "da interação entre tratamento e tempo."))
+  if (de_anova && o$t > 1) analise <- c(analise, paste0("As avaliações ao longo do tempo ", verbo("serão analisadas", "foram analisadas"), " no esquema de parcelas subdivididas no tempo, considerando os efeitos do tempo e ", if (c$fatorial) "das interações entre os fatores e o tempo." else "da interação entre tratamento e tempo."))
   comparacao <- function(i) {
     if (f[[i]]$quantitativo) return(paste0("Quando o teste F ", verbo("for", "foi"), " significativo (α = 0,05), o efeito dos níveis de ", nome(i), " ", verbo("será descrito", "foi descrito"), " por regressão polinomial, adotando-se o modelo de maior grau significativo."))
     paste0("Quando o teste F ", verbo("for", "foi"), " significativo (α = 0,05), as médias ", if (c$fatorial) paste0("dos níveis de ", nome(i)) else "dos tratamentos", " ", verbo("serão comparadas", "foram comparadas"), " pelo teste de Tukey.")
   }
-  if (any(continuas) && c$estimavel) {
+  if (de_anova && any(continuas) && c$estimavel) {
     if (c$fatorial) analise <- c(analise, paste0("Havendo interação significativa entre ", nome(1), " e ", nome(2), ", ", verbo("será realizado", "foi realizado"), " o desdobramento, estudando-se cada fator dentro dos níveis do outro; na ausência de interação, os efeitos principais ", verbo("serão analisados", "foram analisados"), " separadamente."))
     analise <- c(analise, vapply(seq_along(f), comparacao, character(1)))
   }
@@ -160,6 +166,7 @@ metodo_secoes <- function(c, especificacao, tempo = "futuro") {
 
 # Os desdobramentos repartem o GL do fator; não são fontes adicionais da soma.
 metodo_quadro_anova <- function(c) {
+  if (identical(c$tipo, "superficie")) return(planejar_sup_quadro(c))
   o <- c$observacoes
   if (identical(c$tipo, "split_plot") && o$t > 1) return(list(tabela = NULL, nota = "Este esquema (parcelas sub-subdivididas no tempo) exige um quadro mais complexo, que não é exibido aqui. Recomenda-se a análise por modelo misto com apoio de um estatístico."))
   linhas <- list()
@@ -219,6 +226,7 @@ metodo_quadro_anova <- function(c) {
 }
 
 metodo_modelo <- function(c) {
+  if (identical(c$tipo, "superficie")) return(planejar_sup_modelo(c))
   o <- c$observacoes
   equacao <- switch(c$tipo, DIC = "yᵢⱼ = μ + τᵢ + εᵢⱼ", DBC = "yᵢⱼ = μ + τᵢ + βⱼ + εᵢⱼ", DQL = if (c$reversivel) "yᵢⱼₖ = μ + αᵢ + πⱼ + τₖ + εᵢⱼₖ" else "yᵢⱼₖ = μ + λᵢ + γⱼ + τₖ + εᵢⱼₖ", fatorial = "yᵢⱼₖ = μ + αᵢ + βⱼ + (αβ)ᵢⱼ + εᵢⱼₖ", fatorial_dbc = "yᵢⱼₖ = μ + αᵢ + βⱼ + (αβ)ᵢⱼ + ρₖ + εᵢⱼₖ", split_plot = paste0("yᵢⱼₖ = μ + ", if (c$em_blocos) "ρₖ + " else "", "αᵢ + δᵢₖ + βⱼ + (αβ)ᵢⱼ + εᵢⱼₖ"))
   termos <- c("y" = if (identical(c$tipo, "split_plot")) "resposta da subparcela" else paste("resposta", if (c$artigo_ue == "a") "da" else "do", c$ue), "μ" = "média geral")
@@ -249,6 +257,7 @@ metodo_hipoteses <- function(c, especificacao, indice = 1L) {
   artigo <- if (is.element("artigo", names(especificacao))) especificacao$artigo[indice] else metodo_artigo(nome)
   if (!is.element(artigo, c("a", "o"))) artigo <- metodo_artigo(nome)
   resposta <- paste(artigo, nome)
+  if (identical(c$tipo, "superficie")) return(planejar_sup_hipoteses(c, resposta))
   de_resposta <- paste(if (artigo == "a") "da" else "do", nome)
   sujeito <- paste0(toupper(substr(resposta, 1, 1)), substring(resposta, 2))
   media <- if (artigo == "a") "média" else "médio"
@@ -281,6 +290,7 @@ metodo_hipoteses <- function(c, especificacao, indice = 1L) {
   pares
 }
 metodo_pressupostos <- function(c) {
+  if (identical(c$tipo, "superficie")) return(planejar_sup_pressupostos(c))
   itens <- c("Independência dos erros: casualização e conferência da condução do experimento.", "Normalidade dos resíduos: teste de Shapiro-Wilk.", "Homogeneidade das variâncias: teste de Levene.")
   if (c$em_blocos) itens <- c(itens, "Aditividade entre blocos e tratamentos: teste de Tukey para não aditividade.")
   if (c$reversivel) itens <- c(itens, paste0("Ausência de efeito residual entre períodos: ", if (nzchar(metodo_texto(c$plano$adaptacao))) paste0("adequação do intervalo de adaptação de ", c$plano$adaptacao, ".") else "definir e justificar o intervalo de adaptação."))
@@ -324,7 +334,7 @@ metodo_resumo_ui <- function(conteudo) {
   if (!is.null(conteudo$invalido)) return(NULL)
   c <- conteudo$contexto; p <- c$plano
   valores <- list(Delineamento = if (c$reversivel) "DQL reversível" else experimental_tipo_info(c$tipo)$sigla)
-  for (i in seq_along(c$fatores)) valores[[if (c$fatorial) paste("Fator", c("A", "B")[i]) else "Tratamentos"]] <- paste0(if (c$fatorial) paste0(c$fatores[[i]]$nome, ": ") else "", c$fatores[[i]]$n, " (", metodo_lista(c$fatores[[i]]$niveis), ")")
+  for (i in seq_along(c$fatores)) valores[[if (c$fatorial) paste("Fator", c("A", "B")[i]) else "Tratamentos"]] <- paste0(if (c$fatorial) paste0(c$fatores[[i]]$nome, ": ") else "", c$fatores[[i]]$n, " (", if (identical(c$tipo, "superficie")) planejar_sup_lista(c$fatores[[i]]$niveis, c$fatores[[i]]$unidade) else metodo_lista(c$fatores[[i]]$niveis), ")")
   if (!identical(c$tipo, "DQL")) valores[[if (c$em_blocos) "Blocos" else "Repetições"]] <- c$r
   valores[["Unidades experimentais"]] <- paste(if (c$reversivel) c$a else if (identical(c$tipo, "split_plot")) c$parcelas else c$n, c$ues)
   if (!c$reversivel) valores$Disposição <- metodo_texto(p$disposicao, "Grade")
@@ -358,6 +368,7 @@ metodo_hipoteses_ui <- function(pares, nota) {
     shiny::p(shiny::strong("H₁: "), h$h1), shiny::p(class = "met-simbolos", paste("H₁:", h$s1)))), shiny::p(class = "met-nota-controle", nota))
 }
 metodo_nota_controle <- function(c) {
+  if (identical(c$tipo, "superficie")) return("Leia nesta ordem. Sem evidência de curvatura, não há ponto ótimo a relatar.")
   if (c$em_blocos) return("O efeito de bloco entra no modelo para reduzir o resíduo, mas não é objeto de hipótese.")
   if (identical(c$tipo, "DQL")) return(if (c$reversivel) paste0("Os ", c$ues, " e os períodos entram no modelo para controlar a variação, mas não são objeto de hipótese.") else "Linhas e colunas entram no modelo para controlar a variação, mas não são objeto de hipótese.")
   "As hipóteses se referem aos fatores de interesse; as repetições permitem estimar o erro experimental."
@@ -482,12 +493,12 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
     reversivel <- identical(plano$design_type, "DQL") && identical(plano$aplicacao, "reversivel")
     tratamentos <- unique(as.character(plano$df$Tratamento))
     # Na ordem em que os níveis foram digitados, não na ordem do sorteio.
-    ordem <- if (!is.null(plano$levels_vec) && all(is.element(tratamentos, plano$levels_vec))) plano$levels_vec else sort(tratamentos)
+    ordem <- if (!is.null(plano$levels_vec) && all(is.element(tratamentos, plano$levels_vec))) plano$levels_vec else if (identical(plano$design_type, "superficie")) names(plano$level_colors) else sort(tratamentos)
     tratamentos <- intersect(ordem, tratamentos)
     m <- plano$metadados_coleta
     itens <- c(
       "Delineamento" = info$titulo,
-      "Tratamentos" = paste0(length(tratamentos), " (", paste(tratamentos, collapse = ", "), ")"),
+      "Tratamentos" = paste0(length(tratamentos), " (", paste(tratamentos, collapse = if (any(grepl(",", tratamentos, fixed = TRUE))) "; " else ", "), ")"),
       "Unidades experimentais (UEs)" = if (reversivel) "" else as.character(length(unique(plano$df$UE))),
       "Unidades acompanhadas" = if (reversivel) paste(length(plano$levels_vec), "(cada uma recebe todos os tratamentos, um por período)") else "",
       "Períodos" = if (reversivel) as.character(length(plano$levels_vec)) else "",
@@ -496,6 +507,9 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
       "Variáveis de resposta" = paste(nomes_resp, collapse = ", "))
     if (isTRUE(plano$observacoes$ativa)) itens <- c(itens, "Registros por UE" = experimental_resumo_observacoes(plano))
     if (identical(plano$design_type, "DIC") && !is.null(plano$reps)) itens <- append(itens, c("Repetições por tratamento" = as.character(plano$reps)), after = 2)
+    if (identical(plano$design_type, "superficie")) itens <- append(itens, stats::setNames(
+      c(planejar_sup_lista(plano$fator_a_levels, plano$fator_a_unidade), planejar_sup_lista(plano$fator_b_levels, plano$fator_b_unidade), as.character(plano$reps)),
+      c(plano$fator_a_name, plano$fator_b_name, "Repetições por combinação")), after = 2)
     # No DBC, o bloco faz o papel da repetição: cada bloco recebe todos os tratamentos uma vez.
     em_blocos <- is.element(plano$design_type, c("DBC", "fatorial_dbc")) && "Bloco" %in% names(plano$df)
     if (em_blocos) {
@@ -537,6 +551,7 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
     }
 
     # Tratamentos, com as cores do croqui.
+    if (identical(plano$design_type, "superficie")) { coleta <- planejar_sup_tabela_texto(coleta, plano); if (!is.null(ficha)) ficha <- planejar_sup_tabela_texto(as.data.frame(ficha, check.names = FALSE), plano) }
     if (!is.null(coleta) && "Tratamento" %in% names(coleta)) {
       contagem <- table(factor(coleta$Tratamento, levels = intersect(c(tratamentos, sort(unique(coleta$Tratamento))), unique(coleta$Tratamento))))
       fatores <- setdiff(names(coleta), c("UE", "Bloco", "Linha", "Coluna", "Parcela", "Subparcela", "Posição", "Tratamento", "Coleta"))
@@ -602,7 +617,7 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
   if (incluir_modelo) {
     paragrafo("Modelo e hipóteses", TRUE)
     if (any(conteudo$especificacao$tipo == "Quantitativa contínua")) {
-    paragrafo("Referência de ANOVA para as variáveis quantitativas contínuas.")
+    paragrafo(if (identical(plano$design_type, "superficie")) "Superfície de resposta para as variáveis quantitativas contínuas." else "Referência de ANOVA para as variáveis quantitativas contínuas.")
     doc <- officer::body_add_fpar(doc, officer::fpar(officer::ftext(conteudo$modelo$equacao, officer::fp_text(font.family = "Cambria Math", font.size = 14)), fp_p = officer::fp_par(text.align = "center", padding.top = 4, padding.bottom = 4)))
     paragrafo(paste(paste(names(conteudo$modelo$termos), conteudo$modelo$termos, sep = ": "), collapse = "; "))
     paragrafo(conteudo$modelo$indices)
@@ -642,6 +657,7 @@ metodologia_experimental_exportar_docx <- function(conteudo, arquivo, incluir_mo
 
 metodo_alerta_subamostras_ui <- function(c) {
   if (c$observacoes$k <= 1) return(NULL)
+  if (identical(c$tipo, "superficie")) return(shiny::p(class = "met-pseudorrepeticao", "A superfície é ajustada com a média de cada unidade. ", paste0(toupper(substr(metodo_plural(c$observacoes$unidade), 1, 1)), substring(metodo_plural(c$observacoes$unidade), 2)), " ", if (c$artigo_ue == "a") "da mesma " else "do mesmo ", c$ue, " não são repetições: usá-los assim seria pseudorrepetição."))
   if (identical(c$tipo, "split_plot")) return(shiny::p(class = "met-pseudorrepeticao", "O fator ", c$fatores[[1]]$nome, " usa o erro entre parcelas; ", c$fatores[[2]]$nome, " e a interação usam o erro entre subparcelas. O erro de amostragem, entre ", metodo_plural(c$observacoes$unidade), " da mesma subparcela, não é o denominador desses testes. Usá-lo seria pseudorrepetição. O texto do método prevê a média por subparcela."))
   shiny::p(class = "met-pseudorrepeticao", "O F de tratamentos é calculado com o erro experimental (entre ", c$ues, "), e não com o erro de amostragem (entre ", metodo_plural(c$observacoes$unidade), "). Usar o erro de amostragem seria pseudorrepetição. O quadro representa os registros individuais; o texto do método prevê a média por UE.")
 }

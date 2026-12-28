@@ -28,7 +28,7 @@ for (tela in names(indicadas)) {
   if (!indicadas[[tela]] %in% onde) stop(tela, " está em ", onde, ", e não em ", indicadas[[tela]])
 }
 variantes <- list(transversal = names(variantes_transversal()), gradiente = names(variantes_gradiente()),
-  impacto = names(variantes_impacto()), longitudinal = NA, dic = NA, dbc = NA, dql = NA, fatorial = NA, fatorial_dbc = NA, split_plot = NA)
+  impacto = names(variantes_impacto()), longitudinal = NA, dic = NA, dbc = NA, dql = NA, fatorial = NA, superficie = NA, fatorial_dbc = NA, split_plot = NA)
 usadas <- character()
 for (plano in names(variantes)) for (v in variantes[[plano]]) {
   itens <- planejamento_analises(plano, if (!is.na(v)) v)
@@ -42,8 +42,8 @@ for (plano in names(variantes)) for (v in variantes[[plano]]) {
 }
 stopifnot(setequal(usadas, names(indicadas)))
 stopifnot(length(planejamento_analises("inexistente")) == 0L, is.null(planejamento_analises_ui("inexistente")))
-stopifnot(identical(vapply(c("DIC", "DBC", "DQL", "fatorial", "split_plot"), planejamento_id_experimental, character(1), USE.NAMES = FALSE),
-  c("dic", "dbc", "dql", "fatorial", "split_plot")))
+stopifnot(identical(vapply(c("DIC", "DBC", "DQL", "fatorial", "superficie", "split_plot"), planejamento_id_experimental, character(1), USE.NAMES = FALSE),
+  c("dic", "dbc", "dql", "fatorial", "superficie", "split_plot")))
 # Os atalhos do caminho da pesquisa.
 stopifnot(all(destinos_caminho_pesquisa() %in% menus$tela))
 # Os nomes de telas citados entre aspas curvas nos conceitos existem.

@@ -42,7 +42,7 @@ stopifnot(sum(vapply(c(exemplos$experimental, exemplos$observacional), function(
 seguro <- as.character(pergunta1_texto_ui("**destaque** <script>alert(1)</script>"))
 stopifnot(grepl("<strong>destaque</strong>", seguro, fixed=TRUE),
   !grepl("<script>", seguro, fixed=TRUE), grepl("&lt;script&gt;", seguro, fixed=TRUE))
-stopifnot(length(mapa$observacional) == 4L, length(mapa$experimental) == 6L)
+stopifnot(length(mapa$observacional) == 4L, length(mapa$experimental) == 7L)
 stopifnot(identical(vapply(mapa$observacional, function(x) x$quantidade, integer(1)),
   c(transversal=4L, longitudinal=3L, gradiente=4L, impacto=4L)))
 stopifnot(all(vapply(mapa$experimental, function(x) is.null(x$quantidade), logical(1))))
@@ -55,7 +55,7 @@ for (caminho in percursos) {
 # passe a levar a outro delineamento aparece aqui.
 esperado <- c(
   "experimental > duas" = "split_plot",
-  "experimental > uma > nenhum > um" = "dic", "experimental > uma > nenhum > dois" = "fatorial",
+  "experimental > uma > nenhum > um" = "dic", "experimental > uma > nenhum > dois > comparar" = "fatorial", "experimental > uma > nenhum > dois > melhor" = "superficie",
   "experimental > uma > um > um" = "dbc", "experimental > uma > um > dois" = "fatorial_dbc",
   "experimental > uma > dois" = "dql",
   "observacional > impacto" = "impacto", "observacional > gradiente" = "gradiente",
@@ -76,7 +76,7 @@ for (id in names(resultados)) {
 }
 alvo <- NULL
 shiny::testServer(mod_escolha_delineamento_server, args = list(on_abrir = function(x) alvo <<- x), {
-  # O mapa abre os dez módulos sem responder nem preencher o planejamento.
+  # O mapa abre os onze módulos sem responder nem preencher o planejamento.
   for (grupo in names(resultados)) {
     session$setInputs(abrir_grupo = grupo)
     stopifnot(identical(alvo, resultados[[grupo]]$alvo), estado()$atual == "inicio", length(caminho()) == 0L)
@@ -87,6 +87,8 @@ shiny::testServer(mod_escolha_delineamento_server, args = list(on_abrir = functi
   session$setInputs(responder = list(no="exp_escalas", opcao="uma"))
   session$setInputs(responder = list(no="exp_blocos", opcao="nenhum"))
   session$setInputs(responder = list(no="exp_fatores", opcao="dois"))
+  stopifnot(estado()$atual == "exp_objetivo")
+  session$setInputs(responder = list(no="exp_objetivo", opcao="comparar"))
   stopifnot(estado()$atual == "fatorial")
   session$setInputs(acao="abrir")
   stopifnot(identical(alvo, "Fatorial (em DIC)"))
@@ -105,4 +107,4 @@ shiny::testServer(mod_escolha_delineamento_server, args = list(on_abrir = functi
   session$setInputs(acao="reiniciar")
   stopifnot(estado()$atual == "inicio", length(caminho()) == 0L)
 })
-cat("OK:", length(percursos), "percursos, 10 destinos, candidatos, revisão, evento obsoleto, reinício, apoio e navegação direta pelo mapa.\n")
+cat("OK:", length(percursos), "percursos, 11 destinos, candidatos, revisão, evento obsoleto, reinício, apoio e navegação direta pelo mapa.\n")

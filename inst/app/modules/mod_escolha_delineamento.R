@@ -182,7 +182,13 @@ arvore_escolha_delineamento <- function() {
       nota = "Fatorial descreve a combinação dos fatores. A Trilha planeja e analisa até dois; com três, estude os dois mais importantes e mantenha o outro igual em todas as unidades.",
       opcoes = list(
         um = opcao_escolha("Um fator", "Por exemplo, três rações sorteadas entre tanques independentes.", "dic"),
-        dois = opcao_escolha("Dois fatores cruzados", "Por exemplo, ração × densidade, com todas as combinações.", "fatorial"))),
+        dois = opcao_escolha("Dois fatores cruzados", "Por exemplo, ração × densidade, com todas as combinações.", "exp_objetivo"))),
+    exp_objetivo = list(etapa = "Objetivo com os dois fatores", titulo = "Você quer comparar combinações ou procurar a melhor?",
+      ajuda = "Rações e linhagens são opções: só dá para comparar as que você testou. Temperatura e proteína são números: a melhor combinação pode estar entre os valores testados, e uma superfície com curva ajuda a achá-la.",
+      nota = "Dois fatores numéricos também podem ser só comparados. Procurar o ótimo pede três valores de cada fator e, pelo menos, 18 unidades.",
+      opcoes = list(
+        comparar = opcao_escolha("Comparar combinações", "Quero saber se os fatores têm efeito, se um depende do outro e quais combinações diferem. Vale para qualquer tipo de fator.", "fatorial"),
+        melhor = opcao_escolha("Procurar a melhor combinação de dois valores numéricos", "Por exemplo, que temperatura e que teor de proteína, juntos, dão o maior ganho de massa.", "superficie"))),
     exp_fatores_blocos = list(etapa = "Fatores de interesse", titulo = "Quantos fatores você pretende combinar dentro dos blocos?",
       ajuda = "Fator é uma característica que você varia, como ração ou densidade. O bloco não conta como fator: ele só reúne unidades parecidas.",
       nota = "Cada bloco recebe todos os tratamentos. Com dois fatores, o bloco precisa ter uma unidade para cada combinação.",
@@ -229,6 +235,10 @@ resultados_escolha_delineamento <- function() {
       "Você pretende cruzar dois fatores, sorteando suas combinações entre unidades comparáveis.",
       "Combinar duas rações e três densidades em todas as seis condições.",
       "Planeje repetições independentes por combinação: sem elas, a interação não pode ser testada.", "experimental"),
+    superficie = resultado("Superfície de resposta · fatorial 3 × 3", "Fatorial 3 × 3 (Superfície)",
+      "Você procura a melhor combinação de dois valores numéricos, com três valores de cada fator.",
+      "Cruzar três temperaturas e três teores de proteína, com três tanques para cada uma das nove combinações.",
+      "Escolha a faixa com o ótimo esperado no meio. Cada repetição é outra unidade sorteada, e o ótimo encontrado se confirma com um novo ensaio.", "experimental"),
     fatorial_dbc = resultado("Fatorial em DBC", "Fatorial (em DBC)",
       "Você pretende cruzar dois fatores e controlar uma fonte conhecida de variação com blocos.",
       "Combinar duas rações e três densidades dentro de cada lote de tanques, com seis condições por bloco.",
@@ -276,7 +286,7 @@ catalogo_mapa_delineamentos <- function() {
       impacto = grupo("Estudos de impacto", "variantes_impacto")),
     experimental = list(
       dic = grupo("DIC · inteiramente casualizado"), dbc = grupo("DBC · blocos casualizados"), dql = grupo("DQL · quadrado latino"),
-      fatorial = grupo("Fatorial em DIC"), fatorial_dbc = grupo("Fatorial em DBC"), split_plot = grupo("Parcelas subdivididas")))
+      fatorial = grupo("Fatorial em DIC"), superficie = grupo("Superfície de resposta"), fatorial_dbc = grupo("Fatorial em DBC"), split_plot = grupo("Parcelas subdivididas")))
 }
 
 mapa_delineamentos_ui <- function(candidatos) {
@@ -336,7 +346,7 @@ painel_escolha_delineamento <- function(estado, id = "escolha-pergunta1") {
         shiny::p(class = "escolha-ajuda", texto_escolha_destaque(if (concluido) resultado$motivo else no$ajuda,
           c("Tratamento", "Unidade", "Trajetória", "Fator", "Blocar",
             "grupos preexistentes", "unidades identificadas", "variação ordenada", "mudança ambiental observada",
-            "um fator", "dois fatores", "duas fontes de variação", "duas escalas"))),
+            "um fator", "dois fatores", "dois valores numéricos", "duas fontes de variação", "duas escalas"))),
         if (!concluido && !is.null(no$exemplo)) shiny::div(class = "escolha-conceito",
           shiny::div(class = "escolha-conceito-titulo", shiny::icon("water"), shiny::strong(no$exemplo_titulo)),
           lapply(no$exemplo, function(paragrafo) {
