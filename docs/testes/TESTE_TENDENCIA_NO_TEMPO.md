@@ -28,9 +28,5 @@ Carregue **captura_pescada_amarela**, com `peso_balanca`, `mes_ano`, `embarcacao
       e importe. A tela abre pronta, com `data_prevista` e `local`.
 - [ ] Execute, adicione ao Projeto R, exporte e clique em **Render** no RStudio. O Word abre, e não fala da regressão comum.
 
-## Para decidir
-
-O exemplo principal: proponho `cpue_tubarao`. As razões estão em `docs/TENDENCIA_NO_TEMPO.md`.
-
 ## O que estranhei
 

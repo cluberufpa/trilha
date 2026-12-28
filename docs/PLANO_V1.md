@@ -608,7 +608,7 @@ não podem mudar.
   - a comparação com a regressão comum fica na tela e no roteiro, nunca no Word;
   - a planilha do Monitoramento, preenchida, chega ao Word sem preparo;
   - a Linear Simples avisa quando o eixo X é o tempo.
-- **Para o professor decidir:** o conjunto de exemplo. Proposta: `cpue_tubarao`, com `captura_pescada_amarela` em segundo.
+- **Exemplo principal aprovado pelo professor** (28/12/2026): `cpue_tubarao`. Falta confirmar a unidade da CPUE na ficha.
 - **Para o balanço (sessão 25):** com autocorrelação de 0,5, séries de três anos ainda acusam tendência em 10% das vezes.
   Ver com o professor se o mínimo de dois anos deve subir para três.
 - **Próxima: sessão 24.** Prompt:

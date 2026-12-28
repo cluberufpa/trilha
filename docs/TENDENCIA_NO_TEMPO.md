@@ -54,11 +54,11 @@ autocorrelação.
 
 Os números das telas batem com o `gls()` rodado por fora (`tests/apoio_tendencia.R`).
 
-## O conjunto de exemplo (proposta ao professor)
+## O conjunto de exemplo (aprovado pelo professor em 28/12/2026)
 
 | Conjunto | O que deu | Para que serve |
 |---|---|---|
-| **`cpue_tubarao`** (proposta: o principal) | -11,6% por ano (IC 95%: -13,9% a -9,2%) | Três embarcações, 13 anos, 3 meses faltando, queda constante e pressupostos sem problema |
+| **`cpue_tubarao`** (o principal) | -11,6% por ano (IC 95%: -13,9% a -9,2%) | Três embarcações, 13 anos, 3 meses faltando, queda constante e pressupostos sem problema |
 | `captura_pescada_amarela` | +441 por ano, p = 0,211 | Ignorar a autocorrelação mudaria a conclusão: p = 0,002. Só três anos |
 | `anchova_norte_california` | -19,4% por ano | Cautela: a queda veio em degraus, e o número por ano esconde isso |
 
