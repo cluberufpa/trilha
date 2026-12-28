@@ -94,3 +94,32 @@ Nenhum conjunto da ClaRa tem um máximo a relatar com intervalo. Esse caso só �
 **simulados**, assim declarados nos testes. Um segundo conjunto aberto fica como reserva, fora da ClaRa: o
 crescimento da alga *Protoceratium reticulatum* por temperatura e salinidade (Zenodo,
 https://zenodo.org/records/22286950, CC BY 4.0). No dia 21 (n 71), F(3, 65) = 6,98, e o máximo também é impreciso.
+
+## Para a revisão do professor: a superfície em 3D
+
+Adiada em 28/12/2026, por decisão do professor: ela se faz quando ele revisar a superfície de resposta e
+trouxer o seu script, que será adaptado a esta proposta. **Pedir o script a ele antes de começar.** Nada disto
+está na ClaRa nem na Trilha.
+
+Os contornos continuam a figura principal; a 3D é a segunda. Ela mostra a forma de imediato (o morro, a sela),
+mas é ruim para ler valores, e uma parte pode esconder a outra.
+
+1. Função própria na ClaRa, `grafico_superficie()`, com as cores dos contornos e a superfície só onde há dados.
+2. O ângulo vai escrito na chamada (o giro e a altura), e o aluno pode testar vários.
+3. **Na tela da Trilha, o ângulo se digita, e a figura muda na hora,** sem executar a análise de novo. O ângulo
+   escolhido é o que vai escrito no `analise.R`. Ver com o professor o que mais fica melhor na tela.
+4. `persp()`, do R básico, sem pacote novo; não aceita ajustes com `+`. Rever, se o script usar outro caminho.
+5. Na tela e no `analise.R`, mas fora do Word, que fica com os contornos.
+
+O protótipo está em `docs/prototipos/superficie_3d.R`, com a artêmia, a solha e o camarão. Falta nele: tirar o
+serrilhado das bordas, pôr a vírgula decimal nos eixos e mostrar os pontos medidos. No camarão, em que as duas
+medidas andam juntas, sobra só uma tira estreita.
+
+**O conjunto que o professor procura,** para mostrar um ótimo que se possa relatar:
+
+- dois fatores numéricos cruzados, com 3 ou mais níveis cada (melhor 4 ou 5);
+- o ótimo no meio da faixa, com queda clara dos dois lados;
+- repetições em unidades separadas (tanques, frascos), linha a linha, e não só médias;
+- licença que permita redistribuir, como CC BY ou CC0.
+
+Do script dele, ver também o que aproveitar na interpretação, e se os dados servem de exemplo.

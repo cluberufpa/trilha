@@ -276,6 +276,8 @@ não podem mudar.
 - `ferramentas/preparar_cran.R` perdia a quebra de linha no fim de alguns textos e parava: consertado na sessão 20.
 - Dois Render ao mesmo tempo podem apagar a pasta temporária um do outro ("NotFound: tmpdir", do Quarto). Não
   gerar Word à parte enquanto a suíte de testes roda.
+- **Superfície de resposta em 3D,** com o ângulo digitado na tela: espera a revisão do professor e o script dele.
+  A proposta e o protótipo estão em `SUPERFICIE_DE_RESPOSTA.md`. Falta também um conjunto com ótimo a relatar.
 - Faltam os exercícios de revisão do professor das sessões 11 em diante.
 
 ## Andamento
