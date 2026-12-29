@@ -24,15 +24,19 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 4. A Trilha abre e responde pelo menos tão rápido quanto a versão atual.
 5. O instalador dos alunos funciona num computador limpo.
 
-### As cinco frases, conferidas (sessão 26, 29/12/2026)
+### As cinco frases, conferidas com a versão final (sessão 27, 29/12/2026)
+
+**A V1 está marcada: Trilha 1.0.0 e ClaRa 0.46.0.**
 
 | Frase | Situação |
 |---|---|
-| 1. Toda análise roda, dá o número certo e vai ao Projeto R | **Verdadeira.** Os 123 testes da suíte passam; a ClaRa, com 3.388 verificações |
-| 2. Um só QMD em ClaRa, que gera o Word | **Verdadeira.** `test_clara_projeto_render.R` gera o Word de cada análise; no R limpo, três análises e um projeto com as três |
-| 3. O menu só mostra o que funciona | **Verdadeira.** Os 82 menus abrem, e 40 telas foram executadas no R limpo |
-| 4. Tão rápida quanto antes | **Verdadeira na 0.3.59**, contra a 0.3.58. A 0.3.60 só mudou detalhes e não foi medida |
-| 5. O instalador funciona num computador limpo | **Verdadeira na 0.3.59**, num R limpo desta máquina. Repetir com a versão final, na sessão 27 |
+| 1. Toda análise roda, dá o número certo e vai ao Projeto R | **Verdadeira.** Os 125 arquivos de teste da Trilha passam, sem nada pulado; a ClaRa, com 3.388 verificações |
+| 2. Um só QMD em ClaRa, que gera o Word | **Verdadeira.** `test_clara_projeto_render.R` gera o Word de cada análise. Na versão publicada, uma ANOVA foi da planilha ao Word, pela tela |
+| 3. O menu só mostra o que funciona | **Verdadeira.** Os 82 menus abrem na versão publicada, sem erro. Os 36 testes de navegador passam |
+| 4. Tão rápida quanto antes | **Verdadeira.** Medianas de 6 pares, 0.3.58 e 1.0.0: servidor no ar 8,0 e 8,1 s; página pronta 2,0 e 2,0 s; primeiro clique 10,2 e 8,8 s |
+| 5. O instalador funciona num computador limpo | **Verdadeira** num R 4.6.2 limpo desta máquina, em 2 min 5 s, e por cima da 0.3.15. Falta ver em outro computador |
+
+**Congelado durante a V1:** nomes de funções, de argumentos e de telas. Conserto de erro sai como 1.0.1, 1.0.2; coisa nova, na 1.1.
 
 ## Onde estamos
 
@@ -100,7 +104,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 |---|---|
 | 26 | ~~Instalação num R limpo, medida de velocidade e correções finais~~ (feita): ver "As cinco frases, conferidas" |
 | 26A | ~~Escolher colunas na base derivada e ordenar as categorias de um fator~~ (feita): ver o andamento de 29/12/2026 |
-| 27 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
+| 27 | ~~Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar~~ (feita): Trilha 1.0.0, ClaRa 0.46.0 |
 | 27A | As respostas do professor: unidade da CPUE dos tubarões, figura em 3D e livro da "sec. 6.5.2.1" (quando ele as trouxer) |
 
 Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
@@ -763,30 +767,41 @@ de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da ro
     projeto `duas_tabelas`, com duas derivadas da mesma planilha, até o Word.
 - **Decisão do professor, 29/12/2026:** a V1 se marca sem esperar a unidade da CPUE dos tubarões nem o script da figura em 3D. Ele
   traz as respostas na sessão 27A, depois da 27, e elas entram numa versão seguinte. Até lá, não supor a unidade.
-- **Próxima: sessão 27.** Prompt:
+- 29/12/2026, **sessão 27 feita** (Trilha 1.0.0, ClaRa 0.46.0): a V1 está marcada. Em resumo:
+  - o professor escolheu a 0.46.0 para a ClaRa. O 1.0.0 dela fica para o envio ao CRAN. As contas são as da 0.45.1;
+  - a Trilha ganhou um `NEWS.md`, escrito para o aluno;
+  - as duas suítes e os 36 testes de navegador passaram antes de marcar;
+  - publicadas no GitHub, com as marcas `v1.0.0` e `v0.46.0`, criadas depois de conferir a instalação;
+  - conferido com a versão publicada: R limpo e atualização da 0.3.15 (com a ClaRa 0.16.1). Nos dois, a ANOVA de
+    `bagre_racao_isoproteica` foi da planilha ao Word: F(3, 15) = 24,38 na tela e no documento;
+  - a medida de velocidade usou a ClaRa 0.46.0 nas duas cópias: ela compara só a Trilha.
+- **Esperam o professor, para uma versão seguinte (sessão 27A):**
+  - a unidade da CPUE em `cpue_tubarao`. Conferido: nenhuma tela, ficha ou texto afirma uma. O NEWS das duas diz que falta;
+  - o script da figura em 3D da superfície de resposta;
+  - o livro da "sec. 6.5.2.1", citada nas figuras do gradiente e do impacto.
+- **Próxima: sessão 28, o começo do livro.** Prompt:
 
 ```text
-Sessão 27: Marcar a V1
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 27: Marcar a V1".
+Sessão 28: O livro, plano e primeiro capítulo
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 28: O livro, plano e primeiro capítulo".
 
-Leia TRILHA/docs/PLANO_V1.md, em especial "O que é a V1" e "As cinco frases, conferidas", e siga a rotina de uma sessão.
-Esta sessão marca e congela a V1: nada de análise nova, nada de mudar nome de função ou de tela.
+Leia TRILHA/docs/PLANO_V1.md, em especial "O que é a V1" e "Depois da V1", e use a skill redacao-eapa para a voz do livro.
+O livro está na pasta eapa/. A V1 está congelada (Trilha 1.0.0, ClaRa 0.46.0): o livro segue os nomes dela, e não o contrário.
 
-1. Não espere por mim em três pontos: a unidade da CPUE dos tubarões, o script da figura em 3D e o livro da "sec. 6.5.2.1".
-   Eu trago as respostas na sessão 27A. Confira só que nenhuma tela, ficha
-   ou texto afirma uma unidade da CPUE que ainda não confirmei.
-2. Rode a suíte da ClaRa, a da Trilha e os testes de navegador. Só siga com tudo passando.
-3. Combine comigo o número da ClaRa que a V1 exige. Marque a Trilha 1.0.0 e a ClaRa, com o NEWS das duas em frases que o
-   aluno entenda.
-4. Meça a velocidade da versão final contra a 0.3.58, em pares, com tools/medir_velocidade.mjs.
-5. Pergunte antes de enviar ao GitHub. Depois do envio, instale num R limpo e também por cima de uma versão antiga, pelo
-   instalador dos alunos, e vá da planilha ao Word numa análise.
-6. Com a instalação conferida, crie as marcas de versão nos dois repositórios.
+1. Abra limpo. A pasta eapa/ tem mudanças antigas, sem commit, em vários capítulos. Diga-me o que são antes de mexer nelas.
+2. Compare os 16 capítulos com o menu da Trilha. Numa tabela curta: que análises cada capítulo cobre, o que ainda fala da
+   CatalyseR ou do EAPADados, e que análises do menu não têm capítulo.
+3. Proponha a ordem do trabalho, um capítulo por sessão, e espere o meu sim. A skill redacao-eapa ainda cita a CatalyseR:
+   diga o que mudar nela.
+4. Com o sim, escreva o plano em eapa/PLANO_LIVRO.md.
+5. Reescreva o capítulo 1, "Introdução", com a Trilha e a ClaRa. O código tem de rodar com a clara 0.46.0.
+6. Gere o capítulo em HTML e confira. Não gere o livro inteiro nem publique o site sem me perguntar.
+
+Achou erro na Trilha ou na ClaRa? Anote no plano, para a 1.0.1. Não conserte nesta sessão.
 
 Tudo em português do Brasil, em frases curtas.
 
-Para fechar: as cinco frases conferidas com a versão final, commits, plano atualizado e o prompt da próxima sessão, que
-começa o livro.
+Para fechar: o capítulo pronto, commits, plano do livro atualizado e o prompt da sessão seguinte.
 ```
 
 - **Sessão 27A, quando o professor trouxer as respostas.** Prompt:
