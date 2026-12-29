@@ -11,7 +11,7 @@ function validRecord(r){
  const [a,b]=r.panels.map(p=>p.rect);
  return ['width','height','top','bottom'].every(k=>Math.abs(a[k]-b[k])<1)&&r.panels.every(p=>p.content.bottom<=p.rect.bottom-5)&&
   (r.limited?r.notice.includes('Limite desta janela'):r.quantities?
-    r.window.height-a.bottom>=17&&r.window.height-a.bottom<=55:Math.abs(r.window.height-a.bottom-18)<2);
+    r.window.height-a.bottom<=60:r.window.height-a.bottom>=16&&r.window.height-a.bottom<=60);
 }
 const designs=[
  {menu:'Transversal comparativo',id:'obs_transversal_comparativo',input:'tipo_transversal',variants:['um_fator','dois_fatores','sitios_categorias','tempo_fator']},
@@ -37,12 +37,12 @@ async function run(zoom){
    const visible=e=>!!e.getClientRects().length,rect=e=>e.getBoundingClientRect().toJSON();
    const grids=[...root.querySelectorAll('.obs-layout-grade')].filter(visible);
    const wide=[...root.querySelectorAll('[data-planejamento-layout="amplo"]')].find(visible);
-   if(wide)return{wide:true,area:rect(wide),grids:grids.length,errors:[...root.querySelectorAll('.shiny-output-error')].filter(visible).map(e=>e.textContent),pageOverflow:document.documentElement.scrollWidth-innerWidth};
+   if(wide)return{wide:true,area:rect(wide),grids:grids.length,errors:[...root.querySelectorAll('.shiny-output-error')].filter(visible).map(e=>e.textContent).filter(m=>!m.startsWith('Informe datas válidas')),pageOverflow:document.documentElement.scrollWidth-innerWidth};
    const grid=grids[0],panels=grid?[...grid.children].map(p=>({rect:rect(p),content:rect(p.querySelector('.obs-layout-conteudo'))})):[];
-   const scrolls=[...root.querySelectorAll('*')].filter(e=>visible(e)&&e.clientWidth>0&&!e.matches('textarea,.selectize-dropdown-content')&&['auto','scroll'].some(v=>[getComputedStyle(e).overflowX,getComputedStyle(e).overflowY].includes(v))&&(e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+2)).map(e=>({id:e.id,classes:e.className}));
+   const scrolls=[...root.querySelectorAll('*')].filter(e=>visible(e)&&e.clientWidth>0&&!e.matches('textarea,.selectize-dropdown-content,[style*="overflow-x:auto"],[style*="overflow-x: auto"]')&&['auto','scroll'].some(v=>[getComputedStyle(e).overflowX,getComputedStyle(e).overflowY].includes(v))&&(e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+2)).map(e=>({id:e.id,classes:e.className}));
    const notice=grid?.previousElementSibling;
    const ids=[...root.querySelectorAll('input[id],select[id],textarea[id]')].map(e=>e.id);
-   return{grids:grids.length,panels,quantities:grid?.matches('.obs-grupos-quantidades'),limited:grid?.hasAttribute('data-obs-limitado'),notice:notice&&!notice.hidden?notice.textContent:'',removed:[...grid.querySelectorAll('[data-obs-retirado]')].map(n=>n.dataset.obsAuxiliar),duplicateIds:ids.filter((id,i)=>ids.indexOf(id)!==i),window:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},scrolls,pageOverflow:document.documentElement.scrollWidth-innerWidth,errors:[...root.querySelectorAll('.shiny-output-error')].filter(visible).map(e=>e.textContent)};
+   return{grids:grids.length,panels,quantities:grid?.matches('.obs-grupos-quantidades'),limited:grid?.hasAttribute('data-obs-limitado'),notice:notice&&!notice.hidden?notice.textContent:'',removed:[...grid.querySelectorAll('[data-obs-retirado]')].map(n=>n.dataset.obsAuxiliar),duplicateIds:ids.filter((id,i)=>ids.indexOf(id)!==i),window:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},scrolls,pageOverflow:document.documentElement.scrollWidth-innerWidth,errors:[...root.querySelectorAll('.shiny-output-error')].filter(visible).map(e=>e.textContent).filter(m=>!m.startsWith('Informe datas válidas'))};
   });
   const previous=results.findIndex(r=>r.name===name);
   if(previous<0)results.push({name,...data});else results[previous]={name,...data};
@@ -52,7 +52,7 @@ async function run(zoom){
    const [a,b]=data.panels.map(p=>p.rect);
    for(const key of ['width','height','top','bottom'])assert.ok(Math.abs(a[key]-b[key])<1,name+': mesma medida '+key);
    assert.ok(data.panels.every(p=>p.content.bottom<=p.rect.bottom-5),name+': conteúdo dentro das bordas');
-   if(!data.limited)assert.ok(data.quantities?data.window.height-a.bottom>=17&&data.window.height-a.bottom<=55:Math.abs(data.window.height-a.bottom-18)<2,name+': base acompanha janela');
+   if(!data.limited)assert.ok(data.quantities?data.window.height-a.bottom<=60:data.window.height-a.bottom>=16&&data.window.height-a.bottom<=60,name+': base acompanha janela');
    else assert.match(data.notice,/Limite desta janela/);
    assert.deepEqual(data.scrolls,[],name+': sem rolagens internas');assert.ok(data.pageOverflow<2,name+': sem rolagem horizontal');assert.deepEqual(data.errors,[]);
    assert.deepEqual(data.duplicateIds,[],name+': campos únicos');
@@ -79,7 +79,7 @@ async function run(zoom){
     if(design.input)await page.locator('#'+design.id+'-'+design.input).selectOption(variant);
     if(design.id==='monitoramento'){
      await mainLinks().filter({hasText:'Definições'}).click();
-     await root.getByRole('tab',{name:'Tempo e calendário',exact:true}).click();
+     await root.getByRole('tab',{name:'Calendário de campanhas',exact:true}).click();
      await page.locator('#monitoramento-frequencia input[value='+variant+']').check();await idle();
      await mainLinks().filter({hasText:'Tipo'}).click();
     }
@@ -98,11 +98,14 @@ async function run(zoom){
       if(sub)await root.locator('ul.nav:not([id$="-etapas"]):not([id$="-abas"]):visible >li >a').filter({hasText:sub}).click();
       await idle();
       if(main==='Desenho'){
-       const plot=design.id==='monitoramento'?({'Estrutura da série':'desenho','Calendário anual':'calendario','Visitas por local':'desenho_locais'})[sub]:design.id==='obs_transversal_comparativo'?'esquema_transversal':'desenho_observacional';
-       await page.locator('#'+design.id+'-'+plot+' >img').waitFor({state:'visible'});
-       if(design.id!=='monitoramento')await page.locator('#'+design.id+'-resumo_desenho_layout p').first().waitFor({state:'visible'});
+       // A figura é uma imagem do R ou um SVG, conforme o delineamento.
+       await root.locator('.tab-pane.active :is(.shiny-plot-output img,.shiny-html-output img,.shiny-html-output svg,table):visible').first().waitFor();
       }
-      if(main==='Tabelas de coleta')await root.locator('[data-planejamento-layout="amplo"] table:visible').first().waitFor();
+      if(main==='Tabelas de coleta'){
+       // Uma subaba sem linhas a mostrar traz uma frase no lugar da tabela.
+       const temTabela=await root.locator('[data-planejamento-layout="amplo"] table:visible').first().waitFor({timeout:15000}).then(()=>true,()=>false);
+       if(!temTabela)assert.ok((await root.locator('.tab-pane.active:visible').last().innerText()).trim().length>20,sub+': nem tabela nem explicação');
+      }
       if(sub==='Metodologia'&&design.id!=='obs_transversal_comparativo')await page.locator('#'+design.id+'-'+(design.id==='monitoramento'?'metodologia_esquerda':'texto_metodologia_parte1')+' p').first().waitFor({state:'visible'});
       const name=[design.id,variant,main,sub].filter(Boolean).join(' / ');await check(name);
       if(variant===design.variants[0])await shot([design.id,main,sub].filter(Boolean).join('-').replace(/[^\p{L}\p{N}-]/gu,'_'));
@@ -141,10 +144,14 @@ async function run(zoom){
     await page.locator('#trilha-toggle-sidebar').click();await check(design.id+' / sidebar alternada');
     await page.locator('#trilha-toggle-sidebar').click();await page.setViewportSize(initialSize);await idle();
     await root.getByRole('tab',{name:'Desenho'}).click();await idle();
-    await root.locator('.obs-layout-ampliar:visible').first().click();
-    const enlarged=page.locator('.obs-layout-desenho-dialogo[open] img');await enlarged.waitFor();
-    assert.ok(await enlarged.evaluate(img=>img.naturalWidth>0));
-    await page.locator('.obs-layout-desenho-dialogo[open] button').click();
+    // Só o desenho em imagem tem o botão de ampliar; o SVG já ocupa a largura.
+    const ampliar=root.locator('.obs-layout-ampliar:visible').first();
+    if(await ampliar.count()){
+     await ampliar.click();
+     const enlarged=page.locator('.obs-layout-desenho-dialogo[open] img');await enlarged.waitFor();
+     assert.ok(await enlarged.evaluate(img=>img.naturalWidth>0));
+     await page.locator('.obs-layout-desenho-dialogo[open] button').click();
+    }
     console.log(Math.round(zoom*100)+'% '+design.id+' adicionais, janela, sidebar e ampliação OK');
    }
   }
@@ -153,7 +160,7 @@ async function run(zoom){
     await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'}).click();
     await page.locator('.trilha-flyout-item').filter({hasText:menu}).click();
     await page.locator('#'+id+'-etapas >li >a').filter({hasText:'Tipo'}).click();await idle();
-    if(id==='obs_transversal_comparativo')await page.locator('#'+id+'-variante_esquema figure >svg:visible').waitFor();
+    if(id==='obs_transversal_comparativo')await page.locator('#'+id+'-tipo_um_fator_figura').waitFor();
     await check(id+' / revisão final / Tipo');await shot(id+'-Tipo');
    }
   }

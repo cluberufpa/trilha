@@ -3,11 +3,11 @@ const {chromium}=require(process.env.TRILHA_PLAYWRIGHT||'C:/Users/evaldoms/.cach
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const full=process.argv.includes('--full-app');
 const out=path.resolve('outputs/experimentais-padrao',full?'completa':'.');fs.mkdirSync(out,{recursive:true});
-const cases=[['dbc','DBC','DBC (blocos casualizados)',12,['Bloco']],['dql','DQL','DQL (quadrado latino)',16,['Linha','Coluna']],['fatorial','fatorial','Fatorial (em DIC)',18,['Fator_A','Fator_B']],['split_plot','split_plot','Parcelas subdivididas (split-plot)',18,['Parcela','Subparcela','Fator_Main','Fator_Sub']]];
+const cases=[['dbc','DBC','DBC (blocos casualizados)',12,['Bloco']],['dql','DQL','DQL (quadrado latino)',16,['Linha','Coluna']],['fatorial','fatorial','Fatorial (em DIC)',18,['Ração','Temperatura']],['split_plot','split_plot','Parcelas subdivididas (split-plot)',18,['Parcela','Subparcela','Salinidade','Ração']]];
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-proxy-server']});
  const page=await browser.newPage({viewport:{width:1573,height:950}}),errors=[],reports=[];page.setDefaultTimeout(full?90000:30000);page.on('pageerror',e=>errors.push(e.message));
- const idle=async()=>page.waitForTimeout(450);
+ const idle=async()=>{await page.waitForTimeout(300);await page.evaluate(()=>new Promise(ok=>{let desde=performance.now();const t=setInterval(()=>{const h=document.documentElement;if(h.classList.contains('shiny-busy')||[...document.querySelectorAll('.recalculating')].some(n=>n.getClientRects().length))desde=performance.now();if(performance.now()-desde>600){clearInterval(t);ok();}},50);}));};
  try{
   const deadline=Date.now()+90000,url=process.argv[2]||'http://127.0.0.1:4672';
   for(;;){try{await page.goto(url,{waitUntil:'domcontentloaded'});break;}catch(e){if(!e.message.includes('ERR_CONNECTION_REFUSED')||Date.now()>deadline)throw e;await page.waitForTimeout(1000);}}
@@ -40,7 +40,7 @@ const cases=[['dbc','DBC','DBC (blocos casualizados)',12,['Bloco']],['dql','DQL'
    const ratio=await root.locator('.exp-dic-variaveis-grade').evaluate(e=>e.firstElementChild.getBoundingClientRect().width/e.lastElementChild.getBoundingClientRect().width);assert.ok(Math.abs(ratio-2/3)<.01);
    await page.screenshot({path:path.join(out,key+'-variaveis.png'),fullPage:true});
    await tab('Ficha de campo').click();const table=root.locator('#'+vp+'planilha');await table.locator('tbody tr').first().waitFor();await idle();
-   assert.equal(await table.locator('tbody tr').count(),10);assert.match(await table.innerText(),new RegExp('of '+total+' entries'));
+   assert.equal(await table.locator('tbody tr').count(),10);assert.match(await table.innerText(),new RegExp('de '+total+' linhas'));
    const head=(await table.locator('thead').allInnerTexts()).join(' ');for(const name of [...structural,'massa_final','comprimento','sobrevivencia'])assert.ok(head.includes(name),key+': '+name);
    const allocation=await table.locator('table').first().evaluate(t=>window.jQuery(t).DataTable().rows().data().toArray());
    assert.equal(await root.locator('.exp-dic-ficha ul.nav').count(),0);

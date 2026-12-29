@@ -14,13 +14,13 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),asse
    const root=p.locator('[data-obs-delineamento="monitoramento"]');await root.waitFor();
    const tab=async(name)=>{await root.locator('a[role=tab]:visible').filter({hasText:new RegExp('^\\s*'+name+'\\s*$')}).last().click();await p.waitForTimeout(400);};
    await tab('Definições');await tab('Sistema e pontos');
-   const ns=(suffix)=>root.locator('[id$="'+suffix+'"]');
+   const ns=(suffix)=>root.locator('[id$="-'+suffix+'"]');
    for(const estrutura of ['unica','paralelas'])for(const cov of [false,true]){
     await tab('Sistema e pontos');await root.locator('[id$=estrutura_espacial] input[value='+estrutura+']').check();
     await ns('local_1').fill('Ponto A');if(estrutura==='paralelas')await ns('local_2').fill('Ponto B');
     await tab('Plano de Coletas e Medições');await ns('tem_covariaveis').setChecked(cov);
     if(cov)await ns('covariaveis').fill('chuva | mm | estação | campanha | mensal regional | sem defasagem');
-    for(const tipo of ['campo','tecnica']){await ns('tipo_observacao').selectOption(tipo);await p.waitForTimeout(250);assert.equal(await root.locator('.shiny-output-error:visible').count(),0);}
+    for(const tipo of ['campo','tecnica']){await ns('tipo_observacao').evaluate((e,v)=>e.selectize.setValue(v),tipo);await p.waitForTimeout(250);assert.equal(await root.locator('.shiny-output-error:visible').count(),0);}
     await tab('Calendário de campanhas');await ns('janela_dias').fill('3');
     await p.screenshot({path:path.join(destino,'calendario-'+estrutura+'-'+cov+'-'+zoom+'.png'),fullPage:true});
     await tab('Esboço do desenho');await root.locator('[id$=ui_desenho] svg').waitFor();
@@ -32,7 +32,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),asse
     await tab('Definições');
    }
    await tab('Tipos');
-   for(const tipo of ['unica','paralelas','covariavel']){await ns('tipo_monitoramento').selectOption(tipo);for(const figura of ['geral','exemplo','original']){await root.locator('[id$=figura_monitoramento] input[value='+figura+']').check();await p.waitForFunction(()=>{const i=document.querySelector('[id$=monitoramento_figura] img');return i?.complete&&i.naturalWidth>0;});}}
+   for(const tipo of ['unica','paralelas','covariavel']){await ns('tipo_monitoramento').selectOption(tipo);for(const figura of ['geral','exemplo']){await root.locator('[id$=figura_monitoramento] input[value='+figura+']').check();await p.waitForFunction(()=>{const i=document.querySelector('[id$=monitoramento_figura] img');return i?.complete&&i.naturalWidth>0;});}}
   }finally{await browser.close();}
  }
  console.log('OK: quatro combinações, navegação, figuras e 75%/100%');

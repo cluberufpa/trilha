@@ -44,7 +44,7 @@ async function run(zoom) {
   await page.locator('#main_navbar.shiny-bound-input').waitFor({timeout:120000});
   await page.locator('#main_navbar > li.dropdown > a').filter({hasText:'Planejando sua pesquisa'}).click();
   await page.locator('.trilha-flyout-item').filter({hasText:'Transversal comparativo'}).click();
-  await field('variante_esquema').locator('figure >svg:visible').waitFor({timeout:120000});
+  await field('tipo_um_fator_figura').waitFor({timeout:120000});
   if(!process.env.DESENHO_CAPTURA_FINAL)await capture('individual');
   await sub('Grupos e Quantidades');await fill('fator_nome','espécie e origem do desembarque');
   await fill('fator_niveis','Pescada-amarela da costa oriental, Pescada-corvina da costa ocidental, Tambaqui de várzea conservada');

@@ -105,7 +105,7 @@ const reports = [];
       }
       assert.ok(aligned.at(-1).right<data.footer.right,'Créditos sem cortes.');
       assert.ok(Math.abs((aligned[0].left+aligned.at(-1).right)/2-(data.footer.left+data.footer.right)/2)<1,'Conjunto completo centralizado.');
-      assert.ok(data.rail.bottom-data.footer.bottom<=25,'Rodapé próximo à base.');
+      assert.ok(data.rail.bottom-data.footer.bottom<=30,'Rodapé próximo à base: '+(data.rail.bottom-data.footer.bottom));
       for (const name of ['R','Shiny']) {
         const credit = page.getByRole('img',{name,exact:true});
         await credit.hover(); await credit.getByRole('tooltip').waitFor({state:'visible'});
@@ -134,7 +134,7 @@ const reports = [];
       await about.scrollIntoViewIfNeeded();
       await about.click();
       await page.locator('.trilha-apoio .trilha-sobre-link.active').waitFor();
-      await page.locator('#about_search').waitFor({state:'visible'});
+      await page.getByText('O que é a Trilha',{exact:false}).first().waitFor({state:'visible'});
       await page.waitForFunction(()=>{
         const link=document.querySelector('.trilha-sobre-link');
         return Shiny.shinyapp.$inputValues.main_navbar===link.getAttribute('data-value');

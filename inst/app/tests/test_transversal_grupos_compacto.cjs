@@ -1,70 +1,59 @@
-/* Janela da captura: seis cruzamentos, formulário completo e linhas compactas. */
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require('playwright');
-const out=path.resolve(__dirname,'../../../outputs/transversal-grupos-compacto');fs.mkdirSync(out,{recursive:true});
-(async()=>{
- const browser=await chromium.launch({channel:'chrome',headless:true});
- const page=await browser.newPage({viewport:{width:1573,height:825}});page.setDefaultTimeout(90000);
- const errors=[],results=[];page.on('pageerror',e=>errors.push(e.message));
- const field=id=>page.locator('#obs_transversal_comparativo-'+id);
- const idle=async()=>{await page.waitForTimeout(250);await page.waitForFunction(()=>!document.documentElement.classList.contains('shiny-busy'));await page.waitForTimeout(150);await page.evaluate(()=>scrollTo(0,0));};
- const tab=async name=>{await field('etapas').locator(':scope >li >a').filter({hasText:name}).click();await idle();};
- async function measure(name){
-  await idle();const data=await page.locator('.obs-grupos-quantidades:visible').evaluate(grid=>{
-   const r=n=>n.getBoundingClientRect().toJSON(),visible=n=>n.getClientRects().length&&getComputedStyle(n).display!=='none'&&!n.closest('details:not([open])');
-   return{name:'',window:{width:innerWidth,height:innerHeight},panels:[...grid.children].map(p=>({rect:r(p),content:r(p.querySelector('.obs-layout-conteudo'))})),
-    rows:[...grid.querySelectorAll('.obs-amostra-tabela tbody tr')].map(r),
-    controls:[...grid.querySelectorAll('input,select,textarea')].filter(visible).map(n=>({id:n.id,value:n.value,rect:r(n),label:n.closest('.shiny-input-container')?.querySelector('label')?.textContent})),
-    overflows:[...grid.querySelectorAll('*')].filter(n=>visible(n)&&n.clientWidth>0&&['auto','scroll'].some(v=>[getComputedStyle(n).overflowY,getComputedStyle(n).overflowX].includes(v))&&(n.scrollHeight>n.clientHeight+2||n.scrollWidth>n.clientWidth+2)).map(n=>n.id||n.className),
-    pageScroll:document.documentElement.scrollHeight-innerHeight,pageOverflow:document.documentElement.scrollWidth-innerWidth,notice:grid.previousElementSibling.hidden?'':grid.previousElementSibling.textContent,
-    total:grid.querySelector('[id$="alerta_pool_diagnostico"]')?.textContent};
-  });data.name=name;results.push(data);
-  if(process.argv.includes('--inspect')){console.log(JSON.stringify(data,null,2));return;}
-  const[a,b]=data.panels.map(p=>p.rect);
-  for(const k of ['width','height','top','bottom'])assert.ok(Math.abs(a[k]-b[k])<1,'Painéis iguais: '+k);
-  assert.ok(a.bottom<=data.window.height-8&&data.window.height-a.bottom<=55,'Bases no limite inferior da janela');
-  for(const p of data.panels)assert.ok(p.content.bottom<=p.rect.bottom-5,name+': conteúdo inteiro dentro da moldura');
-  assert.ok(data.pageScroll<=2,name+': sem rolagem da página ('+data.pageScroll+')');assert.ok(data.pageOverflow<=1);
-  assert.deepEqual(data.overflows,[],name+': sem rolagens internas');assert.equal(data.notice,'','Sem aviso de limite');
-  for(const c of data.controls)assert.ok(c.rect.bottom<=a.bottom-4&&c.rect.top>=a.top,name+': campo inteiro '+c.id);
-  for(const row of data.rows)assert.ok(row.height>=33&&row.height<=37,name+': linha compacta '+row.height);
-  assert.equal(await page.locator('.obs-transversal .shiny-output-error:visible').count(),0);
-  console.log('OK: '+name+' — '+data.rows.length+' linhas, painéis completos e sem rolagem.');
- }
+// Definições do Transversal comparativo: grupos, quantidades, respostas, contas e valores guardados.
+const assert=require('node:assert/strict'),{abrir}=require('./apoio_transversal.cjs');
+async function run(zoom,width){
+ const t=await abrir('transversal-grupos',{zoom,width}),{page,root,campo}=t,nome=Math.round(zoom*100)+'-'+width;
+ const G='Grupos e Quantidades',P='Plano de Coletas e Medições';
+ const figura=()=>root.locator('.tab-pane.active :is(.shiny-html-output svg[role=img],.shiny-html-output img,.shiny-plot-output img):visible').first().waitFor();
+ const linhas=async()=>root.locator('.obs-amostra-tabela tbody tr:visible').count();
  try{
-  const deadline=Date.now()+90000;for(;;){try{await page.goto(process.argv[2]||'http://127.0.0.1:4636',{waitUntil:'domcontentloaded',timeout:120000});break;}catch(e){if(!e.message.includes('ERR_CONNECTION_REFUSED')||Date.now()>deadline)throw e;await page.waitForTimeout(1000);}}
-  await page.locator('#main_navbar.shiny-bound-input').waitFor();
-  await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'}).click();await page.locator('.trilha-flyout-item').filter({hasText:'Transversal comparativo'}).click();
-  await field('variante_esquema').locator('figure >svg:visible').waitFor();
-  await field('tipo_transversal').selectOption('dois_fatores');await idle();
-  await page.locator('#trilha-toggle-sidebar').click();await idle();
-  await tab('Definições');await field('pergunta').waitFor({state:'visible'});
-  await page.waitForFunction(()=>document.querySelectorAll('.obs-grupos-quantidades .obs-amostra-tabela tbody tr').length===6);
-  assert.ok(await field('fator2_niveis').evaluate(n=>{
-   const a=n.getBoundingClientRect(),b=document.getElementById('obs_transversal_comparativo-fator2_nome').getBoundingClientRect();
-   return !!n.closest('.obs-grupos-identificacao')&&Math.abs(a.top-b.top)<1&&a.left>b.right;
-  }),'Categorias ao lado do nome do segundo fator');
-  assert.equal(await page.locator('.obs-quantidades-coluna [id$="-fator2_niveis"]').count(),0);
-  await measure('Dois fatores, seis combinações');
-  await page.screenshot({path:path.join(out,process.argv.includes('--inspect')?'inspecao.png':'seis-combinacoes.png'),fullPage:true});
-  if(process.argv.includes('--inspect'))return;
-  assert.equal(results[0].rows.length,6);assert.ok(results[0].total.includes('30 UAs'));
-  await field('fator2_niveis').fill('Fêmea, Macho');await field('fator2_niveis').press('Tab');await idle();
-  await page.waitForFunction(()=>document.querySelector('.obs-amostra-tabela tbody').textContent.includes('Macho'));
-  await field('pergunta').fill('Como a composição lipídica varia entre espécies e sexos de peixes?');await field('pergunta').press('Tab');
-  await field('uas_combinacao_6').fill('7');await field('uas_combinacao_6').press('Tab');await idle();
-  await field('amostras_compostas').check();await field('pool_combinacao_6').waitFor({state:'visible'});await field('pool_combinacao_6').fill('3');await field('pool_combinacao_6').press('Tab');await measure('Com pool e quantidades editadas');
-  await page.screenshot({path:path.join(out,'seis-combinacoes-pool.png'),fullPage:true});
-  await page.locator('.obs-layout-global:visible').getByRole('tab',{name:'Plano de Coletas e Medições',exact:true}).click();await idle();
-  await page.locator('.obs-layout-global:visible').getByRole('tab',{name:'Grupos e Quantidades',exact:true}).click();await measure('Valores preservados ao voltar');
-  assert.equal(await field('uas_combinacao_6').inputValue(),'7');assert.equal(await field('pool_combinacao_6').inputValue(),'3');
-  assert.equal(await field('fator2_niveis').inputValue(),'Fêmea, Macho');
-  await field('amostras_compostas').uncheck();await idle();
-  await field('contexto_ambiental').check();await idle();await field('comparacao_ambiental').evaluate(n=>n.selectize.setValue('outro'));await idle();
-  await field('comparacao_ambiental_outro').fill('Locais de desembarque no mesmo período.');await field('comparacao_ambiental_outro').press('Tab');await measure('Comparação ambiental com campo adicional');
-  await page.screenshot({path:path.join(out,'campos-adicionais.png'),fullPage:true});
-  await field('contexto_ambiental').uncheck();await idle();await page.locator('#trilha-toggle-sidebar').click();await measure('Sidebar aberta');
-  assert.deepEqual(errors,[]);
- }catch(e){await page.screenshot({path:path.join(out,'falha.png'),fullPage:true});throw e;}
- finally{fs.writeFileSync(path.join(out,process.argv.includes('--inspect')?'inspecao.json':'medidas.json'),JSON.stringify(results,null,2));await browser.close();}
-})().catch(e=>{console.error(e);process.exitCode=1;});
+  await t.aba('Definições');await t.sub(G);
+  // Um fator: doze grupos, com a última linha editável.
+  const nomes=Array.from({length:12},(_,i)=>'Local de coleta '+(i+1)).join(', ');
+  await t.escrever('fator_niveis',nomes);await campo('uas_grupo_12').waitFor();assert.equal(await linhas(),12);
+  await t.escrever('uas_grupo_12',17);await t.inteira('doze-grupos-'+nome);
+  await t.escrever('fator_nome','habitat');await t.escrever('fator_niveis','Lagoa Azul, Lagoa Verde');
+  await page.waitForFunction(()=>[...document.querySelectorAll('.obs-transversal .obs-amostra-tabela tbody tr')].filter(e=>e.getClientRects().length).length===2);
+  await t.escrever('uas_grupo_1',3);await t.escrever('uas_grupo_2',7);
+  // Amostra composta: o número de itens por UA só aparece no pool e fica guardado.
+  await campo('amostras_compostas').check();await campo('composicao_ua').selectOption('pool');await t.livre();
+  await campo('pool_grupo_2').waitFor();await t.escrever('pool_grupo_2',4);
+  await campo('amostras_compostas').uncheck();await t.livre();assert.equal(await campo('pool_grupo_2').isVisible(),false);
+  await campo('amostras_compostas').check();await t.livre();assert.equal(await campo('pool_grupo_2').inputValue(),'4');
+  await campo('protocolo_pool').evaluate(e=>{e.closest('details').open=true;});
+  await t.escrever('protocolo_pool','Cada item contribuirá com 50 mL.');
+  assert.ok((await campo('alerta_pool_diagnostico').innerText()).includes('10 UAs'),'O pool não aumenta o número de UAs');
+  await t.inteira('pool-'+nome);
+  // Respostas: nomes e unidades chegam à ficha.
+  await t.sub(P);await t.escrever('var_nome_1','temperatura');await t.escrever('var_unidade_1','°C');await t.inteira('plano-'+nome);
+  await campo('repeticoes_bancada').check();await t.livre();
+  await t.aba('Desenho');await figura();
+  assert.ok((await campo('esquema_transversal_ui').innerText()+await campo('esquema_transversal_ui').locator('svg').first().textContent()).includes('Lagoa Verde'),'O desenho acompanha os grupos');
+  await t.inteira('desenho-'+nome);
+  await t.aba('Tabelas de coleta');
+  const tabela=root.locator('table:visible').first();await tabela.waitFor();
+  assert.ok((await root.innerText()).includes('temperatura'),'A resposta chega à ficha');await t.inteira('tabela-'+nome);
+  await t.aba('Metodologia');const metodo=await root.innerText();
+  for(const trecho of ['50 mL','temperatura','Lagoa Azul'])assert.ok(metodo.includes(trecho),'Metodologia: '+trecho);
+  await t.inteira('metodologia-'+nome);
+  await t.aba('Resumo');const resumo=await root.innerText();
+  assert.ok(/\b10\b/.test(resumo),'3 + 7 = 10 UAs');await t.inteira('resumo-'+nome);
+  if(zoom===1&&width>1500)for(const [id,ext] of [['baixar_planilha','xlsx'],['baixar_relatorio','docx']]){
+   const espera=page.waitForEvent('download');await campo(id).click();const d=await espera;
+   assert.equal(await d.failure(),null);await d.saveAs(t.out+'/'+id+'.'+ext);
+  }
+  // Os outros tipos: quatro combinações; duas categorias e os três sítios da primeira.
+  for(const [tipo,n] of [['dois_fatores',4],['sitios_categorias',5],['tempo_fator',null]]){
+   await t.aba('Tipo');await campo('tipo_transversal').selectOption(tipo);await t.livre();await t.aba('Definições');await t.sub(G);
+   if(tipo==='dois_fatores')await t.escrever('fator2_niveis','Fêmea, Macho');
+   if(n)await page.waitForFunction(n=>[...document.querySelectorAll('.obs-transversal .obs-amostra-tabela tbody tr')].filter(e=>e.getClientRects().length).length===n,n);
+   await t.inteira(tipo+'-definicoes-'+nome);await t.sub(P);await t.inteira(tipo+'-plano-'+nome);
+   if(tipo==='tempo_fator'){await t.sub(G);await campo('unidades_tempo').evaluate(e=>e.selectize.setValue('novas'));await t.livre();}
+   await t.aba('Desenho');await figura();await t.inteira(tipo+'-desenho-'+nome);
+  }
+  await t.aba('Tipo');await campo('tipo_transversal').selectOption('um_fator');await t.livre();await t.aba('Definições');await t.sub(G);
+  for(const [id,v] of [['fator_nome','habitat'],['uas_grupo_1','3'],['uas_grupo_2','7'],['pool_grupo_2','4']])assert.equal(await campo(id).inputValue(),v,id+' guardado');
+  await t.sub(P);assert.equal(await campo('var_nome_1').inputValue(),'temperatura');
+  assert.deepEqual(t.erros,[]);console.log('OK: grupos, quantidades, respostas e valores guardados, '+nome);
+ }catch(e){await page.screenshot({path:t.out+'/falha-'+nome+'.png',fullPage:true});throw e;}finally{await t.browser.close();}
+}
+(async()=>{for(const c of [[1,1606],[.75,1462],[1,1000]])await run(...c);})().catch(e=>{console.error(e);process.exitCode=1;});

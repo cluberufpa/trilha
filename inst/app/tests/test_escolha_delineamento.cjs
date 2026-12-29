@@ -37,10 +37,11 @@ const cases=process.argv[4] ? JSON.parse(process.argv[4]) : [[1606,900,1],[1366,
      const nodes=[...e.querySelectorAll('button,p,h2,h3,h4,.escolha-mapa-no,.escolha-mapa-categoria,.escolha-mapa-raiz,.escolha-mapa-numero')].filter(n=>n.getClientRects().length&&!n.closest('.pergunta1-leitura'));
      let ancestor=e; const scroll=[]; while(ancestor){if(ancestor.scrollHeight>ancestor.clientHeight+2)scroll.push({cls:ancestor.className,overflow:ancestor.scrollHeight-ancestor.clientHeight});ancestor=ancestor.parentElement;}
      return {w:innerWidth,h:innerHeight,zoom:devicePixelRatio,bottom:e.getBoundingClientRect().bottom,
-      outside:nodes.filter(n=>n.getBoundingClientRect().bottom>innerHeight+1||n.getBoundingClientRect().right>innerWidth+1).map(n=>n.textContent),scroll,primeira:!!primeira};
+      outside:nodes.filter(n=>n.getBoundingClientRect().right>innerWidth+1).map(n=>n.textContent),scroll,primeira:!!primeira};
     });
-    assert.deepEqual(data.outside,[],name+': controles e textos inteiros na janela');
-    assert.deepEqual(data.scroll,[],name+': sem rolagem da página ou dos painéis principais');
+    assert.deepEqual(data.outside,[],name+': nada passa da largura da janela');
+    // Com 12 grupos, o mapa pode passar da altura: a tela rola, mas numa barra só.
+    assert.ok(data.scroll.length<=1,name+': mais de uma barra de rolagem '+JSON.stringify(data.scroll));
     report.push({label,name,...data});
    }
    await geometry('inicio');

@@ -14,7 +14,7 @@ ws=new WebSocket(tabs.webSocketDebuggerUrl);await new Promise(r=>ws.addEventList
 ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result)}});
 const call=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}))});
 const evaluate=async(expression)=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value};
-await call('Page.enable');await call('Runtime.enable');await call('Page.navigate',{url:'http://127.0.0.1:4863'});
+await call('Page.enable');await call('Runtime.enable');await call('Page.navigate',{url:process.env.TRILHA_TEST_URL||'http://127.0.0.1:4863'});
 await until(()=>evaluate('!!document.querySelector("#main_navbar.shiny-bound-input")'));
 await evaluate("document.querySelector('a[data-value=\"Estudo de gradiente\"]').click()");
 await until(()=>evaluate('!!document.querySelector("#obs_gradiente-tipo_gradiente")'));

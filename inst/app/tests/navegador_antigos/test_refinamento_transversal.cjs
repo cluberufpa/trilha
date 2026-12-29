@@ -58,24 +58,24 @@ async function check(zoom, width=1462) {
     assert.ok(Math.abs(await page.evaluate(()=>devicePixelRatio)-zoom)<.001,'Zoom nativo do navegador');
     await page.locator('#main_navbar > li.dropdown > a').filter({hasText:'Planejando sua pesquisa'}).click();
     await page.locator('.trilha-flyout-item').filter({hasText:'Transversal comparativo'}).click();
-    await field('transversal_compara').waitFor({timeout:120000});
-    assert.deepEqual((await main.locator(':scope > li > a').allTextContents()).map(t=>t.trim()),['Tipo','Definições','Desenho','Tabelas de coleta','Resumo']);
+    await main.locator(':scope > li > a').first().waitFor({timeout:120000});
+    assert.deepEqual((await main.locator(':scope > li > a').allTextContents()).map(t=>t.trim()),['Tipo','Definições','Desenho','Tabelas de coleta','Metodologia','Resumo','Conceitos de apoio']);
     if(process.env.CHECK_DRAWINGS_ONLY) {
       await tab('Definições');
       await fill('pergunta','A salinidade difere entre os habitats?');
       await fill('fator_nome','habitat');await fill('fator_niveis','Manguezal, Praia');
       await select('tipo_unidade','naturais');await fill('unidade_item','garrafa de água (1 L)');
-      await field('var_nome_2').waitFor();
+      await sub('Plano de Coletas e Medições'); await field('var_nome_2').waitFor();
       await fill('var_nome_1','salinidade');await fill('var_unidade_1','PSU');
       await fill('var_nome_2','temperatura');await fill('var_unidade_2','°C');
-      await sub('Plano de Coletas e Medições');await field('uas_grupo_2').waitFor();
+      await sub('Grupos e Quantidades');await field('uas_grupo_2').waitFor();
       await fill('local_periodo','Estuário do Caeté, setembro de 2027');
       await fill('criterios_coleta','Selecionar unidades elegíveis em cada habitat.');
       await fill('procedimentos_coleta','Conservar a amostra e medir a salinidade conforme o protocolo.');
       await fill('uas_grupo_1','3');await fill('uas_grupo_2','4');
-      await field('amostras_compostas').check();await field('pool_grupo_1').waitFor({state:'visible'});
+      await field('amostras_compostas').check();await field('composicao_ua').selectOption('pool');await field('pool_grupo_1').waitFor({state:'visible'});
       await fill('pool_grupo_1','2');await fill('pool_grupo_2','1');
-      await fill('protocolo_pool','Cada item contribuirá com 50 mL; cada item integrará uma única UA.');
+      await field('protocolo_pool').evaluate(e=>{const d=e.closest('details');if(d)d.open=true;});await fill('protocolo_pool','Cada item contribuirá com 50 mL; cada item integrará uma única UA.');
       await field('repeticoes_bancada').check();await field('origem_lotes').check();
       await sub('Modelo e cuidados');
       await fill('analise_planejada_transversal','Comparar a salinidade entre habitats considerando origem e composição das UAs.');
@@ -88,11 +88,11 @@ async function check(zoom, width=1462) {
         }
       }
       await tab('Tipo');await field('tipo_transversal').selectOption('tempo_fator');
-      await tab('Definições');await sub('Pergunta, grupos e respostas');
+      await tab('Definições');await sub('Grupos e Quantidades');
       await fill('ocasioes_transversal','Seca, Chuva');await select('unidades_tempo','novas');
       await tab('Desenho');await field('esquema_transversal').locator('img[src]').waitFor();await shot('13-tempo-desenho');
       await tab('Tipo');await field('tipo_transversal').selectOption('sitios_categorias');
-      await tab('Definições');await sub('Pergunta, grupos e respostas');await select('tipo_unidade','estacao');
+      await tab('Definições');await sub('Grupos e Quantidades');await select('tipo_unidade','estacao');
       await sub('Plano de Coletas e Medições');await field('sitios_categoria_2').waitFor();
       await fill('sitios_categoria_1','M1, M2, M3');await fill('sitios_categoria_2','P1, P2, P3, P4');
       await tab('Desenho');await field('esquema_transversal').locator('img[src]').waitFor();await shot('17-sitios-desenho');
@@ -110,10 +110,10 @@ async function check(zoom, width=1462) {
     await fill('fator_nome','habitat'); await fill('fator_niveis','Manguezal, Praia');
     await select('tipo_unidade','naturais');
     await fill('unidade_item','garrafa de água (1 L)');
-    await field('var_nome_2').waitFor();
+    await sub('Plano de Coletas e Medições'); await field('var_nome_2').waitFor();
     await fill('var_nome_1','salinidade'); await fill('var_unidade_1','PSU');
     await fill('var_nome_2','temperatura'); await fill('var_unidade_2','°C');
-    await field('adicionar_resposta').click(); await field('var_nome_3').waitFor();
+    await field('adicionar_resposta').click(); await field('var_nome_3').waitFor({state:'attached'});
     assert.equal(await field('var_nome_1').inputValue(),'salinidade');
     await field('remover_resposta').click(); await field('var_nome_3').waitFor({state:'detached'});
     assert.equal(await field('var_nome_1').inputValue(),'salinidade');
@@ -124,19 +124,19 @@ async function check(zoom, width=1462) {
     await fill('local_periodo','Estuário do Caeté, setembro de 2027');
     await fill('criterios_coleta','Selecionar unidades elegíveis em cada habitat.');
     await fill('procedimentos_coleta','Conservar a amostra e medir a salinidade conforme o protocolo.');
-    await field('uas_grupo_2').waitFor();
+    await sub('Grupos e Quantidades'); await field('uas_grupo_2').waitFor();
     await fill('uas_grupo_1','3'); await fill('uas_grupo_2','4');
     await shot('03-protocolo-individual');
-    await field('amostras_compostas').check();
+    await field('amostras_compostas').check();await field('composicao_ua').selectOption('pool');
     await field('pool_grupo_1').waitFor({state:'visible'});
     await fill('pool_grupo_1','2'); await fill('pool_grupo_2','1');
-    await fill('protocolo_pool','Cada item contribuirá com 50 mL; cada item integrará uma única UA.');
-    await field('repeticoes_bancada').check(); await field('origem_lotes').check();
+    await field('protocolo_pool').evaluate(e=>{const d=e.closest('details');if(d)d.open=true;});await fill('protocolo_pool','Cada item contribuirá com 50 mL; cada item integrará uma única UA.');
+    await sub('Plano de Coletas e Medições'); await field('repeticoes_bancada').check(); await field('origem_lotes').check(); await sub('Grupos e Quantidades');
     await page.waitForFunction(()=>document.querySelector('#obs_transversal_comparativo-alerta_pool_diagnostico').innerText.includes('10 unidades físicas'));
     await shot('04-protocolo-pool');
     await field('amostras_compostas').uncheck(); await idle();
     await page.waitForFunction(()=>document.querySelector('#obs_transversal_comparativo-alerta_pool_diagnostico').innerText.includes('7 unidades físicas'));
-    await field('amostras_compostas').check(); await idle();
+    await field('amostras_compostas').check();await field('composicao_ua').selectOption('pool'); await idle();
     assert.equal(await field('pool_grupo_1').inputValue(),'2');
     await sub('Metodologia');
     await field('texto_metodologia_artigo').waitFor();
@@ -165,7 +165,7 @@ async function check(zoom, width=1462) {
         const download=await downloadPromise; await download.saveAs(path.join(destination,`${name}-${suffix}.${id==='baixar_planilha'?'xlsx':'docx'}`));
       }
     }
-    await tab('Definições'); await sub('Pergunta, grupos e respostas');
+    await tab('Definições'); await sub('Grupos e Quantidades');
     assert.equal(await field('pergunta').inputValue(),'A salinidade difere entre os habitats?');
     await select('tipo_unidade','estacao');
     await sub('Plano de Coletas e Medições'); await field('espacamento_minimo_m').waitFor({state:'visible'});
@@ -174,12 +174,12 @@ async function check(zoom, width=1462) {
     await fill('justificativa_espacamento','Distância definida no piloto de hidrodinâmica.');
     await field('registrar_coordenadas').check(); await shot('10-estacoes');
     await tab('Tipo'); await field('tipo_transversal').selectOption('dois_fatores');
-    await tab('Definições'); await sub('Pergunta, grupos e respostas');
+    await tab('Definições'); await sub('Grupos e Quantidades');
     await fill('fator2_nome','sexo'); await fill('fator2_niveis','Fêmea, Macho');
-    await sub('Plano de Coletas e Medições'); await field('uas_combinacao_4').waitFor();
+    await sub('Grupos e Quantidades'); await field('uas_combinacao_4').waitFor();
     await shot('11-dois-fatores');
     await tab('Tipo'); await field('tipo_transversal').selectOption('tempo_fator');
-    await tab('Definições'); await sub('Pergunta, grupos e respostas');
+    await tab('Definições'); await sub('Grupos e Quantidades');
     assert.equal(await field('fator2_nome').isVisible(),false);
     await fill('ocasioes_transversal','Seca, Chuva'); await select('unidades_tempo','novas');
     await shot('12-tempo-novas');
@@ -196,7 +196,7 @@ async function check(zoom, width=1462) {
     await field('sitios_categoria_2').waitFor();
     await fill('sitios_categoria_1','M1, M2, M3'); await fill('sitios_categoria_2','P1, P2, P3, P4');
     await shot('15-sitios');
-    await tab('Definições'); await sub('Metodologia'); await idle();
+    await sub('Metodologia'); await idle();
     await page.waitForFunction(()=>document.querySelector('#obs_transversal_comparativo-texto_metodologia_artigo').innerText.includes('M1, M2, M3'));
     await shot('16-sitios-metodologia');
     await tab('Desenho'); await field('esquema_transversal').locator('img[src]').waitFor(); await shot('17-sitios-desenho');

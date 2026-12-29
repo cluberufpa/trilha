@@ -44,8 +44,8 @@ const destinos={importar:'Importar dados',preparar:'Preparar base compartilhada'
    // No teste móvel do componente, a moldura externa da prévia está oculta.
    if(width>=900)for(const [acao,alvo]of Object.entries(destinos)){
      await p.locator(`#conceitos_coleta-abrir_${acao}`).click();
-     await p.waitForFunction(alvo=>document.querySelector('#main_navbar a.active')?.dataset.value===alvo,alvo);
-     await p.locator('#main_navbar a[data-value="Conceitos antes da coleta"]').click();await caminho.waitFor({state:'visible'});
+     await p.waitForFunction(alvo=>document.querySelector('#main_navbar .dropdown-menu a.active')?.dataset.value===alvo,alvo);
+     await p.locator('#main_navbar a[data-value="Conceitos antes da coleta"]').evaluate(e=>e.click());await caminho.waitFor({state:'visible'});
     }
    await p.getByRole('tab',{name:'Escolha do delineamento',exact:true}).click();
    assert.equal(await p.locator('[data-escolha-no=obs_objetivo]').first().isVisible(),true);

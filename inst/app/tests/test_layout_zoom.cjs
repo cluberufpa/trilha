@@ -88,7 +88,8 @@ async function checkZoom(zoom) {
         assert.ok(row.indent>=6 && row.indent<=8,'Recuo de ícone e menu: '+row.name);
         assert.ok(row.lines<=1.05 && row.scrollWidth<=row.textWidth+1,'Nome completo em uma linha: '+row.name);
         assert.ok(row.left>=result.rail.left && row.right<=result.rail.right,'Seleção dentro da coluna.');
-        assert.ok(Math.abs(row.arrowRight-result.rows[0].arrowRight)<1,'Setas alinhadas à direita.');
+        // Ajuda e Sobre ficam lado a lado e não têm seta.
+        if (!['Ajuda','Sobre'].includes(row.name)) assert.ok(Math.abs(row.arrowRight-result.rows[0].arrowRight)<1,'Setas alinhadas à direita.');
         assert.equal(row.iconWidth,22,'Largura uniforme dos ícones.');
         assert.equal(row.iconWeight,'900','Mesma face sólida dos ícones.');
         for(const bg of ['rgb(6, 43, 76)','rgb(15, 59, 95)','rgb(36, 78, 109)'])
@@ -113,6 +114,14 @@ async function checkZoom(zoom) {
       width: innerWidth, height: innerHeight, outerWidth, outerHeight,
       devicePixelRatio, visualScale: visualViewport.scale
     }));
+    // A moldura da janela varia com a versão do Chrome; mede-se a área útil.
+    async function janela(largura, altura) {
+      const { bounds } = await session.send('Browser.getWindowForTarget'), d = await dimensions();
+      await session.send('Browser.setWindowBounds', { windowId, bounds: {
+        width: Math.round(bounds.width + largura - d.width * zoom), height: Math.round(bounds.height + altura - d.height * zoom) } });
+      await page.waitForTimeout(300);
+    }
+    await janela(1440, 900);
     report.initial = await dimensions();
     assert.ok(Math.abs(report.initial.devicePixelRatio - zoom) < .001, 'Zoom nativo confirmado.');
     assert.equal(report.initial.visualScale, 1, 'Sem zoom de pinça.');
@@ -139,10 +148,9 @@ async function checkZoom(zoom) {
     const question = page.locator('#obs_transversal_comparativo-pergunta');
     const units = page.locator('#obs_transversal_comparativo-uas_grupo_1');
     await question.fill('Verificação do estado no zoom ' + percent);
-    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Plano de Coletas e Medições'}).click();
+    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Grupos e Quantidades'}).click();
     await units.waitFor({ state: 'visible', timeout: 120000 });
     await units.fill('7');
-    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Pergunta, grupos e respostas'}).click();
     await question.evaluate(el => { window.trilhaZoomField = el; });
 
     async function checkGeometry() {
@@ -200,7 +208,7 @@ async function checkZoom(zoom) {
       assert.ok(await origin.evaluate(el => document.activeElement === el));
     }
     for (const [width, height] of [[1440, 900], [1280, 720], [1024, 640], [1024, 480]]) {
-      await session.send('Browser.setWindowBounds', { windowId, bounds: { width: width + 22, height: height + 98 } });
+      await janela(width, height);
       await page.waitForTimeout(200);
       await regression.click();
       await checkSidebar();
@@ -233,7 +241,7 @@ async function checkZoom(zoom) {
     assert.equal(await about.getAttribute('aria-current'),'page');
     await capture('sobre-janela-baixa-'+percent+'.png');
     await page.locator('#main_navbar > li > a').filter({hasText:'Ajuda'}).click();
-    await session.send('Browser.setWindowBounds',{windowId,bounds:{width:1462,height:998}});
+    await janela(1440, 900);
     await page.waitForTimeout(200);
     await planning.click();
     await page.locator('.trilha-flyout-search').fill('transversal');
@@ -243,16 +251,16 @@ async function checkZoom(zoom) {
     assert.equal(await units.inputValue(), '7');
     assert.ok(await question.evaluate(el => el === window.trilhaZoomField));
     // Menu em uso diferente do aberto, como na referência do autor.
-    await menus.filter({ hasText: 'Monitoramento' }).click();
-    await buttons.filter({ hasText: 'Visualizar e suavizar' }).click();
-    await session.send('Browser.setWindowBounds', { windowId, bounds: { width: 1302, height: 818 } });
+    await menus.filter({ hasText: 'Testes não paramétricos' }).click();
+    await buttons.first().click();
+    await janela(1280, 720);
     await page.waitForTimeout(200);
     await planning.click();
     await checkGeometry();
     assert.ok(await planning.evaluate(el => el.parentElement.classList.contains('trilha-open') && !el.parentElement.classList.contains('trilha-active-menu')));
     await capture('planejamento-' + percent + '.png');
     await page.locator('.trilha-flyout-close').click();
-    await planning.click(); await page.locator('#trilha-caminho').click();
+    await planning.click(); await page.mouse.click(await page.evaluate(()=>innerWidth-60),await page.evaluate(()=>innerHeight-6));
     assert.ok(await panel.isHidden());
     await planning.click(); await buttons.filter({ hasText: 'Transversal comparativo' }).click();
     assert.equal(await question.inputValue(), 'Verificação do estado no zoom ' + percent);

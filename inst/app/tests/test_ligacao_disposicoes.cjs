@@ -41,7 +41,7 @@ const filtro=process.env.TRILHA_EXPERIMENTAIS?.split(",");const cases=filtro?all
     await nav.filter({hasText:'Configurações do planejamento e croqui'}).click();
    }
    await nav.filter({hasText:'Ficha de campo'}).click();await page.locator('#variables_exp_'+key+'-planilha table').first().waitFor();
-   await page.waitForFunction(id=>document.getElementById(id).innerText.includes('entries'),'variables_exp_'+key+'-planilha');
+   await page.waitForFunction(id=>document.getElementById(id).innerText.includes('linhas'),'variables_exp_'+key+'-planilha');
    assert.match(await page.locator('#'+ep+'cabecalho_ficha_espacial').innerText(),/Semente: 42/);
    const dl=page.waitForEvent('download');await page.locator('#variables_exp_'+key+'-baixar_planilha').click();const download=await dl;await download.saveAs(path.join(out,key+'-download.xlsx'));
    await nav.filter({hasText:'Metodologia'}).click();await page.waitForTimeout(300);assert.equal(await root.locator('.shiny-output-error').count(),0);

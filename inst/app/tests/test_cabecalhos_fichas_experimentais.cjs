@@ -13,8 +13,8 @@ const cases=[['dic','DIC',15],['dbc','DBC',12],['dql','DQL',9],['fatorial','fato
   await page.waitForTimeout(1200);
   for(const [key,type,total,reversivel] of cases){
    await page.setViewportSize({width:1536,height:864});
-   await page.locator('#main_navbar .dropdown-toggle').click();await page.locator('#main_navbar a[data-value=experimental_'+key+']').click();
-   const root=page.locator('[data-experimental-tipo="'+type+'"]'),ep='experimental_'+key+'-',vp='variables_experimental_'+key+'-';
+   await page.locator('#main_navbar a[data-value="'+({dic:'DIC (inteiramente casualizado)',dbc:'DBC (blocos casualizados)',dql:'DQL (quadrado latino)',fatorial:'Fatorial (em DIC)',fatorial_dbc:'Fatorial (em DBC)',split_plot:'Parcelas subdivididas (split-plot)'})[key]+'"]').evaluate(e=>e.click());
+   const root=page.locator('[data-experimental-tipo="'+type+'"]'),ep='experimental_'+key+'-',vp='variables_exp_'+key+'-';
    const tabs=root.locator('.exp-resultados ul.nav').first().locator(':scope > li > a'),tab=name=>tabs.filter({hasText:name});
    await tab('Configurações do planejamento e croqui').click();
    if(reversivel)await page.locator('input[name="'+ep+'dql_aplicacao"][value=reversivel]').check();

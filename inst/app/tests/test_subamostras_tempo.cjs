@@ -32,10 +32,10 @@ const filtro=process.env.TRILHA_CASOS?.split(','); const cases=filtro?allCases.f
    assert.match(await page.locator('#'+ep+'resumo_observacoes').innerText(),/3 avaliações/);
    if(key==='dbc')assert.match(await page.locator('#'+ep+'resumo_observacoes').innerText(),/Repetições = 4, não 20/);
    await nav.filter({hasText:'Ficha de campo'}).click();await page.locator('#'+vp+'planilha table').first().waitFor();
-   await page.locator('#'+vp+'avaliacao_ficha').waitFor({state:'attached'});await page.waitForFunction(id=>document.getElementById(id).innerText.includes('entries'),vp+'planilha');
-   if(key==='dbc'){assert.match(await page.locator('#'+vp+'planilha').innerText(),/180 entries/);}
+   await page.locator('#'+vp+'avaliacao_ficha').waitFor({state:'attached'});await page.waitForFunction(id=>document.getElementById(id).innerText.includes('linhas'),vp+'planilha');
+   if(key==='dbc'){assert.match(await page.locator('#'+vp+'planilha').innerText(),/180 linhas/);}
    await page.locator('#'+vp+'avaliacao_ficha').evaluate(e=>{e.selectize.setValue('2')});await page.waitForTimeout(500);
-   if(key==='dbc'){await page.waitForFunction(id=>document.getElementById(id)?.innerText.includes('60 entries'),vp+'planilha');assert.match(await page.locator('#'+vp+'planilha').innerText(),/60 entries/);}
+   if(key==='dbc'){await page.waitForFunction(id=>document.getElementById(id)?.innerText.includes('60 linhas'),vp+'planilha');assert.match(await page.locator('#'+vp+'planilha').innerText(),/60 linhas/);}
    const dl=page.waitForEvent('download');await page.locator('#'+vp+'baixar_planilha').click();await(await dl).saveAs(path.join(out,key+'-download.xlsx'));
    await nav.filter({hasText:'Metodologia'}).click();await page.waitForFunction(id=>document.getElementById(id)?.innerText.includes('cinco peixes'),vp+'metodologia_relato');assert.match(await root.innerText(),/cinco peixes/);assert.match(await root.innerText(),/três avaliações/);
    await nav.filter({hasText:'Conceitos de apoio'}).click();await root.locator('.exp-conceito-observacoes').first().waitFor();assert.equal(await root.locator('.exp-conceito-observacoes').count(),2);

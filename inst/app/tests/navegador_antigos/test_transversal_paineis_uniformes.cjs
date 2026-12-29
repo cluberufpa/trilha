@@ -86,7 +86,7 @@ async function verificar(zoom,width,stress) {
   await tab('Definições');await idle();
   await field('pergunta').waitFor({state:'visible'});
   const labels=async id=>(await field(id).locator(':scope > li > a').allTextContents()).map(t=>t.trim());
-  assert.deepEqual(await labels('etapas'),['Tipo','Definições','Desenho','Tabelas de coleta','Metodologia','Resumo']);
+  assert.deepEqual(await labels('etapas'),['Tipo','Definições','Desenho','Tabelas de coleta','Metodologia','Resumo','Conceitos de apoio']);
   assert.deepEqual(await labels('definicoes_transversal'),abas.slice(0,2));
   assert.deepEqual(await labels('metodologia_transversal'),abas.slice(2));
   assert.equal(await field('etapas').locator(':scope > li > a.active').getAttribute('data-value'),'Definições','A aba abre Definições');

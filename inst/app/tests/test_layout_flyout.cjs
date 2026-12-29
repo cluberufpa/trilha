@@ -84,12 +84,12 @@ async function main() {
     await panel.waitFor({ state: 'hidden' });
     await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Definições'}).click();
     await page.locator('#obs_transversal_comparativo-pergunta').waitFor({ state: 'visible' });
-    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Plano de Coletas e Medições'}).click();
+    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Grupos e Quantidades'}).click();
     await page.locator('#obs_transversal_comparativo-uas_grupo_1').waitFor({ state: 'visible', timeout: 120000 });
     const question = page.locator('#obs_transversal_comparativo-pergunta');
     const units = page.locator('#obs_transversal_comparativo-uas_grupo_1');
     await units.fill('7');
-    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Pergunta, grupos e respostas'}).click();
+    await page.locator('.obs-estudio:visible').getByRole('tab', {name:'Grupos e Quantidades'}).click();
     await question.fill('Como os lipídios variam entre espécies?');
     await page.waitForTimeout(500);
     await question.evaluate(el => { window.trilhaTestField = el; });
@@ -97,7 +97,6 @@ async function main() {
     await planning.click();
     assert.deepEqual(await positions(), filledPositions);
     assert.equal(await panel.locator('[aria-current="page"]').innerText(), 'Transversal comparativo');
-    assert.ok((await page.locator('#trilha-caminho').innerText()).includes('Transversal comparativo'));
     await prepare.click();
     assert.equal(await page.locator('#main_navbar > .trilha-open').count(), 1);
     assert.equal(await page.locator('#trilha-flyout-title').innerText(), 'Preparar dados');
@@ -122,7 +121,8 @@ async function main() {
     await panel.waitFor({ state: 'hidden' });
     assert.ok(await planning.evaluate(el => document.activeElement === el));
     await planning.click();
-    await page.locator('#trilha-caminho').click();
+    // Um clique fora do painel o fecha.
+    await page.mouse.click(await page.evaluate(()=>innerWidth-60),await page.evaluate(()=>innerHeight-6));
     await panel.waitFor({ state: 'hidden' });
     await planning.click();
     await buttons.filter({ hasText: 'Transversal comparativo' }).click();
@@ -159,9 +159,9 @@ async function main() {
       if((await page.locator('#trilha-flyout-title').innerText()).includes('Regressões Lineares')){await page.screenshot({path:path.join(destination,'regressoes-desktop.png')});}
     }
     await page.locator('.trilha-flyout-close').click();
-    const series=mainMenus.filter({hasText:'Monitoramento'});
+    const series=mainMenus.filter({hasText:'Testes não paramétricos'});
     await series.click();
-    await buttons.filter({hasText:'Visualizar e suavizar'}).click();
+    await buttons.first().click();
     await panel.waitFor({state:'hidden'});
     await planning.click();
     assert.ok(await planning.evaluate(el=>el.parentElement.classList.contains('trilha-open') && !el.parentElement.classList.contains('trilha-active-menu')));

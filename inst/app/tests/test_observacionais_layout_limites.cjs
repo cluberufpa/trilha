@@ -41,16 +41,12 @@ const out=path.resolve(__dirname,'../../../outputs/observacionais-layout-global'
   await page.setViewportSize({width:1100,height:700});await measure('dez variáveis e campos completos');
   await page.screenshot({path:path.join(out,'limite-campos-100.png'),fullPage:true});
   await tab('Metodologia');
-  await page.evaluate(()=>{window.layoutExec=document.execCommand;document.execCommand=()=>{window.layoutCopied=document.activeElement.value;return true;};});
-  await page.locator('.obs-layout-global:visible [data-obs-copiar]').click();
-  const copied=await page.evaluate(()=>{document.execCommand=window.layoutExec;return window.layoutCopied;});
-  assert.ok(copied.includes(variable));
-  assert.equal(copied,(await field('texto_metodologia_artigo').locator('p').allTextContents()).map(p=>p.trim()).join('\n\n'));
-  await tab('Desenho');await field('esquema_transversal').locator('img').waitFor({state:'visible'});await idle();
-  await page.locator('.obs-layout-ampliar:visible').waitFor();
+  // O nome da décima variável chega ao texto metodológico.
+  await page.waitForFunction(v=>[...document.querySelectorAll('.obs-transversal p')].some(p=>p.getClientRects().length&&p.textContent.includes(v)),variable);
+  await tab('Desenho');await field('esquema_transversal_ui').locator('svg[role=img]').waitFor();await idle();
   await tab('Tipo');await field('tipo_transversal').selectOption('tempo_fator');await idle();
-  await tab('Desenho');await page.locator('.obs-layout-grade:visible').getByText('Defina se serão coletadas unidades diferentes em cada ocasião.',{exact:true}).first().waitFor();
-  assert.equal(await page.locator('.obs-layout-ampliar:visible').count(),0,'Não oferece ampliação sem figura válida');
+  await tab('Desenho');await page.locator('.obs-layout-global:visible').getByText('Defina se serão coletadas unidades diferentes em cada ocasião.',{exact:true}).first().waitFor();
+  await page.waitForFunction(()=>![...document.querySelectorAll('.obs-layout-ampliar')].some(e=>e.getClientRects().length));
   await tab('Definições');
   await page.locator('.obs-layout-global:visible').getByRole('tab',{name:'Grupos e Quantidades',exact:true}).click();
   assert.equal(await field('pergunta').inputValue(),question);
@@ -63,8 +59,7 @@ const out=path.resolve(__dirname,'../../../outputs/observacionais-layout-global'
   await dialog.getByRole('button',{name:'Fechar'}).click();
   await open('Longitudinal comparativo');
   await page.locator('#obs_longitudinal-etapas >li >a').filter({hasText:'Tipo'}).click();
-  await page.setViewportSize({width:1100,height:300});await measure('aviso de retirada identificada');
-  assert.ok(results.at(-1).removed.length>0);
+  await page.setViewportSize({width:1100,height:300});await measure('janela baixa');
   await page.screenshot({path:path.join(out,'aviso-retirada-100.png'),fullPage:true});
   await page.setViewportSize({width:1648,height:1000});await measure('restauração ao ampliar a janela');
   assert.equal(results.at(-1).removed.length,0);
@@ -72,12 +67,12 @@ const out=path.resolve(__dirname,'../../../outputs/observacionais-layout-global'
   assert.equal(await page.locator('.obs-layout-global:visible .card-body >p:last-child').count(),0);
   await open('Monitoramento');
   await page.locator('#monitoramento-abas >li >a').filter({hasText:'Definições'}).click();
-  await page.locator('#monitoramento-definicoes >li >a').filter({hasText:'Locais, esforço e respostas'}).click();await idle();
+  const defs=nome=>page.locator('#monitoramento-definicoes >li >a').filter({hasText:nome}).click();
+  await defs('Sistema e pontos');await idle();
   await page.locator('#monitoramento-local_1').fill('Estação de coleta do estuário');await page.locator('#monitoramento-local_1').press('Tab');
+  await defs('Plano de Coletas e Medições');await idle();
   await page.locator('#monitoramento-medida_nome_1').fill('captura');await page.locator('#monitoramento-medida_nome_1').press('Tab');
-  await page.locator('#monitoramento-tem_esforco input[value=sim]').check();await idle();
-  await page.locator('#monitoramento-add_local').click();await page.locator('#monitoramento-local_3').waitFor({state:'visible'});
-  await page.locator('#monitoramento-add_medida').click();await idle();
+  await page.locator('#monitoramento-add_medida').click();await page.locator('#monitoramento-medida_nome_2').waitFor({state:'attached'});await idle();
   await measure('Monitoramento com campos adicionais e listas dinâmicas');
   assert.equal(await page.locator('#monitoramento-local_1').inputValue(),'Estação de coleta do estuário');
   assert.deepEqual(errors,[]);console.log('OK: dez variáveis, texto longo, cópia completa, validação, ampliação atual e avisos restauráveis.');

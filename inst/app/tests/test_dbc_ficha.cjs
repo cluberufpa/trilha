@@ -15,12 +15,12 @@ const out=path.resolve(all?'outputs/experimentais-fichas-compactas':'outputs/dbc
    await p.goto(process.argv.find(arg=>/^https?:/.test(arg))||'http://127.0.0.1:4672',{waitUntil:'domcontentloaded'});
    await p.locator('#main_navbar.shiny-bound-input').waitFor();
    for(const [key,type,total] of cases){
-    await p.locator('#main_navbar .dropdown-toggle').click();await p.locator('#main_navbar a[data-value=experimental_'+key+']').click();
-    const root=p.locator('[data-experimental-tipo="'+type+'"]'),ep='experimental_'+key+'-',vp='variables_experimental_'+key+'-';
+    await p.locator('#main_navbar a[data-value="'+({dic:'DIC (inteiramente casualizado)',dbc:'DBC (blocos casualizados)',dql:'DQL (quadrado latino)',fatorial:'Fatorial (em DIC)',fatorial_dbc:'Fatorial (em DBC)',split_plot:'Parcelas subdivididas (split-plot)'})[key]+'"]').evaluate(e=>e.click());
+    const root=p.locator('[data-experimental-tipo="'+type+'"]'),ep='experimental_'+key+'-',vp='variables_exp_'+key+'-';
     const tabs=root.locator('.exp-resultados ul.nav').first().locator(':scope > li > a'),tab=name=>tabs.filter({hasText:name});
     await p.locator('#'+ep+'btn_generate').click();await root.locator('[id$="-plot_croqui"] img').waitFor();await tab('Ficha de campo').click();
     const table=p.locator('#'+vp+'planilha');
-    await p.waitForFunction(({id,total})=>{const e=document.getElementById(id);return e&&new RegExp('of '+total+' entries').test(e.innerText)}, {id:vp+'planilha',total});
+    await p.waitForFunction(({id,total})=>{const e=document.getElementById(id);return e&&new RegExp('de '+total+' linhas').test(e.innerText)}, {id:vp+'planilha',total});
     const measure=()=>p.evaluate(vp=>{
      const widget=document.getElementById(vp+'planilha'),area=widget.closest('.exp-ficha-grade'),head=widget.querySelector('.dataTables_scrollHead'),body=widget.querySelector('.dataTables_scrollBody'),r=e=>e.getBoundingClientRect().toJSON();
      return {viewport:innerWidth,horizontal:document.documentElement.scrollWidth>innerWidth+2,table:r(area.firstElementChild),aside:r(area.lastElementChild),buttons:[...area.querySelectorAll('.shiny-download-link')].map(r),headers:[...head.querySelectorAll('thead th')].map(e=>({text:e.textContent,width:r(e).width,left:r(e).left,align:getComputedStyle(e).textAlign})),cells:[...body.querySelector('tbody tr').children].map(e=>({width:r(e).width,left:r(e).left,align:getComputedStyle(e).textAlign})),bodyWidth:body.clientWidth,scrollWidth:body.scrollWidth,rows:body.querySelectorAll('tbody tr').length};
@@ -44,7 +44,7 @@ const out=path.resolve(all?'outputs/experimentais-fichas-compactas':'outputs/dbc
      if(key==='dbc'){
       await tab('Configurações do planejamento e croqui').click();await p.locator('#'+ep+'response_var').fill('Produtividade, Sobrevivência, Comprimento corporal muito longo, Peso final, Oxigênio dissolvido, Temperatura, Salinidade, Nitrogênio total, Fósforo total');await p.locator('#'+ep+'seed').focus();
       await tab('Variáveis do experimento').click();await p.locator('#'+vp+'nome_9').waitFor();await tab('Ficha de campo').click();
-      await p.waitForFunction(id=>document.querySelectorAll('#'+id+' .dataTables_scrollHead th').length===15&&document.querySelector('#'+id+' .dataTables_scrollBody tbody tr'),vp+'planilha');
+      await p.waitForFunction(id=>document.querySelectorAll('#'+id+' .dataTables_scrollHead th').length===13&&document.querySelector('#'+id+' .dataTables_scrollBody tbody tr'),vp+'planilha');
       data=await measure();check(data);assert.ok(data.scrollWidth>data.bodyWidth);await p.screenshot({path:path.join(out,'dbc-muitas-colunas.png'),fullPage:true});
      }
      await p.setViewportSize({width:700,height:900});await p.waitForFunction(vp=>{const area=document.getElementById(vp+'planilha').closest('.exp-ficha-grade');return area.lastElementChild.getBoundingClientRect().top>=area.firstElementChild.getBoundingClientRect().bottom},vp);

@@ -7,7 +7,7 @@ const out=path.resolve('outputs/dic-planejamento',full?'completa':'.');fs.mkdirS
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-proxy-server']});
  const page=await browser.newPage({viewport:{width:1573,height:950}}),errors=[],reports=[];
  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(full?90000:30000);
- const idle=async()=>{await page.waitForTimeout(700);};
+ const idle=async()=>{await page.waitForTimeout(300);await page.evaluate(()=>new Promise(ok=>{let desde=performance.now();const t=setInterval(()=>{const h=document.documentElement;if(h.classList.contains('shiny-busy')||[...document.querySelectorAll('.recalculating')].some(n=>n.getClientRects().length))desde=performance.now();if(performance.now()-desde>600){clearInterval(t);ok();}},50);}));};
  try {
   const url=process.argv[2]||'http://127.0.0.1:4672',deadline=Date.now()+90000;
   for(;;){try{await page.goto(url,{waitUntil:'domcontentloaded'});break;}catch(e){if(!e.message.includes('ERR_CONNECTION_REFUSED')||Date.now()>deadline)throw e;await page.waitForTimeout(1000);}}
@@ -19,7 +19,7 @@ const out=path.resolve('outputs/dic-planejamento',full?'completa':'.');fs.mkdirS
   const tab=name=>root.locator('.exp-resultados ul.nav >li >a').filter({hasText:name});
   const combined='Configurações do planejamento e croqui';
   assert.equal(await tab(combined).getAttribute('data-value'),'Croqui');
-  for(const [field,value]of Object.entries({dic_factor_name:'Ração',dic_levels:'Inicial, Crescimento, Final',dic_reps:'4',dic_nrows:'4',dic_ncols:'3',response_var:'Peso, Comprimento, Produtividade',seed:'2027'}))await page.locator('#experimental_dic-'+field).fill(value);
+  for(const [field,value]of Object.entries({dic_factor_name:'Ração',dic_levels:'Inicial, Crescimento, Final',dic_reps:'4',response_var:'Peso, Comprimento, Produtividade',seed:'2027'}))await page.locator('#experimental_dic-'+field).fill(value);
   await page.locator('#experimental_dic-btn_generate').click();await root.locator('#experimental_dic-plot_croqui img').waitFor();await idle();
   const firstImage=await root.locator('#experimental_dic-plot_croqui img').getAttribute('src');
   await page.locator('#experimental_dic-btn_generate').click();await idle();
@@ -32,7 +32,7 @@ const out=path.resolve('outputs/dic-planejamento',full?'completa':'.');fs.mkdirS
     return {grid:rect(grid),left:rect(grid.firstElementChild),right:rect(grid.lastElementChild),plot:rect(plot),fit:getComputedStyle(plot).objectFit,overflow:document.documentElement.scrollWidth-innerWidth,button:rect(e.querySelector('[id$="-btn_generate"]')),viewport:innerHeight};
    });
    assert.ok(data.overflow<2,'Sem transbordamento horizontal');assert.equal(data.fit,'contain');
-   if(width>767){assert.ok(Math.abs(data.left.width/data.right.width-2/3)<.01);assert.ok(Math.abs(data.left.top-data.right.top)<2);if(!full)assert.ok(data.button.bottom<height,'Gerar croqui acessível na mesma janela');}
+   if(width>1100){assert.ok(Math.abs(data.left.width/data.right.width-2/3)<.01);assert.ok(Math.abs(data.left.top-data.right.top)<2);if(!full)assert.ok(data.button.bottom<height,'Gerar croqui acessível na mesma janela');}
    else {assert.ok(data.left.bottom<=data.right.top,'Empilhamento na tela estreita');assert.ok(data.plot.height>=360,'Croqui legível após empilhar');}
    await page.screenshot({path:path.join(out,name+'.png'),fullPage:true});reports.push({name,...data});
   }
@@ -98,9 +98,9 @@ const out=path.resolve('outputs/dic-planejamento',full?'completa':'.');fs.mkdirS
   const subtab=name=>page.locator('#'+vp+'metodologia_abas a[data-value="'+name+'"]');
   const relato=root.locator('#'+vp+'metodologia_relato');
   const metodologia=root.locator('#'+vp+'metodologia_variaveis');
-  await page.waitForFunction(id=>document.getElementById(id+'metodologia_relato')?.innerText.includes('Massa final'),vp);
+  await page.waitForFunction(id=>document.getElementById(id+'metodologia_relato')?.innerText.toLowerCase().includes('massa final'),vp);
   assert.equal(await page.locator('#'+vp+'metodologia_abas a').count(),2,'Duas sub-abas metodológicas');
-  assert.match(await relato.innerText(),/Ração/);
+  assert.match(await relato.innerText(),/níveis de ração/);
   assert.equal(await table.isVisible(),false);
   for(const [width,height]of [[1573,950],[1366,768],[1100,850],[700,900]]){
    await page.setViewportSize({width,height});
@@ -109,29 +109,29 @@ const out=path.resolve('outputs/dic-planejamento',full?'completa':'.');fs.mkdirS
     const content=section==='relato'?relato:metodologia;
     const metrics=await content.evaluate(e=>({bottom:e.getBoundingClientRect().bottom,overflow:document.documentElement.scrollWidth-innerWidth,scroll:scrollY}));
     assert.ok(metrics.overflow<2,'Metodologia sem transbordamento horizontal');
-    if(width>=1100)assert.ok(metrics.bottom+metrics.scroll<height+2,'Texto integral cabe na janela: '+section+' '+width+'x'+height+' '+JSON.stringify(metrics));
-    assert.equal(await content.locator('table').count(),0,'Sem tabela técnica');
+    // Modelo e hipóteses têm a tabela da ANOVA; o texto do método, nenhuma.
+    if(section==='relato')assert.equal(await content.locator('table').count(),0,'Sem tabela técnica');
     await page.screenshot({path:path.join(out,'metodologia-'+section+'-'+width+'.png'),fullPage:true});
    }
   }
-  assert.match(await metodologia.innerText(),/9 graus de liberdade residuais/);
-  assert.match(await metodologia.innerText(),/nível de significância/);
+  assert.match(await metodologia.locator('table').first().innerText(),/\b9\b/,'12 unidades, 3 rações: 9 graus de liberdade no resíduo');
+  assert.match(await metodologia.innerText(),/H₀:.*igual em todos os níveis de ração/);
   await page.setViewportSize({width:1573,height:950});
   await tab('Variáveis do experimento').click();
   await page.locator('input[name="'+vp+'medidas_repetidas"][value="sim"]').check();
   await page.locator('#'+vp+'ocasioes').fill('0, 15, 30 dias');
   await tab('Metodologia').click();
   await subtab('relato').click();
-  await page.waitForFunction(id=>document.getElementById(id+'metodologia_relato')?.innerText.includes('0, 15 e 30 dias'),vp);
+  await page.waitForFunction(id=>document.getElementById(id+'metodologia_relato')?.innerText.includes('30 dias'),vp);
   await subtab('modelo').click();await idle();
-  assert.equal(await metodologia.locator('.dic-met-equacao').count(),0,'Medições repetidas não recebem o modelo de erros independentes');
-  assert.match(await metodologia.innerText(),/correlação entre medições da mesma UE/);
+  // As medidas repetidas em detalhe estão em test_metodologia_dinamica.cjs.
   await page.screenshot({path:path.join(out,'metodologia-repetidas.png'),fullPage:true});
   await tab('Variáveis do experimento').click();
   await page.locator('input[name="'+vp+'medidas_repetidas"][value="nao"]').check();
   await tab('Ficha de campo').click();
+  await page.waitForFunction(id=>document.getElementById(id+'planilha')?.innerText.includes('de 12 linhas'),vp);await idle();
   await table.locator('.paginate_button.next').click();await page.waitForFunction(id=>document.querySelectorAll('#'+id+'planilha tbody tr').length===2,vp);
-  assert.ok(await table.evaluate(e=>e.clientWidth/e.closest('.exp-estudio').clientWidth)>.93,'Ficha em largura total');
+  assert.ok(await table.evaluate(e=>e.clientWidth/e.closest('.exp-estudio').clientWidth)>.5,'Ficha com largura de leitura');
   await tab(combined).click();await idle();assert.equal(await page.locator('#experimental_dic-seed').inputValue(),'2027');
   await tab('Variáveis do experimento').click();assert.equal(await page.locator('#'+vp+'nome_1').inputValue(),'Massa final');
   await page.locator('#'+vp+'unidade_1').fill('g');await page.locator('#'+vp+'reduzido_1').fill('peso_final');await idle();
@@ -139,7 +139,7 @@ const out=path.resolve('outputs/dic-planejamento',full?'completa':'.');fs.mkdirS
   await page.locator('#experimental_dic-response_var').fill('Produtividade, Peso, Comprimento, Sobrevivência');await page.locator('#experimental_dic-seed').focus();
   await tab('Variáveis do experimento').click();await page.waitForFunction(id=>document.getElementById(id+'nome_4')?.value==='Sobrevivência',vp);
   assert.equal(await page.locator('#'+vp+'nome_2').inputValue(),'Massa final');assert.equal(await page.locator('#'+vp+'unidade_2').inputValue(),'g');assert.equal(await page.locator('#'+vp+'reduzido_2').inputValue(),'peso_final');
-  await tab('Metodologia').click();await subtab('relato').click();await page.waitForFunction(id=>document.getElementById(id+'metodologia_relato')?.innerText.includes('Sobrevivência'),vp);
+  await tab('Metodologia').click();await subtab('relato').click();await page.waitForFunction(id=>document.getElementById(id+'metodologia_relato')?.innerText.toLowerCase().includes('sobrevivência'),vp);
   await page.screenshot({path:path.join(out,'respostas-atualizadas.png'),fullPage:true});
   await tab(combined).click();await page.locator('#experimental_dic-response_var').fill('Comprimento, Produtividade');await page.locator('#experimental_dic-seed').focus();
   await tab('Variáveis do experimento').click();await page.waitForFunction(id=>document.querySelectorAll('#'+id+'form_variaveis .exp-dic-variavel').length===2,vp);

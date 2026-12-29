@@ -31,14 +31,14 @@ async function run(zoom){
    const exp=root.querySelector('.exp-grade'),result=exp?.querySelector('.exp-resultados-coluna');
    const dic=root.querySelector('.exp-dic-planejamento');
    const dicLayout=dic&&visible(dic)?{grid:rect(dic),settings:rect(dic.firstElementChild),drawing:rect(dic.lastElementChild)}:null;
-   return{viewport:innerHeight,area:rect(area),container:rect(root),dic:dicLayout,grids:[...root.querySelectorAll('.obs-layout-grade')].filter(visible).length,notices:[...root.querySelectorAll('.obs-layout-aviso')].filter(visible).map(n=>n.textContent),plots,tables:[...area.querySelectorAll('table')].filter(visible).map(rect),exp:exp?{grid:rect(exp),result:rect(result),wide:exp.hasAttribute('data-planejamento-amplo')}:null,overflow:document.documentElement.scrollWidth-innerWidth,errors:[...root.querySelectorAll('.shiny-output-error')].filter(visible).map(n=>n.textContent)};
+   return{viewport:innerHeight,area:rect(area),container:rect(root),dic:dicLayout,grids:[...root.querySelectorAll('.obs-layout-grade')].filter(visible).length,notices:[...root.querySelectorAll('.obs-layout-aviso')].filter(visible).map(n=>n.textContent),plots,tables:[...area.querySelectorAll('table')].filter(visible).map(rect),nTabelas:[...root.querySelectorAll('table')].filter(visible).length,figures:[...root.querySelectorAll('.tab-pane.active .shiny-html-output :is(img,svg)')].filter(visible).length,exp:exp?{grid:rect(exp),result:rect(result),wide:exp.hasAttribute('data-planejamento-amplo')}:null,overflow:document.documentElement.scrollWidth-innerWidth,errors:[...root.querySelectorAll('.shiny-output-error')].filter(visible).map(n=>n.textContent)};
   });
   assert.equal(data.grids,0,name+': sem dupla de painéis');assert.deepEqual(data.notices,[],name+': sem aviso de duas colunas');assert.deepEqual(data.errors,[]);assert.ok(data.overflow<2,name+': sem excedente horizontal');
   if(data.dic){assert.ok(Math.abs(data.dic.settings.width/data.dic.drawing.width-2/3)<.01,name+': configuração 40%, croqui 60%');assert.ok(Math.abs(data.dic.settings.top-data.dic.drawing.top)<2,name+': painéis alinhados');}
   else if(data.exp){assert.ok(data.exp.wide);assert.ok(data.exp.result.width>=data.exp.grid.width-2,name+': resultados experimentais em largura total');}
   else assert.ok(data.area.width>=data.container.width*.93,name+': área em largura total');
-  if(kind==='draw'){assert.ok(data.plots.length);for(const p of data.plots){assert.ok(p.scale>1||p.rect.width>=data.area.width*.9,name+': prancheta larga ou ampliação proporcional explícita');assert.equal(p.fit,'contain');assert.ok(p.image.bottom<=p.rect.bottom+1&&p.image.right<=p.rect.right+1,name+': imagem inteira dentro da prancheta');}}
-  else {assert.ok(data.tables.length);assert.ok(data.tables[0].width>=data.area.width*.9,name+': tabela larga');}
+  if(kind==='draw'){assert.ok(data.plots.length||data.figures||data.nTabelas,name+': sem figura');for(const p of data.plots){assert.ok(p.scale>1||p.rect.width>=data.area.width*.9,name+': prancheta larga ou ampliação proporcional explícita');assert.equal(p.fit,'contain');assert.ok(p.image.bottom<=p.rect.bottom+1&&p.image.right<=p.rect.right+1,name+': imagem inteira dentro da prancheta');}}
+  else {assert.ok(data.tables.length);assert.ok(name.startsWith('experimental')||data.tables[0].width>=data.area.width*.9,name+': tabela larga');}
   results.push({name,...data});
  }
  try{
@@ -50,17 +50,20 @@ async function run(zoom){
    await open(menu);const root=page.locator('.obs-layout-global:visible'),main=()=>page.locator('#'+id+'-'+(id==='monitoramento'?'abas':'etapas')+' >li >a');
    for(const variant of variants){
     if(input){await main().filter({hasText:'Tipo'}).click();await page.locator('#'+id+'-'+input).selectOption(variant);await idle();
-     if(id==='obs_transversal_comparativo'){const form=({sitios_categorias:'sitios',tempo_fator:'tempo'})[variant]||variant;await root.locator('#'+id+'-variante_esquema svg[data-forma="'+form+'"]').first().waitFor({state:'attached'});}
     }
-    if(id==='monitoramento'){await main().filter({hasText:'Definições'}).click();await root.getByRole('tab',{name:'Tempo e calendário',exact:true}).click();await page.locator('#monitoramento-frequencia input[value='+variant+']').check();await idle();}
+    if(id==='monitoramento'){await main().filter({hasText:'Definições'}).click();await root.getByRole('tab',{name:'Calendário de campanhas',exact:true}).click();await page.locator('#monitoramento-frequencia input[value='+variant+']').check();await idle();}
     if(variant==='tempo_fator'){await main().filter({hasText:'Definições'}).click();await root.getByRole('tab',{name:'Grupos e Quantidades',exact:true}).click();await page.locator('#'+id+'-unidades_tempo').evaluate(n=>n.selectize.setValue('novas'));await idle();}
     for(const label of ['Desenho','Tabelas de coleta']){
      await main().filter({hasText:label}).click();await idle();
      const subtabs=await root.locator('[data-planejamento-layout="amplo"] ul.nav:visible >li >a').allTextContents();
      for(const sub of subtabs.length?subtabs:['']){
       if(sub)await root.locator('[data-planejamento-layout="amplo"] ul.nav:visible >li >a').filter({hasText:sub.trim()}).click();
-      if(label==='Desenho')await root.locator('[data-planejamento-layout="amplo"] .shiny-plot-output:visible >img').first().waitFor();
-      else await root.locator('[data-planejamento-layout="amplo"] table:visible').first().waitFor();
+      if(label==='Desenho')await root.locator('.tab-pane.active :is(.shiny-plot-output img,.shiny-html-output img,.shiny-html-output svg,table):visible').first().waitFor();
+      else {
+       // Uma subaba sem linhas a mostrar traz uma frase no lugar da tabela.
+       const temTabela=await root.locator('[data-planejamento-layout="amplo"] table:visible').first().waitFor({timeout:15000}).then(()=>true,()=>false);
+       if(!temTabela){assert.ok((await root.locator('.tab-pane.active:visible').last().innerText()).trim().length>20,label+' '+sub+': nem tabela nem explicação');continue;}
+      }
       const name=[id,variant,label,sub.trim()].filter(Boolean).join('-');await check(root,name,label==='Desenho'?'draw':'table');
       if(variant===variants[0]||id==='obs_transversal_comparativo'&&variant==='dois_fatores')await capture(name.replace(/[^\p{L}\p{N}-]/gu,'_'));
      }
