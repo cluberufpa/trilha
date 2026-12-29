@@ -101,6 +101,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 26 | ~~Instalação num R limpo, medida de velocidade e correções finais~~ (feita): ver "As cinco frases, conferidas" |
 | 26A | ~~Escolher colunas na base derivada e ordenar as categorias de um fator~~ (feita): ver o andamento de 29/12/2026 |
 | 27 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
+| 27A | As respostas do professor: unidade da CPUE dos tubarões, figura em 3D e livro da "sec. 6.5.2.1" (quando ele as trouxer) |
 
 Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
 16 ainda falam da CatalyseR. Com a V1 congelada, cada capítulo casa com uma análise
@@ -761,7 +762,7 @@ de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da ro
   - testes novos: `test_escolher_colunas.R`, `test_ordenar_categorias.R`, `test_preparo_colunas_ordem.cjs` (navegador) e o
     projeto `duas_tabelas`, com duas derivadas da mesma planilha, até o Word.
 - **Decisão do professor, 29/12/2026:** a V1 se marca sem esperar a unidade da CPUE dos tubarões nem o script da figura em 3D. Ele
-  busca as duas respostas depois, e elas entram numa versão seguinte. Até lá, não supor a unidade.
+  traz as respostas na sessão 27A, depois da 27, e elas entram numa versão seguinte. Até lá, não supor a unidade.
 - **Próxima: sessão 27.** Prompt:
 
 ```text
@@ -772,7 +773,7 @@ Leia TRILHA/docs/PLANO_V1.md, em especial "O que é a V1" e "As cinco frases, co
 Esta sessão marca e congela a V1: nada de análise nova, nada de mudar nome de função ou de tela.
 
 1. Não espere por mim em três pontos: a unidade da CPUE dos tubarões, o script da figura em 3D e o livro da "sec. 6.5.2.1".
-   Vou buscar as respostas depois da V1. Anote os três no plano, para uma versão seguinte. Confira só que nenhuma tela, ficha
+   Eu trago as respostas na sessão 27A. Confira só que nenhuma tela, ficha
    ou texto afirma uma unidade da CPUE que ainda não confirmei.
 2. Rode a suíte da ClaRa, a da Trilha e os testes de navegador. Só siga com tudo passando.
 3. Combine comigo o número da ClaRa que a V1 exige. Marque a Trilha 1.0.0 e a ClaRa, com o NEWS das duas em frases que o
@@ -786,6 +787,26 @@ Tudo em português do Brasil, em frases curtas.
 
 Para fechar: as cinco frases conferidas com a versão final, commits, plano atualizado e o prompt da próxima sessão, que
 começa o livro.
+```
+
+- **Sessão 27A, quando o professor trouxer as respostas.** Prompt:
+
+```text
+Sessão 27A: CPUE, figura em 3D e pendências
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 27A: CPUE, figura em 3D e pendências".
+
+Leia TRILHA/docs/PLANO_V1.md e siga a rotina de uma sessão. A V1 já está marcada: o que mudar aqui entra numa versão seguinte.
+Nada de análise nova.
+
+1. Unidade da CPUE dos tubarões: [escreva aqui]. Complete a ficha do conjunto na ClaRa, os rótulos e os textos.
+2. Script da figura em 3D: [cole ou diga onde está]. Leia, rode e me diga onde a figura cabe antes de pôr na Trilha.
+3. Livro da "sec. 6.5.2.1": [escreva aqui, ou "não achei"].
+
+O que eu deixar em branco continua pendente: não suponha.
+
+Tudo em português do Brasil, em frases curtas.
+
+Para fechar: as suítes passando, commits e plano atualizado. Pergunte antes de enviar ao GitHub.
 ```
 
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (125
