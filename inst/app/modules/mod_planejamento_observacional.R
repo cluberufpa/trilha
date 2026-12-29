@@ -1585,9 +1585,9 @@ obs_transversal_sitios_modelo <- function() c(
     "um intercepto aleatório para cada sítio dentro da categoria, com variação residual entre UAs.",
     "Isso requer replicação suficiente entre sítios e dentro deles, além de resíduos compatíveis com o modelo."),
   "Exemplo de especificação" = paste(
-    "Com uma resposta por UA: resposta ~ categoria + (1 | categoria:sitio).",
-    "categoria representa a coluna do fator escolhido; categoria:sitio identifica cada sítio dentro de sua categoria,",
-    "inclusive quando o código S1 se repete em categorias diferentes.",
+    "Com uma resposta por UA: nlme::lme(resposta ~ categoria, random = ~ 1 | sitio).",
+    "categoria é a coluna do fator escolhido; sitio é a coluna do sítio, com um código próprio para cada um.",
+    "Se S1 aparece em duas categorias, escreva A-S1 e B-S1: com o mesmo código, o modelo os trataria como um sítio só.",
     "A expressão orienta o planejamento; não executa nem seleciona automaticamente uma análise."),
   "Adequação à resposta" = paste(
     "Contagens e proporções podem exigir modelos generalizados e seus respectivos denominadores ou esforços.",
@@ -6372,7 +6372,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         `Estrutura e análise a revisar` = paste(
           "A comparação entre categorias deverá considerar os sítios aninhados e as UAs dentro deles.",
           "Para resposta contínua, um modelo misto com categoria fixa e intercepto aleatório por sítio dentro da categoria é uma possibilidade a revisar:",
-          "resposta ~ categoria + (1 | categoria:sitio). A adequação depende da resposta, replicação e diagnósticos.",
+          "nlme::lme(resposta ~ categoria, random = ~ 1 | sitio), com um código próprio para cada sítio (A-S1 e B-S1, e não S1 nas duas categorias). A adequação depende da resposta, replicação e diagnósticos.",
           "Contagens, proporções e composição de comunidades requerem especificações próprias; subamostras e repetições de bancada não aumentam a replicação espacial."))
       topicos
     })
@@ -6567,10 +6567,8 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
           return(shiny::div(class = "obs-modelo-sitios",
             lapply(seq_len(3L), function(i) shiny::tags$section(
               shiny::h6(names(textos)[i]),
-              if (i == 3L) shiny::tagList(shiny::p(shiny::tags$code("resposta ~ categoria + (1 | categoria:sitio)")),
-                shiny::p(sub("Com uma resposta por UA: resposta ~ categoria + (1 | categoria:sitio). ", "", textos[i], fixed = TRUE))) else shiny::p(unname(textos[i])))),
-            shiny::p(class = "small text-muted", "Referência da especificação: ", shiny::a("documentação lme4",
-              href = "https://lme4.github.io/lme4/reference/lmer.html", target = "_blank", rel = "noopener noreferrer"))))
+              if (i == 3L) shiny::tagList(shiny::p(shiny::tags$code("nlme::lme(resposta ~ categoria, random = ~ 1 | sitio)")),
+                shiny::p(sub("Com uma resposta por UA: nlme::lme(resposta ~ categoria, random = ~ 1 | sitio). ", "", textos[i], fixed = TRUE))) else shiny::p(unname(textos[i]))))))
         }
         return(shiny::tagList(
           shiny::p("Defina a resposta, a comparação de interesse e a estrutura das unidades antes da coleta."),
@@ -6657,7 +6655,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
             "Pools desiguais geram variâncias populacionais estruturalmente distintas entre os grupos (Var = σ²/k). A ANOVA clássica subestima ou superestima erros padrão. A correção de Welch ajusta os graus de liberdade sem exigir homocedasticidade."
           ),
           shiny::p(class = "small mb-0",
-            shiny::tags$b("Função no R: "), shiny::tags$code(sprintf("rstatix::welch_anova_test(resposta ~ %s, data = dados)", fator_nome_limpo())), " e ", shiny::tags$code("rstatix::games_howell_test()")
+            shiny::tags$b("Função no R: "), shiny::tags$code(sprintf("clara::comparar_medias(dados, resposta = resposta, grupos = %s, variancias_iguais = FALSE)", fator_nome_limpo()))
           )
         )
       }

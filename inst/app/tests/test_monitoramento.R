@@ -215,7 +215,7 @@ testServer(mod_monitoramento_server, args = list(), {
   recusa("nomes de coluna diferentes", local_2 = "Praia", medida_nome_1 = "local", medida_unidade_1 = "")
   recusa("até 20.000", medida_nome_1 = "captura", frequencia = "diaria", observacoes = 100)
   session$setInputs(observacoes = 1, frequencia = "mensal", local_1 = "Praia-Norte")
-  stopifnot(identical(cfg()$locais, c("Praia Norte", "Praia")))
+  stopifnot(identical(cfg()$locais, c("Praia-Norte", "Praia")))
 })
 
 # 11. O Word reúne o mesmo plano da tela e leva o esquema como imagem.

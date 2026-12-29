@@ -41,7 +41,7 @@ for (v in names(variantes_monitoramento())) for (n_obs in c(1, 3)) testServer(mo
   stopifnot(length(respostas) == 2L + (v == "covariavel") * (if (n_obs == 1) 2L else 1L), nrow(tab) == 36L * n_obs * (if (v == "paralelas") 2L else 1L))
   conferir(caso, output$baixar_excel, "dados", respostas, nrow(tab))
   lido <- as.data.frame(readxl::read_excel(output$baixar_excel, sheet = "dados"))
-  stopifnot(inherits(lido$data_prevista, "POSIXt"), is.numeric(lido$observacao_id), !any(grepl("-", lido$local)), identical(names(lido), names(tab)))
+  stopifnot(inherits(lido$data_prevista, "POSIXt"), is.numeric(lido$observacao_id), all(grepl("^Praia-", lido$local)), identical(names(lido), names(tab)))
 })
 
 # "Média" entre "Baixa" e "Alta" é uma faixa; sozinha, numa linha de resumo, é a média.

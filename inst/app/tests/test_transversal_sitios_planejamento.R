@@ -31,7 +31,7 @@ testServer(mod_planejamento_observacional_server,args=list(tipo="transversal_com
     identical(as.character(d$sitio),c(rep("S1",3),rep("S2",2),rep("S1",2),rep("S2",4))),
     all(d$pool==1),nrow(tabela_subamostras_planejadas())==28)
   stopifnot(grepl("2 sítios, 5 UAs",texto_metodologia_artigo_str(),fixed=TRUE),
-    grepl("categoria:sitio",texto_metodologia_artigo_str(),fixed=TRUE),
+    grepl("random = ~ 1 | sitio), com um código próprio",texto_metodologia_artigo_str(),fixed=TRUE),
     !grepl("cada sítio é uma UA",paste(dicionario_dados()$descricao,collapse=" "),fixed=TRUE))
   stopifnot(grepl("Modelo misto",output$card_modelo_estatistico$html,fixed=TRUE),
     grepl("Adequação à resposta",output$cuidados_transversal_ui$html,fixed=TRUE))
