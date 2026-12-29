@@ -99,7 +99,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | # | Sessão |
 |---|---|
 | 26 | ~~Instalação num R limpo, medida de velocidade e correções finais~~ (feita): ver "As cinco frases, conferidas" |
-| 26A | Escolher colunas na base derivada e ordenar as categorias de um fator (decisão de 29/12/2026) |
+| 26A | ~~Escolher colunas na base derivada e ordenar as categorias de um fator~~ (feita): ver o andamento de 29/12/2026 |
 | 27 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
 
 Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
@@ -748,30 +748,19 @@ de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da ro
     a escreve com `select()`: falta a tela;
   - entra a ação de ordenar as categorias. Hoje não há onde escolher: a ordem é a alfabética, ou a numérica. Num fator já
     ordenado, seis figuras da ClaRa e o projeto da ANOVA respeitaram a ordem. Falta a etapa na tela, e conferir as outras análises.
-- **Próxima: sessão 26A.** Prompt:
-
-```text
-Sessão 26A: Escolher colunas e ordenar categorias
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 26A: Escolher colunas e ordenar categorias".
-
-Leia TRILHA/docs/PLANO_V1.md, em especial "Decisões de 29/12/2026", e siga a rotina de uma sessão. São dois
-aperfeiçoamentos do preparo, os últimos antes da V1: nada de análise nova.
-
-1. "Escolher colunas" nas bases derivadas: a base fica só com as colunas marcadas. Use a etapa que já existe por dentro.
-2. "Ordenar categorias", na Base Compartilhada e nas derivadas: escolho a variável e ponho os níveis na ordem que eu quero.
-   No projeto, uma linha só, com factor(levels = ). A ordem tem de aparecer nas tabelas, nas figuras, nas legendas e no Word.
-   Confira em todas as análises com grupos, e o que acontece se uma etapa seguinte filtrar, recodificar ou mudar o tipo.
-3. Na Ajuda, explique como trabalhar com duas tabelas na mesma aba do Excel, com os três cuidados: não cruzar as tabelas,
-   filtrar só nas derivadas e usar nomes de colunas diferentes. Explique também a ordem das categorias.
-4. Teste novo para cada ação, e um projeto com duas derivadas da mesma planilha, do preparo ao Word.
-
-Tudo em português do Brasil, em frases curtas.
-
-Para fechar: a suíte da Trilha e os testes de navegador das telas de preparo passando, commits, plano atualizado e a sessão 27
-como próxima. Pergunte antes de enviar ao GitHub.
-```
-
-- **Depois: sessão 27.** Se o script da figura em 3D chegar antes, abrir uma sessão só para ele. Prompt:
+- 29/12/2026, **sessão 26A feita** (Trilha 0.3.61, ClaRa 0.45.1, sem mudança nela): Escolher colunas e Ordenar categorias. O teste do
+  professor está em `testes/TESTE_COLUNAS_E_ORDEM.md`. Em resumo:
+  - as duas ações são a etapa `organizar` por dentro. Nas derivadas, ficam no grupo "Variáveis e categorias"; na Base
+    Compartilhada, "Selecionar variáveis" virou "Escolher colunas", e "Ordenar categorias" é um botão novo;
+  - no projeto, a ordem é uma linha, `mutate(x = factor(x, levels = c(...)))`, e o roteiro não repete outra depois;
+  - conferido com a ordem invertida em todas as análises com grupos: tabelas, figuras e legendas seguem a ordem;
+  - com dois grupos, a diferença é a primeira categoria menos a segunda. A tela e a Ajuda dizem isso;
+  - depois da ordem: filtrar e recodificar a mantêm; mudar o tipo ou corrigir o texto a desfaz, e a receita avisa;
+  - na exploração, as categorias já ordenadas ficam na ordem escolhida, e não da mais frequente para a menos;
+  - a Ajuda explica as duas tabelas na mesma aba, com os três cuidados, e a ordem das categorias;
+  - testes novos: `test_escolher_colunas.R`, `test_ordenar_categorias.R`, `test_preparo_colunas_ordem.cjs` (navegador) e o
+    projeto `duas_tabelas`, com duas derivadas da mesma planilha, até o Word.
+- **Próxima: sessão 27.** Se o script da figura em 3D chegar antes, abrir uma sessão só para ele. Prompt:
 
 ```text
 Sessão 27: Marcar a V1
@@ -796,7 +785,7 @@ Para fechar: as cinco frases conferidas com a versão final, commits, plano atua
 começa o livro.
 ```
 
-- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (123
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (125
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o
   `test_relatorio_rds.R`, que pede a pasta de um projeto.
