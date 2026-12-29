@@ -272,7 +272,7 @@ tabela_plano_monitoramento <- function(cfg) {
 # completa, paginada pelo DT. As seis abas seguem o transversal comparativo.
 # O módulo é autossuficiente: não lê nem grava na ficha de planejamento.
 # Único módulo do app que usa openxlsx (fórmulas e cor de célula) e
-# shinyWidgets (seletor de mês/ano); o restante segue com writexl e shiny.
+# Só writexl e shiny.
 
 # ---- Funções puras (testáveis fora do Shiny) --------------------------------
 

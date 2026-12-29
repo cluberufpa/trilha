@@ -176,10 +176,10 @@ instalar_trilha <- function(iniciar = FALSE) {
 
   # --- 3. Pacotes essenciais (CRAN) -----------------------------------------
   secao("2/4  Pacotes essenciais (CRAN)")
-  cran <- c("shiny","bslib","DT","ggplot2","readxl","readr","writexl","openxlsx","shinyWidgets","markdown","zip",
-            "flextable","ggpubr","tibble","stringr","dplyr","tidyr","tidyselect",
+  cran <- c("shiny","bslib","DT","ggplot2","readxl","writexl","openxlsx","zip",
+            "flextable","tibble","stringr","dplyr","tidyr","tidyselect",
             "scales","cowplot","ggrepel",
-            "car","emmeans","effectsize","rstatix","rcompanion","vistributions")
+            "car","emmeans")
   falhas_cran <- cran[!vapply(cran, garante, logical(1))]
 
   # --- 4. ClaRa e IDE (GitHub) ----------------------------------------------
