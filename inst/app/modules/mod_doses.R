@@ -65,7 +65,7 @@ doses_coluna_padrao <- function(colunas) {
 doses_validar <- function(df, p) {
   if (!nzchar(p$resposta) || !nzchar(p$doses)) return(paste(
     "Escolha a resposta e as doses. A coluna das doses precisa ser numérica, com 3 a 12 valores diferentes.",
-    "Se ela tem números guardados como texto, mude o tipo em Preparar Dados."))
+    "Se ela tem números guardados como texto, mude o tipo em Preparar dados."))
   escolhidas <- c(p$resposta, p$doses, p$blocos, p$unidade)
   escolhidas <- escolhidas[nzchar(escolhidas)]
   if (!all(is.element(escolhidas, names(df)))) return("Selecione variáveis da base.")
@@ -82,7 +82,7 @@ doses_aviso_ui <- function(x, coluna) {
       anyNA(suppressWarnings(as.numeric(sub(",", ".", valores, fixed = TRUE))))) return(NULL)
   div(class = "alert alert-info py-2 small mb-2", icon("arrow-trend-up"), " ",
       sprintf("%s tem números. Se são quantidades (doses, densidades, temperaturas), o Tukey não diz a forma da resposta: use ", coluna),
-      strong("Testes Paramétricos, Doses (polinômios ortogonais)"),
+      strong("Testes paramétricos, Doses (polinômios ortogonais)"),
       ". Se são só códigos, siga aqui.")
 }
 
@@ -147,8 +147,8 @@ mod_doses_ui <- function(id) {
           tags$ul(style = "padding-left:16px; margin:4px 0 0 0;",
             tags$li("Tratamentos sem quantidade, como tipos de ração: ANOVA de um fator, com o Tukey."),
             tags$li("Os mesmos animais medidos em vários dias: o dia não é uma dose. ANOVA de medidas repetidas."),
-            tags$li("Duas medidas de campo, sem doses sorteadas: Linear Simples ou Regressão Não Linear, Polinomial."),
-            tags$li("Dois fatores numéricos: Superfície de Resposta."),
+            tags$li("Duas medidas de campo, sem doses sorteadas: Linear simples ou Regressão não linear, Polinomial."),
+            tags$li("Dois fatores numéricos: Superfície de resposta."),
             tags$li("Doses cruzadas com outro fator: ANOVA fatorial."))))
     )
   )

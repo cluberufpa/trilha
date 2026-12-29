@@ -11,8 +11,8 @@ Instale a Trilha de novo (com o R recém-aberto, sem a Trilha rodando) e abra co
 
 ## 1. As duas bases
 
-1. **Preparar Dados > Importar Dados**: "Conjuntos de exemplo", ClaRa, `pinguins`. São 344 linhas.
-2. **Preparar Dados > Preparar Bases Derivadas**: nome "Só os Adélia", **Criar e preparar**.
+1. **Preparar dados > Importar dados**: "Conjuntos de exemplo", ClaRa, `pinguins`. São 344 linhas.
+2. **Preparar dados > Preparar bases derivadas**: nome "Só os Adélia", **Criar e preparar**.
 3. Grupo de ações "Recortes e resumos", ação "Filtrar linhas", coluna `especie`, manter `Adelie`.
    **1. Salvar etapa na receita**, **2. Recalcular dados** e, na aba 3, **Finalizar Preparo**.
 
@@ -30,7 +30,7 @@ Em cada uma: **Executar análise**, depois a aba **2. Adicionar ao Projeto R** e
 
 - [ ] Os três resultados conferem.
 
-## 3. A Comunicação de Resultados
+## 3. A Comunicação de resultados
 
 - [ ] O esboço lista as três análises, cada uma com a sua base.
 - [ ] Em **2. Execuções registradas**, Subir e Descer mudam a ordem no esboço.

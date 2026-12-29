@@ -12,7 +12,7 @@ const out=path.resolve('outputs/dic-planejamento',full?'completa':'.');fs.mkdirS
   const url=process.argv[2]||'http://127.0.0.1:4672',deadline=Date.now()+90000;
   for(;;){try{await page.goto(url,{waitUntil:'domcontentloaded'});break;}catch(e){if(!e.message.includes('ERR_CONNECTION_REFUSED')||Date.now()>deadline)throw e;await page.waitForTimeout(1000);}}
   await page.locator('#main_navbar.shiny-bound-input').waitFor();await idle();
-  if(full)await page.locator('#main_navbar a[data-value]').filter({hasText:'DIC (Inteiramente Casualizado)'}).first().evaluate(n=>n.click());
+  if(full)await page.locator('#main_navbar a[data-value]').filter({hasText:'DIC (inteiramente casualizado)'}).first().evaluate(n=>n.click());
   const root=page.locator('.exp-dic');
   await root.waitFor();
   const vp=full?'variables_exp_dic-':'variables_experimental_dic-';

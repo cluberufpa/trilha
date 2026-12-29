@@ -1,4 +1,4 @@
-# Módulo de Teste t de Student para IDE_R (Testes Paramétricos)
+# Módulo de Teste t de Student para IDE_R (Testes paramétricos)
 
 mod_parametric_ui <- function(id) {
   ns <- NS(id)
@@ -241,7 +241,7 @@ teste_t_validar_duas_amostras <- function(df, resposta, grupo) {
       paste0(
         "O teste t independente exige exatamente duas categorias em '%s'. ",
         "Foram encontradas %d: %s. Padronize ou recodifique essa variável ",
-        "em Preparar Base Compartilhada > Variáveis e categorias > Recodificar categorias."
+        "em Preparar base compartilhada > Variáveis e categorias > Recodificar categorias."
       ),
       grupo, length(niveis), encontrados
     ))

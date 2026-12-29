@@ -142,11 +142,11 @@ stopifnot(!exportacao_contagem_clara_aceita(list(secoes_globais = list(), execuc
 # A ordem do menu é uma decisão pedagógica e deve permanecer explícita.
 codigo_app <- paste(readLines("app.R", encoding = "UTF-8"), collapse = "\n")
 posicoes <- vapply(c(
-  'title = "Correlação"', 'title = "Linear Simples"', 'title = "Linear Múltipla"',
-  'title = "Logística Binária"', 'title = "Poisson e Binomial Negativa"',
-  'title = "Descobrindo o Modelo"', 'title = "Potência (peso e comprimento)"',
+  'title = "Correlação"', 'title = "Linear simples"', 'title = "Linear múltipla"',
+  'title = "Logística binária"', 'title = "Poisson e binomial negativa"',
+  'title = "Comparar curvas"', 'title = "Potência (peso e comprimento)"',
   'title = "Exponencial (porcentagem constante)"',
-  'title = HTML("Estatística<br>Multivariada")'
+  'title = HTML("Estatística<br>multivariada")'
 ), function(titulo) regexpr(titulo, codigo_app, fixed = TRUE)[[1]], integer(1))
 stopifnot(all(posicoes > 0), identical(posicoes, sort(posicoes)))
 

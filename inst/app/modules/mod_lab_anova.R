@@ -1,11 +1,11 @@
-# Laboratório de Conceitos — Simulador da ANOVA
+# Laboratório de conceitos — Simulador da ANOVA
 # ------------------------------------------------
 # Dados artificiais para enxergar a ideia da ANOVA: diferenças entre as médias
 # dos grupos competem com a variação dentro de cada grupo. O aluno escolhe 3 ou 4
 # grupos, as médias, desvios-padrão iguais ou diferentes (homocedasticidade) e a
 # forma da população (normal ou não), e vê os pressupostos e os três testes lado
 # a lado. O núcleo comum ao teste t está em mod_laboratorio.R (lab_cenario_*).
-# Não usa nem altera a base importada e nunca entra na Comunicação de Resultados.
+# Não usa nem altera a base importada e nunca entra na Comunicação de resultados.
 
 mod_lab_anova_ui <- function(id) {
   ns <- shiny::NS(id)

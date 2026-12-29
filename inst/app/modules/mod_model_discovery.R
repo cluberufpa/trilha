@@ -1,4 +1,4 @@
-# Módulo: Descobrindo o Modelo. Que curva descreve melhor a relação?
+# Módulo: Comparar curvas. Que curva descreve melhor a relação?
 #
 # A tela ajusta a reta e as curvas do menu aos mesmos dados, pela ClaRa, e as
 # ordena pelo AICc, que desconta os parâmetros a mais. É exploração: a tela não
@@ -185,7 +185,7 @@ mod_model_discovery_ui <- function(id) {
   colunas_analise(
     card(
       fill = FALSE,
-      card_header("Configuração — Descobrindo o Modelo"),
+      card_header("Configuração — Comparar curvas"),
       card_body(
         style = "padding: 12px 15px;",
         helpText("Ajusta a reta e as curvas do menu aos mesmos dados e as compara."),

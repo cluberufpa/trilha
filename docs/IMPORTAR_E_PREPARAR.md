@@ -33,8 +33,8 @@ em "pontos para conferir", separado por lugar: à esquerda, no Excel, na Trilha.
    contingência e marcar ausente rodam o próprio código da receita.
 4. **O projeto leva a tabela já lida,** sem o título e sem as linhas vazias. O roteiro diz o que ficou de fora, e o
    arquivo original fica com o aluno. A receita começa em Renomear.
-5. **Hífen no nome do grupo:** a ClaRa recusa, porque as letras do Tukey usam o hífen para separar os pares. A tela
-   avisa na importação, e a mensagem da análise diz onde trocar.
+5. **Hífen no nome do grupo:** a ClaRa aceita desde a 0.45.0 ("Pescada-amarela"). Só recusa o traço entre espaços
+   ("A - 1"), que separa os dois grupos de uma comparação. A tela avisa na importação e na análise.
 6. **A base compartilhada mudou:** aparece um aviso com as bases derivadas a recalcular e as análises a executar de
    novo. O Projeto R não sai com resultado antigo.
 7. **Dois tratamentos novos,** porque a planilha pedia: "Marcar valor como ausente" e "Trocar hífen por espaço".

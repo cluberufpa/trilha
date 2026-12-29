@@ -8,7 +8,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  try{
   await page.goto(process.argv[2]||'http://127.0.0.1:4692',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.Shiny?.shinyapp?.$socket?.readyState===1);await page.waitForTimeout(1500);
-  await page.locator('#main_navbar a[data-value]').filter({hasText:'DQL (Quadrado Latino)'}).first().evaluate(e=>e.click());await page.keyboard.press('Escape');
+  await page.locator('#main_navbar a[data-value]').filter({hasText:'DQL (quadrado latino)'}).first().evaluate(e=>e.click());await page.keyboard.press('Escape');
   const root=page.locator('[data-experimental-tipo="DQL"]'),tabs=root.locator('.exp-resultados ul.nav').first().locator(':scope > li > a'),tab=name=>tabs.filter({hasText:name});
   await page.locator('input[name="experimental_dql-dql_aplicacao"][value="reversivel"]').check();
   await page.locator('#experimental_dql-dql_unidade').fill('Tanque');await page.locator('#experimental_dql-seed').fill('43');await page.locator('#experimental_dql-btn_generate').click();

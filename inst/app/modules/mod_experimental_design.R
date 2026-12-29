@@ -25,11 +25,11 @@ mod_experimental_design_ui_legado <- function(id, variaveis_ui = NULL, tipo_fixo
                                        ficha_downloads_ui = NULL, ficha_conteudo_ui = NULL,
                                        metodologia_ui = NULL) {
   ns <- NS(id)
-  escolhas_tipo <- c("DIC (Inteiramente Casualizado)" = "DIC",
-                     "DBC (Blocos Casualizados)" = "DBC",
-                     "DQL (Quadrado Latino)" = "DQL",
+  escolhas_tipo <- c("DIC (inteiramente casualizado)" = "DIC",
+                     "DBC (blocos casualizados)" = "DBC",
+                     "DQL (quadrado latino)" = "DQL",
                      "Fatorial (em DIC)" = "fatorial",
-                     "Parcelas Subdivididas (Split-Plot)" = "split_plot")
+                     "Parcelas subdivididas (split-plot)" = "split_plot")
   layout_integrado <- !is.null(tipo_fixo) && tipo_fixo %in% c("DIC", "DBC", "DQL", "fatorial", "split_plot")
   # Os mesmos controles entram na aba do DIC, sem duplicar seus bindings.
   configuracao_ui <- div(

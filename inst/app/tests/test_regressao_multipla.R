@@ -79,7 +79,7 @@ stopifnot(!is.element("massa_g", multipla_colunas(pinguins, "massa_g")),
 
 # O que não serve: a tela explica.
 problemas <- list(
-  list(pinguins, "massa_g", medidas[1], "Linear Simples"),
+  list(pinguins, "massa_g", medidas[1], "Linear simples"),
   list(pinguins, "massa_g", c("especie", "ilha"), "comparar_fatores"),
   list(transform(pinguins, soma = comprimento_bico_mm + profundidade_bico_mm), "massa_g",
        c("comprimento_bico_mm", "profundidade_bico_mm", "soma"), "já está inteiro"),

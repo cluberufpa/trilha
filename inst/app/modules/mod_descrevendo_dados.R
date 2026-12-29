@@ -63,7 +63,7 @@ mod_explorar_dataset_ui <- function(id) {
   )
 }
 
-# A tela de Conhecer as Variáveis reúne tabelas descritivas e um apoio visual.
+# A tela de Conhecer as variáveis reúne tabelas descritivas e um apoio visual.
 mod_conhecer_variaveis_ui <- function(id) {
   ns <- shiny::NS(id)
   tagList(
@@ -73,7 +73,7 @@ mod_conhecer_variaveis_ui <- function(id) {
       bslib::nav_panel(
         "Resumo das contínuas", value = "resumo",
         p(class = "text-muted small mb-2", strong("Aqui a tabela conduz a leitura. "),
-          "Os gráficos são apoios para interpretar. Para ajustar figuras, use a parte Visualizando os dados, no mesmo menu. Estas frequências são descritivas; testes ficam em Frequências e Proporções."),
+          "Os gráficos são apoios para interpretar. Para ajustar figuras, use a parte Visualizando os dados, no mesmo menu. Estas frequências são descritivas; testes ficam em Frequências e proporções."),
         bslib::layout_columns(
           col_widths = c(7, 5),
           bslib::card(
@@ -130,7 +130,7 @@ mod_conhecer_variaveis_server <- function(id, dados_rv, registro_bases_rv,
   shiny::moduleServer(id, function(input, output, session) {
     seletor <- mod_seletor_base_analise_server(
       "base", dados_rv, registro_bases_rv, cache_bases_rv, revisao_origem_rv,
-      finalidade_preferida = "geral", nome_analise = "Conhecer as Variáveis"
+      finalidade_preferida = "geral", nome_analise = "Conhecer as variáveis"
     )
     contexto <- seletor$contexto
     dados <- seletor$dados
@@ -278,9 +278,9 @@ mod_descrevendo_dados_ui <- function(id, area) {
   ns <- shiny::NS(id)
   catalogo <- descricao_catalogo()[[area]]
   titulo <- switch(area,
-    explorar = "Explorar Dataset", descrever = "Conhecer as Variáveis",
-    relacoes = "Encontrar Relações", pressupostos = "Avaliar Pressupostos",
-    transformar = "Transformar Variáveis")
+    explorar = "Explorar os dados", descrever = "Conhecer as variáveis",
+    relacoes = "Encontrar relações", pressupostos = "Avaliar pressupostos",
+    transformar = "Transformar variáveis")
   painel <- function(modo, rotulo) {
     prefixo <- function(sufixo) ns(paste0(modo, "_", sufixo))
     bslib::nav_panel(

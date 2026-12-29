@@ -38,7 +38,7 @@ multipla_niveis <- function(x) levels(droplevels(as.factor(x)))
 multipla_validar <- function(df, p) {
   if (!nzchar(p$resposta)) return("Escolha a resposta.")
   if (length(p$preditores) < 2L) return(
-    "Marque dois preditores ou mais. Com um só, a análise é a Linear Simples.")
+    "Marque dois preditores ou mais. Com um só, a análise é a Linear simples.")
   if (!all(is.element(c(p$resposta, p$preditores, p$cor[nzchar(p$cor)]), names(df)))) return("Selecione variáveis da base.")
   estranhos <- setdiff(names(p$rotulos), names(df))
   if (length(estranhos)) return(paste0(
@@ -100,10 +100,10 @@ mod_regressao_multipla_ui <- function(id) {
           strong("Quando não é o caso"),
           tags$ul(style = "padding-left:16px; margin:4px 0 0 0;",
             tags$li("Comparar tratamentos, descontando uma medida inicial: ANCOVA."),
-            tags$li("Saber se a inclinação muda entre os grupos: Linear Simples, com uma reta por grupo."),
-            tags$li("Achar a melhor combinação de dois preditores numéricos, ou uma resposta que sobe e depois desce: Superfície de Resposta."),
-            tags$li("Resposta sim ou não: Logística. Contagem: Poisson e Binomial Negativa."),
-            tags$li("Relação curva, como peso e comprimento: use os logaritmos, criados em Preparar Base Compartilhada, ou a curva de potência."),
+            tags$li("Saber se a inclinação muda entre os grupos: Linear simples, com uma reta por grupo."),
+            tags$li("Achar a melhor combinação de dois preditores numéricos, ou uma resposta que sobe e depois desce: Superfície de resposta."),
+            tags$li("Resposta sim ou não: Logística. Contagem: Poisson e binomial negativa."),
+            tags$li("Relação curva, como peso e comprimento: use os logaritmos, criados em Preparar base compartilhada, ou a curva de potência."),
             tags$li("Vários peixes do mesmo tanque, ou estações vizinhas: as linhas não são independentes, e o p sai pequeno demais."))))
     )
   )

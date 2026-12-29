@@ -385,7 +385,7 @@ esperado <- coef(nls(comprimento_padrao_cm ~ SSlogis(idade_dias, A, m, escala), 
 curva_na_tela(molinesias, "logistica", "comprimento_padrao_cm", "idade_dias",
               c(esperado[["A"]], 1 / esperado[["escala"]], esperado[["m"]]))
 
-# Descobrindo o Modelo: o AICc na unidade da resposta, para todas.
+# Comparar curvas: o AICc na unidade da resposta, para todas.
 base_descobrir <- reactiveVal(secagem)
 testServer(mod_model_discovery_server, args = list(data_rv = base_descobrir), {
   session$setInputs(var_y = "massa_peixe_kg", var_x = "tempo_min", executar_analise = 1)

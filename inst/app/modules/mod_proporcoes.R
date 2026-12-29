@@ -65,7 +65,7 @@ duas_validar <- function(df, p, tipo) {
   tabela <- duas_tabela(df, p, tipo)
   if (!length(tabela)) return("A tabela está vazia: não há contagens para comparar.")
   lista <- function(x) paste0(paste(utils::head(x, 6L), collapse = ", "), if (length(x) > 6L) "...")
-  filtrar <- "Em Preparar Bases Derivadas, filtre só as duas que interessam."
+  filtrar <- "Em Preparar bases derivadas, filtre só as duas que interessam."
   if (pares) {
     if (nrow(tabela) != 2L) return(sprintf(
       "As duas medidas precisam das mesmas duas categorias; aqui há %d (%s). %s",

@@ -8,7 +8,7 @@ Instale a Trilha de novo, com o R recém-aberto, e abra com `trilha::run_app()`.
 
 ## 1. A escolha
 
-Em **Planejando sua Pesquisa > Conceitos antes da coleta > Escolha do delineamento**, responda: observo condições já
+Em **Planejando sua pesquisa > Conceitos antes da coleta > Escolha do delineamento**, responda: observo condições já
 existentes, entender a evolução ao longo do tempo.
 
 - [ ] As três respostas (várias unidades em poucas ocasiões, um ou poucos pontos em muitas ocasiões, novas unidades em
@@ -17,7 +17,7 @@ existentes, entender a evolução ao longo do tempo.
 
 ## 2. O planejamento
 
-Em **Monitoramento (Séries Temporais)**:
+Em **Monitoramento (muitas datas)**:
 
 - [ ] Em **Tipos**, as três figuras, no esquema geral e no exemplo, dizem o que você diria em aula?
 - [ ] Em **Definições**, escolha séries paralelas, dê nome a dois pontos e ponha a coleta no dia 15, de janeiro de 2026 a
@@ -28,8 +28,8 @@ Em **Monitoramento (Séries Temporais)**:
 
 ## 3. Da planilha à série
 
-- [ ] Baixe a planilha, preencha a aba `dados` com números quaisquer e envie em **Importar Dados**. Não há nada a corrigir.
-- [ ] Em **Explorar e Visualizar > Linhas para eixo ordenado**, ponha `data_prevista` no eixo, a captura na vertical e
+- [ ] Baixe a planilha, preencha a aba `dados` com números quaisquer e envie em **Importar dados**. Não há nada a corrigir.
+- [ ] Em **Explorar e visualizar > Linhas para eixo ordenado**, ponha `data_prevista` no eixo, a captura na vertical e
       `local` na cor. As duas séries aparecem em ordem.
 
 ## O que ficou de fora

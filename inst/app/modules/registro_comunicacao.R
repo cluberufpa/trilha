@@ -1,4 +1,4 @@
-# Estado editorial da Comunicação de Resultados — Fase 3D
+# Estado editorial da Comunicação de resultados — Fase 3D
 # ---------------------------------------------------------------------------
 # O registro analítico continua sendo a fonte da verdade do que foi executado.
 # Este arquivo guarda apenas decisões editoriais do relatório: ordem, inclusão

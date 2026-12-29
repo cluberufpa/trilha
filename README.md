@@ -20,18 +20,18 @@ para estudantes, professores e pesquisadores da pesca, da aquicultura e das áre
 
 | Menu | O que se faz ali |
 | --- | --- |
-| **Planejando sua Pesquisa** | Conceitos, delineamentos observacionais e experimentais, quanto, como e onde amostrar |
-| **Preparar Dados** | Importar, empilhar, alargar e separar colunas; Base Compartilhada e Bases Derivadas |
-| **Explorar e Visualizar** | Retratos das variáveis, relações, descritiva e frequências, gráficos |
-| **Frequências e Proporções** | Uma e duas proporções, qui-quadrado de aderência e de independência, McNemar |
-| **Testes Paramétricos** | Teste t, ANOVA de um fator, doses, subamostras, medidas repetidas, fatorial, DBC, DQL, parcelas subdivididas, ANCOVA, variâncias |
-| **Testes Não Paramétricos** | Mann-Whitney, Wilcoxon, Kruskal-Wallis, Friedman |
-| **Regressões Lineares e MLG** | Correlação, regressão simples, múltipla e superfície de resposta, tendência no tempo, logística binária, Poisson e binomial negativa |
-| **Regressão Não Linear** | Descobrindo o Modelo; potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial |
-| **Estatística Multivariada** | PCA, PCoA e NMDS, agrupamento hierárquico e k-means, PERMANOVA |
-| **Mapear e Analisar** | Mapa do Brasil por estado e mapa de bolhas |
-| **Comunicação de Resultados** | Escolher as análises, ordenar, escrever e baixar o projeto R |
-| **Laboratório de Conceitos** | Teorema do Limite Central, simulador de testes, um modelo para vários testes |
+| **Planejando sua pesquisa** | Conceitos, delineamentos observacionais e experimentais, quanto, como e onde amostrar |
+| **Preparar dados** | Importar, empilhar, alargar e separar colunas; Base Compartilhada e Bases Derivadas |
+| **Explorar e visualizar** | Retratos das variáveis, relações, descritiva e frequências, gráficos |
+| **Frequências e proporções** | Uma e duas proporções, qui-quadrado de aderência e de independência, McNemar |
+| **Testes paramétricos** | Teste t, ANOVA de um fator, doses, subamostras, medidas repetidas, fatorial, DBC, DQL, parcelas subdivididas, ANCOVA, variâncias |
+| **Testes não paramétricos** | Mann-Whitney, Wilcoxon, Kruskal-Wallis, Friedman |
+| **Correlação e regressões** | Correlação, regressão simples, múltipla e superfície de resposta, tendência no tempo, logística binária, Poisson e binomial negativa |
+| **Regressão não linear** | Comparar curvas; potência, Von Bertalanffy, logística, exponencial, logarítmica e polinomial |
+| **Estatística multivariada** | PCA, PCoA e NMDS, agrupamento hierárquico e k-means, PERMANOVA |
+| **Mapear e analisar** | Mapa do Brasil por estado e mapa de bolhas |
+| **Comunicação de resultados** | Escolher as análises, ordenar, escrever e baixar o projeto R |
+| **Laboratório de conceitos** | Teorema do limite central, simulador de testes, um modelo para vários testes |
 
 Os mapas têm um projeto R próprio e não entram no projeto com as outras análises.
 
@@ -88,7 +88,7 @@ O caminho com `pak::pkg_install()` não é recomendado para os alunos: foi obser
 
 A Trilha é escrita só em R e não precisa de Rtools. Se aparecer um aviso sobre o Rtools ao instalar a partir da pasta local (`install.packages(..., repos = NULL, type = "source")`), ele pode ser ignorado.
 
-> **Menu Mapear e Analisar (opcional):** os mapas usam `sf`, `geobr` e `ggspatial`. No Windows e no macOS eles vêm em binário do CRAN; no Linux, `sf` pede bibliotecas do sistema (GDAL, GEOS, PROJ). As demais análises da Trilha **não** precisam desses pacotes.
+> **Menu Mapear e analisar (opcional):** os mapas usam `sf`, `geobr` e `ggspatial`. No Windows e no macOS eles vêm em binário do CRAN; no Linux, `sf` pede bibliotecas do sistema (GDAL, GEOS, PROJ). As demais análises da Trilha **não** precisam desses pacotes.
 
 ---
 

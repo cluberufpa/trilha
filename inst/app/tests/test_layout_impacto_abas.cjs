@@ -66,7 +66,7 @@ async function checkZoom(zoom) {
         fs.writeFileSync(path.join(destination,name+'-painel-'+percent+'.png'),Buffer.from(focused.data,'base64'));
       }
     }
-    await open('Planejando sua Pesquisa', 'Estudos de impacto');
+    await open('Planejando sua pesquisa', 'Estudos de impacto');
     const studio = page.locator('.obs-estudio:visible');
     const ids = await studio.locator('input[id], select[id], textarea[id]').evaluateAll(els => els.map(el=>el.id));
     assert.equal(new Set(ids).size,ids.length,'cada controle deve ter um único local de edição');

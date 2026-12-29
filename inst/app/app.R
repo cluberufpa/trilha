@@ -242,7 +242,7 @@ exemplos_padrao <- function(origem) {
 }
 exemplos_origem_inicial <- "clara"
 
-# Cartão simples para itens do menu Mapear e Analisar que ainda estão em preparação.
+# Cartão simples para itens do menu Mapear e analisar que ainda estão em preparação.
 # Ele guarda o lugar do item no menu e explica ao aluno a pergunta que o item responde.
 mapas_em_preparacao <- function(titulo, pergunta, texto) {
   # Um único cartão centralizado, com largura confortável de leitura.
@@ -264,7 +264,7 @@ mapas_em_preparacao <- function(titulo, pergunta, texto) {
 }
 
 # Itens fora do menu até a 1.1 (decisão do professor, 28/12/2026): o menu só mostra o
-# que funciona. Quando um ficar pronto, ele volta ao menu Mapear e Analisar.
+# que funciona. Quando um ficar pronto, ele volta ao menu Mapear e analisar.
 mapas_itens_guardados <- function() list(
   nav_panel(
     title = "Densidade de ocorrências",
@@ -606,9 +606,9 @@ ui <- page_navbar(
   # Grupos visuais da navegação lateral; os menus e módulos seguem os mesmos.
   nav_item(tags$div(class = "trilha-menu-section trilha-menu-section-first", role = "heading", `aria-level` = "2", "Pesquisa")),
 
-  # 1. Planejando sua Pesquisa
+  # 1. Planejando sua pesquisa
   nav_menu(
-    title = HTML("Planejando<br>sua Pesquisa"),
+    title = HTML("Planejando<br>sua pesquisa"),
     icon = icon("compass-drafting", class = "cor-menu-planejar"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Antes de contar")),
     nav_panel(
@@ -622,12 +622,12 @@ ui <- page_navbar(
     planejamento_observacional_painel("gradiente", sob_demanda = TRUE),
     planejamento_observacional_painel("impacto", sob_demanda = TRUE),
     painel_sob_demanda("monitoramento",
-      title = "Monitoramento (Séries Temporais)", icon = icon("chart-line"),
+      title = "Monitoramento (muitas datas)", icon = icon("chart-line"),
       conteudo = function() mod_monitoramento_ui("monitoramento")
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Delineamentos experimentais")),
     painel_sob_demanda("experimental_dic",
-      title = "DIC (Inteiramente Casualizado)",
+      title = "DIC (inteiramente casualizado)",
       icon = icon("dice"),
       conteudo = function() div(class = "planejamento-dic-modulo",
         planejamento_contexto_ui(experimental_tipo_info("DIC")$titulo),
@@ -643,7 +643,7 @@ ui <- page_navbar(
       )
     ),
     painel_sob_demanda("experimental_dbc",
-      title = "DBC (Blocos Casualizados)", icon = icon("layer-group"),
+      title = "DBC (blocos casualizados)", icon = icon("layer-group"),
       conteudo = function() div(class = "planejamento-experimental-modulo",
         planejamento_contexto_ui(experimental_tipo_info("DBC")$titulo),
         mod_experimental_design_ui("experimental_dbc", mod_planejamento_variaveis_ui("variables_exp_dbc", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "DBC",
@@ -652,7 +652,7 @@ ui <- page_navbar(
           metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_dbc")))
     ),
     painel_sob_demanda("experimental_dql",
-      title = "DQL (Quadrado Latino)", icon = icon("table-cells"),
+      title = "DQL (quadrado latino)", icon = icon("table-cells"),
       conteudo = function() div(class = "planejamento-experimental-modulo",
         planejamento_contexto_ui(experimental_tipo_info("DQL")$titulo),
         mod_experimental_design_ui("experimental_dql", mod_planejamento_variaveis_ui("variables_exp_dql", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "DQL",
@@ -669,15 +669,6 @@ ui <- page_navbar(
           ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_fatorial"),
           metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_fatorial")))
     ),
-    painel_sob_demanda("experimental_superficie",
-      title = "Fatorial 3 × 3 (Superfície)", icon = icon("mountain-sun"),
-      conteudo = function() div(class = "planejamento-experimental-modulo",
-        planejamento_contexto_ui(experimental_tipo_info("superficie")$titulo),
-        mod_experimental_design_ui("experimental_superficie", mod_planejamento_variaveis_ui("variables_exp_superficie", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "superficie",
-          ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_superficie"),
-          ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_superficie"),
-          metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_superficie")))
-    ),
     painel_sob_demanda("experimental_fatorial_dbc",
       title = "Fatorial (em DBC)", icon = icon("diagram-project"),
       conteudo = function() div(class = "planejamento-experimental-modulo",
@@ -688,13 +679,22 @@ ui <- page_navbar(
           metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_fatorial_dbc")))
     ),
     painel_sob_demanda("experimental_split_plot",
-      title = "Parcelas Subdivididas (Split-Plot)", icon = icon("object-group"),
+      title = "Parcelas subdivididas (split-plot)", icon = icon("object-group"),
       conteudo = function() div(class = "planejamento-experimental-modulo",
         planejamento_contexto_ui(experimental_tipo_info("split_plot")$titulo),
         mod_experimental_design_ui("experimental_split_plot", mod_planejamento_variaveis_ui("variables_exp_split_plot", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "split_plot",
           ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_split_plot"),
           ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_split_plot"),
           metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_split_plot")))
+    ),
+    painel_sob_demanda("experimental_superficie",
+      title = "Fatorial 3 × 3 (superfície)", icon = icon("mountain-sun"),
+      conteudo = function() div(class = "planejamento-experimental-modulo",
+        planejamento_contexto_ui(experimental_tipo_info("superficie")$titulo),
+        mod_experimental_design_ui("experimental_superficie", mod_planejamento_variaveis_ui("variables_exp_superficie", experimental = TRUE, em_colunas = TRUE, incluir_downloads = FALSE), tipo_fixo = "superficie",
+          ficha_downloads_ui = mod_planejamento_variaveis_downloads_ui("variables_exp_superficie"),
+          ficha_conteudo_ui = mod_planejamento_variaveis_ficha_ui("variables_exp_superficie"),
+          metodologia_ui = mod_planejamento_variaveis_metodologia_ui("variables_exp_superficie")))
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Montagem da amostra")),
     painel_sob_demanda("quantos_coletar",
@@ -723,11 +723,11 @@ ui <- page_navbar(
 
   # 2. Preparando Dados
   nav_menu(
-    title = HTML("Preparar<br>Dados"),
+    title = HTML("Preparar<br>dados"),
     icon = icon("database", class = "cor-menu-preparar"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Importação de dados")),
     nav_panel(
-      title = "Importar Dados",
+      title = "Importar dados",
       # PENDENCIA-V2: atalho opcional "Carregar Pacote de Dados" que abre este item com a origem Pacote marcada.
       icon = icon("file-import"),
       colunas_analise(
@@ -771,7 +771,7 @@ ui <- page_navbar(
                 style = "font-size:0.8rem; padding:8px 10px;",
                 icon("arrow-right"),
                 " Depois de carregar, use ",
-                strong("Preparar Base Compartilhada"),
+                strong("Preparar base compartilhada"),
                 " para selecionar, renomear, tipar ou recodificar."
               )
             )
@@ -864,47 +864,47 @@ ui <- page_navbar(
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Preparação de bases de dados")),
     nav_panel(
-      title = "Preparar Base Compartilhada",
+      title = "Preparar base compartilhada",
       icon = icon("list-check"),
       mod_preparar_compartilhada_ui("preparar_compartilhada")
     ),
     nav_panel(
-      title = "Preparar Bases Derivadas",
+      title = "Preparar bases derivadas",
       icon = icon("diagram-project"),
       mod_bases_derivadas_ui("bases_derivadas")
     )
   ),
 
-  # Explorar e Visualizar Dados: um só menu, com dois grupos.
+  # Explorar e visualizar Dados: um só menu, com dois grupos.
   # O primeiro convida o aluno a investigar os dados antes de escolher um teste;
   # o segundo é o ateliê de gráficos, onde ele escolhe variáveis e estética.
   # Rosca e Duplo eixo Y saíram do menu; os módulos seguem no código (PENDENCIA-V2: limpar).
   nav_menu(
-    title = HTML("Explorar e<br>Visualizar"),
+    title = HTML("Explorar e<br>visualizar"),
     icon = icon("chart-bar", class = "cor-menu-explorar"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Explorando os dados")),
     nav_panel(
-      title = "Explorar Dataset",
+      title = "Explorar os dados",
       icon = icon("table-list"),
       mod_descrevendo_dados_ui("descricao_explorar", "explorar")
     ),
     nav_panel(
-      title = "Conhecer as Variáveis",
+      title = "Conhecer as variáveis",
       icon = icon("layer-group"),
       mod_descrevendo_dados_ui("descricao_descrever", "descrever")
     ),
     nav_panel(
-      title = "Encontrar Relações",
+      title = "Encontrar relações",
       icon = icon("chart-simple"),
       mod_descrevendo_dados_ui("descricao_relacoes", "relacoes")
     ),
     nav_panel(
-      title = "Avaliar Pressupostos",
+      title = "Avaliar pressupostos",
       icon = icon("square-poll-vertical"),
       mod_descrevendo_dados_ui("descricao_pressupostos", "pressupostos")
     ),
     nav_panel(
-      title = "Transformar Variáveis",
+      title = "Transformar variáveis",
       icon = icon("arrows-rotate"),
       mod_descrevendo_dados_ui("descricao_transformar", "transformar")
     ),
@@ -934,9 +934,9 @@ ui <- page_navbar(
 
   nav_item(tags$div(class = "trilha-menu-section", role = "heading", `aria-level` = "2", "Análises")),
 
-  # 4. Frequências e Proporções — respostas categóricas de unidades independentes.
+  # 4. Frequências e proporções — respostas categóricas de unidades independentes.
   nav_menu(
-    title = HTML("Frequências<br>e Proporções"),
+    title = HTML("Frequências<br>e proporções"),
     icon = icon("chart-pie", class = "cor-menu-frequencias"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Proporções")),
     painel_sob_demanda("proporcao_uma",
@@ -957,7 +957,7 @@ ui <- page_navbar(
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Tabelas de frequência")),
     painel_sob_demanda("qui_aderencia",
-      title = "Qui-quadrado (aderência)", icon = icon("bullseye"),
+      title = "Qui-quadrado de aderência", icon = icon("bullseye"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_qui_aderencia",
         tagList(mod_seletor_base_analise_ui("base_qui_aderencia"), mod_referencia_ui("qui_aderencia", "aderencia")),
@@ -973,7 +973,7 @@ ui <- page_navbar(
           div(
             class = "alert alert-light border py-2 small",
             "A base pode ter uma linha por observação ou já vir contada, com uma coluna de contagens. ",
-            "Se a base derivada não aparecer em Base utilizada, volte a Preparar Bases Derivadas, ",
+            "Se a base derivada não aparecer em Base utilizada, volte a Preparar bases derivadas, ",
             "clique em Recalcular esta base e depois em Finalizar preparo."
           ),
           mod_qui_quadrado_ui("np_qui")
@@ -992,9 +992,9 @@ ui <- page_navbar(
     )
   ),
 
-  # 5. Testes Paramétricos
+  # 5. Testes paramétricos
   nav_menu(
-    title = HTML("Testes<br>Paramétricos"),
+    title = HTML("Testes<br>paramétricos"),
     icon = icon("chart-column", class = "cor-menu-parametricos"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Comparação de médias")),
     painel_sob_demanda("fluxo_parametric",
@@ -1073,7 +1073,7 @@ ui <- page_navbar(
       )
     ),
     painel_sob_demanda("fluxo_ancova",
-      title = "ANCOVA (Análise de Covariância)", icon = icon("chart-line"),
+      title = "ANCOVA (análise de covariância)", icon = icon("chart-line"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_ancova",
         tagList(
@@ -1085,7 +1085,7 @@ ui <- page_navbar(
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Comparação de variâncias")),
     painel_sob_demanda("qui_variancia",
-      title = "Qui-quadrado para variância", icon = icon("square-root-variable"),
+      title = "Uma variância", icon = icon("square-root-variable"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_qui_variancia",
         tagList(mod_seletor_base_analise_ui("base_qui_variancia"), mod_variancias_ui("qui_variancia", "uma")),
@@ -1093,7 +1093,7 @@ ui <- page_navbar(
       )
     ),
     painel_sob_demanda("teste_f_variancias",
-      title = "Teste F para duas variâncias", icon = icon("scale-balanced"),
+      title = "Comparar duas variâncias", icon = icon("scale-balanced"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_teste_f_variancias",
         tagList(mod_seletor_base_analise_ui("base_teste_f_variancias"), mod_variancias_ui("teste_f_variancias", "duas")),
@@ -1102,9 +1102,9 @@ ui <- page_navbar(
     )
   ),
 
-  # 6. Testes Não Paramétricos
+  # 6. Testes não paramétricos
   nav_menu(
-    title = HTML("Testes Não<br>Paramétricos"),
+    title = HTML("Testes não<br>paramétricos"),
     icon = icon("arrow-down-1-9", class = "cor-menu-naoparametricos"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Duas amostras")),
     painel_sob_demanda("fluxo_np_mw",
@@ -1156,7 +1156,7 @@ ui <- page_navbar(
 
   # 7. Modelos de Regressão
   nav_menu(
-    title = HTML("Regressões<br>Lineares e MLG"),
+    title = HTML("Correlação<br>e regressões"),
     icon = icone_regressao_menu(),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Associação")),
     painel_sob_demanda("correlacao",
@@ -1169,7 +1169,7 @@ ui <- page_navbar(
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta numérica")),
     painel_sob_demanda("fluxo_regression",
-      title = "Linear Simples", icon = icon("chart-line"),
+      title = "Linear simples", icon = icon("chart-line"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_regression",
         tagList(
@@ -1180,7 +1180,7 @@ ui <- page_navbar(
       )
     ),
     painel_sob_demanda("fluxo_regressao_multipla",
-      title = "Linear Múltipla", icon = icon("table-cells"),
+      title = "Linear múltipla", icon = icon("table-cells"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_regressao_multipla",
         tagList(mod_seletor_base_analise_ui("base_regressao_multipla"), mod_regressao_multipla_ui("regressao_multipla")),
@@ -1188,7 +1188,7 @@ ui <- page_navbar(
       )
     ),
     painel_sob_demanda("fluxo_superficie",
-      title = "Superfície de Resposta", icon = icon("mountain"),
+      title = "Superfície de resposta", icon = icon("mountain"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_superficie",
         tagList(mod_seletor_base_analise_ui("base_superficie"), mod_superficie_ui("superficie")),
@@ -1205,7 +1205,7 @@ ui <- page_navbar(
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta binária")),
     painel_sob_demanda("fluxo_logistic_regression",
-      title = "Logística Binária", icon = icon("chart-line"),
+      title = "Logística binária", icon = icon("chart-line"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_logistic_regression",
         tagList(
@@ -1217,7 +1217,7 @@ ui <- page_navbar(
     ),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Resposta de contagem")),
     painel_sob_demanda("regressao_contagem",
-      title = "Poisson e Binomial Negativa", icon = icon("hashtag"),
+      title = "Poisson e binomial negativa", icon = icon("hashtag"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_regressao_contagem",
         tagList(mod_seletor_base_analise_ui("base_regressao_contagem"), mod_regressao_contagem_ui("regressao_contagem")),
@@ -1226,13 +1226,13 @@ ui <- page_navbar(
     )
   ),
 
-  # 7.1. Regressão Não Linear
+  # 7.1. Regressão não linear
   nav_menu(
-    title = HTML("Regressão<br>Não Linear"),
+    title = HTML("Regressão<br>não linear"),
     icon = icone_regressao_menu(curva = TRUE),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Escolher a curva")),
     painel_sob_demanda("discovery",
-      title = "Descobrindo o Modelo", icon = icon("magnifying-glass-chart"),
+      title = "Comparar curvas", icon = icon("magnifying-glass-chart"),
       conteudo = function() div(
         mod_seletor_base_analise_ui("base_discovery"),
         mod_model_discovery_ui("discovery")
@@ -1253,13 +1253,13 @@ ui <- page_navbar(
       title = "Polinomial (máximo ou mínimo)", icon = icon("chart-area"))
   ),
 
-  # 9. Estatística Multivariada
+  # 9. Estatística multivariada
   nav_menu(
-    title = HTML("Estatística<br>Multivariada"),
+    title = HTML("Estatística<br>multivariada"),
     icon = icon("diagram-project", class = "cor-menu-multivariada"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Reduzir dimensão")),
     painel_sob_demanda("fluxo_pca",
-      title = "PCA (Componentes Principais)", icon = icon("diagram-project"),
+      title = "PCA (componentes principais)", icon = icon("diagram-project"),
       conteudo = function() mod_analise_registravel_ui(
         "fluxo_pca",
         tagList(
@@ -1317,15 +1317,15 @@ ui <- page_navbar(
     )
   ),
 
-  # 11. Mapear e Analisar (antigo "Mapas"): mesma posição na barra.
+  # 11. Mapear e analisar (antigo "Mapas"): mesma posição na barra.
   # O mapa de estações foi para Planejando a Pesquisa > Onde amostrar.
   # Os três itens que ainda virão estão guardados em mapas_itens_guardados().
   nav_menu(
-    title = HTML("Mapear e<br>Analisar"),
+    title = HTML("Mapear e<br>analisar"),
     icon = icon("map", class = "cor-menu-mapas"),
     nav_item(div(class = "dropdown-header fw-bold text-uppercase small", "Mapeando valores")),
     painel_sob_demanda("mapa",
-      title = "Coroplético (Brasil por Estado)", icon = icon("map-location-dot"),
+      title = "Coroplético (Brasil por estado)", icon = icon("map-location-dot"),
       conteudo = function() mod_mapa_ui("mapa")
     ),
     painel_sob_demanda("mapa_bolhas",
@@ -1337,10 +1337,10 @@ ui <- page_navbar(
   nav_item(tags$div(class = "trilha-menu-section", role = "heading", `aria-level` = "2", "Comunicar")),
 
   nav_menu(
-    title = HTML("Comunicação<br>de Resultados"),
+    title = HTML("Comunicação<br>de resultados"),
     icon = icon("file-export", class = "cor-menu-comunicacao"),
     nav_panel(
-      title = "Projeto de Comunicação",
+      title = "Montar o Projeto R",
       icon = icon("file-export"),
       mod_comunicacao_ui("comunicacao")
     )
@@ -1350,7 +1350,7 @@ ui <- page_navbar(
 
   # O laboratório e os links de apoio compartilham o grupo de aprendizagem.
   do.call(nav_menu, c(
-    list(title = HTML("Laboratório<br>de Conceitos"), icon = icon("flask", class = "cor-menu-laboratorio")),
+    list(title = HTML("Laboratório<br>de conceitos"), icon = icon("flask", class = "cor-menu-laboratorio")),
     laboratorio_paineis()
   )),
 
@@ -1437,7 +1437,7 @@ server <- function(input, output, session) {
   col_types_rv <- reactiveVal(list())
 
   # Os dados importados, com o tipo reconhecido em cada coluna. Escolher, renomear,
-  # recodificar e filtrar são etapas de Preparar Base Compartilhada, não daqui.
+  # recodificar e filtrar são etapas de Preparar base compartilhada, não daqui.
   current_data <- reactive({
     df <- raw_data()
     req(df)
@@ -1716,7 +1716,7 @@ server <- function(input, output, session) {
   })
   observeEvent(input$troca_projeto, {
     desfazer_troca()
-    bslib::nav_select("main_navbar", "Projeto de Comunicação", session = session)
+    bslib::nav_select("main_navbar", "Montar o Projeto R", session = session)
   })
   observeEvent(input$troca_confirmar, {
     novo <- troca_pendente_rv(); req(novo)
@@ -1881,11 +1881,11 @@ server <- function(input, output, session) {
     titulo <- if (isTRUE(conjunto %in% names(clara_titulos))) clara_titulos[[conjunto]]
 
     avisos <- list(
-      if (duplicadas > 0) tags$li(sprintf("%d linha(s) repetida(s): em Preparar Base Compartilhada, use Limpeza > Remover duplicatas.", duplicadas)),
+      if (duplicadas > 0) tags$li(sprintf("%d linha(s) repetida(s): em Preparar base compartilhada, use Limpeza > Remover duplicatas.", duplicadas)),
       if (length(na_col)) tags$li(sprintf("Ausentes em: %s.",
         paste(sprintf("%s (%d)", utils::head(names(na_col), 4), utils::head(na_col, 4)), collapse = ", "))),
       if (length(constantes)) tags$li(sprintf("Coluna(s) com um só valor: %s.", paste(constantes, collapse = ", "))),
-      if (n_outros > 0) tags$li("Há colunas de data ou de tipo incomum: confira em Preparar Base Compartilhada.")
+      if (n_outros > 0) tags$li("Há colunas de data ou de tipo incomum: confira em Preparar base compartilhada.")
     )
     avisos <- Filter(Negate(is.null), avisos)
 
@@ -1936,7 +1936,7 @@ server <- function(input, output, session) {
 
   # ============================================================================
   # DATASET ATIVO PARA AS ANÁLISES  (Fase 2)
-  # Preparar Base Compartilhada é a camada MAIS EXTERNA do dataset ativo. Resolução:
+  # Preparar base compartilhada é a camada MAIS EXTERNA do dataset ativo. Resolução:
   #   importados (current_data)
   #     -> Pivotar/Separar/Criar e Editar promovem via dataset_ativo_rv -> base_resolvida
   #     -> replay(base_resolvida, pipeline_rv)                     -> dados_analise
@@ -2106,7 +2106,7 @@ server <- function(input, output, session) {
   iniciar_sob_demanda("discovery", function() {
     seletor <- mod_seletor_base_analise_server(
       "base_discovery", dados_analise, registro_bases_rv, cache_bases_rv,
-      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "Descobrindo o Modelo"
+      revisao_dados_analise_rv, finalidade_preferida = "geral", nome_analise = "Comparar curvas"
     )
     mod_model_discovery_server("discovery", seletor$dados)
   })
@@ -2367,13 +2367,13 @@ server <- function(input, output, session) {
     seletor_logistic <- mod_seletor_base_analise_server(
       "base_logistic", dados_analise, registro_bases_rv, cache_bases_rv,
       revisao_dados_analise_rv, finalidade_preferida = "reg_logistica",
-      nome_analise = "A Regressão Logística Binária"
+      nome_analise = "A Regressão Logística binária"
     )
     regressao_logistica <- mod_logistica_server("logistic_regression", seletor_logistic$dados, import_info)
     registro_logistic <- mod_registrar_execucao_server(
       "registrar_logistic", regressao_logistica$estado_execucao, seletor_logistic$contexto,
       registro_execucoes_rv, contador_execucoes_rv, revisao_dados_analise_rv,
-      registro_bases_rv, cache_bases_rv, "logistic_regression", "A Regressão Logística Binária"
+      registro_bases_rv, cache_bases_rv, "logistic_regression", "A Regressão Logística binária"
     )
   })
   iniciar_sob_demanda("fluxo_parametric", function() {

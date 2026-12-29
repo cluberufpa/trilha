@@ -10,7 +10,7 @@ library(shiny)
 library(bslib)
 library(DT)
 
-# Devolve as partes do formulário; Preparar Base Compartilhada as distribui na tela.
+# Devolve as partes do formulário; Preparar base compartilhada as distribui na tela.
 mod_tratar_ui <- function(id) {
   ns <- NS(id)
   selecao <- tagList(
@@ -138,7 +138,7 @@ mod_tratar_ui <- function(id) {
                             "Iniciais Maiúsculas" = "titulo",
                             "Trocar hífen por espaço" = "hifen"),
                 selected = "squish"),
-              helpText("Reescreve a própria coluna (uniformiza nomes). O hífen precisa sair dos grupos antes de um Tukey.")
+              helpText("Reescreve a própria coluna (uniformiza nomes). Num grupo, o hífen pode ficar; só o traço entre espaços (A - 1) precisa sair.")
             ),
 
             conditionalPanel(

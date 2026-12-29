@@ -12,7 +12,7 @@ mod_bases_derivadas_ui <- function(id) {
   ns <- NS(id)
   div(class = "derivadas-fluxo",
     tags$link(rel = "stylesheet", href = "preparo.css?v=2"),
-    h4("Preparar Bases Derivadas", class = "mb-1"),
+    h4("Preparar bases derivadas", class = "mb-1"),
     p(class = "small text-muted mb-2", "Uma base derivada parte da Base Compartilhada para uma análise específica. Seus ajustes não alteram a base de origem."),
     conditionalPanel(condition = sprintf("output['%s'] == 'sim'", ns("tem_bases")),
     card(fill = FALSE, class = "derivadas-cabecalho", card_body(fill = FALSE, fillable = FALSE,
@@ -815,7 +815,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
       d <- dados_raiz()
       div(class = "preparo-origem mb-3", strong("Base Compartilhada"),
         sprintf(" · %d linhas × %d colunas", nrow(d), ncol(d)),
-        p(class = "small mb-0", "Origem de todas as derivadas. Para editá-la, abra Preparar Base Compartilhada."))
+        p(class = "small mb-0", "Origem de todas as derivadas. Para editá-la, abra Preparar base compartilhada."))
     })
     output$dimensoes <- renderUI({
       base <- base_selecionada(); entrada <- cache_selecionado()

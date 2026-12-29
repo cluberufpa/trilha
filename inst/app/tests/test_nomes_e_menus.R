@@ -55,7 +55,8 @@ fora <- setdiff(citados, caminhos)
 if (length(fora)) stop("A Ajuda cita telas que não existem no menu: ", paste(fora, collapse = "; "))
 
 # Nomes de menus que já não existem, citados em qualquer tela.
-extintos <- c("Preparando Dados", "Explorando os Dados", "Modelos de Regressão", "Calcular Variável",
+extintos <- c("Preparar Base Compartilhada", "Explorar Dataset", "Lineares e MLG", "Descobrindo o Modelo", "Projeto de Comunicação",
+              "Preparando Dados", "Explorando os Dados", "Modelos de Regressão", "Calcular Variável",
               "Comunicar Resultados", "Exportação de Análise Única")
 telas <- c("app.R", list.files("modules", "[.]R$", full.names = TRUE))
 for (f in telas) {

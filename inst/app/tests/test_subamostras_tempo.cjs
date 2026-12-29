@@ -1,7 +1,7 @@
 const {chromium}=require('C:/Users/evaldoms/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const out=path.resolve('outputs/subamostras-tempo');fs.mkdirSync(out,{recursive:true});
-const allCases=[['dic','DIC','DIC (Inteiramente Casualizado)'],['dbc','DBC','DBC (Blocos Casualizados)'],['dql','DQL','DQL (Quadrado Latino)'],['fatorial','fatorial','Fatorial (em DIC)'],['fatorial_dbc','fatorial_dbc','Fatorial (em DBC)'],['split_plot','split_plot','Parcelas Subdivididas (Split-Plot)']];
+const allCases=[['dic','DIC','DIC (inteiramente casualizado)'],['dbc','DBC','DBC (blocos casualizados)'],['dql','DQL','DQL (quadrado latino)'],['fatorial','fatorial','Fatorial (em DIC)'],['fatorial_dbc','fatorial_dbc','Fatorial (em DBC)'],['split_plot','split_plot','Parcelas subdivididas (split-plot)']];
 const filtro=process.env.TRILHA_CASOS?.split(','); const cases=filtro?allCases.filter(c=>filtro.includes(c[0])):allCases;
 (async()=>{
  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-proxy-server']});

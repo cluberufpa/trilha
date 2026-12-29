@@ -33,7 +33,7 @@ catalogo_delineamentos_observacionais <- function() {
       alerta = "Subamostras da mesma estação ou UA não aumentam o n. Distribua as unidades por toda a faixa do gradiente, não apenas nos extremos."
     ),
     longitudinal = list(
-      titulo = "Longitudinal Comparativo",
+      titulo = "Longitudinal comparativo",
       definicao = "Acompanha as mesmas unidades em momentos sucessivos. O tempo é o eixo; cada unidade mantém seu identificador em todas as visitas.",
       quando = "Quando você quer saber como o crescimento de um peixe ou a condição de um tanque muda ao longo do tempo.",
       eixo = "Tempo, com as mesmas unidades repetidas",

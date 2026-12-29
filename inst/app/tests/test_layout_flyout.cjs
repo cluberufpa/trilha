@@ -62,8 +62,8 @@ async function main() {
     for(const entry of mainLabels){assert.ok(entry.font>=14 && entry.font<=15);assert.ok(entry.height<=entry.lineHeight+1);assert.ok(entry.scrollWidth<=entry.width+1,entry.name+' deve caber integralmente.');}
     measurements.mainLabels=mainLabels;
     const panel = page.locator('#trilha-flyout');
-    const planning = page.locator('#main_navbar > li.dropdown > a').filter({ hasText: 'Planejando sua Pesquisa' });
-    const prepare = page.locator('#main_navbar > li.dropdown > a').filter({ hasText: 'Preparar Dados' });
+    const planning = page.locator('#main_navbar > li.dropdown > a').filter({ hasText: 'Planejando sua pesquisa' });
+    const prepare = page.locator('#main_navbar > li.dropdown > a').filter({ hasText: 'Preparar dados' });
     const buttons = page.locator('.trilha-flyout-item');
     const positions = () => page.locator('#main_navbar > li.dropdown > a').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().top));
     const labelRect = await planning.locator('.trilha-menu-label').boundingBox();
@@ -100,7 +100,7 @@ async function main() {
     assert.ok((await page.locator('#trilha-caminho').innerText()).includes('Transversal comparativo'));
     await prepare.click();
     assert.equal(await page.locator('#main_navbar > .trilha-open').count(), 1);
-    assert.equal(await page.locator('#trilha-flyout-title').innerText(), 'Preparar Dados');
+    assert.equal(await page.locator('#trilha-flyout-title').innerText(), 'Preparar dados');
     await prepare.click();
     await panel.waitFor({ state: 'hidden' });
     await planning.click();
@@ -159,7 +159,7 @@ async function main() {
       if((await page.locator('#trilha-flyout-title').innerText()).includes('Regressões Lineares')){await page.screenshot({path:path.join(destination,'regressoes-desktop.png')});}
     }
     await page.locator('.trilha-flyout-close').click();
-    const series=mainMenus.filter({hasText:'Séries Temporais'});
+    const series=mainMenus.filter({hasText:'Monitoramento'});
     await series.click();
     await buttons.filter({hasText:'Visualizar e suavizar'}).click();
     await panel.waitFor({state:'hidden'});
@@ -211,7 +211,7 @@ async function main() {
     await page.screenshot({ path: path.join(destination, 'flyout-estreito.png') });
     await page.setViewportSize({ width: 1440, height: 720 });
     await page.locator('.trilha-flyout-close').click();
-    const communicate = page.locator('#main_navbar > li.dropdown > a').filter({ hasText: 'Comunicação de Resultados' });
+    const communicate = page.locator('#main_navbar > li.dropdown > a').filter({ hasText: 'Comunicação de resultados' });
     await communicate.click();
     const lowRect = await panel.boundingBox();
     assert.ok(lowRect.y + lowRect.height <= 713);

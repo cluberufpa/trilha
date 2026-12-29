@@ -44,7 +44,7 @@ for (metodo in c("aas", "estratificada")) {
 }
 
 # ---- Entradas que não podem derrubar a tela ---------------------------------
-stopifnot(identical(planejamento_niveis("Pescada-amarela, 10-20, -5, , A - B"), c("Pescada amarela", "10 a 20", "-5", "A B")),
+stopifnot(identical(planejamento_niveis("Pescada-amarela, 10-20, -5, , A - B"), c("Pescada-amarela", "10-20", "-5", "A-B")),
   is.null(experimental_problema_entrada("DIC", list(dic_levels = "A, B", dic_reps = 2, seed = 1))),
   grepl("níveis repetidos", experimental_problema_entrada("DIC", list(dic_levels = "A, B, a", dic_reps = 2, seed = 1))),
   grepl("Repetições", experimental_problema_entrada("DIC", list(dic_levels = "A, B", dic_reps = NA, seed = 1))),

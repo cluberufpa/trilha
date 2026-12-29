@@ -15,7 +15,7 @@ Instale a Trilha de novo, com o R recém-aberto, e abra com `trilha::run_app()`.
 ## 2. As telas com as mesmas palavras
 
 Carregue o conjunto **pinguins** e abra, em seguida, **Teste t de Student**, **ANOVA de um fator**, **Mann-Whitney** e
-**Linear Simples**.
+**Linear simples**.
 
 - [ ] Os campos se chamam do mesmo jeito (Resposta, Grupos, Rótulo), e as abas também (Resultado, Figura, Diagnósticos).
 - [ ] Execute um teste t sem escolher tudo. A mensagem diz o que fazer?

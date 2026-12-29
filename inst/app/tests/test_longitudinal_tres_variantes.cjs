@@ -12,7 +12,7 @@ const out=path.resolve('outputs/longitudinal-tres-variantes');fs.mkdirSync(out,{
   const jsErrors=[];page.on('pageerror',e=>jsErrors.push(e.message));
   await page.goto('http://127.0.0.1:4639',{waitUntil:'domcontentloaded'});
   await page.locator('#main_navbar.shiny-bound-input').waitFor();
-  await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua Pesquisa'}).click();
+  await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'}).click();
   await page.locator('.trilha-flyout-item').filter({hasText:'Longitudinal'}).click();
   const field=id=>page.locator('#obs_longitudinal-'+id);
   const root=page.locator('[data-obs-delineamento="longitudinal"]');

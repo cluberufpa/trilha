@@ -3,7 +3,7 @@ const {chromium}=require(process.env.TRILHA_PLAYWRIGHT||'C:/Users/evaldoms/.cach
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const full=process.argv.includes('--full-app');
 const out=path.resolve('outputs/experimentais-padrao',full?'completa':'.');fs.mkdirSync(out,{recursive:true});
-const cases=[['dbc','DBC','DBC (Blocos Casualizados)',12,['Bloco']],['dql','DQL','DQL (Quadrado Latino)',16,['Linha','Coluna']],['fatorial','fatorial','Fatorial (em DIC)',18,['Fator_A','Fator_B']],['split_plot','split_plot','Parcelas Subdivididas (Split-Plot)',18,['Parcela','Subparcela','Fator_Main','Fator_Sub']]];
+const cases=[['dbc','DBC','DBC (blocos casualizados)',12,['Bloco']],['dql','DQL','DQL (quadrado latino)',16,['Linha','Coluna']],['fatorial','fatorial','Fatorial (em DIC)',18,['Fator_A','Fator_B']],['split_plot','split_plot','Parcelas subdivididas (split-plot)',18,['Parcela','Subparcela','Fator_Main','Fator_Sub']]];
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-proxy-server']});
  const page=await browser.newPage({viewport:{width:1573,height:950}}),errors=[],reports=[];page.setDefaultTimeout(full?90000:30000);page.on('pageerror',e=>errors.push(e.message));

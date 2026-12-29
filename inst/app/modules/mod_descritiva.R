@@ -6,7 +6,7 @@
 # de descrever_variaveis() com a mesma função do exportador
 # (exportacao_descricao_clara_chamada()) e o avalia com a base da tela. A
 # medida (média, mediana ou frequências) é do pesquisador; a ClaRa avisa
-# quando a média não resume bem, mas não troca. "Conhecer as Variáveis" segue
+# quando a média não resume bem, mas não troca. "Conhecer as variáveis" segue
 # como a exploração livre; aqui sai a tabela do relatório.
 library(shiny)
 library(bslib)

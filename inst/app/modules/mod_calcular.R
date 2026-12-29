@@ -1,5 +1,5 @@
 # Variável calculada e reescala por prefixo: as contas que Preparar Base
-# Compartilhada e Preparar Bases Derivadas usam. A tela é a do preparo.
+# Compartilhada e Preparar bases derivadas usam. A tela é a do preparo.
 
 # Prefixos do Sistema Internacional (potências de mil).
 calc_prefixos <- data.frame(

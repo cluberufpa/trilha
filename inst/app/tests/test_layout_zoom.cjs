@@ -78,10 +78,10 @@ async function checkZoom(zoom) {
       });
       assert.deepEqual(result.groups.map(group=>group.title),
         ['PESQUISA','PREPARAÇÃO E EXPLORAÇÃO','ANÁLISES','COMUNICAR','APRENDER']);
-      assert.deepEqual(result.groups[0].menus,['Planejando sua Pesquisa']);
-      assert.deepEqual(result.groups[1].menus,['Preparar Dados','Explorar e Visualizar']);
-      assert.deepEqual(result.groups[3].menus,['Comunicação de Resultados']);
-      assert.deepEqual(result.groups[4].menus,['Laboratório de Conceitos','Ajuda']);
+      assert.deepEqual(result.groups[0].menus,['Planejando sua pesquisa']);
+      assert.deepEqual(result.groups[1].menus,['Preparar dados','Explorar e visualizar']);
+      assert.deepEqual(result.groups[3].menus,['Comunicação de resultados']);
+      assert.deepEqual(result.groups[4].menus,['Laboratório de conceitos','Ajuda']);
       assert.deepEqual(result.headings[1],result.headings[2],'O novo título usa o mesmo estilo dos grupos.');
       assert.ok(result.overflow<=1,'Sem rolagem horizontal na sidebar.');
       for (const row of result.rows) {
@@ -119,8 +119,8 @@ async function checkZoom(zoom) {
     assert.ok(Math.abs(report.initial.width * zoom - 1440) < 2);
     assert.ok(Math.abs(report.initial.height * zoom - 900) < 2);
     const menus = page.locator('#main_navbar > li.dropdown > a');
-    const planning = menus.filter({ hasText: 'Planejando sua Pesquisa' });
-    const regression = menus.filter({ hasText: 'Regressões Lineares e MLG' });
+    const planning = menus.filter({ hasText: 'Planejando sua pesquisa' });
+    const regression = menus.filter({ hasText: 'Correlação e regressões' });
     const panel = page.locator('#trilha-flyout');
     const buttons = panel.locator('.trilha-flyout-item');
     async function capture(name) {
@@ -243,7 +243,7 @@ async function checkZoom(zoom) {
     assert.equal(await units.inputValue(), '7');
     assert.ok(await question.evaluate(el => el === window.trilhaZoomField));
     // Menu em uso diferente do aberto, como na referência do autor.
-    await menus.filter({ hasText: 'Séries Temporais' }).click();
+    await menus.filter({ hasText: 'Monitoramento' }).click();
     await buttons.filter({ hasText: 'Visualizar e suavizar' }).click();
     await session.send('Browser.setWindowBounds', { windowId, bounds: { width: 1302, height: 818 } });
     await page.waitForTimeout(200);

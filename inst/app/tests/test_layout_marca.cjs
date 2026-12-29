@@ -123,7 +123,7 @@ const reports = [];
         fs.writeFileSync(path.join(destination,name+'-'+percent+'.png'),Buffer.from(capture.data,'base64'));
       }
       await capture('cabecalho');
-      await page.locator('#main_navbar > li > a').filter({hasText:'Planejando sua Pesquisa'}).click();
+      await page.locator('#main_navbar > li > a').filter({hasText:'Planejando sua pesquisa'}).click();
       await page.locator('.trilha-flyout').waitFor({state:'visible'});
       await page.keyboard.press('Escape');
       await page.locator('.trilha-flyout').waitFor({state:'hidden'});

@@ -1,4 +1,4 @@
-# Comunicação de Resultados — estúdio editorial e exportador integrado
+# Comunicação de resultados — estúdio editorial e exportador integrado
 # ---------------------------------------------------------------------------
 # Consome as execuções registradas na Fase 3C. A Fase 3D organiza a seleção
 # editorial; o relatório do Projeto R obedece ao manifesto e o Projeto R
@@ -23,7 +23,7 @@ mod_comunicacao_ui <- function(id) {
       style = "padding:4px 2px 10px;",
       div(
         h4(
-          "Comunicação de Resultados",
+          "Comunicação de resultados",
           style = "font-family:'Outfit',sans-serif; font-weight:700; color:#0F3B5F; margin-bottom:2px;"
         ),
         p(
@@ -523,7 +523,7 @@ mod_comunicacao_server <- function(id, dados_analise, import_info,
     output$manifesto_texto <- renderText({
       plano <- manifesto()
       linhas <- c(
-        "# Manifesto editorial — Comunicação de Resultados",
+        "# Manifesto editorial — Comunicação de resultados",
         sprintf("# Projeto R preserva: %d execução(ões)", plano$total_execucoes),
         sprintf("# Relatório inclui: %d execução(ões)", plano$total_word),
         ""

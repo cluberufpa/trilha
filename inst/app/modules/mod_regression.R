@@ -1,6 +1,6 @@
 # Módulo de Regressão Linear Simples da Trilha: uma reta só ou uma reta por
 # grupo. As curvas (potência, Von Bertalanffy e outras) ficam no menu
-# Regressão Não Linear.
+# Regressão não linear.
 #
 # A tela roda a análise como o projeto vai rodar: monta o texto da chamada de
 # relacionar_variaveis() com a mesma função do exportador
@@ -33,8 +33,8 @@ regressao_validar <- function(df, p) {
   colunas <- c(p$resposta, p$preditor)
   if (length(colunas) < 2L || !all(is.element(colunas, names(df))))
     return("Selecione a resposta e o preditor na base.")
-  if (!is.numeric(df[[p$resposta]])) return("A resposta precisa ser uma coluna de números. Escolha outra coluna ou mude o tipo em Preparar Base Compartilhada.")
-  if (!is.numeric(df[[p$preditor]])) return("O preditor precisa ser uma coluna de números. Escolha outra coluna ou mude o tipo em Preparar Base Compartilhada.")
+  if (!is.numeric(df[[p$resposta]])) return("A resposta precisa ser uma coluna de números. Escolha outra coluna ou mude o tipo em Preparar base compartilhada.")
+  if (!is.numeric(df[[p$preditor]])) return("O preditor precisa ser uma coluna de números. Escolha outra coluna ou mude o tipo em Preparar base compartilhada.")
   if (identical(p$resposta, p$preditor)) return("Escolha colunas diferentes para a resposta e o preditor.")
   completos <- stats::na.omit(df[colunas])
   if (nrow(completos) < 3L) return("A regressão precisa de pelo menos três pares completos.")
@@ -69,7 +69,7 @@ mod_regression_ui <- function(id) {
             selectInput(ns("var_y"), "Resposta (numérica):", choices = NULL),
             selectInput(ns("var_x"), "Preditor (numérico):", choices = NULL),
             uiOutput(ns("aviso_tempo")),
-            helpText("Se os pontos fazem uma curva, use o menu Regressão Não Linear: potência",
+            helpText("Se os pontos fazem uma curva, use o menu Regressão não linear: potência",
                      "(peso e comprimento), Von Bertalanffy (crescimento) e outras."),
             selectInput(ns("var_group"), "Grupos (opcional):", choices = c("Nenhum" = "none")),
             conditionalPanel(

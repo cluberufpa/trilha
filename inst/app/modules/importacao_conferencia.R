@@ -112,7 +112,7 @@ importacao_parece_data <- function(x) grepl("^\\s*([0-9]{1,2}[/.-][0-9]{1,2}[/.-
 # Onde se resolve cada ponto. A ordem é a do trabalho: acertar a leitura, corrigir
 # a planilha e, por último, preparar a base.
 importacao_lugares <- c(leitura = "Aqui, nas opções à esquerda", excel = "No Excel, antes de seguir",
-  trilha = "Na Trilha, em Preparar Base Compartilhada")
+  trilha = "Na Trilha, em Preparar base compartilhada")
 importacao_onde <- function(id) if (id %in% c("separador", "cabecalho", "decimal")) "leitura" else
   if (id %in% c("vazia", "leitura", "total", "data_serial", "data_invalida", "numero_impedido")) "excel" else "trilha"
 
@@ -236,7 +236,7 @@ importacao_conferir <- function(df, relato = list(), info = list()) {
         "Zero é medida ou falta de medida? Se faltou medir, use Limpeza > Marcar valor como ausente.")
   }
 
-  # Categorias: grafias diferentes do mesmo nome, e hífen.
+  # Categorias: grafias diferentes do mesmo nome, e traço entre espaços.
   categorias <- nomes[texto & vapply(dados, function(x) {
     u <- unique(tolower(trimws(as.character(x[!is.na(x)]))))
     length(u) >= 2L && length(u) <= max(12, 0.3 * nrow(dados)) && mean(!is.na(importacao_ler_numero(u))) < 0.5 && !any(importacao_parece_data(u))
@@ -247,9 +247,8 @@ importacao_conferir <- function(df, relato = list(), info = list()) {
     if (length(troca)) item("grafias", sprintf("Em %s, o mesmo nome aparece escrito de mais de um jeito: %s.", nome,
         importacao_lista(c(rbind(unname(troca), names(troca))), 4L)),
       "Use Recodificar categorias > Detectar variações.")
-    # O código da unidade nas planilhas do planejamento (G1-UA1) não é um grupo.
-    com_hifen <- unique(x[grepl("-", x, fixed = TRUE) & !grepl("^[A-Z]+[0-9]+(-[A-Z]+[0-9]+)*-UA[0-9]+$", x)])
-    if (length(com_hifen)) item("hifen", sprintf("%s tem hífen no nome das categorias: %s. As comparações entre grupos não aceitam hífen.", nome, importacao_lista(com_hifen, 3L)),
+    com_traco <- unique(x[grepl(" - ", x, fixed = TRUE)])
+    if (length(com_traco)) item("traco", sprintf("%s tem um traço entre espaços no nome das categorias: %s. As comparações entre grupos não o aceitam; sem os espaços (A-1), sim.", nome, importacao_lista(com_traco, 3L)),
       "Se for usar essa coluna como grupo, use Limpeza > Padronizar texto > Trocar hífen por espaço.")
   }
   duplicadas <- sum(duplicated(df))
@@ -286,7 +285,7 @@ importacao_perdas <- function(reestruturacao = NULL, pipeline = list(), bases = 
     if (length(pipeline)) n(pipeline, "%d etapa da Base Compartilhada", "%d etapas da Base Compartilhada"),
     if (length(bases)) paste0(n(bases, "%d base derivada: ", "%d bases derivadas: "), nomes(bases, "nome_amigavel")),
     if (length(execucoes)) paste0(n(execucoes, "%d análise registrada: ", "%d análises registradas: "), nomes(execucoes, "titulo")),
-    if (isTRUE(textos)) "os textos escritos em Comunicação de Resultados")
+    if (isTRUE(textos)) "os textos escritos em Comunicação de resultados")
 }
 
 importacao_modal_troca <- function(perdas, novo, tem_analises = FALSE) {
@@ -309,7 +308,7 @@ importacao_aviso_mudanca <- function(bases = list(), execucoes = list()) {
   nomes <- function(x, campo) importacao_lista(vapply(x, `[[`, character(1), campo), 5L)
   if (!length(bases) && !length(execucoes)) return(NULL)
   paste(c("A Base Compartilhada mudou.",
-    if (length(bases)) paste0("Recalcule em Preparar Bases Derivadas: ", nomes(bases, "nome_amigavel"), "."),
+    if (length(bases)) paste0("Recalcule em Preparar bases derivadas: ", nomes(bases, "nome_amigavel"), "."),
     if (length(execucoes)) paste0(if (length(bases)) "Depois, execute" else "Execute",
       " de novo e atualize: ", nomes(execucoes, "titulo"), ".")), collapse = " ")
 }

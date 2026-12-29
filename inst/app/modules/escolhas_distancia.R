@@ -155,5 +155,5 @@ escolha_card_projeto <- function() card(
   card_body(style = "padding: 12px 15px;",
     div(class = "alert alert-light border small mb-0", icon("file-export"), " ",
         "Gostou do resultado? Clique em ", strong("Adicionar ao Projeto R"), ". Depois, em ",
-        strong("Comunicação de Resultados"), ", reúna as análises de todas as bases e baixe um projeto só. ",
+        strong("Comunicação de resultados"), ", reúna as análises de todas as bases e baixe um projeto só. ",
         "O Word nasce no RStudio, quando você clica em Render.")))

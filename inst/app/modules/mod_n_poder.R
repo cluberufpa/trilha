@@ -875,7 +875,7 @@ mod_n_correlacao_ui <- function(id) {
   shiny::tagList(
     planejamento_contexto_ui(
       "Quantos pares para medir uma relação entre variáveis?",
-      "Use antes da coleta quando o objetivo é medir a força da relação entre duas variáveis quantitativas (ex.: peso e comprimento) com uma chance definida de detectá-la. Cada indivíduo fornece um par de medidas; a análise desses dados é a correlação, ponte para a regressão no menu Regressões Lineares e MLG."
+      "Use antes da coleta quando o objetivo é medir a força da relação entre duas variáveis quantitativas (ex.: peso e comprimento) com uma chance definida de detectá-la. Cada indivíduo fornece um par de medidas; a análise desses dados é a correlação, ponte para a regressão no menu Correlação e regressões."
     ),
     bslib::layout_columns(
       col_widths = c(5, 7),

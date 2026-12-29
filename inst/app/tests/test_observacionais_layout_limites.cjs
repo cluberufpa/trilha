@@ -24,7 +24,7 @@ const out=path.resolve(__dirname,'../../../outputs/observacionais-layout-global'
  try{
   await page.goto(process.argv[2]||'http://127.0.0.1:4636',{waitUntil:'domcontentloaded',timeout:120000});
   await page.locator('#main_navbar.shiny-bound-input').waitFor();
-  async function open(name){await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua Pesquisa'}).click();await page.locator('.trilha-flyout-item').filter({hasText:name}).click();await idle();}
+  async function open(name){await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'}).click();await page.locator('.trilha-flyout-item').filter({hasText:name}).click();await idle();}
   await open('Transversal comparativo');await tab('Definições');
   await page.locator('.obs-layout-global:visible').getByRole('tab',{name:'Grupos e Quantidades',exact:true}).click();
   const question='Comparar a composição dos peixes obtidos em locais registrados, mantendo identificada a origem de cada unidade. '.repeat(6).trim();
@@ -61,7 +61,7 @@ const out=path.resolve(__dirname,'../../../outputs/observacionais-layout-global'
   assert.equal(await dialog.locator('img').getAttribute('src'),await field('esquema_transversal').locator('img').getAttribute('src'));
   assert.ok(await dialog.evaluate(n=>n.scrollHeight<=n.clientHeight+1));
   await dialog.getByRole('button',{name:'Fechar'}).click();
-  await open('Longitudinal Comparativo');
+  await open('Longitudinal comparativo');
   await page.locator('#obs_longitudinal-etapas >li >a').filter({hasText:'Tipo'}).click();
   await page.setViewportSize({width:1100,height:300});await measure('aviso de retirada identificada');
   assert.ok(results.at(-1).removed.length>0);

@@ -8,7 +8,7 @@ mod_preparar_compartilhada_ui <- function(id) {
   tagList(
     tags$link(rel = "stylesheet", href = "preparo.css?v=2"),
     div(class = "compartilhada-cabecalho d-flex justify-content-between align-items-center gap-3 flex-wrap mb-3",
-      div(h4("Preparar Base Compartilhada", class = "mb-1"),
+      div(h4("Preparar base compartilhada", class = "mb-1"),
           p(class = "small text-muted mb-0", "Esta base alimenta as análises e dá origem a cada base derivada.")),
       div(class = "d-flex align-items-center gap-3 flex-wrap",
         uiOutput(ns("resumo")),

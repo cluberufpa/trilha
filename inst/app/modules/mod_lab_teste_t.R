@@ -1,4 +1,4 @@
-# Laboratório de Conceitos — Simulador do teste t
+# Laboratório de conceitos — Simulador do teste t
 # --------------------------------------------------
 # Dois grupos artificiais para ver a diferença de médias competir com a variação
 # dentro dos grupos. Mesmos controles da ANOVA (médias, desvios-padrão iguais ou

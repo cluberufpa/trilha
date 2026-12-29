@@ -1,22 +1,22 @@
 const {chromium}=require('C:/Users/evaldoms/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');const out=path.resolve(process.env.TRILHA_METODO_SAIDA||'outputs/metodologia-dinamica');fs.mkdirSync(out,{recursive:true});
 const todos=[
- {key:'dic',type:'DIC',title:'DIC (Inteiramente Casualizado)'},
- {key:'dbc',type:'DBC',title:'DBC (Blocos Casualizados)'},
- {key:'dbc_sub',keyPage:'dbc',type:'DBC',title:'DBC (Blocos Casualizados)',k:5},
- {key:'dbc_tempo',keyPage:'dbc',type:'DBC',title:'DBC (Blocos Casualizados)',m:3},
- {key:'dbc_ambos',keyPage:'dbc',type:'DBC',title:'DBC (Blocos Casualizados)',k:5,m:3},
- {key:'dql',type:'DQL',title:'DQL (Quadrado Latino)',levels:'A, B, C, D'},
- {key:'reversivel',keyPage:'dql',type:'DQL',title:'DQL (Quadrado Latino)',levels:'A, B, C, D',reversivel:true},
+ {key:'dic',type:'DIC',title:'DIC (inteiramente casualizado)'},
+ {key:'dbc',type:'DBC',title:'DBC (blocos casualizados)'},
+ {key:'dbc_sub',keyPage:'dbc',type:'DBC',title:'DBC (blocos casualizados)',k:5},
+ {key:'dbc_tempo',keyPage:'dbc',type:'DBC',title:'DBC (blocos casualizados)',m:3},
+ {key:'dbc_ambos',keyPage:'dbc',type:'DBC',title:'DBC (blocos casualizados)',k:5,m:3},
+ {key:'dql',type:'DQL',title:'DQL (quadrado latino)',levels:'A, B, C, D'},
+ {key:'reversivel',keyPage:'dql',type:'DQL',title:'DQL (quadrado latino)',levels:'A, B, C, D',reversivel:true},
  {key:'fatorial',type:'fatorial',title:'Fatorial (em DIC)'},
  {key:'fatorial_dbc',type:'fatorial_dbc',title:'Fatorial (em DBC)'},
  {key:'fatorial_tempo',keyPage:'fatorial_dbc',type:'fatorial_dbc',title:'Fatorial (em DBC)',k:5,m:3,quant:true},
- {key:'split_plot',type:'split_plot',title:'Parcelas Subdivididas (Split-Plot)'},
- {key:'split_tempo',keyPage:'split_plot',type:'split_plot',title:'Parcelas Subdivididas (Split-Plot)',m:3},
- {key:'quantitativo',keyPage:'dbc',type:'DBC',title:'DBC (Blocos Casualizados)',levels:'10, 20, 30, 40',quant:true},
- {key:'legado_tempo',keyPage:'dbc',type:'DBC',title:'DBC (Blocos Casualizados)',legado:true},
- {key:'contagem',keyPage:'dbc',type:'DBC',title:'DBC (Blocos Casualizados)',contagem:true},
- {key:'split_sub',keyPage:'split_plot',type:'split_plot',title:'Parcelas Subdivididas (Split-Plot)',k:5}
+ {key:'split_plot',type:'split_plot',title:'Parcelas subdivididas (split-plot)'},
+ {key:'split_tempo',keyPage:'split_plot',type:'split_plot',title:'Parcelas subdivididas (split-plot)',m:3},
+ {key:'quantitativo',keyPage:'dbc',type:'DBC',title:'DBC (blocos casualizados)',levels:'10, 20, 30, 40',quant:true},
+ {key:'legado_tempo',keyPage:'dbc',type:'DBC',title:'DBC (blocos casualizados)',legado:true},
+ {key:'contagem',keyPage:'dbc',type:'DBC',title:'DBC (blocos casualizados)',contagem:true},
+ {key:'split_sub',keyPage:'split_plot',type:'split_plot',title:'Parcelas subdivididas (split-plot)',k:5}
 ];const filtro=process.env.TRILHA_METODOS?.split(',');const cases=filtro?todos.filter(c=>filtro.includes(c.key)):todos;
 (async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-proxy-server']});const context=await browser.newContext({viewport:{width:1536,height:864},permissions:['clipboard-read','clipboard-write']});const page=await context.newPage();page.setDefaultTimeout(180000);const errors=[];page.on('pageerror',e=>errors.push(e.message));const reportFile=path.join(out,'interface-medidas.json');const reports=filtro&&fs.existsSync(reportFile)?JSON.parse(fs.readFileSync(reportFile)).filter(x=>!filtro.includes(x.key)):[];
 const fill=async(id,v)=>{await page.locator('#'+id).fill(String(v));await page.locator('#'+id).press('Tab');await page.waitForTimeout(200)};

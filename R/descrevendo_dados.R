@@ -87,7 +87,7 @@ exploracao_sugestao <- function(tipo_x, tipo_y = NULL) {
     if (categorica(tipo_x)) return(list(
       retrato = "Tabela de frequências e barras",
       analise = "Qui-quadrado de aderência",
-      destino = "Qui-quadrado (aderência)"
+      destino = "Qui-quadrado de aderência"
     ))
     if (numerica(tipo_x)) return(list(
       retrato = "Centro, dispersão, histograma e boxplot",
@@ -108,7 +108,7 @@ exploracao_sugestao <- function(tipo_x, tipo_y = NULL) {
   if (numerica(tipo_x) && numerica(tipo_y)) return(list(
     retrato = "Correlação e diagrama de dispersão",
     analise = "Regressão linear",
-    destino = "Linear Simples"
+    destino = "Linear simples"
   ))
   list(retrato = "Confira o significado das variáveis antes de avançar.", analise = "Uma análise depende da sua pergunta", destino = "")
 }
@@ -396,11 +396,11 @@ trilha_codigo_descricao <- function(parametros) {
     numerica <- function(tipo) grepl("Num", tipo, fixed = TRUE)
     tipo_x <- tipo_confirmado(tipo_detectado(coluna, variavel), tipo)
     sugestao_caminho <- function(tipo_x, tipo_y = NULL) {
-      if (is.null(tipo_y) && categorica(tipo_x)) return(list("Tabela de frequências e barras", "Qui-quadrado de aderência", "Qui-quadrado (aderência)"))
+      if (is.null(tipo_y) && categorica(tipo_x)) return(list("Tabela de frequências e barras", "Qui-quadrado de aderência", "Qui-quadrado de aderência"))
       if (is.null(tipo_y) && numerica(tipo_x)) return(list("Centro, dispersão, histograma e boxplot", "Teste t de uma amostra", "Teste t de Student"))
       if (categorica(tipo_x) && categorica(tipo_y)) return(list("Tabela de contingência e barras agrupadas", "Qui-quadrado de associação", "Qui-quadrado de independência"))
       if (xor(categorica(tipo_x), categorica(tipo_y)) && (numerica(tipo_x) || numerica(tipo_y))) return(list("Resumo por grupo e boxplot por grupo", "Teste t ou ANOVA", "Teste t de Student"))
-      if (numerica(tipo_x) && numerica(tipo_y)) return(list("Correlação e diagrama de dispersão", "Regressão linear", "Linear Simples"))
+      if (numerica(tipo_x) && numerica(tipo_y)) return(list("Correlação e diagrama de dispersão", "Regressão linear", "Linear simples"))
       list("Confira o significado das variáveis antes de avançar.", "Uma análise depende da sua pergunta", "")
     }
   })))

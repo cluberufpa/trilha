@@ -1,4 +1,4 @@
-# Laboratório de Conceitos — Um modelo, vários testes
+# Laboratório de conceitos — Um modelo, vários testes
 # ----------------------------------------------------
 # O teste t e a ANOVA de um fator são o mesmo lm() que a regressão: muda só o
 # tipo de x. Duas abas nesta versão:
@@ -10,7 +10,7 @@
 #     as médias nem o F.
 # Os dados são artificiais (peso final de tilápias por ração) e usam o sorteio
 # dos simuladores (lab_simular_cenario, em mod_laboratorio.R). Não usa a base
-# importada e nunca entra na Comunicação de Resultados.
+# importada e nunca entra na Comunicação de resultados.
 
 lab_ml_cores <- c("#0F3B5F", "#2E7D8F", "#E89B3C", "#62B6B7")
 lab_ml_racoes <- c("Ração A", "Ração B", "Ração C", "Ração D")

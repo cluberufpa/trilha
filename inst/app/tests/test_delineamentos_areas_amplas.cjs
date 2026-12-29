@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const out=path.resolve(__dirname,'../../../outputs/delineamentos-largura-total');fs.mkdirSync(out,{recursive:true});
 const designs=[
  ['Transversal comparativo','obs_transversal_comparativo','tipo_transversal',['um_fator','dois_fatores','sitios_categorias','tempo_fator']],
- ['Longitudinal Comparativo','obs_longitudinal',null,['longitudinal']],
+ ['Longitudinal comparativo','obs_longitudinal',null,['longitudinal']],
  ['Estudo de gradiente','obs_gradiente','tipo_gradiente',['continuo','dois_eixos','faixas']],
  ['Estudos de impacto','obs_impacto','tipo_impacto',['ci','ba','baci']],
  ['Monitoramento','monitoramento',null,['mensal','diaria','semanal','quinzenal']]
@@ -16,7 +16,7 @@ async function run(zoom){
  const page=browser.pages()[0];page.setDefaultTimeout(90000);const results=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
  const idle=async()=>{await page.waitForTimeout(550);await page.waitForFunction(()=>!document.documentElement.classList.contains('shiny-busy')&&![...document.querySelectorAll('.recalculating')].some(n=>n.getClientRects().length));await page.waitForTimeout(300);await page.evaluate(()=>scrollTo(0,0));};
  async function open(menu){
-  const link=page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua Pesquisa'});
+  const link=page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'});
   if(!await link.isVisible())await page.locator('#trilha-toggle-sidebar').click();
   await link.click();await page.locator('.trilha-flyout-item').filter({hasText:menu}).first().click();await idle();
   await page.locator('#trilha-toggle-sidebar').click();await idle();
@@ -68,7 +68,7 @@ async function run(zoom){
     console.log(percent+'% '+id+' '+variant+' OK');
    }
   }
-  for(const[menu,id]of (process.argv.includes('--transversal')?[]:[['DIC (Inteiramente Casualizado)','experimental_dic'],['DBC (Blocos Casualizados)','experimental_dbc'],['DQL (Quadrado Latino)','experimental_dql'],['Fatorial (em DIC)','experimental_fatorial'],['Parcelas Subdivididas (Split-Plot)','experimental_split_plot']])){
+  for(const[menu,id]of (process.argv.includes('--transversal')?[]:[['DIC (inteiramente casualizado)','experimental_dic'],['DBC (blocos casualizados)','experimental_dbc'],['DQL (quadrado latino)','experimental_dql'],['Fatorial (em DIC)','experimental_fatorial'],['Parcelas subdivididas (split-plot)','experimental_split_plot']])){
    await open(menu);const root=page.locator('.exp-estudio:visible');
    const seed=page.locator('#'+id+'-seed');await seed.fill('2027');await page.locator('#'+id+'-btn_generate').click();
    await root.locator('[data-planejamento-layout="amplo"] .shiny-plot-output:visible >img').waitFor();await check(root,id+'-Croqui','draw');await capture(id+'-Croqui');

@@ -5,7 +5,7 @@ const path=require('node:path');
 const {chromium}=require(process.env.TRILHA_PLAYWRIGHT||process.argv[3]||'C:/Users/evaldoms/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const out=path.resolve('outputs/caminho-pesquisa');fs.mkdirSync(out,{recursive:true});
 const casos=process.argv[4]?JSON.parse(process.argv[4]):[[1920,1088,.8],[1920,1080,1],[1366,768,.75],[390,844,1]];
-const destinos={importar:'Importar Dados',preparar:'Preparar Base Compartilhada',explorar:'Explorar Dataset',pressupostos:'Avaliar Pressupostos',comunicacao:'Projeto de Comunicação'};
+const destinos={importar:'Importar dados',preparar:'Preparar base compartilhada',explorar:'Explorar os dados',pressupostos:'Avaliar pressupostos',comunicacao:'Montar o Projeto R'};
 (async()=>{
  const report=[];
  for(const [width,height,zoom]of casos){

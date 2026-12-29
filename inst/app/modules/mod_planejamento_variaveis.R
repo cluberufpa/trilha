@@ -60,11 +60,11 @@ variaveis_dic_conciliar <- function(nomes, cadastro = variaveis_dic_cadastro_vaz
 # Relaciona cada tipo de dado ao próximo menu que costuma ajudar na análise.
 guia_analise_variavel <- function(tipo) {
   dplyr::case_when(
-    tipo == "Quantitativa contínua" ~ "Testes Paramétricos; Regressões Lineares e MLG",
-    tipo == "Quantitativa discreta, de contagem" ~ "Poisson e Binomial Negativa",
-    tipo == "Qualitativa nominal" ~ "Frequências e Proporções",
-    tipo == "Binária, de dois níveis" ~ "Frequências e Proporções; Logística Binária",
-    tipo == "Qualitativa ordinal" ~ "Testes Não Paramétricos",
+    tipo == "Quantitativa contínua" ~ "Testes paramétricos; Correlação e regressões",
+    tipo == "Quantitativa discreta, de contagem" ~ "Poisson e binomial negativa",
+    tipo == "Qualitativa nominal" ~ "Frequências e proporções",
+    tipo == "Binária, de dois níveis" ~ "Frequências e proporções; Logística binária",
+    tipo == "Qualitativa ordinal" ~ "Testes não paramétricos",
     tipo == "Data ou tempo" ~ "Serve para calcular dias ou idade; não é analisada diretamente",
     TRUE ~ "Identificador: rótulo da unidade, não entra na análise"
   )
@@ -86,10 +86,10 @@ guia_analise_planejada <- function(tipo, delineamento_rv = NULL) {
     TRUE ~ "respeitando o delineamento declarado"
   )
   telas <- planejamento_analises(planejamento_id_experimental(tipo_delineamento))
-  tela <- if (length(telas)) telas[[1]]$telas[[1]] else "Testes Paramétricos"
+  tela <- if (length(telas)) telas[[1]]$telas[[1]] else "Testes paramétricos"
   dplyr::case_when(
     tipo == "Quantitativa contínua" ~ paste0(tela, ", ", estrutura),
-    tipo == "Quantitativa discreta, de contagem" ~ paste0("Poisson e Binomial Negativa, ", estrutura),
+    tipo == "Quantitativa discreta, de contagem" ~ paste0("Poisson e binomial negativa, ", estrutura),
     TRUE ~ guia_base
   )
 }

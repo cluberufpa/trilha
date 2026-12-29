@@ -106,7 +106,7 @@ for (caso in problemas) {
 }
 
 # As telas vizinhas apontam para esta.
-stopifnot(grepl("Superfície de Resposta", as.character(mod_regressao_multipla_ui("m")), fixed = TRUE),
-          any(grepl("Superfície de Resposta", curva_telas$polinomial$ler, fixed = TRUE)))
+stopifnot(grepl("Superfície de resposta", as.character(mod_regressao_multipla_ui("m")), fixed = TRUE),
+          any(grepl("Superfície de resposta", curva_telas$polinomial$ler, fixed = TRUE)))
 
 cat("OK: superfície de resposta em ClaRa, da tela à rota do Projeto R.\n")

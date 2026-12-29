@@ -1,4 +1,4 @@
-# Laboratório de Conceitos — catálogo e Visão geral
+# Laboratório de conceitos — catálogo e Visão geral
 # Este catálogo é a única fonte para a lista de opções e para o mapa pedagógico.
 # Cada item pode ter `grupo`; os cabeçalhos do menu nascem daí.
 # PENDENCIA-V2: os itens com status "Em construção" (placeholders) viram visualizadores.
@@ -497,10 +497,10 @@ laboratorio_catalogo <- function(todos = FALSE) {
       "A ideia conversa diretamente com precisão de estimativas e tamanho amostral.",
       function() lab_placeholder("Lei dos Grandes Números", "A média amostral converge para o valor esperado à medida que n aumenta.", "arrow-trend-up"),
       grupo = "Da amostra à população"),
-    lab_item("lab_tlc", "Teorema do Limite Central", "bell", "Disponível", "success",
+    lab_item("lab_tlc", "Teorema do limite central", "bell", "Disponível", "success",
       "Mostra por que as médias de muitas amostras tendem a formar uma distribuição aproximadamente normal, mesmo quando a população não tem formato de sino.",
       "Varie n e veja as médias se concentrarem perto do valor verdadeiro.",
-      function() lab_abas("lab_tabs_tlc", "Teorema do Limite Central",
+      function() lab_abas("lab_tabs_tlc", "Teorema do limite central",
         lab_aba("Média", mod_lab_tlc_ui("lab_tlc"), "bell"),
         lab_aba("Proporção", lab_placeholder("Limite Central para proporções", "A proporção amostral se aproxima da normal quando n cresce, e mais devagar quando p está perto de 0 ou 1.", "percent"), "percent")),
       grupo = "Da amostra à população"),
@@ -608,7 +608,7 @@ mod_laboratorio_ui <- function(id) {
       shiny::helpText("Escolha um item para ler seu propósito antes de abrir a respectiva opção do menu.")
     ),
     shiny::div(style = "padding: 6px 2px 12px;",
-      shiny::h4("Laboratório de Conceitos", style = "font-family:'Outfit',sans-serif; font-weight:700; color:#0F3B5F; margin-bottom:2px;"),
+      shiny::h4("Laboratório de conceitos", style = "font-family:'Outfit',sans-serif; font-weight:700; color:#0F3B5F; margin-bottom:2px;"),
       shiny::p(style = "color:#495057; font-size:0.92rem; margin:0;", "Um ", shiny::strong("laboratório visual"), " para aprender fundamentos da estatística com situações artificiais. Nada daqui muda os seus dados nem vai ao Projeto R."),
       shiny::tags$hr(style = "margin:12px 0 10px;"), shiny::uiOutput(ns("conceito_ui"))
     )

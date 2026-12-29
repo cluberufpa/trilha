@@ -108,7 +108,7 @@ bases_replay <- function(dados_analise, base, reg_tratamentos = tratamentos) {
   if (!identical(base$origem_id, "dados_analise"))
     return(list(df = NULL, erros = list("origem" = "Origem inválida: uma base derivada não nasce de outra base derivada.")))
   if (!is.data.frame(dados_analise))
-    return(list(df = NULL, erros = list("origem" = "A Base Compartilhada não está disponível. Importe os dados em Importar Dados.")))
+    return(list(df = NULL, erros = list("origem" = "A Base Compartilhada não está disponível. Importe os dados em Importar dados.")))
   # Qualquer falha fica confinada a este ramo. O app e os ramos irmãos não caem.
   tryCatch(
     replay_pipeline(dados_analise, base$etapas %||% list(), reg = reg_tratamentos),
@@ -457,7 +457,7 @@ bases_resolver_analise <- function(chave, dados_analise, registros, cache,
   chave <- chave %||% "dados_analise"
   if (identical(chave, "dados_analise")) {
     if (!is.data.frame(dados_analise))
-      stop("A Base Compartilhada não está disponível. Importe os dados em Importar Dados.", call. = FALSE)
+      stop("A Base Compartilhada não está disponível. Importe os dados em Importar dados.", call. = FALSE)
     return(list(
       df = dados_analise,
       base_id = "dados_analise",

@@ -11,7 +11,7 @@ a `Coleta-desarrumada.xlsx`, em `ATIVIDADES/material_de_aula/planilha-desarrumad
 
 ## 1. Importar
 
-Em **Preparar Dados > Importar Dados**, envie a planilha.
+Em **Preparar dados > Importar dados**, envie a planilha.
 
 - [ ] "Linha dos nomes das colunas" já vem com **5**, e a prévia tem **52 linhas** e 11 colunas.
 - [ ] O quadro diz o que foi resolvido na leitura e traz os pontos para conferir. Um aluno entenderia o que fazer?
@@ -22,7 +22,7 @@ Abra a planilha no Excel, apague a última linha (Total), salve e envie de novo.
 
 ## 2. Preparar
 
-Em **Preparar Base Compartilhada**, um passo de cada vez, sempre com **Adicionar etapa do preparo**:
+Em **Preparar base compartilhada**, um passo de cada vez, sempre com **Adicionar etapa do preparo**:
 
 | Passo | Onde | Linhas depois |
 |---|---|---|
@@ -39,7 +39,7 @@ Em **Preparar Base Compartilhada**, um passo de cada vez, sempre com **Adicionar
 
 ## 3. Uma derivada e uma análise
 
-1. **Preparar Bases Derivadas**: "Só as pescadas", com Filtrar linhas em `especie`, mantendo as duas pescadas. Recalcule e finalize.
+1. **Preparar bases derivadas**: "Só as pescadas", com Filtrar linhas em `especie`, mantendo as duas pescadas. Recalcule e finalize.
 2. **ANOVA de um fator** na base compartilhada: `peso_g_7` por `especie`. Execute e adicione ao Projeto R.
 3. Volte à Base Compartilhada e desative uma etapa.
 
@@ -50,7 +50,7 @@ Ative a etapa outra vez, recalcule a derivada, execute a análise e atualize o r
 
 ## 4. Trocar de conjunto
 
-Em **Importar Dados**, escolha "Conjuntos de exemplo".
+Em **Importar dados**, escolha "Conjuntos de exemplo".
 
 - [ ] A tela avisa, lista o que se perde e oferece três saídas.
 - [ ] **Cancelar** deixa tudo como estava: arquivo, etapas, base e análise.

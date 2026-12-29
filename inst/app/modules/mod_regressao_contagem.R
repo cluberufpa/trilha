@@ -190,7 +190,7 @@ mod_regressao_contagem_server <- function(id, dados_rv) {
       x <- df[[preditor]]
       if (is.numeric(x)) return(helpText(
         "Preditor numérico: a razão de taxas é a mudança a cada unidade dele. Se os números forem",
-        "códigos de grupos, mude o tipo da coluna em Preparar Dados."))
+        "códigos de grupos, mude o tipo da coluna em Preparar dados."))
       niveis <- levels(droplevels(as.factor(x)))
       helpText(sprintf("%d categorias. A de referência é %s.", length(niveis), niveis[1]))
     })

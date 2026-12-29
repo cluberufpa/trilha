@@ -10,7 +10,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),asse
   try{
    const p=browser.pages()[0];p.setDefaultTimeout(90000);
    await p.goto(process.env.TRILHA_TEST_URL||'http://127.0.0.1:4639');
-   if(!process.env.TRILHA_TEST_ISOLADO){await p.locator('#main_navbar.shiny-bound-input').waitFor();await p.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua Pesquisa'}).click();await p.locator('.trilha-flyout-item').filter({hasText:'Monitoramento'}).click();}
+   if(!process.env.TRILHA_TEST_ISOLADO){await p.locator('#main_navbar.shiny-bound-input').waitFor();await p.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'}).click();await p.locator('.trilha-flyout-item').filter({hasText:'Monitoramento'}).click();}
    const root=p.locator('[data-obs-delineamento="monitoramento"]');await root.waitFor();
    const tab=async(name)=>{await root.locator('a[role=tab]:visible').filter({hasText:new RegExp('^\\s*'+name+'\\s*$')}).last().click();await p.waitForTimeout(400);};
    await tab('Definições');await tab('Sistema e pontos');

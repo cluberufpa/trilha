@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.TRILHA_PLAYWRIGHT||'C:/Users/evaldoms/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const out='outputs/metodologia-fontes-20';fs.mkdirSync(out,{recursive:true});
-const cases=[['dic','DIC','DIC (Inteiramente Casualizado)'],['dbc','DBC','DBC (Blocos Casualizados)'],['dql','DQL','DQL (Quadrado Latino)'],['fatorial','fatorial','Fatorial (em DIC)'],['fatorial_dbc','fatorial_dbc','Fatorial (em DBC)'],['split_plot','split_plot','Parcelas Subdivididas (Split-Plot)'],['dql','DQL','DQL (Quadrado Latino)','reversivel'],['dbc','DBC','DBC (Blocos Casualizados)','subamostras_tempo'],['fatorial_dbc','fatorial_dbc','Fatorial (em DBC)','quantitativo'],['split_plot','split_plot','Parcelas Subdivididas (Split-Plot)','tempo']];
+const cases=[['dic','DIC','DIC (inteiramente casualizado)'],['dbc','DBC','DBC (blocos casualizados)'],['dql','DQL','DQL (quadrado latino)'],['fatorial','fatorial','Fatorial (em DIC)'],['fatorial_dbc','fatorial_dbc','Fatorial (em DBC)'],['split_plot','split_plot','Parcelas subdivididas (split-plot)'],['dql','DQL','DQL (quadrado latino)','reversivel'],['dbc','DBC','DBC (blocos casualizados)','subamostras_tempo'],['fatorial_dbc','fatorial_dbc','Fatorial (em DBC)','quantitativo'],['split_plot','split_plot','Parcelas subdivididas (split-plot)','tempo']];
 (async()=>{
  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-proxy-server']});
  const filter=process.env.TRILHA_METODO_FONTES_CASOS?.split(','),reportFile=out+'/interface-medidas.json';

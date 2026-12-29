@@ -3,7 +3,7 @@
 # O módulo segue o contrato das telas que vão para o Projeto R:
 # Base Compartilhada/Base Derivada -> Executar -> Registrar -> Comunicação.
 #
-# Cada curva tem o seu painel no menu Regressão Não Linear, e a tela monta o
+# Cada curva tem o seu painel no menu Regressão não linear, e a tela monta o
 # texto da chamada de modelar_curva() com a mesma função do exportador
 # (exportacao_curva_clara_chamada()). Curva nova = uma entrada em
 # curva_telas, outra em exportacao_curva_clara_tipos e o painel no app.R.
@@ -115,8 +115,8 @@ curva_telas <- list(
       "No grau 2, a curva tem um ponto de máximo ou de mínimo. Ele só aparece nas frases quando o seu intervalo cabe na faixa medida.",
       "Os coeficientes não têm um sentido biológico próprio, como o Linf ou o b da potência. Leia a forma da curva.",
       "Fora da faixa medida, a curva sobe ou desce sem parar: não a prolongue.",
-      "Experimento com repetições em cada dose: Testes Paramétricos, Doses (polinômios ortogonais). O erro vem das repetições, e por isso se sabe se a curva basta.",
-      "Dois preditores numéricos ao mesmo tempo, como temperatura e salinidade: Regressões Lineares e MLG, Superfície de Resposta.")
+      "Experimento com repetições em cada dose: Testes paramétricos, Doses (polinômios ortogonais). O erro vem das repetições, e por isso se sabe se a curva basta.",
+      "Dois preditores numéricos ao mesmo tempo, como temperatura e salinidade: Correlação e regressões, Superfície de resposta.")
   )
 )
 

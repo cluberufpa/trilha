@@ -66,7 +66,7 @@ obtido <- stats::setNames(vapply(percursos, function(p) estado_escolha_delineame
 stopifnot(setequal(names(obtido), names(esperado)), identical(obtido[names(esperado)], esperado))
 # Ninguém chega ao fim sem delineamento, sem tela no menu e sem análise indicada.
 app <- paste(readLines("inst/app/app.R", encoding = "UTF-8", warn = FALSE), collapse = "\n")
-observacionais <- c("Transversal comparativo", "Longitudinal Comparativo", "Estudo de gradiente", "Estudos de impacto")
+observacionais <- c("Transversal comparativo", "Longitudinal comparativo", "Estudo de gradiente", "Estudos de impacto")
 fonte_obs <- paste(readLines("inst/app/modules/mod_planejamento_observacional.R", encoding = "UTF-8", warn = FALSE), collapse = "\n")
 for (id in names(resultados)) {
   fonte <- if (resultados[[id]]$alvo %in% observacionais) fonte_obs else app

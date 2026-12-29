@@ -58,7 +58,7 @@ tendencia_pontos_padrao <- function(colunas) {
 # outras conferências são da própria ClaRa, que explica cada uma.
 tendencia_validar <- function(df, p) {
   if (!length(tendencia_colunas(df, "data"))) return(paste(
-    "A base não tem nenhuma coluna de data. Se a data está guardada como texto, mude o tipo dela em Preparar Dados.",
+    "A base não tem nenhuma coluna de data. Se a data está guardada como texto, mude o tipo dela em Preparar dados.",
     "Se o ano e o mês estão em colunas separadas, monte no Excel uma coluna com o primeiro dia de cada mês e importe de novo."))
   if (!nzchar(p$resposta) || !nzchar(p$data)) return("Escolha a resposta e a data.")
   escolhidas <- c(p$resposta, p$data, p$pontos)
@@ -75,7 +75,7 @@ tendencia_aviso_ui <- function(x, coluna) {
   if (!de_tempo) return(NULL)
   div(class = "alert alert-info py-2 small mb-2", icon("clock"), " ",
       sprintf("%s é tempo. Se a base é um acompanhamento, com medidas mês a mês, use ", coluna),
-      strong("Regressões Lineares e MLG, Tendência no tempo", .noWS = "after"),
+      strong("Correlação e regressões, Tendência no tempo", .noWS = "after"),
       ": ela desconta a época do ano e sabe que meses vizinhos se parecem.")
 }
 
@@ -136,7 +136,7 @@ mod_tendencia_ui <- function(id) {
           strong("Quando não é o caso"),
           tags$ul(style = "padding-left:16px; margin:4px 0 0 0;",
             tags$li("Muitos animais ou tanques medidos em poucas ocasiões: ANOVA de medidas repetidas."),
-            tags$li("Crescimento com a idade: Regressão Não Linear."),
+            tags$li("Crescimento com a idade: Regressão não linear."),
             tags$li("Uma medida por ano: a tela não atende, porque não há época do ano a descontar."),
             tags$li("Prever os próximos meses: esta análise não faz previsão."),
             tags$li("Testar se uma covariável, como a chuva, explica a série: a Trilha ainda não faz."))))

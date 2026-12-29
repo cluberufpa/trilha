@@ -18,9 +18,9 @@ stopifnot(all(grepl("Ver o código R", html, fixed = TRUE)))
 
 # Exploração e visualização formam um só menu, com dois grupos, antes das frequências.
 codigo_app <- paste(readLines("app.R", encoding = "UTF-8"), collapse = "\n")
-pos_explorar <- regexpr('title = HTML("Explorar e<br>Visualizar")', codigo_app, fixed = TRUE)[[1]]
+pos_explorar <- regexpr('title = HTML("Explorar e<br>visualizar")', codigo_app, fixed = TRUE)[[1]]
 pos_visual <- regexpr('"Visualizando os dados"', codigo_app, fixed = TRUE)[[1]]
-pos_frequencias <- regexpr('title = HTML("Frequências<br>e Proporções")', codigo_app, fixed = TRUE)[[1]]
+pos_frequencias <- regexpr('title = HTML("Frequências<br>e proporções")', codigo_app, fixed = TRUE)[[1]]
 stopifnot(pos_explorar > 0, pos_visual > pos_explorar, pos_frequencias > pos_visual)
 
 cat("OK: coleção visual, reescalonamento e posição do menu validados.\n")

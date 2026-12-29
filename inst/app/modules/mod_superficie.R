@@ -99,8 +99,8 @@ mod_superficie_ui <- function(id) {
           p(class = "mb-2", "Com os valores sorteados, a superfície ajuda a escolher uma combinação, que ainda se confirma com um novo ensaio. Com dados de campo, ela descreve onde a resposta foi maior, e não o que aconteceria se alguém mudasse os preditores."),
           strong("Quando não é o caso"),
           tags$ul(style = "padding-left:16px; margin:4px 0 0 0;",
-            tags$li("Um preditor só: Regressão Não Linear, Polinomial."),
-            tags$li("Mais de dois preditores, ou preditores de categorias: Linear Múltipla."),
+            tags$li("Um preditor só: Regressão não linear, Polinomial."),
+            tags$li("Mais de dois preditores, ou preditores de categorias: Linear múltipla."),
             tags$li("Dois tratamentos com só dois níveis, ou de categorias: ANOVA fatorial."),
             tags$li("Vários peixes do mesmo tanque: as linhas não são independentes, e o p sai pequeno demais. Use a média de cada tanque."))))
     )

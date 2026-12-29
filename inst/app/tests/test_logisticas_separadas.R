@@ -10,7 +10,7 @@ html_binaria <- htmltools::renderTags(
 )$html
 
 stopifnot(
-  grepl("Configuração — Regressão Logística Binária", html_binaria, fixed = TRUE),
+  grepl("Configuração — Regressão Logística binária", html_binaria, fixed = TRUE),
   grepl("Evento (a categoria que vale 1)", html_binaria, fixed = TRUE),
   grepl("Figura", html_binaria, fixed = TRUE),
   grepl('value="0.25"', html_binaria, fixed = TRUE),
@@ -30,7 +30,7 @@ stopifnot(
 
 codigo_app <- paste(readLines("app.R", encoding = "UTF-8"), collapse = "\n")
 stopifnot(
-  grepl('title = "Logística Binária"', codigo_app, fixed = TRUE),
+  grepl('title = "Logística binária"', codigo_app, fixed = TRUE),
   grepl('mod_logistica_ui("logistic_regression")', codigo_app, fixed = TRUE),
   grepl('mod_logistica_server("logistic_regression"', codigo_app, fixed = TRUE),
   !grepl("is_logistic", codigo_app, fixed = TRUE),

@@ -52,7 +52,7 @@ logistica_validar <- function(df, p) {
     "A resposta '", p$resposta, "' tem ", length(categorias), " categoria(s) (",
     paste(utils::head(categorias, 6), collapse = ", "), if (length(categorias) > 6) ", ..." else "",
     "); a regressão logística usa duas. Para deixar só duas, filtre as outras numa base ",
-    "derivada (Preparar Dados > Preparar Bases Derivadas) e escolha-a acima."))
+    "derivada (Preparar dados > Preparar bases derivadas) e escolha-a acima."))
   if (!is.element(p$evento, categorias)) return("Escolha o evento: a categoria da resposta que vale 1.")
   if (!length(p$probabilidades)) return("Escolha pelo menos um ponto da curva (50%, por exemplo).")
   if (!nzchar(p$nome_pontos)) return("Dê uma letra aos pontos da curva, como L (L50) ou X (X50).")
@@ -68,7 +68,7 @@ mod_logistica_ui <- function(id) {
       div(
         card(
           fill = FALSE,
-          card_header("Configuração — Regressão Logística Binária"),
+          card_header("Configuração — Regressão Logística binária"),
           card_body(
             style = "padding: 12px 15px;",
             selectInput(ns("var_y"), "Resposta (duas categorias):", choices = NULL),

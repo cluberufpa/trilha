@@ -8,9 +8,9 @@ registros_teste <- shiny::reactiveVal(execucoes_vazio())
 contador_teste <- shiny::reactiveVal(0L)
 num <- names(abalone_adultos)[vapply(abalone_adultos, is.numeric, logical(1))]
 # Os títulos confirmam o percurso por perguntas da interface reformulada.
-titulos <- c(explorar = "Explorar Dataset", descrever = "Conhecer as Variáveis",
-             relacoes = "Encontrar Relações", pressupostos = "Avaliar Pressupostos",
-             transformar = "Transformar Variáveis")
+titulos <- c(explorar = "Explorar os dados", descrever = "Conhecer as variáveis",
+             relacoes = "Encontrar relações", pressupostos = "Avaliar pressupostos",
+             transformar = "Transformar variáveis")
 stopifnot(identical(names(descricao_catalogo()), names(titulos)),
           identical(unname(descricao_catalogo()$explorar), "panorama"),
           identical(unname(descricao_catalogo()$descrever), "retrato"),

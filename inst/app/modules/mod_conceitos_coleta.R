@@ -6,9 +6,9 @@ source(if (file.exists(file.path("modules", "conceitos_planejamento.R"))) file.p
 # Os atalhos apenas navegam: não alteram dados ou o planejamento preenchido.
 
 destinos_caminho_pesquisa <- function() c(
-  importar = "Importar Dados", preparar = "Preparar Base Compartilhada",
-  explorar = "Explorar Dataset", pressupostos = "Avaliar Pressupostos",
-  comunicacao = "Projeto de Comunicação"
+  importar = "Importar dados", preparar = "Preparar base compartilhada",
+  explorar = "Explorar os dados", pressupostos = "Avaliar pressupostos",
+  comunicacao = "Montar o Projeto R"
 )
 
 etapas_caminho_pesquisa <- function() {

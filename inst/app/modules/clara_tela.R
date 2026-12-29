@@ -12,7 +12,7 @@
 # ANCOVA, teste t (as três formas), regressão linear (uma reta ou uma por
 # grupo; simples e múltipla), superfície de resposta, doses, tendência no tempo, correlação, ANOVA com subamostras,
 # parcelas subdivididas, variâncias (uma e duas), contagens,
-# curvas (as seis de modelar_curva()), PCA, agrupamentos, PCoA e NMDS, PERMANOVA, "Descobrindo o Modelo", logística,
+# curvas (as seis de modelar_curva()), PCA, agrupamentos, PCoA e NMDS, PERMANOVA, "Comparar curvas", logística,
 # proporções, medianas (Mann-Whitney, Kruskal-Wallis e Wilcoxon pareado) e a
 # descritiva, que não faz teste.
 
@@ -29,8 +29,8 @@ clara_tela_avaliar <- function(chamada, objetos) {
 clara_tela_rodar <- function(chamada, df, parametros = NULL, ..., efeito = TRUE, casas = 2) {
   resultado <- tryCatch(clara_tela_avaliar(chamada, list(base = df)), error = function(e) {
     # A ClaRa diz o problema; o caminho na Trilha é este.
-    if (!grepl("hífen|hífens", conditionMessage(e))) stop(e)
-    stop(paste(conditionMessage(e), "Na Trilha: Preparar Base Compartilhada > Limpeza > Padronizar texto > Trocar hífen por espaço; depois, execute de novo."), call. = FALSE)
+    if (!grepl("traço entre espaços", conditionMessage(e))) stop(e)
+    stop(paste(conditionMessage(e), "Na Trilha: Preparar base compartilhada > Limpeza > Padronizar texto > Trocar hífen por espaço; depois, execute de novo."), call. = FALSE)
   })
   c(list(
     parametros = parametros,

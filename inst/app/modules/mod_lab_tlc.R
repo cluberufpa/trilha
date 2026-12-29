@@ -1,4 +1,4 @@
-# Laboratório de Conceitos — Teorema do Limite Central
+# Laboratório de conceitos — Teorema do limite central
 # -----------------------------------------------------
 # Este visualizador é autocontido: ele simula populações simples e mostra como
 # a distribuição das médias amostrais muda quando aumentamos o tamanho da amostra.
@@ -115,7 +115,7 @@ mod_lab_tlc_server <- function(id) {
           subtitle = sprintf("%d amostras de tamanho n = %d, vindas de uma população %s", sim$repeticoes, sim$n, sim$populacao),
           x = "Média amostral",
           y = "Densidade",
-          caption = paste0("Histograma: médias observadas. Linha coral: normal prevista pelo Teorema do Limite Central.\nBarra preta: ", nome_barra, ".")
+          caption = paste0("Histograma: médias observadas. Linha coral: normal prevista pelo Teorema do limite central.\nBarra preta: ", nome_barra, ".")
         ) +
         ggplot2::theme_minimal(base_size = 13) +
         ggplot2::theme(

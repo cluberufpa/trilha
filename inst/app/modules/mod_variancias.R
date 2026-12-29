@@ -143,7 +143,7 @@ mod_variancias_ui <- function(id, tipo) {
             tags$li(if (uma) "O qui-quadrado depende muito da distribuição normal, mesmo com muitos dados. Sem ela, vale o método de Bonett." else
               "O teste F depende muito da distribuição normal, mesmo com muitos dados. Sem ela, vale o Levene centrado na mediana, com o intervalo de Bonett."),
             tags$li("O teste se faz com a variância, mas leia o desvio padrão (DP): ele está na unidade da medida."),
-            if (!uma) tags$li("Médias muito diferentes? O DP costuma crescer com a média. O coeficiente de variação (CV) compara a variação relativa; só vale em medidas que começam do zero, como peso e comprimento. Para testá-la, crie o logaritmo da resposta em Preparar Dados e compare a variância dele."),
+            if (!uma) tags$li("Médias muito diferentes? O DP costuma crescer com a média. O coeficiente de variação (CV) compara a variação relativa; só vale em medidas que começam do zero, como peso e comprimento. Para testá-la, crie o logaritmo da resposta em Preparar dados e compare a variância dele."),
             tags$li("Não achar evidência não prova que a variação é igual. O intervalo mostra que diferenças ainda são compatíveis com os dados."),
             tags$li("Um valor extremo sozinho aumenta o DP. Confira os pontos na figura."))
         )

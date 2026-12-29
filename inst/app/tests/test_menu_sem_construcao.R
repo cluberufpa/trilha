@@ -33,7 +33,7 @@ testServer(mod_laboratorio_server, {
 
 # Nenhum cabeçalho de grupo ficou sem item, e o menu dos mapas só tem os dois prontos.
 app <- paste(readLines("app.R", encoding = "UTF-8", warn = FALSE), collapse = "\n")
-mapas <- sub("(?s).*title = HTML\\(\"Mapear e<br>Analisar\"\\)(.*?)\"Comunicar\".*", "\\1", app, perl = TRUE)
+mapas <- sub("(?s).*title = HTML\\(\"Mapear e<br>analisar\"\\)(.*?)\"Comunicar\".*", "\\1", app, perl = TRUE)
 stopifnot(nchar(mapas) < 2000, grepl("Coroplético", mapas), grepl("Bolhas proporcionais", mapas),
   !grepl("mapas_em_preparacao|Densidade|Analisando o espaço", mapas),
   grepl("mapas_itens_guardados <- function", app, fixed = TRUE))

@@ -47,8 +47,8 @@ stopifnot(
 codigo_app <- paste(readLines("app.R", encoding = "UTF-8"), collapse = "\n")
 ordem <- vapply(c(
   "Teste t de Student", "ANOVA de um fator", "ANOVA de medidas repetidas",
-  "ANOVA fatorial, DBC e DQL", "ANCOVA (Análise de Covariância)",
-  "Qui-quadrado para variância", "Teste F para duas variâncias"
+  "ANOVA fatorial, DBC e DQL", "ANCOVA (análise de covariância)",
+  "Uma variância", "Comparar duas variâncias"
 ), function(rotulo) regexpr(rotulo, codigo_app, fixed = TRUE)[1], numeric(1))
 stopifnot(all(ordem > 0), all(diff(ordem) > 0),
           grepl("Qui-quadrado de independência", codigo_app, fixed = TRUE))

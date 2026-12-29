@@ -339,7 +339,6 @@ montar_config <- function(inicio, fim, frequencia, horario, hora_real,
   # O calendário vem da função pura de datas.
   datas <- datas_da_serie(inicio, fim, frequencia)
   # Locais sem nome digitado ganham um rótulo numerado, para a tabela nunca ficar sem coluna.
-  # Sem hífen: as comparações entre grupos não o aceitam ("Praia-Norte" vira "Praia Norte").
   locais <- vapply(locais_raw, function(x) paste(planejamento_niveis(x), collapse = ", "), character(1), USE.NAMES = FALSE)
   locais <- ifelse(nzchar(locais), locais, paste("Ponto", seq_along(locais)))
   # Só entram as medidas com nome preenchido; linha vazia é ignorada, sem erro.
@@ -968,7 +967,7 @@ mod_monitoramento_ui <- function(id) {
                 shiny::uiOutput(ns("ui_locais")),
                 shiny::conditionalPanel(sprintf("input['%s'] == 'paralelas'", ns("estrutura_espacial")),
                   shiny::actionButton(ns("add_local"), "+ ponto", class = "btn-sm btn-outline-primary")),
-                shiny::p(class = "small", "Todos os pontos pertencem ao mesmo sistema ou região. No nome do ponto, o hífen vira espaço: a comparação entre grupos não o aceita.")))),
+                shiny::p(class = "small", "Todos os pontos pertencem ao mesmo sistema ou região.")))),
           bslib::nav_panel("Calendário de campanhas", value = "Tempo e calendário",
             shiny::div(class = "mon-definicoes",
               shiny::div(class = "mon-card",
@@ -1121,7 +1120,7 @@ mod_monitoramento_ui <- function(id) {
               shiny::div(class = "d-flex flex-wrap gap-2",
                 shiny::downloadButton(ns("baixar_excel"), "Planilha Excel (.xlsx)", class = "btn-success"),
                 shiny::downloadButton(ns("baixar_word"), "Planejamento Word (.docx)", class = "btn-primary mon-download-word")),
-              shiny::p(class = "small text-muted mt-2", "Preencha a planilha durante as coletas, na aba dados: a resposta, a data efetiva e as ocorrências. Depois, envie o mesmo arquivo em Importar Dados.")))))
+              shiny::p(class = "small text-muted mt-2", "Preencha a planilha durante as coletas, na aba dados: a resposta, a data efetiva e as ocorrências. Depois, envie o mesmo arquivo em Importar dados.")))))
     )
   )
 }

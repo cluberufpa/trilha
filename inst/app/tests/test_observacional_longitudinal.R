@@ -1,5 +1,5 @@
 # Executar a partir de TRILHA/inst/app.
-# Desvio do delineamento Longitudinal Comparativo: o formulário ganha os
+# Desvio do delineamento Longitudinal comparativo: o formulário ganha os
 # momentos e o identificador da unidade repetida; a ficha grava o eixo do
 # tempo; os demais observacionais seguem como antes.
 library(shiny)
@@ -26,7 +26,7 @@ testServer(mod_planejamento_observacional_server,
   f <- ficha()
   stopifnot(
     identical(f$tipo, "longitudinal"),
-    identical(f$origem, "Planejamento observacional — Longitudinal Comparativo"),
+    identical(f$origem, "Planejamento observacional — Longitudinal comparativo"),
     identical(f$eixos$tempo$nomes, c("0", "30", "60 dias")),
     f$eixos$tempo$niveis == 3L,
     identical(f$eixos$grupos$nomes, c("Fêmeas", "Machos")),

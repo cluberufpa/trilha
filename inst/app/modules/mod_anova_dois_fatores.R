@@ -455,7 +455,7 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
         if (isTRUE(m$dql_por_celula > 1)) sprintf(paste(
           "Há até %d observações em cada célula do quadrado (linha × coluna), e o DQL usa uma parcela por célula.",
           "Se elas são subamostras da mesma parcela (os peixes de um tanque, as medidas de um animal), os p-valores ficam pequenos demais.",
-          "Resuma cada célula pela média em Preparar Dados > Preparar Bases Derivadas > Agrupar e sumarizar (agrupe por linha, coluna e tratamento)",
+          "Resuma cada célula pela média em Preparar dados > Preparar bases derivadas > Agrupar e sumarizar (agrupe por linha, coluna e tratamento)",
           "e escolha essa base em \"Base utilizada\"."), m$dql_por_celula) else
           "O quadrado não está completo (algum tratamento falta ou se repete numa linha ou coluna). O modelo roda com médias ajustadas, mas registre essa limitação."
       } else {

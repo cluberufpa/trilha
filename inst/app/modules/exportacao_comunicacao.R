@@ -1,4 +1,4 @@
-# Exportação da Comunicação de Resultados — o Projeto R
+# Exportação da Comunicação de resultados — o Projeto R
 # -----------------------------------------------------------------------------
 # O manifesto editorial escolhe o que entra no relatório. O registro central de
 # execuções, por sua vez, sempre é preservado integralmente no Projeto R.
@@ -72,7 +72,7 @@ exportacao_validar_manifesto <- function(manifesto, exigir_word = FALSE) {
       mensagens,
       sprintf(
         paste("Atualize as execuções que usam dados que mudaram: %s. Abra a tela de cada uma, clique em Executar análise e",
-          "depois em Atualizar Resultado Anterior. Se ela usa uma base derivada, antes recalcule e finalize a base em Preparar Bases Derivadas."),
+          "depois em Atualizar Resultado Anterior. Se ela usa uma base derivada, antes recalcule e finalize a base em Preparar bases derivadas."),
         paste(desatualizadas, collapse = ", ")
       )
     )
@@ -437,7 +437,7 @@ exportacao_preparo_anova <- function(manifesto, import_info = list(), pipeline =
   # O projeto parte da planilha e da receita, sem fotografia da base.
   if (is.null(sequencia)) stop(paste(
     "A reorganização da base foi feita numa versão antiga da Trilha, que não guardava os passos.",
-    "Refaça-a em Preparar Dados e execute as análises de novo."), call. = FALSE)
+    "Refaça-a em Preparar dados e execute as análises de novo."), call. = FALSE)
   linhas <- c(linhas, if (length(sequencia)) c("library(dplyr)", "library(tidyr)", sequencia))
   linhas <- exportacao_encadear_preparo(
     c(linhas, etapas_codigo(pipeline), "base_compartilhada <- dados"),
@@ -3780,7 +3780,7 @@ exportacao_descricao_clara_marcadores_readme <- function(item, nome_projeto, imp
 }
 
 # ---- Regressão logística em ClaRa ------------------------------------------
-# A rota ClaRa da tela da Logística Binária (tipo regressao_logistica):
+# A rota ClaRa da tela da Logística binária (tipo regressao_logistica):
 # prever_ocorrencia() (ClaRa 0.22.0), com a curva da probabilidade do evento
 # em função de um preditor numérico, a razão de chances e os pontos da curva
 # (o L50 da maturação). O evento, a categoria da resposta que vale 1, vai
@@ -4216,7 +4216,7 @@ exportacao_contagem_clara_marcadores_readme <- function(item, nome_projeto, impo
 }
 
 # ---- Regressão linear múltipla em ClaRa ----------------------------------------
-# A rota ClaRa da tela "Linear Múltipla" (tipo regressao_multipla):
+# A rota ClaRa da tela "Linear múltipla" (tipo regressao_multipla):
 # modelar_resposta() (ClaRa 0.41.0), com os preditores que o pesquisador marcou
 # e a categoria de referência sempre escrita. A figura principal é
 # grafico_dispersao(), com um painel por preditor numérico. As decisões estão
@@ -7991,7 +7991,7 @@ exportacao_conferir_etapas <- function(dados_brutos, pipeline = list(), base_ext
   if (!length(erros)) return(invisible(TRUE))
   i <- as.integer(names(erros)[1])
   stop(sprintf(paste("A etapa %d da Base Compartilhada (%s) tem um erro: %s",
-    "Corrija, desative ou remova essa etapa em Preparar Base Compartilhada e gere o projeto de novo."),
+    "Corrija, desative ou remova essa etapa em Preparar base compartilhada e gere o projeto de novo."),
     i, tratamentos[[pipeline[[i]]$tipo]]$rotulo(pipeline[[i]]$params), sub("[. ]*$", ".", erros[[1]])), call. = FALSE)
 }
 

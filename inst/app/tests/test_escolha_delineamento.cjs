@@ -56,7 +56,7 @@ const cases=process.argv[4] ? JSON.parse(process.argv[4]) : [[1606,900,1],[1366,
    const direct=guide.getByRole('button',{name:'Abrir Transversal comparativo',exact:true});
    await direct.focus(); await p.keyboard.press('Enter');
    await p.waitForFunction(()=>document.querySelector('#main_navbar a.active[data-value="Transversal comparativo"]'),null,{timeout:90000});
-   await p.locator('#main_navbar > li.dropdown > a').filter({hasText:'Planejando sua Pesquisa'}).click();
+   await p.locator('#main_navbar > li.dropdown > a').filter({hasText:'Planejando sua pesquisa'}).click();
    await p.locator('.trilha-flyout-item').filter({hasText:'Conceitos antes da coleta'}).click();
    await guide.locator('[data-escolha-no=inicio]').first().waitFor();
    assert.equal(await guide.locator('.escolha-passos button').count(),0);

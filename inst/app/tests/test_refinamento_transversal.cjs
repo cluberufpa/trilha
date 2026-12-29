@@ -56,7 +56,7 @@ async function check(zoom, width=1462) {
     await page.locator('#main_navbar.shiny-bound-input').waitFor();
     await page.evaluate(()=>document.fonts.ready);
     assert.ok(Math.abs(await page.evaluate(()=>devicePixelRatio)-zoom)<.001,'Zoom nativo do navegador');
-    await page.locator('#main_navbar > li.dropdown > a').filter({hasText:'Planejando sua Pesquisa'}).click();
+    await page.locator('#main_navbar > li.dropdown > a').filter({hasText:'Planejando sua pesquisa'}).click();
     await page.locator('.trilha-flyout-item').filter({hasText:'Transversal comparativo'}).click();
     await field('transversal_compara').waitFor({timeout:120000});
     assert.deepEqual((await main.locator(':scope > li > a').allTextContents()).map(t=>t.trim()),['Tipo','Definições','Desenho','Tabelas de coleta','Resumo']);

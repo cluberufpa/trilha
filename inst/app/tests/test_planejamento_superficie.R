@@ -5,7 +5,7 @@ if (!file.exists("app.R")) setwd("inst/app")
 source("app.R", encoding = "UTF-8")
 source("modules/planejamento_superficie.R", encoding = "UTF-8")
 
-# ---- Nenhuma função daqui tem o nome de outra: a tela de análise Superfície de Resposta usa superficie_*
+# ---- Nenhuma função daqui tem o nome de outra: a tela de análise Superfície de resposta usa superficie_*
 definidas <- function(f) { x <- readLines(f, encoding = "UTF-8", warn = FALSE); sub(" *<- *function.*", "", grep("^[A-Za-z_.]+ *<- *function", x, value = TRUE)) }
 arquivos <- list.files("modules", "[.]R$", full.names = TRUE)
 outras <- unlist(lapply(setdiff(arquivos, "modules/planejamento_superficie.R"), definidas))

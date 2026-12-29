@@ -7,7 +7,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  try {
  await page.goto(process.argv[2] || 'http://127.0.0.1:4636',{waitUntil:'domcontentloaded'});console.log('Página aberta');
  await page.locator('#main_navbar.shiny-bound-input').waitFor();
- await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua Pesquisa'}).click();
+ await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'}).click();
  await page.locator('.trilha-flyout-item').filter({hasText:'Transversal comparativo'}).click();
  const field=id=>page.locator('#obs_transversal_comparativo-'+id);
  await field('tipo_transversal').selectOption('tempo_fator');

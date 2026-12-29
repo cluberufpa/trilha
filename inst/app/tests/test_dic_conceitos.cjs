@@ -11,7 +11,7 @@ const full=process.argv.includes('--full-app'),out=path.resolve('outputs/dic-con
   const url=process.argv[2]||'http://127.0.0.1:4672',deadline=Date.now()+90000;
   for(;;){try{await page.goto(url,{waitUntil:'domcontentloaded'});break;}catch(e){if(!e.message.includes('ERR_CONNECTION_REFUSED')||Date.now()>deadline)throw e;await page.waitForTimeout(1000);}}
   await page.locator('#main_navbar.shiny-bound-input').waitFor();
-  if(full)await page.locator('#main_navbar a[data-value]').filter({hasText:'DIC (Inteiramente Casualizado)'}).first().evaluate(n=>n.click());
+  if(full)await page.locator('#main_navbar a[data-value]').filter({hasText:'DIC (inteiramente casualizado)'}).first().evaluate(n=>n.click());
   const root=page.locator('.exp-dic');await root.waitFor();
   // A navegação real do bslib pode colocar o ul diretamente no cartão.
   const support=root.locator('.exp-resultados ul.nav >li>a').filter({hasText:'Conceitos de apoio'});

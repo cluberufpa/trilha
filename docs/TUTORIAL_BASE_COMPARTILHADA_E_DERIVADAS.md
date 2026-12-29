@@ -20,7 +20,7 @@ uma dicotomização ou uma padronização.
 
 Cada porção tem sua própria receita. Alterá-la não muda a massa compartilhada
 nem as outras porções. Quando a receita está conferida, a análise leva essa
-preparação ao forno. A Comunicação de Resultados serve a pizza para compartilhar
+preparação ao forno. A Comunicação de resultados serve a pizza para compartilhar
 com outras pessoas — acompanhada da receita, do modo de preparo e do resultado,
 para que a ciência continue reprodutível.
 

@@ -68,7 +68,7 @@ async function checkZoom(zoom) {
       report.screens.push({ screen, ...result });
     }
 
-    await open('Planejando sua Pesquisa', 'Estudos de impacto');
+    await open('Planejando sua pesquisa', 'Estudos de impacto');
     const variant = page.locator('#obs_impacto-tipo_impacto');
     assert.equal(await variant.count(),1);
     assert.equal(await page.locator('.obs-impacto-alternativas svg').count(),3);
@@ -103,15 +103,15 @@ async function checkZoom(zoom) {
     await geometry('Impacto · Ficha e subabas');
     await capture('impacto-ficha');
 
-    for (const module of ['Transversal comparativo', 'Longitudinal Comparativo', 'Estudo de gradiente', 'Monitoramento']) {
-      await open('Planejando sua Pesquisa', module);
+    for (const module of ['Transversal comparativo', 'Longitudinal comparativo', 'Estudo de gradiente', 'Monitoramento']) {
+      await open('Planejando sua pesquisa', module);
       const panel = page.locator('.obs-estudio:visible, .mon-estudio:visible');
       await panel.getByRole('tab', { name: 'Tipo' }).waitFor({ state: 'visible' });
       await geometry(module + ' · Tipo');
       await panel.getByRole('tab', { name: 'Definições' }).click();
       await geometry(module + ' · Definições');
     }
-    await open('Planejando sua Pesquisa', 'Estudos de impacto');
+    await open('Planejando sua pesquisa', 'Estudos de impacto');
     await studio.getByRole('tab', { name: 'Definições' }).click();
     await studio.getByRole('tab', { name: 'Pergunta, sítios e respostas' }).click();
     assert.equal(await page.locator('#obs_impacto-area_A001_sitios').inputValue(), '4');

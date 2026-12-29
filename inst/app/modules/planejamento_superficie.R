@@ -86,7 +86,7 @@ planejar_sup_dicionario <- function(plano, colunas) {
   data.frame(nome_extenso = c(plano$fator_a_name, plano$fator_b_name), nome_reduzido = planejar_sup_colunas(plano, colunas),
     tipo = "Quantitativa contínua", papel = "Fator do experimento", unidade = c(plano$fator_a_unidade, plano$fator_b_unidade),
     faixa_ou_niveis = c(planejar_sup_lista(plano$fator_a_levels), planejar_sup_lista(plano$fator_b_levels)),
-    descricao = "Valor aplicado à unidade, definido pelo sorteio", guia_analise = "Preditor da Superfície de Resposta", stringsAsFactors = FALSE)
+    descricao = "Valor aplicado à unidade, definido pelo sorteio", guia_analise = "Preditor da Superfície de resposta", stringsAsFactors = FALSE)
 }
 
 # ---- A tela -------------------------------------------------------------------
@@ -228,7 +228,7 @@ planejar_sup_conceitos <- function() {
       "O ponto só se relata quando ele e a sua região de confiança estão dentro da faixa medida."),
     exemplo = "Se a melhor resposta estimada for a 27,8 °C e 35 % de proteína, com a região de confiança dentro da faixa, ela pode ser relatada e testada de novo.",
     cuidado = "Não leia os coeficientes um a um: o efeito de cada fator está em três termos.",
-    trilha = "Depois da coleta, use a tela Superfície de Resposta, com a falta de ajuste marcada."))
+    trilha = "Depois da coleta, use a tela Superfície de resposta, com a falta de ajuste marcada."))
   temas$modelo$figura <- shiny::div(class = "dic-conceito-modelo", shiny::div(class = "dic-conceito-equacao", role = "math", "y = β₀ + β₁x₁ + β₂x₂ + β₁₁x₁² + β₂₂x₂² + β₁₂x₁x₂ + ε"))
   for (nome in c("estrutura", "sorteio", "repeticoes")) temas[[nome]]$figura <- planejar_sup_esquema_ui()
   for (nome in c("estrutura", "sorteio", "repeticoes", "modelo")) temas[[nome]]$fonte <- fonte

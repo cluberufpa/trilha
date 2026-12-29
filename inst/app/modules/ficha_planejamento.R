@@ -279,7 +279,7 @@ ficha_dica_analise_ui <- function(ficha) {
   texto <- switch(sugerida,
     anova_um_fator = "com este desenho, os dados provavelmente pedirão uma ANOVA de um fator; se houver subamostras dentro de cada unidade (sub-pooling), uma ANOVA com subamostras.",
     anova_mista_subamostras = "com este desenho, os dados provavelmente pedirão uma ANOVA com subamostras: a réplica é a unidade, o teste usa a média de cada uma, e o modelo misto, com a unidade como efeito aleatório, confere.",
-    regressao_linear_simples = "com este desenho, os dados provavelmente pedirão uma regressão da resposta contra a variável do gradiente, começando pela reta; se a relação não for reta, procure a curva em Descobrindo o Modelo.",
+    regressao_linear_simples = "com este desenho, os dados provavelmente pedirão uma regressão da resposta contra a variável do gradiente, começando pela reta; se a relação não for reta, procure a curva em Comparar curvas.",
     paste0("com este desenho, os dados provavelmente pedirão: ", ficha_rotulo_analise(sugerida), ".")
   )
   shiny::div(class = "small mt-1", style = "color:#2E7D8F;",
@@ -291,13 +291,13 @@ ficha_dica_analise_ui <- function(ficha) {
 # A planilha de coleta sai como a importação espera: o que o aluno baixa,
 # preenche e importa não pode voltar com pontos a corrigir.
 
-# As comparações entre grupos não aceitam hífen: "Pescada-amarela" vira
-# "Pescada amarela" e "10-20" vira "10 a 20". O sinal de menos (-5) fica.
+# O nome fica como foi digitado, com hífen e tudo ("Pescada-amarela", "10-20").
+# Só o traço entre espaços perde os espaços ("A - B" vira "A-B"): a ClaRa o usa
+# para separar os dois grupos de uma comparação.
 planejamento_niveis <- function(texto) {
   x <- trimws(unlist(strsplit(if (length(texto)) as.character(texto) else "", ",", fixed = TRUE)))
   x <- x[nzchar(x)]
-  x <- gsub("([0-9])\\s*-\\s*(?=[0-9])", "\\1 a ", x, perl = TRUE)
-  gsub("(\\S)\\s*-\\s*(?=\\S)", "\\1 ", x, perl = TRUE)
+  gsub("(\\S)\\s+-\\s+(?=\\S)", "\\1-", x, perl = TRUE)
 }
 
 # Data vira data e número vira número; o resto fica como está. Um código com

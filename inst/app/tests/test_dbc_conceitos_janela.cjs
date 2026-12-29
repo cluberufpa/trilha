@@ -7,7 +7,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  const out='outputs/dbc-conceitos-janela',reports=[],errors=[];fs.mkdirSync(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
  try {
   const deadline=Date.now()+60000;for(;;){try{await page.goto(process.argv[2]||'http://127.0.0.1:4689',{waitUntil:'domcontentloaded'});break}catch(e){if(!e.message.includes('ERR_CONNECTION_REFUSED')||Date.now()>deadline)throw e;await page.waitForTimeout(1000)}}
-  await page.locator('#main_navbar.shiny-bound-input').waitFor();await page.locator('#main_navbar a[data-value]').filter({hasText:'DBC (Blocos Casualizados)'}).first().evaluate(e=>e.click());await page.keyboard.press('Escape');
+  await page.locator('#main_navbar.shiny-bound-input').waitFor();await page.locator('#main_navbar a[data-value]').filter({hasText:'DBC (blocos casualizados)'}).first().evaluate(e=>e.click());await page.keyboard.press('Escape');
   const root=page.locator('[data-experimental-tipo="DBC"]');await root.waitFor();const intro=root.locator('..').locator(':scope > .alert');
   assert.equal((await intro.innerText()).trim(),'Delineamento em blocos casualizados (DBC)');assert.equal(await intro.locator('br').count(),0);
   await page.locator('#experimental_dbc-dbc_factor_name').fill('Ração de teste');await page.locator('#experimental_dbc-seed').fill('43');

@@ -73,7 +73,7 @@ mod_seletor_base_analise_server <- function(id, dados_analise_rv, registro_bases
       if (!atual %in% unname(escolhas)) {
         if (!identical(atual, "dados_analise"))
           showNotification(
-            sprintf("%s voltou para a Base Compartilhada, porque a base escolhida deixou de estar pronta. Recalcule-a e finalize o preparo em Preparar Bases Derivadas.",
+            sprintf("%s voltou para a Base Compartilhada, porque a base escolhida deixou de estar pronta. Recalcule-a e finalize o preparo em Preparar bases derivadas.",
                     nome_analise),
             type = "warning", duration = 10
           )

@@ -12,15 +12,15 @@ planejamento_analise <- function(quando, telas = character(), nota = NULL) list(
 planejamento_analises <- function(plano, variante = NULL) {
   a <- planejamento_analise
   dois_fatores <- "ANOVA fatorial, DBC e DQL"
-  contagem <- a("A resposta é contagem", "Poisson e Binomial Negativa")
-  curva <- a("A resposta faz curva", "Descobrindo o Modelo")
+  contagem <- a("A resposta é contagem", "Poisson e binomial negativa")
+  curva <- a("A resposta faz curva", "Comparar curvas")
   sub <- a("Várias medidas dentro de cada unidade", "ANOVA com subamostras")
   um_fator <- list(
     a("Dois grupos", "Teste t de Student"), a("Três ou mais grupos", "ANOVA de um fator"),
     a("Medida muito assimétrica ou em notas", c("Mann-Whitney (2 grupos)", "Kruskal-Wallis (k grupos)")),
     a("A resposta é uma categoria", "Qui-quadrado de independência"), sub)
   dois_cruzados <- list(a("Dois fatores e a interação", dois_fatores),
-    a("Um fator e uma medida que acompanha a resposta, como o comprimento", "ANCOVA (Análise de Covariância)"))
+    a("Um fator e uma medida que acompanha a resposta, como o comprimento", "ANCOVA (análise de covariância)"))
   switch(plano,
     dic = list(a("Três ou mais tratamentos", "ANOVA de um fator"), a("Dois tratamentos", "Teste t de Student"),
       a("Os níveis são doses (números)", "Doses (polinômios ortogonais)"), sub, contagem),
@@ -28,10 +28,10 @@ planejamento_analises <- function(plano, variante = NULL) {
       a("Os níveis são doses (números)", "Doses (polinômios ortogonais)", "A tela aceita os blocos.")),
     dql = list(a("Comparar os tratamentos", dois_fatores, "Escolha “Quadrado latino (DQL)” na tela.")),
     fatorial = list(a("Dois fatores e a interação", dois_fatores),
-      a("Os dois fatores são números, com três ou mais níveis cada", "Superfície de Resposta")),
-    superficie = list(a("A combinação de melhor resposta", "Superfície de Resposta",
+      a("Os dois fatores são números, com três ou mais níveis cada", "Superfície de resposta")),
+    superficie = list(a("A combinação de melhor resposta", "Superfície de resposta",
         "Na tela, marque “As combinações repetidas são unidades separadas (testar a falta de ajuste)”: aqui, cada repetição é outra unidade."),
-      a("Vários indivíduos medidos em cada unidade", "Superfície de Resposta",
+      a("Vários indivíduos medidos em cada unidade", "Superfície de resposta",
         "Antes, calcule a média de cada unidade: uma linha por unidade. Os indivíduos da mesma unidade não são repetições.")),
     fatorial_dbc = list(a("Dois fatores, a interação e os blocos", dois_fatores, "Informe a coluna dos blocos.")),
     split_plot = list(a("Fator da parcela, fator da subparcela e interação", "Parcelas subdivididas")),
@@ -49,11 +49,11 @@ planejamento_analises <- function(plano, variante = NULL) {
         "Calcule esse valor antes. Se os grupos ocupam poucos sítios, use a ANOVA com subamostras, com o sítio como unidade."),
       a("Grupo × tempo num só modelo", character(), "A Trilha ainda não faz essa análise. Ela pede um modelo misto, ajustado no R.")),
     gradiente = switch(variante %||% "continuo",
-      categoria = list(a("Comparar as retas dos grupos", "Linear Simples", "Marque “Ajustar uma reta por grupo”."),
-        a("As retas são paralelas e interessa a diferença entre os grupos", "ANCOVA (Análise de Covariância)")),
-      dois_eixos = list(a("O efeito de um gradiente muda com o outro, ou há curva", "Superfície de Resposta"),
-        a("Os dois gradientes somam os seus efeitos", "Linear Múltipla")),
-      list(a("A relação é uma reta", "Linear Simples"), curva, contagem)),
+      categoria = list(a("Comparar as retas dos grupos", "Linear simples", "Marque “Ajustar uma reta por grupo”."),
+        a("As retas são paralelas e interessa a diferença entre os grupos", "ANCOVA (análise de covariância)")),
+      dois_eixos = list(a("O efeito de um gradiente muda com o outro, ou há curva", "Superfície de resposta"),
+        a("Os dois gradientes somam os seus efeitos", "Linear múltipla")),
+      list(a("A relação é uma reta", "Linear simples"), curva, contagem)),
     monitoramento = c(
       list(a("Ver a série inteira, antes de qualquer conta", "Linhas para eixo ordenado", "Ponha a data no eixo horizontal.")),
       switch(variante %||% "unica",
@@ -64,7 +64,7 @@ planejamento_analises <- function(plano, variante = NULL) {
       list(a("Saber se a resposta aumenta ou diminui ao longo do tempo", "Tendência no tempo", paste0(
         "A planilha preenchida entra direto: na tela, a data é data_prevista",
         if (identical(variante, "paralelas")) " e os pontos são a coluna local. O resultado é a tendência da média dos pontos, com a de cada um ao lado",
-        ". São precisos pelo menos três anos. Não use a Linear Simples no lugar: ela não desconta a época do ano e trata cada data como independente.")))),
+        ". São precisos pelo menos três anos. Não use a Linear simples no lugar: ela não desconta a época do ano e trata cada data como independente.")))),
     impacto = switch(variante %||% "baci",
       ba = list(a("Um valor antes e um depois em cada unidade", c("Teste t de Student", "Wilcoxon (pareado)"), "No teste t, escolha a forma pareada.")),
       ci = list(a("Uma resposta por área", "Teste t de Student"),
@@ -85,18 +85,18 @@ planejamento_id_experimental <- function(design_type) if (identical(design_type,
 
 # Em que menu está cada tela.
 planejamento_menus <- function() c(
-  "ANOVA de um fator" = "Testes Paramétricos", "Teste t de Student" = "Testes Paramétricos",
-  "Doses (polinômios ortogonais)" = "Testes Paramétricos", "ANOVA com subamostras" = "Testes Paramétricos",
-  "ANOVA de medidas repetidas" = "Testes Paramétricos", "ANOVA fatorial, DBC e DQL" = "Testes Paramétricos",
-  "Parcelas subdivididas" = "Testes Paramétricos", "ANCOVA (Análise de Covariância)" = "Testes Paramétricos",
-  "Mann-Whitney (2 grupos)" = "Testes Não Paramétricos", "Wilcoxon (pareado)" = "Testes Não Paramétricos",
-  "Kruskal-Wallis (k grupos)" = "Testes Não Paramétricos", "Friedman (k grupos pareados)" = "Testes Não Paramétricos",
-  "Qui-quadrado de independência" = "Frequências e Proporções",
-  "Linhas para eixo ordenado" = "Explorar e Visualizar", "Dispersão e tendência" = "Explorar e Visualizar",
-  "Linear Simples" = "Regressões Lineares e MLG", "Linear Múltipla" = "Regressões Lineares e MLG",
-  "Superfície de Resposta" = "Regressões Lineares e MLG", "Tendência no tempo" = "Regressões Lineares e MLG",
-  "Poisson e Binomial Negativa" = "Regressões Lineares e MLG",
-  "Descobrindo o Modelo" = "Regressão Não Linear", "PERMANOVA (várias respostas)" = "Estatística Multivariada")
+  "ANOVA de um fator" = "Testes paramétricos", "Teste t de Student" = "Testes paramétricos",
+  "Doses (polinômios ortogonais)" = "Testes paramétricos", "ANOVA com subamostras" = "Testes paramétricos",
+  "ANOVA de medidas repetidas" = "Testes paramétricos", "ANOVA fatorial, DBC e DQL" = "Testes paramétricos",
+  "Parcelas subdivididas" = "Testes paramétricos", "ANCOVA (análise de covariância)" = "Testes paramétricos",
+  "Mann-Whitney (2 grupos)" = "Testes não paramétricos", "Wilcoxon (pareado)" = "Testes não paramétricos",
+  "Kruskal-Wallis (k grupos)" = "Testes não paramétricos", "Friedman (k grupos pareados)" = "Testes não paramétricos",
+  "Qui-quadrado de independência" = "Frequências e proporções",
+  "Linhas para eixo ordenado" = "Explorar e visualizar", "Dispersão e tendência" = "Explorar e visualizar",
+  "Linear simples" = "Correlação e regressões", "Linear múltipla" = "Correlação e regressões",
+  "Superfície de resposta" = "Correlação e regressões", "Tendência no tempo" = "Correlação e regressões",
+  "Poisson e binomial negativa" = "Correlação e regressões",
+  "Comparar curvas" = "Regressão não linear", "PERMANOVA (várias respostas)" = "Estatística multivariada")
 
 # O quadro "Depois da coleta": as mesmas linhas em todas as telas.
 planejamento_analises_ui <- function(plano, variante = NULL) {

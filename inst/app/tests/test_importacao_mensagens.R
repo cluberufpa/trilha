@@ -38,7 +38,7 @@ excel <- planilha(coletas = as.data.frame(suja), notas = data.frame(x = "anotaç
 lx <- ler(excel)
 stopifnot(lx$info$linha_cabecalho == 3L, identical(names(lx$df)[6:7], c("Peso (g)...6", "Peso (g)...7")),
   is.na(lx$df[[7]][1]), is.na(lx$df[[7]][2]),
-  setequal(ids(lx), c("nomes_repetidos", "total", "data_invalida", "numero_texto", "zero", "grafias", "hifen", "duplicadas")))
+  setequal(ids(lx), c("nomes_repetidos", "total", "data_invalida", "numero_texto", "zero", "grafias", "duplicadas")))
 
 linhas <- apply(replace(suja, is.na(suja), ""), 1, function(v) paste(c(v, ""), collapse = ";"))
 lc <- ler(texto(linhas, "windows-1252"))
@@ -137,7 +137,7 @@ etapa <- list(list(tipo = "filtrar", params = list(), ativa = TRUE))
 stopifnot(is.null(importacao_aviso_mudanca()),
   is.null(importacao_aviso_mudanca(list(list(nome_amigavel = "Vazia", etapas = list())))),
   identical(importacao_aviso_mudanca(list(list(nome_amigavel = "Corvina", etapas = etapa)), list(list(titulo = "ANOVA do peso"))),
-    paste("A Base Compartilhada mudou. Recalcule em Preparar Bases Derivadas: Corvina.",
+    paste("A Base Compartilhada mudou. Recalcule em Preparar bases derivadas: Corvina.",
       "Depois, execute de novo e atualize: ANOVA do peso.")))
 unlink(pasta, recursive = TRUE)
 cat("OK - importação: planilha suja, mensagens e troca de conjunto\n")

@@ -15,7 +15,7 @@ function validRecord(r){
 }
 const designs=[
  {menu:'Transversal comparativo',id:'obs_transversal_comparativo',input:'tipo_transversal',variants:['um_fator','dois_fatores','sitios_categorias','tempo_fator']},
- {menu:'Longitudinal Comparativo',id:'obs_longitudinal',variants:['longitudinal']},
+ {menu:'Longitudinal comparativo',id:'obs_longitudinal',variants:['longitudinal']},
  {menu:'Estudo de gradiente',id:'obs_gradiente',input:'tipo_gradiente',variants:['continuo','dois_eixos','faixas']},
  {menu:'Estudos de impacto',id:'obs_impacto',input:'tipo_impacto',variants:['ci','ba','baci']},
  {menu:'Monitoramento',id:'monitoramento',nav:'abas',variants:['mensal','diaria','semanal','quinzenal']}
@@ -69,7 +69,7 @@ async function run(zoom){
    if(process.argv.includes('--resume')&&design.variants.every(v=>results.some(r=>r.name===design.id+' / '+v+' / Resumo'&&validRecord(r)))&&results.some(r=>r.name===design.id+' / sidebar alternada'&&validRecord(r))){
     console.log(Math.round(zoom*100)+'% '+design.id+' completo já verificado');continue;
    }
-   await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua Pesquisa'}).click();await page.locator('.trilha-flyout-item').filter({hasText:design.menu}).click();await idle();
+   await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'}).click();await page.locator('.trilha-flyout-item').filter({hasText:design.menu}).click();await idle();
    const root=page.locator('.obs-layout-global:visible');
    for(const variant of (audit?design.variants.slice(0,1):design.variants)){
     if(process.argv.includes('--resume')&&results.some(r=>r.name===design.id+' / '+variant+' / Resumo'&&validRecord(r))){
@@ -149,8 +149,8 @@ async function run(zoom){
    }
   }
   if(process.argv.includes('--only-monitoramento')){
-   for(const [menu,id] of [['Transversal comparativo','obs_transversal_comparativo'],['Longitudinal Comparativo','obs_longitudinal'],['Estudo de gradiente','obs_gradiente'],['Estudos de impacto','obs_impacto']]){
-    await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua Pesquisa'}).click();
+   for(const [menu,id] of [['Transversal comparativo','obs_transversal_comparativo'],['Longitudinal comparativo','obs_longitudinal'],['Estudo de gradiente','obs_gradiente'],['Estudos de impacto','obs_impacto']]){
+    await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'}).click();
     await page.locator('.trilha-flyout-item').filter({hasText:menu}).click();
     await page.locator('#'+id+'-etapas >li >a').filter({hasText:'Tipo'}).click();await idle();
     if(id==='obs_transversal_comparativo')await page.locator('#'+id+'-variante_esquema figure >svg:visible').waitFor();

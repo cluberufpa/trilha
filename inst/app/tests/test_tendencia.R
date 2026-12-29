@@ -95,7 +95,7 @@ for (caso in problemas) testServer(mod_tendencia_server, args = list(data_rv = r
   if (!grepl(caso[[5]], mensagem, fixed = TRUE)) stop("Esperava '", caso[[5]], "' e veio: ", mensagem)
 })
 
-# A Linear Simples aponta para cá quando o eixo X é o tempo, e só então.
+# A Linear simples aponta para cá quando o eixo X é o tempo, e só então.
 stopifnot(grepl("Tendência no tempo", as.character(tendencia_aviso_ui(1995:2007, "ano")), fixed = TRUE),
           is.null(tendencia_aviso_ui(1:10, "comprimento_cm")))
 testServer(mod_regression_server, args = list(data_rv = reactiveVal(tubaroes)), {

@@ -76,7 +76,7 @@ mod_repetidas_ui <- function(id, tipo) {
             selectInput(ns("grupo"), "Condição ou ocasião (3 ou mais):", choices = NULL),
             selectInput(ns("individuo"), if (friedman) "Indivíduo (ou bloco):" else "Indivíduo:", choices = NULL),
             helpText("Uma linha por medida, com o código do indivíduo repetido em cada condição.",
-                     "Se cada condição está numa coluna, empilhe antes, em Preparar Dados > Empilhar colunas."),
+                     "Se cada condição está numa coluna, empilhe antes, em Preparar dados > Empilhar colunas."),
             if (friedman) selectInput(ns("ajuste_p"), "Ajuste do p nos pares:",
                                       choices = c("Holm" = "holm", "Bonferroni" = "bonferroni",
                                                   "Benjamini-Hochberg" = "bh")) else

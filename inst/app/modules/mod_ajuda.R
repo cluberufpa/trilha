@@ -4,7 +4,7 @@
 # palavras para a busca e o texto, em HTML. Tópico novo é uma entrada a mais.
 #
 # Uma tela do menu se cita entre colchetes duplos, com o caminho escrito como no
-# menu: [[Preparar Dados > Importar Dados]]. O teste test_nomes_e_menus.R confere
+# menu: [[Preparar dados > Importar dados]]. O teste test_nomes_e_menus.R confere
 # cada caminho contra o app.R: se uma tela mudar de nome e a Ajuda não, ele falha.
 
 ajuda_caminho_padrao <- "\\[\\[([^]]+)\\]\\]"
@@ -26,48 +26,48 @@ ajuda_topicos <- function() list(
   caminho = ajuda_topico("1. O caminho na Trilha", "fluxo trabalho começar passos ordem início primeiro uso", r"---(
     <p>O menu segue a ordem de uma pesquisa. Você não precisa passar por todas as telas: entre onde o seu trabalho está.</p>
     <ol>
-      <li><b>Planejar a coleta.</b> Em [[Planejando sua Pesquisa]], escolha o delineamento, o número de repetições e baixe a planilha de coleta. Quem já tem os dados começa no passo 2.</li>
-      <li><b>Importar e conferir.</b> Em [[Preparar Dados > Importar Dados]], carregue a planilha e leia os avisos da conferência.</li>
-      <li><b>Preparar a base.</b> Em [[Preparar Dados > Preparar Base Compartilhada]], arrume o que vale para todas as análises.</li>
-      <li><b>Explorar.</b> Em [[Explorar e Visualizar]], conheça as variáveis e as relações antes de escolher um teste.</li>
+      <li><b>Planejar a coleta.</b> Em [[Planejando sua pesquisa]], escolha o delineamento, o número de repetições e baixe a planilha de coleta. Quem já tem os dados começa no passo 2.</li>
+      <li><b>Importar e conferir.</b> Em [[Preparar dados > Importar dados]], carregue a planilha e leia os avisos da conferência.</li>
+      <li><b>Preparar a base.</b> Em [[Preparar dados > Preparar base compartilhada]], arrume o que vale para todas as análises.</li>
+      <li><b>Explorar.</b> Em [[Explorar e visualizar]], conheça as variáveis e as relações antes de escolher um teste.</li>
       <li><b>Analisar.</b> Na tela da análise, escolha a base e as variáveis e clique em <b>Executar análise</b>. Se o resultado interessa, clique em <b>Adicionar ao Projeto R</b>.</li>
-      <li><b>Comunicar.</b> Em [[Comunicação de Resultados > Projeto de Comunicação]], reúna as análises e baixe o Projeto R. O Word nasce no RStudio.</li>
+      <li><b>Comunicar.</b> Em [[Comunicação de resultados > Montar o Projeto R]], reúna as análises e baixe o Projeto R. O Word nasce no RStudio.</li>
     </ol>
     <div class='alert alert-info'><b>Um único projeto reúne várias bases e várias análises.</b> Você pode comparar médias numa base, ajustar uma regressão em outra e levar tudo para o mesmo roteiro e o mesmo relatório.</div>
   )---"),
 
   planejar = ajuda_topico("2. Planejar a pesquisa", "planejamento amostra experimento delineamento réplica repetição pseudorreplicação tamanho amostral sorteio ficha", r"---(
-    <p>Planejar a coleta já é escolher a análise. O menu [[Planejando sua Pesquisa]] ajuda antes de ir a campo ou montar os tanques.</p>
+    <p>Planejar a coleta já é escolher a análise. O menu [[Planejando sua pesquisa]] ajuda antes de ir a campo ou montar os tanques.</p>
     <ul>
-      <li>[[Planejando sua Pesquisa > Conceitos antes da coleta]]: população, unidade, réplica e pseudorreplicação, com figuras.</li>
+      <li>[[Planejando sua pesquisa > Conceitos antes da coleta]]: população, unidade, réplica e pseudorreplicação, com figuras.</li>
       <li><b>Delineamentos observacionais:</b> para quem mede o que já existe, como peixes de vários rios ou uma praia ao longo dos meses.</li>
       <li><b>Delineamentos experimentais:</b> para quem aplica tratamentos. A tela sorteia os tratamentos e entrega a planilha de coleta.</li>
-      <li><b>Montagem da amostra:</b> [[Planejando sua Pesquisa > Quanto amostrar]], [[Planejando sua Pesquisa > Como amostrar]] e [[Planejando sua Pesquisa > Onde amostrar]].</li>
+      <li><b>Montagem da amostra:</b> [[Planejando sua pesquisa > Quanto amostrar]], [[Planejando sua pesquisa > Como amostrar]] e [[Planejando sua pesquisa > Onde amostrar]].</li>
     </ul>
     <p>Cada delineamento diz que análise vem depois, com o nome da tela. A planilha de coleta preenchida volta pela importação sem precisar de ajustes.</p>
   )---"),
 
   importar = ajuda_topico("3. Importar a planilha", "carregar ler csv excel xlsx clara exemplos conjunto dados planilha suja aba cabeçalho vírgula decimal", r"---(
-    <p>Em [[Preparar Dados > Importar Dados]], escolha a origem:</p>
+    <p>Em [[Preparar dados > Importar dados]], escolha a origem:</p>
     <ul>
       <li><b>Arquivo do seu computador:</b> Excel (.xlsx, .xls) ou CSV. No Excel, escolha a aba. No CSV, a Trilha sugere o separador e a vírgula decimal, e você pode mudar.</li>
       <li><b>Conjuntos de exemplo:</b> os conjuntos do curso, que vêm com a ClaRa, e alguns de outros pacotes.</li>
     </ul>
     <p>A planilha ideal tem os nomes das colunas na primeira linha, uma observação por linha e uma variável por coluna. Quando algo foge disso, a tela lista o que conferir, diz onde está e o que fazer. Ela não muda nenhum valor sozinha.</p>
-    <p>Tipos de coluna, filtros, nomes e categorias se ajustam depois, em [[Preparar Dados > Preparar Base Compartilhada]].</p>
+    <p>Tipos de coluna, filtros, nomes e categorias se ajustam depois, em [[Preparar dados > Preparar base compartilhada]].</p>
     <div class='alert alert-warning'><b>Trocar de planilha recomeça o trabalho.</b> O preparo e as análises guardadas pertencem à planilha atual. A tela avisa antes de apagar.</div>
   )---"),
 
   preparar = ajuda_topico("4. Preparar os dados", "tratamento filtro tipo recodificar calcular faltantes duplicatas texto classes empilhar alargar separar trilha preparo etapas", r"---(
     <p>Há muitas formas de tratar os dados, e todas viram etapas de uma receita. Você pode mudar a ordem, retirar uma etapa ou voltar atrás: a base é refeita na hora, e a planilha original não muda.</p>
     <ul>
-      <li><b>Mudar o formato da planilha:</b> [[Preparar Dados > Empilhar colunas]], [[Preparar Dados > Alargar planilha]] e [[Preparar Dados > Separar colunas]].</li>
+      <li><b>Mudar o formato da planilha:</b> [[Preparar dados > Empilhar colunas]], [[Preparar dados > Alargar planilha]] e [[Preparar dados > Separar colunas]].</li>
       <li><b>Organizar as variáveis:</b> escolher colunas, trocar nomes, tipos e categorias.</li>
       <li><b>Tratar os valores:</b> dados faltantes, duplicatas, textos escritos de formas diferentes, filtros.</li>
       <li><b>Criar variáveis:</b> cálculos, mudança de escala, 0 e 1, padronização, classes de tamanho.</li>
       <li><b>Resumir:</b> agrupar e calcular um valor por unidade, como a média de cada tanque.</li>
     </ul>
-    <p>As etapas ficam em [[Preparar Dados > Preparar Base Compartilhada]], quando valem para todas as análises, e em [[Preparar Dados > Preparar Bases Derivadas]], quando servem só a uma. A receita sai escrita em R no projeto.</p>
+    <p>As etapas ficam em [[Preparar dados > Preparar base compartilhada]], quando valem para todas as análises, e em [[Preparar dados > Preparar bases derivadas]], quando servem só a uma. A receita sai escrita em R no projeto.</p>
   )---"),
 
   bases = ajuda_topico("5. Base Compartilhada e Bases Derivadas", "base compartilhada derivada receita massa pizza preparo agrupar sumarizar várias bases", r"---(
@@ -75,8 +75,8 @@ ajuda_topicos <- function() list(
     <p>Quando uma análise pede algo próprio, separamos uma porção dessa massa: a <b>Base Derivada</b>. Um filtro ou uma padronização feitos nela não mudam a massa nem as outras porções.</p>
     <div class='alert alert-info'><b>A pergunta que decide:</b> todas as análises deveriam receber esta mudança? Se sim, ela pertence à Base Compartilhada. Se serve só a uma análise, crie uma Base Derivada.</div>
     <ol>
-      <li>Registre os tratamentos comuns em [[Preparar Dados > Preparar Base Compartilhada]].</li>
-      <li>Abra [[Preparar Dados > Preparar Bases Derivadas]] e crie uma base para cada finalidade.</li>
+      <li>Registre os tratamentos comuns em [[Preparar dados > Preparar base compartilhada]].</li>
+      <li>Abra [[Preparar dados > Preparar bases derivadas]] e crie uma base para cada finalidade.</li>
       <li>Ordene a receita, clique em <b>Recalcular</b> e confira a prévia.</li>
       <li>Clique em <b>Finalizar preparo</b>.</li>
       <li>Na tela da análise, escolha essa base.</li>
@@ -85,14 +85,14 @@ ajuda_topicos <- function() list(
   )---"),
 
   explorar = ajuda_topico("6. Explorar antes de testar", "média mediana desvio padrão histograma boxplot gráfico dispersão descritiva frequências pressupostos explorar", r"---(
-    <p>Cada resumo e cada gráfico é o rascunho de uma análise que vem depois. Em [[Explorar e Visualizar]]:</p>
+    <p>Cada resumo e cada gráfico é o rascunho de uma análise que vem depois. Em [[Explorar e visualizar]]:</p>
     <ul>
-      <li>[[Explorar e Visualizar > Explorar Dataset]] mostra as colunas, os tipos e os dados faltantes.</li>
-      <li>[[Explorar e Visualizar > Conhecer as Variáveis]] olha uma variável por vez: centro, dispersão e forma.</li>
-      <li>[[Explorar e Visualizar > Encontrar Relações]] compara grupos e procura associações.</li>
-      <li>[[Explorar e Visualizar > Avaliar Pressupostos]] ajuda a decidir se um teste serve. Um ponto distante merece investigação, não exclusão automática.</li>
-      <li>[[Explorar e Visualizar > Transformar Variáveis]] compara alternativas sem mudar a base.</li>
-      <li>[[Explorar e Visualizar > Descritiva e frequências]] monta a tabela do relatório.</li>
+      <li>[[Explorar e visualizar > Explorar os dados]] mostra as colunas, os tipos e os dados faltantes.</li>
+      <li>[[Explorar e visualizar > Conhecer as variáveis]] olha uma variável por vez: centro, dispersão e forma.</li>
+      <li>[[Explorar e visualizar > Encontrar relações]] compara grupos e procura associações.</li>
+      <li>[[Explorar e visualizar > Avaliar pressupostos]] ajuda a decidir se um teste serve. Um ponto distante merece investigação, não exclusão automática.</li>
+      <li>[[Explorar e visualizar > Transformar variáveis]] compara alternativas sem mudar a base.</li>
+      <li>[[Explorar e visualizar > Descritiva e frequências]] monta a tabela do relatório.</li>
     </ul>
     <p>Os gráficos do fim do menu servem para ver e apresentar. O que você quiser guardar vai ao Projeto R pelo botão da própria tela.</p>
   )---"),
@@ -102,22 +102,22 @@ ajuda_topicos <- function() list(
     <table class='table table-sm table-bordered'>
       <thead><tr><th>A pergunta</th><th>A tela</th></tr></thead>
       <tbody>
-        <tr><td>A média difere entre dois grupos, ou entre antes e depois?</td><td>[[Testes Paramétricos > Teste t de Student]]</td></tr>
-        <tr><td>A média difere entre três ou mais grupos?</td><td>[[Testes Paramétricos > ANOVA de um fator]]</td></tr>
-        <tr><td>Há dois fatores, ou blocos?</td><td>[[Testes Paramétricos > ANOVA fatorial, DBC e DQL]]</td></tr>
-        <tr><td>Medi vários peixes em cada tanque, e o tratamento foi dado ao tanque?</td><td>[[Testes Paramétricos > ANOVA com subamostras]]</td></tr>
-        <tr><td>Os tratamentos são doses?</td><td>[[Testes Paramétricos > Doses (polinômios ortogonais)]]</td></tr>
-        <tr><td>Medi os mesmos indivíduos em vários momentos?</td><td>[[Testes Paramétricos > ANOVA de medidas repetidas]]</td></tr>
-        <tr><td>A resposta é uma nota, ou é muito assimétrica?</td><td>[[Testes Não Paramétricos]]</td></tr>
-        <tr><td>A resposta é uma categoria, como macho ou fêmea?</td><td>[[Frequências e Proporções]]</td></tr>
-        <tr><td>Duas medidas variam juntas?</td><td>[[Regressões Lineares e MLG > Correlação]]</td></tr>
-        <tr><td>Quanto a resposta muda quando o preditor muda?</td><td>[[Regressões Lineares e MLG > Linear Simples]]</td></tr>
-        <tr><td>A relação faz curva?</td><td>[[Regressão Não Linear > Descobrindo o Modelo]]</td></tr>
-        <tr><td>A resposta é uma contagem?</td><td>[[Regressões Lineares e MLG > Poisson e Binomial Negativa]]</td></tr>
-        <tr><td>Quero olhar várias medidas ou espécies ao mesmo tempo?</td><td>[[Estatística Multivariada]]</td></tr>
+        <tr><td>A média difere entre dois grupos, ou entre antes e depois?</td><td>[[Testes paramétricos > Teste t de Student]]</td></tr>
+        <tr><td>A média difere entre três ou mais grupos?</td><td>[[Testes paramétricos > ANOVA de um fator]]</td></tr>
+        <tr><td>Há dois fatores, ou blocos?</td><td>[[Testes paramétricos > ANOVA fatorial, DBC e DQL]]</td></tr>
+        <tr><td>Medi vários peixes em cada tanque, e o tratamento foi dado ao tanque?</td><td>[[Testes paramétricos > ANOVA com subamostras]]</td></tr>
+        <tr><td>Os tratamentos são doses?</td><td>[[Testes paramétricos > Doses (polinômios ortogonais)]]</td></tr>
+        <tr><td>Medi os mesmos indivíduos em vários momentos?</td><td>[[Testes paramétricos > ANOVA de medidas repetidas]]</td></tr>
+        <tr><td>A resposta é uma nota, ou é muito assimétrica?</td><td>[[Testes não paramétricos]]</td></tr>
+        <tr><td>A resposta é uma categoria, como macho ou fêmea?</td><td>[[Frequências e proporções]]</td></tr>
+        <tr><td>Duas medidas variam juntas?</td><td>[[Correlação e regressões > Correlação]]</td></tr>
+        <tr><td>Quanto a resposta muda quando o preditor muda?</td><td>[[Correlação e regressões > Linear simples]]</td></tr>
+        <tr><td>A relação faz curva?</td><td>[[Regressão não linear > Comparar curvas]]</td></tr>
+        <tr><td>A resposta é uma contagem?</td><td>[[Correlação e regressões > Poisson e binomial negativa]]</td></tr>
+        <tr><td>Quero olhar várias medidas ou espécies ao mesmo tempo?</td><td>[[Estatística multivariada]]</td></tr>
       </tbody>
     </table>
-    <p>Quem ainda vai coletar encontra a mesma ligação, delineamento por delineamento, em [[Planejando sua Pesquisa]].</p>
+    <p>Quem ainda vai coletar encontra a mesma ligação, delineamento por delineamento, em [[Planejando sua pesquisa]].</p>
   )---"),
 
   tela = ajuda_topico("8. Como usar uma tela de análise", "executar adicionar projeto registrar como ler resultado prévia base resposta grupos clara código", r"---(
@@ -134,7 +134,7 @@ ajuda_topicos <- function() list(
   )---"),
 
   projeto = ajuda_topico("9. O Projeto R e o Word", "exportar zip comunicação resultados projeto rproj quarto qmd download word relatório render várias análises pastas", r"---(
-    <p>Em [[Comunicação de Resultados > Projeto de Comunicação]], escolha a ordem das análises, preencha o que já souber do texto e clique em <b>Baixar Projeto R (.zip)</b>.</p>
+    <p>Em [[Comunicação de resultados > Montar o Projeto R]], escolha a ordem das análises, preencha o que já souber do texto e clique em <b>Baixar Projeto R (.zip)</b>.</p>
     <div class='alert alert-info'><b>Tudo num projeto só.</b> As análises de todas as bases saem no mesmo roteiro e no mesmo relatório. A planilha e cada base aparecem uma vez.</div>
     <pre>dados/                    a sua planilha, como você a importou
 R/analise.R               o roteiro: preparo, exploração, análises e diagnósticos
@@ -153,10 +153,10 @@ saida/                    tabelas, figuras e o Word, criados quando o projeto ro
 
   problemas = ajuda_topico("10. Quando algo não funciona", "erro mensagem problema apagado botão desativado instalar atualizar reiniciar pacote", r"---(
     <ul>
-      <li><b>A coluna que eu quero não aparece na lista.</b> Ela está com outro tipo. Um número lido como texto, por exemplo, não entra em análises que pedem número. Corrija em [[Preparar Dados > Preparar Base Compartilhada]].</li>
-      <li><b>A Base Derivada não aparece na tela da análise.</b> Falta finalizar o preparo dela, em [[Preparar Dados > Preparar Bases Derivadas]].</li>
+      <li><b>A coluna que eu quero não aparece na lista.</b> Ela está com outro tipo. Um número lido como texto, por exemplo, não entra em análises que pedem número. Corrija em [[Preparar dados > Preparar base compartilhada]].</li>
+      <li><b>A Base Derivada não aparece na tela da análise.</b> Falta finalizar o preparo dela, em [[Preparar dados > Preparar bases derivadas]].</li>
       <li><b>O botão Adicionar ao Projeto R está desativado.</b> Clique antes em Executar análise. Se você mudou uma escolha, execute de novo.</li>
-      <li><b>A Comunicação de Resultados pede para atualizar uma análise.</b> A base mudou depois dela. Abra a tela da análise, execute e clique em Atualizar Resultado Anterior.</li>
+      <li><b>A Comunicação de resultados pede para atualizar uma análise.</b> A base mudou depois dela. Abra a tela da análise, execute e clique em Atualizar Resultado Anterior.</li>
       <li><b>O Render para com aviso de pacote ausente.</b> Rode os comandos de instalação do README do projeto.</li>
       <li><b>A Trilha não abre depois de atualizada.</b> No RStudio, reinicie o R com Ctrl+Shift+F10 e rode <code>trilha::run_app()</code> outra vez.</li>
     </ul>
@@ -192,9 +192,9 @@ sobre_topicos <- function() list(
     <p>O projeto exportado não depende da Trilha: roda com pacotes do CRAN e com o pacote <code>clara</code>.</p>
   )---"),
 
-  conceitos = ajuda_topico("4. O Laboratório de Conceitos", "laboratório distribuição t p-valor região crítica hipótese simulação teorema conceito", r"---(
-    <p>Muita gente decora que “p menor que 0,05 rejeita H0” sem ver de onde isso vem. O [[Laboratório de Conceitos]] serve para ver: você muda um valor e acompanha o que acontece com a média, com o erro e com o teste.</p>
-    <p>A tela do [[Testes Paramétricos > Teste t de Student]] também desenha a distribuição t com a região crítica e o valor obtido com os seus dados.</p>
+  conceitos = ajuda_topico("4. O Laboratório de conceitos", "laboratório distribuição t p-valor região crítica hipótese simulação teorema conceito", r"---(
+    <p>Muita gente decora que “p menor que 0,05 rejeita H0” sem ver de onde isso vem. O [[Laboratório de conceitos]] serve para ver: você muda um valor e acompanha o que acontece com a média, com o erro e com o teste.</p>
+    <p>A tela do [[Testes paramétricos > Teste t de Student]] também desenha a distribuição t com a região crítica e o valor obtido com os seus dados.</p>
     <p>O Laboratório é para estudar. Ele não usa a sua planilha e nada dele vai ao Projeto R.</p>
   )---"),
 

@@ -20,7 +20,7 @@ async function run(zoom,width,height){
   const deadline=Date.now()+90000;
   for(;;){try{await page.goto(process.argv[2]||'http://127.0.0.1:4636',{waitUntil:'domcontentloaded',timeout:120000});break;}catch(e){if(!e.message.includes('ERR_CONNECTION_REFUSED')||Date.now()>deadline)throw e;await page.waitForTimeout(1000);}}
   await page.locator('#main_navbar.shiny-bound-input').waitFor();
-  await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua Pesquisa'}).click();
+  await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'}).click();
   await page.locator('.trilha-flyout-item').filter({hasText:'Transversal comparativo'}).click();
   await field('variante_esquema').locator('figure >svg:visible').waitFor();
   for(const variante of ['um_fator','dois_fatores','um_fator','dois_fatores']){

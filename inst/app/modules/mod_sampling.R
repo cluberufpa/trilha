@@ -1,5 +1,5 @@
 # =============================================================================
-# Como sortear a amostra (menu Planejando sua Pesquisa)
+# Como sortear a amostra (menu Planejando sua pesquisa)
 # -----------------------------------------------------------------------------
 # Ferramenta de ANTES da coleta. Ainda não há dado medido, só a lista de
 # unidades candidatas: o marco amostral. O pesquisador monta essa tabela uma
@@ -8,7 +8,7 @@
 # sorteadas seguem para o Planejamento de Variáveis, que gera a planilha de
 # coleta e o dicionário.
 #
-# Distinto de "Sortear subamostra" em Preparar Dados: lá se recorta uma base
+# Distinto de "Sortear subamostra" em Preparar dados: lá se recorta uma base
 # que já foi medida; aqui se escolhe quem será medido.
 #
 # O sorteio em si mora em templates/funcoes_sorteio.R (sortear_marco), para
@@ -206,7 +206,7 @@ mod_sortear_amostra_ui <- function(id) {
        });", ns("abas_liberadas"), ns("passos")))),
     planejamento_contexto_ui(
       "Sortear antes de medir",
-      "Faça a lista das unidades, sorteie quais serão visitadas e declare o que medir em cada uma. O resultado é a planilha de coleta, já com as colunas do sorteio preenchidas. Para recortar dados que já foram medidos, use Preparar Bases Derivadas › Sortear subamostra, em Preparar Dados."
+      "Faça a lista das unidades, sorteie quais serão visitadas e declare o que medir em cada uma. O resultado é a planilha de coleta, já com as colunas do sorteio preenchidas. Para recortar dados que já foram medidos, use Preparar bases derivadas › Sortear subamostra, em Preparar dados."
     ),
     # Cabeçalho "Planejamento atual", lido da ficha.
     shiny::uiOutput(ns("planejamento_atual")),

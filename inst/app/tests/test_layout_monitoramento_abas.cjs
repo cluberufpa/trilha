@@ -81,7 +81,7 @@ async function checkZoom(zoom) {
       report.screens.push({screen:name,...measure});
     }
     console.log(percent+'% · abrir Monitoramento');
-    await page.locator('#main_navbar > li.dropdown > a').filter({hasText:'Planejando sua Pesquisa'}).click();
+    await page.locator('#main_navbar > li.dropdown > a').filter({hasText:'Planejando sua pesquisa'}).click();
     await page.locator('.trilha-flyout-item').filter({hasText:'Monitoramento'}).click();
     assert.deepEqual((await main.locator(':scope > li > a').allTextContents()).map(s=>s.trim()),
       ['Tipo','Definições','Desenho','Tabelas de coleta','Resumo']);

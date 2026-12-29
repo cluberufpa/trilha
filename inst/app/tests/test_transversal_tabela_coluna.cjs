@@ -30,7 +30,7 @@ const out=path.resolve(__dirname,'../../../outputs/transversal-tabela-coluna');f
  try{
   const deadline=Date.now()+90000;for(;;){try{await page.goto(process.argv[2]||'http://127.0.0.1:4636',{waitUntil:'domcontentloaded',timeout:120000});break;}catch(e){if(!e.message.includes('ERR_CONNECTION_REFUSED')||Date.now()>deadline)throw e;await page.waitForTimeout(1000);}}
   await page.locator('#main_navbar.shiny-bound-input').waitFor({timeout:120000});
-  await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua Pesquisa'}).click();await page.locator('.trilha-flyout-item').filter({hasText:'Transversal comparativo'}).click();
+  await page.locator('#main_navbar >li.dropdown >a').filter({hasText:'Planejando sua pesquisa'}).click();await page.locator('.trilha-flyout-item').filter({hasText:'Transversal comparativo'}).click();
   await field('variante_esquema').locator('figure >svg:visible').waitFor({timeout:120000});
   await tab('Definições');await field('pergunta').waitFor({state:'visible'});
   await conferir('Três grupos sem pool',3);await page.screenshot({path:path.join(out,'tres-grupos.png'),fullPage:true});

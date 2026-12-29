@@ -25,7 +25,8 @@ delineamento, e os números das análises não mudaram.
 
 - Baixada, preenchida e importada de volta, a planilha de cada delineamento passa sem ponto a corrigir. Antes eram 31.
 - Datas e números saem como data e número, e não como texto.
-- Os níveis não levam mais hífen, que a ClaRa recusa: "A1-B1" virou "A1 × B1", e "Pescada-amarela", "Pescada amarela".
+- As combinações de dois fatores se escrevem "A1 × B1". Os níveis ficam como foram digitados, com hífen e tudo
+  ("Pescada-amarela"), desde a Trilha 0.3.59 com a ClaRa 0.45.0.
 - Na importação, "Média" ao lado de "Alta" e "Baixa" é categoria, e não uma linha de total.
 - Campo vazio, uma repetição só ou nível repetido agora dão um aviso claro.
 

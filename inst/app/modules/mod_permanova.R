@@ -108,7 +108,7 @@ mod_permanova_ui <- function(id) {
           tags$ul(style = "padding-left:16px; margin:4px 0 0 0;",
             tags$li("Uma variável só: use a ANOVA ou o Kruskal-Wallis."),
             tags$li("Os mesmos indivíduos ou locais em todos os grupos (medidas repetidas, blocos): o sorteio teria de ser outro, e esta tela não o faz."),
-            tags$li("Dois fatores e a interação: ainda não. Junte-os numa coluna, em Preparar Base Compartilhada, para comparar as combinações."),
+            tags$li("Dois fatores e a interação: ainda não. Junte-os numa coluna, em Preparar base compartilhada, para comparar as combinações."),
             tags$li("Grupos que o agrupamento formou com as mesmas variáveis: eles foram feitos para diferir."))))
     )
   )

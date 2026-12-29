@@ -8,7 +8,7 @@ Instale a Trilha de novo, com o R recém-aberto, e abra com `trilha::run_app()`.
 
 ## 1. A CPUE dos tubarões
 
-Carregue **cpue_tubarao** e abra **Regressões Lineares e MLG > Tendência no tempo**.
+Carregue **cpue_tubarao** e abra **Correlação e regressões > Tendência no tempo**.
 
 - [ ] A tela já abre com `cpue`, `data` e `embarcacao`. Escolha **Em porcentagem** e execute.
 - [ ] A CPUE diminuiu 11,6% por ano (IC 95%: -13,9% a -9,2%). A frase está como você diria a um aluno?

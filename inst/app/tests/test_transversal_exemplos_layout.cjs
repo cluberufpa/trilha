@@ -21,7 +21,7 @@ async function run(zoom,width) {
   const deadline=Date.now()+90000;
   for(;;) {try{await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});break;}catch(e){if(!e.message.includes('ERR_CONNECTION_REFUSED')||Date.now()>deadline)throw e;await page.waitForTimeout(1000);}}
   await page.locator('#main_navbar.shiny-bound-input').waitFor({timeout:120000});
-  await page.locator('#main_navbar > li.dropdown > a').filter({hasText:'Planejando sua Pesquisa'}).click();
+  await page.locator('#main_navbar > li.dropdown > a').filter({hasText:'Planejando sua pesquisa'}).click();
   await page.locator('.trilha-flyout-item').filter({hasText:'Transversal comparativo'}).click();
   await field('tipo_transversal').waitFor();await idle();
   // O seletor está no HTML inicial; as explicações chegam depois pelo servidor.
