@@ -293,8 +293,8 @@ mod_superficie_server <- function(id, data_rv) {
       list(
         analise_id = "superficie",
         tipo = "superficie",
-        titulo = sprintf("Superfície de resposta: %s por %s", r$parametros$resposta,
-                         paste(r$parametros$preditores, collapse = " e ")),
+        titulo = sprintf("Superfície de resposta: %s por %s", exportacao_clara_rotulo_de(r$parametros, r$parametros$resposta),
+                         paste(exportacao_clara_rotulo_de(r$parametros, r$parametros$preditores), collapse = " e ")),
         parametros = r$parametros,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "pressupostos", "diagnosticos"),
         resultado_resumo = list(

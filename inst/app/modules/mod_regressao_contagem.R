@@ -404,7 +404,8 @@ mod_regressao_contagem_server <- function(id, dados_rv) {
       list(
         analise_id = "regressao_contagem",
         tipo = r$tipo,
-        titulo = sprintf("Contagem de %s por %s", p$resposta, p$preditor),
+        titulo = sprintf("Contagem: %s por %s", exportacao_clara_rotulo(p$rotulo_resposta, p$resposta),
+                         exportacao_clara_rotulo(p$rotulo_preditor, p$preditor)),
         parametros = p,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "pressupostos", "diagnosticos"),
         resultado_resumo = list(

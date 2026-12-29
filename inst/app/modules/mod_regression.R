@@ -386,8 +386,9 @@ mod_regression_server <- function(id, data_rv, import_info,
       list(
         analise_id = "regression",
         tipo = "regressao_linear",
-        titulo = paste0("Regressão linear: ", input$var_y, " por ", input$var_x,
-                        if (por_grupo) paste0(", uma reta por ", input$var_group)),
+        titulo = paste0("Regressão linear: ", exportacao_clara_rotulo(input$custom_label_y, input$var_y), " por ",
+                        exportacao_clara_rotulo(input$custom_label_x, input$var_x),
+                        if (por_grupo) paste0(", uma reta por ", exportacao_clara_rotulo(input$rotulo_grupo, input$var_group))),
         parametros = parametros_tela(),
         saidas_disponiveis = c(
           "narrativa", "tabela", "grafico", "pressupostos", "diagnosticos", "console"

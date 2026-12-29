@@ -132,7 +132,7 @@ aberto de um lado (+∞ ou -∞). Qualquer troca vai no script e no relatório.
 Pontos mostram as observações e o losango marca a média; no pareado, uma
 linha liga as duas medidas de cada indivíduo e, na amostra única, a linha
 tracejada marca o valor de referência. O rótulo traz média
-± DP amostral, com duas casas decimais. As hastes mostram o IC da média no
+± DP amostral. As hastes mostram o IC da média no
 nível escolhido, enquanto o DP do rótulo descreve a dispersão dos indivíduos.
 IC e DP respondem a perguntas diferentes; não se deve interpretar um como se
 fosse o outro.

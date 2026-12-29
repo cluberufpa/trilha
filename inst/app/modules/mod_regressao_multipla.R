@@ -327,7 +327,7 @@ mod_regressao_multipla_server <- function(id, data_rv) {
       list(
         analise_id = "regressao_multipla",
         tipo = "regressao_multipla",
-        titulo = sprintf("Regressão múltipla: %s por %d preditores", r$parametros$resposta,
+        titulo = sprintf("Regressão múltipla: %s por %d preditores", exportacao_clara_rotulo_de(r$parametros, r$parametros$resposta),
                          length(r$parametros$preditores)),
         parametros = r$parametros,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "pressupostos", "diagnosticos"),

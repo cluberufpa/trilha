@@ -113,6 +113,13 @@ mod_nonparametric_ui <- function(id, fixed_test = "mannwhitney") {
           card_body(
             plotOutput(ns("test_plot"), height = "450px")
           )
+        ),
+        nav_panel(
+          title = "Script",
+          icon = icon("code"),
+          card_body(
+            tags$pre(style = "white-space:pre-wrap; font-size:0.82rem;",
+                     verbatimTextOutput(ns("script"))))
         )
       )),
 
@@ -311,6 +318,8 @@ mod_nonparametric_server <- function(id, data_rv, import_info, fixed_test = "man
     })
 
     # Gráfico do teste
+    output$script <- renderText({ r_code_np() })
+
     output$test_plot <- renderPlot({
       res <- test_results()
       req(res)

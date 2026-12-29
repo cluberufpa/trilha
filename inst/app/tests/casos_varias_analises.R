@@ -99,7 +99,7 @@ casos_varios <- list(
         "Cabeça e distância pré-dorsal na população 6", base_pop06))),
   # Quatro análises de famílias diferentes, duas bases.
   camaroes = list(dados = varios_camaroes, arquivo = "camarao_saponina.xlsx",
-    nomes = c("descricao", "lisozima_alta", "sod", "pca_ast"), bases = list(base_lisozima), itens = list(
+    nomes = c("descricao", "lisozima_alta", "sod", "pca"), bases = list(base_lisozima), itens = list(
       varios_item(item_descricao(c("ast_u_l", "alt_u_l"), "saponina_g_kg", "media",
         list(ast_u_l = "AST (U/L)", alt_u_l = "ALT (U/L)", saponina_g_kg = "Saponina (g/kg)")), 1,
         "Enzimas do fígado em cada dose"),

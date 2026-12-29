@@ -257,7 +257,8 @@ mod_permanova_server <- function(id, data_rv, import_info) {
       list(
         analise_id = "permanova",
         tipo = "permanova",
-        titulo = sprintf("PERMANOVA: %d variáveis por %s", length(r$parametros$variaveis), r$parametros$grupo),
+        titulo = sprintf("PERMANOVA: %d variáveis por %s", length(r$parametros$variaveis),
+                         exportacao_clara_rotulo_de(r$parametros, r$parametros$grupo)),
         parametros = r$parametros,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "diagnosticos", "console"),
         resultado_resumo = list(

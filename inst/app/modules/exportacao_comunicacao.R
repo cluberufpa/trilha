@@ -1064,6 +1064,12 @@ exportacao_clara_rotulo <- function(x, padrao) {
   if (exportacao_clara_escrito(x)) trimws(as.character(x)[[1]]) else padrao
 }
 
+# Os rótulos que a tela guarda numa lista só (rotulos), pelo nome da coluna.
+exportacao_clara_rotulo_de <- function(p, colunas) {
+  vapply(as.character(colunas), function(coluna)
+    exportacao_clara_rotulo(as.list(p$rotulos)[[coluna]], coluna), "", USE.NAMES = FALSE)
+}
+
 # O pesquisador escreveu este rótulo? Sem ele, a nota da chamada mostra um
 # exemplo, para o aluno ver onde trocar.
 exportacao_clara_escrito <- function(x) {

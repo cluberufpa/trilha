@@ -289,7 +289,8 @@ mod_correlacao_server <- function(id, data_rv, import_info) {
         tipo = "correlacao",
         titulo = sprintf("Correlação de %s: %s e %s",
                          if (identical(p$metodo, "spearman")) "Spearman" else "Pearson",
-                         p$variavel_1, p$variavel_2),
+                         exportacao_clara_rotulo(p$rotulo_1, p$variavel_1),
+                         exportacao_clara_rotulo(p$rotulo_2, p$variavel_2)),
         parametros = p,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "pressupostos", "console"),
         resultado_resumo = list(

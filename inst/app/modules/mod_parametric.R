@@ -112,6 +112,13 @@ mod_parametric_ui <- function(id) {
             h6("Gráfico dos quantis (Q-Q)", style = "font-weight: 700; color: #0d6efd; margin-bottom: 10px;"),
             plotOutput(ns("qq_plot"), height = "300px")
           )
+        ),
+        nav_panel(
+          title = "Script",
+          icon = icon("code"),
+          card_body(
+            tags$pre(style = "white-space:pre-wrap; font-size:0.82rem;",
+                     verbatimTextOutput(ns("script"))))
         )
       )),
       
@@ -181,8 +188,8 @@ plot_t_distribution <- function(df_val, t_calc, alternative, alpha, g_theme, tit
     
     p <- p + 
       geom_vline(xintercept = c(t_crit_low, t_crit_up), linetype = "dashed", color = "#dc3545", linewidth = 0.8) +
-      annotate("text", x = t_crit_up + 0.35 * (x_limit/4.5), y = max(y_seq)*0.7, label = sprintf("t(crítico) =\n%.3f", t_crit_up), color = "#dc3545", fontface = "bold", size = 3.5) +
-      annotate("text", x = t_crit_low - 0.35 * (x_limit/4.5), y = max(y_seq)*0.7, label = sprintf("t(crítico) =\n%.3f", t_crit_low), color = "#dc3545", fontface = "bold", size = 3.5)
+      annotate("text", x = t_crit_up + 0.35 * (x_limit/4.5), y = max(y_seq)*0.7, label = paste0("t(crítico) =\n", clara::formatar_numero(t_crit_up, 3)), color = "#dc3545", fontface = "bold", size = 3.5) +
+      annotate("text", x = t_crit_low - 0.35 * (x_limit/4.5), y = max(y_seq)*0.7, label = paste0("t(crítico) =\n", clara::formatar_numero(t_crit_low, 3)), color = "#dc3545", fontface = "bold", size = 3.5)
   } else if (alternative == "greater") {
     t_crit <- qt(1 - alpha, df = df_val)
     
@@ -191,7 +198,7 @@ plot_t_distribution <- function(df_val, t_calc, alternative, alpha, g_theme, tit
     
     p <- p + 
       geom_vline(xintercept = t_crit, linetype = "dashed", color = "#dc3545", linewidth = 0.8) +
-      annotate("text", x = t_crit + 0.4 * (x_limit/4.5), y = max(y_seq)*0.7, label = sprintf("t(crítico) =\n%.3f", t_crit), color = "#dc3545", fontface = "bold", size = 3.5)
+      annotate("text", x = t_crit + 0.4 * (x_limit/4.5), y = max(y_seq)*0.7, label = paste0("t(crítico) =\n", clara::formatar_numero(t_crit, 3)), color = "#dc3545", fontface = "bold", size = 3.5)
   } else if (alternative == "less") {
     t_crit <- qt(alpha, df = df_val)
     
@@ -200,18 +207,19 @@ plot_t_distribution <- function(df_val, t_calc, alternative, alpha, g_theme, tit
     
     p <- p + 
       geom_vline(xintercept = t_crit, linetype = "dashed", color = "#dc3545", linewidth = 0.8) +
-      annotate("text", x = t_crit - 0.4 * (x_limit/4.5), y = max(y_seq)*0.7, label = sprintf("t(crítico) =\n%.3f", t_crit), color = "#dc3545", fontface = "bold", size = 3.5)
+      annotate("text", x = t_crit - 0.4 * (x_limit/4.5), y = max(y_seq)*0.7, label = paste0("t(crítico) =\n", clara::formatar_numero(t_crit, 3)), color = "#dc3545", fontface = "bold", size = 3.5)
   }
   
   # Adiciona a linha do t calculado
   p <- p + 
     geom_vline(xintercept = t_calc, color = "#0d6efd", linewidth = 1.2) +
-    annotate("label", x = t_calc, y = max(y_seq)*0.9, label = sprintf("t(calculado) = %.3f", t_calc), 
+    annotate("label", x = t_calc, y = max(y_seq)*0.9, label = paste0("t(calculado) = ", clara::formatar_numero(t_calc, 3)), 
              fill = "white", color = "#0d6efd", fontface = "bold", label.size = 0.5, size = 4)
   
   p + g_theme +
     labs(x = x_label, y = y_label, title = title_val,
-         subtitle = sprintf("Graus de Liberdade (df) = %g | Área Vermelha = Região de Rejeição (α = %g)", df_val, alpha))
+         subtitle = sprintf("Graus de liberdade = %s | Área vermelha = região de rejeição (α = %s)",
+                            format(unname(df_val), digits = 6, decimal.mark = ","), format(alpha, decimal.mark = ",")))
 }
 
 teste_t_validar_duas_amostras <- function(df, resposta, grupo) {
@@ -509,15 +517,15 @@ mod_parametric_server <- function(id, data_rv, import_info) {
       t_out <- res$t_out
       
       # Formatar valores individualmente para evitar coersão de tipos e erros no DT
-      val_statistic <- sprintf("%.4f", t_out$statistic)
-      val_df <- sprintf("%g", t_out$parameter)
-      val_p <- format.pval(t_out$p.value, digits = 4, eps = 1e-4)
+      val_statistic <- clara::formatar_numero(t_out$statistic, 4)
+      val_df <- format(unname(t_out$parameter), digits = 6, decimal.mark = ",")
+      val_p <- sub(".", ",", format.pval(t_out$p.value, digits = 4, eps = 1e-4), fixed = TRUE)
       
       val_mean <- if (res$type == "two_ind") {
-        paste0(names(t_out$estimate)[1], ": ", sprintf("%.4f", t_out$estimate[1]), " | ", 
-               names(t_out$estimate)[2], ": ", sprintf("%.4f", t_out$estimate[2]))
+        paste0(names(t_out$estimate)[1], ": ", clara::formatar_numero(t_out$estimate[1], 4), " | ", 
+               names(t_out$estimate)[2], ": ", clara::formatar_numero(t_out$estimate[2], 4))
       } else {
-        sprintf("%.4f", t_out$estimate)
+        clara::formatar_numero(t_out$estimate, 4)
       }
       
       # No unilateral, um limite do IC é infinito: +∞ ou -∞, não "Inf".
@@ -598,50 +606,41 @@ mod_parametric_server <- function(id, data_rv, import_info) {
           )
         ))
       }
-      
-      p_val <- t_out$p.value
-      sig_level <- 0.05
-      
-      is_significant <- p_val < sig_level
-      
-      interpretation <- if (is_significant) {
-        sprintf("<div class='alert alert-success' style='padding: 10px; border-radius: 8px; font-size: 0.92rem; margin-bottom: 0;'>
-                 <b>Resultado Significativo (p < 0.05):</b> Rejeitamos a hipótese nula H0 com um nível de significância de 5%%. 
-                 A diferença observada é estatisticamente significativa (p = %s).</div>", format.pval(p_val, digits = 4))
-      } else {
-        sprintf("<div class='alert alert-secondary' style='padding: 10px; border-radius: 8px; font-size: 0.92rem; margin-bottom: 0;'>
-                 <b>Não Significativo (p ≥ 0.05):</b> Não há evidências estatísticas para rejeitar H0 (p = %s). 
-                 A diferença observada não é estatisticamente significativa.</div>", format.pval(p_val, digits = 4))
-      }
-      
-      # Informações de estimativa pontual
-      estimates_html <- if (res$type == "one_val") {
-        sprintf("<p style='margin-bottom: 5px;'>A média amostral estimada para <b>%s</b> é <b>%.4f</b>, comparada à média hipotética de <b>%.4f</b>.</p>", 
-                res$var_names[1], t_out$estimate, input$one_mu)
-      } else if (res$type == "two_ind") {
-        sprintf("<p style='margin-bottom: 5px;'>As médias estimadas dos grupos são <b>%.4f</b> (para %s) e <b>%.4f</b> (para %s).</p>",
-                t_out$estimate[1], names(t_out$estimate)[1], t_out$estimate[2], names(t_out$estimate)[2])
-      } else if (res$type == "paired") {
-        sprintf("<p style='margin-bottom: 5px;'>A média estimada das diferenças pareadas (%s - %s) é <b>%.4f</b>.</p>",
-                res$var_names[1], res$var_names[2], t_out$estimate)
-      }
-      
-      # Informações de intervalo de confiança
-      conf_html <- sprintf("<p style='margin-bottom: 12px;'>O intervalo de confiança de %d%% para a diferença média é [<b>%.4f</b>, <b>%.4f</b>].</p>",
-                           input$conf_level, t_out$conf.int[1], t_out$conf.int[2])
-      
-      HTML(paste0(
-        "<div style='line-height: 1.45;'>",
-        estimates_html,
-        conf_html,
-        interpretation,
-        "</div>"
-      ))
     })
     
     # A figura principal da ClaRa, com as mesmas escolhas do roteiro
     # exportado: nas duas amostras, as médias com as letras; na amostra
     # única, a referência tracejada; no pareado, as linhas de cada indivíduo.
+    # O roteiro da análise: as chamadas do Projeto R e, embaixo, o R comum.
+    output$script <- renderText({
+      res <- test_results()
+      req(res$clara)
+      item <- list(tipo = res$clara$tipo, parametros = res$clara$parametros)
+      chamada <- if (identical(item$tipo, "teste_t_two_ind")) exportacao_teste_t_clara_chamada(item, "script") else
+        exportacao_t_sem_grupos_clara_chamada(item, "script")
+      paste(c(
+        "# O teste t em ClaRa: as mesmas chamadas do R/analise.R do Projeto R.",
+        "# `base` é a base que a tela usou (no projeto, ela nasce da planilha).",
+        "library(clara)",
+        "",
+        chamada,
+        "",
+        "resultado",
+        "resultado |>",
+        "  medir_efeito()",
+        "",
+        "resultado |>",
+        exportacao_grafico_medias_chamada("", "script"),
+        "",
+        "textos <- resultado |>",
+        "  escrever_resultados()",
+        "",
+        "# ---- O R comum por trás de comparar_medias() ----",
+        "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
+        clara_tela_codigo(res$clara$chamada, data_rv())
+      ), collapse = "\n")
+    })
+
     output$test_plot_medias <- renderPlot({
       res <- test_results()
       req(res, res$clara)
@@ -719,14 +718,14 @@ mod_parametric_server <- function(id, data_rv, import_info) {
       f_val <- lev[["F value"]][1]
       alfa_levene <- 1 - input$conf_level / 100
       cat("\nInterpretação:\n")
-      cat(sprintf("  F(%s, %s) = %.3f; p = %.4f\n", gl_num, gl_den, f_val, p_levene))
+      cat(sprintf("  F(%s; %s) = %s; p = %s\n", gl_num, gl_den, clara::formatar_numero(f_val, 3), clara::formatar_numero(p_levene, 4)))
       # A ausência de rejeição não prova igualdade; NA não é resultado favorável.
       leitura_levene <- dplyr::case_when(
         is.na(p_levene) ~ "Levene não pôde ser calculado; examine os dados e considere Welch.",
         p_levene < alfa_levene ~ "Rejeitamos H0: há evidência de variâncias diferentes. Considere o t de Welch.",
         TRUE ~ "Não há evidência suficiente de variâncias diferentes: não rejeitamos H0. Student pressupõe variâncias iguais; Welch continua disponível."
       )
-      cat(sprintf("  Alfa do projeto = %.2f. %s\n", alfa_levene, leitura_levene))
+      cat(sprintf("  Alfa do projeto = %s. %s\n", format(round(alfa_levene, 4), decimal.mark = ","), leitura_levene))
       cat("  Esta leitura é recomendatória; o teste aplicado segue a escolha de variâncias do painel.\n")
     })
     

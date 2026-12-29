@@ -70,7 +70,7 @@ mod_ancova_ui <- function(id) {
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         nav_panel(title = "Resultado", icon = icon("table"),
           card_body(uiOutput(ns("clara_ui")))),
-        nav_panel(title = "Gráfico", icon = icon("chart-line"),
+        nav_panel(title = "Figura", icon = icon("chart-line"),
           card_body(
             checkboxInput(ns("retas_livres"),
                           "Mostrar a reta de cada grupo com a sua própria inclinação (paralelismo)",
@@ -269,7 +269,9 @@ mod_ancova_server <- function(id, data_rv, import_info) {
       list(
         analise_id = "ancova",
         tipo = "ancova",
-        titulo = paste("ANCOVA:", p$resposta, "por", p$fator, "com", p$covariavel),
+        titulo = paste("ANCOVA:", exportacao_clara_rotulo(p$rotulo_resposta, p$resposta),
+                       "por", exportacao_clara_rotulo(p$rotulo_grupos, p$fator),
+                       "com", exportacao_clara_rotulo(p$rotulo_covariavel, p$covariavel)),
         parametros = p,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "diagnosticos", "console"),
         resultado_resumo = list(

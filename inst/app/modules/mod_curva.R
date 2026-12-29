@@ -208,7 +208,7 @@ mod_curva_ui <- function(id, curva = names(curva_telas)) {
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         nav_panel(title = "Resultado", icon = icon("table"),
           card_body(uiOutput(ns("clara_ui")))),
-        nav_panel(title = "Curva ajustada", icon = icon("chart-line"),
+        nav_panel(title = "Figura", icon = icon("chart-line"),
           card_body(plotOutput(ns("grafico"), height = "450px"))),
         nav_panel(title = "Diagnósticos", icon = icon("stethoscope"),
           card_body(uiOutput(ns("diagnosticos_ui")))),
@@ -410,7 +410,8 @@ mod_curva_server <- function(id, data_rv, import_info, curva = names(curva_telas
       list(
         analise_id = paste0("curva_", curva),
         tipo = "curva",
-        titulo = sprintf("%s: %s por %s", tela$titulo, p$resposta, p$preditor),
+        titulo = sprintf("%s: %s por %s", tela$titulo, exportacao_clara_rotulo(p$rotulo_resposta, p$resposta),
+                         exportacao_clara_rotulo(p$rotulo_preditor, p$preditor)),
         parametros = p,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "pressupostos", "diagnosticos", "console"),
         resultado_resumo = c(

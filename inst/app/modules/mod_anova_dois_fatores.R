@@ -636,12 +636,15 @@ mod_anova_dois_fatores_server <- function(id, data_rv, import_info, ficha_rv = N
       r <- result_rv(); req(r)
       p <- r$parametros
       fatorial <- r$fatorial
+      resposta <- exportacao_clara_rotulo(p$rotulo_y, p$resposta)
+      fator_a <- exportacao_clara_rotulo(p$rotulo_x, p$fator_a)
+      fator_b <- exportacao_clara_rotulo(p$rotulo_b, p$fator_b)
       titulo_padrao <- switch(r$delineamento,
-        fatorial = sprintf("ANOVA de dois fatores: %s por %s e %s", p$resposta, p$fator_a, p$fator_b),
+        fatorial = sprintf("ANOVA de dois fatores: %s por %s e %s", resposta, fator_a, fator_b),
         fatorial_dbc = sprintf("ANOVA fatorial em DBC: %s por %s e %s (blocos: %s)",
-                               p$resposta, p$fator_a, p$fator_b, p$bloco),
-        dbc = sprintf("ANOVA em DBC: %s por %s (blocos: %s)", p$resposta, p$fator_a, p$bloco),
-        dql = sprintf("ANOVA em quadrado latino: %s por %s", p$resposta, p$fator_a)
+                               resposta, fator_a, fator_b, p$bloco),
+        dbc = sprintf("ANOVA em DBC: %s por %s (blocos: %s)", resposta, fator_a, p$bloco),
+        dql = sprintf("ANOVA em quadrado latino: %s por %s", resposta, fator_a)
       )
       papeis <- p[intersect(c("delineamento", "resposta", "fator_a", "fator_b", "bloco",
                               "linha", "coluna"), names(p))]

@@ -391,7 +391,8 @@ mod_variancias_server <- function(id, dados_rv, tipo) {
         tipo = variancias_tipo_execucao(tipo),
         titulo = if (uma) sprintf("Variância de %s contra um DP de %s", p$variavel,
                                   format(p$desvio_hipotetico, decimal.mark = ",")) else
-          sprintf("Variâncias de %s por %s", p$resposta, p$grupo),
+          sprintf("Variâncias de %s por %s", exportacao_clara_rotulo(p$rotulo_resposta, p$resposta),
+                  exportacao_clara_rotulo(p$rotulo_grupos, p$grupo)),
         parametros = p,
         saidas_disponiveis = c("narrativa", "descritivos", "tabela", "grafico", "pressupostos", "diagnosticos"),
         resultado_resumo = list(

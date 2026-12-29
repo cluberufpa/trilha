@@ -200,14 +200,15 @@ mod_proporcoes_ui <- function(id, tipo) {
             textInput(ns("titulo_grafico"), "Título do gráfico (opcional):", placeholder = ""),
             execucao_explicita_controles_ui(ns)
           )
-        )
+        ),
+        escolha_card_projeto()
       ),
 
       # Coluna 2: os resultados.
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         nav_panel(title = "Resultado", icon = icon("table"),
           card_body(uiOutput(ns("clara_ui")))),
-        nav_panel(title = "Proporções", icon = icon("chart-bar"),
+        nav_panel(title = "Figura", icon = icon("chart-bar"),
           card_body(plotOutput(ns("grafico"), height = "320px"))),
         nav_panel(title = "Script", icon = icon("code"),
           card_body(

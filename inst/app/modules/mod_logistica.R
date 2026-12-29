@@ -351,7 +351,8 @@ mod_logistica_server <- function(id, data_rv, import_info) {
       list(
         analise_id = "logistic_regression",
         tipo = "regressao_logistica",
-        titulo = paste0("Regressão logística: ", p$resposta, " = ", p$evento, " por ", p$preditor),
+        titulo = paste0("Regressão logística: ", exportacao_clara_rotulo(p$rotulo_evento, paste(p$resposta, "=", p$evento)), " por ",
+                        exportacao_clara_rotulo(p$rotulo_preditor, p$preditor)),
         parametros = p,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "pressupostos", "diagnosticos", "console"),
         resultado_resumo = list(

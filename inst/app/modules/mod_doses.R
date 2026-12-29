@@ -338,7 +338,8 @@ mod_doses_server <- function(id, data_rv) {
       list(
         analise_id = "doses",
         tipo = "doses",
-        titulo = sprintf("Resposta às doses: %s por %s", r$parametros$resposta, r$parametros$doses),
+        titulo = sprintf("Resposta às doses: %s por %s", exportacao_clara_rotulo(r$parametros$rotulo_resposta, r$parametros$resposta),
+                         exportacao_clara_rotulo(r$parametros$rotulo_doses, r$parametros$doses)),
         parametros = r$parametros,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "pressupostos", "diagnosticos"),
         resultado_resumo = list(

@@ -165,7 +165,7 @@ mod_qui_quadrado_ui <- function(id) {
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         nav_panel(title = "Resultado", icon = icon("table"),
           card_body(uiOutput(ns("clara_ui")))),
-        nav_panel(title = "Proporções", icon = icon("chart-bar"),
+        nav_panel(title = "Figura", icon = icon("chart-bar"),
           card_body(plotOutput(ns("grafico"), height = "450px"))),
         nav_panel(title = "Células", icon = icon("table-cells"),
           card_body(uiOutput(ns("celulas_ui")))),

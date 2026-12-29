@@ -127,7 +127,7 @@ não é alterada.
 ## Como ler a figura principal
 
 Pontos mostram as observações e o losango marca a média. O rótulo traz média
-± DP amostral, com duas casas decimais. As hastes mostram o IC da média no
+± DP amostral. As hastes mostram o IC da média no
 nível escolhido, enquanto o DP do rótulo descreve a dispersão dos indivíduos.
 IC e DP respondem a perguntas diferentes; não se deve interpretar um como se
 fosse o outro.

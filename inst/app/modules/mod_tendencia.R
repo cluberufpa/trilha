@@ -324,7 +324,7 @@ mod_tendencia_server <- function(id, data_rv) {
       list(
         analise_id = "tendencia",
         tipo = "tendencia",
-        titulo = sprintf("Tendência no tempo: %s", r$parametros$resposta),
+        titulo = sprintf("Tendência no tempo: %s", exportacao_clara_rotulo(r$parametros$rotulo_resposta, r$parametros$resposta)),
         parametros = r$parametros,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "pressupostos", "diagnosticos"),
         resultado_resumo = list(

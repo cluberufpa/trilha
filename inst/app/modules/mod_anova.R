@@ -482,7 +482,8 @@ mod_anova_server <- function(id, data_rv, import_info, ficha_rv = NULL) {
       titulo <- if (nzchar(p$titulo_grafico)) {
         p$titulo_grafico
       } else {
-        sprintf("%s entre grupos de %s", p$resposta, p$fator)
+        sprintf("%s entre grupos de %s", exportacao_clara_rotulo(p$rotulo_y, p$resposta),
+                exportacao_clara_rotulo(p$rotulo_x, p$fator))
       }
       list(
         analise_id = "anova",

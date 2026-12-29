@@ -114,7 +114,7 @@ mod_descritiva_ui <- function(id) {
       execucao_explicita_resultados_ui(ns, navset_card_tab(
         nav_panel(title = "Resultado", icon = icon("table"),
           card_body(uiOutput(ns("clara_ui")))),
-        nav_panel(title = "Gráfico", icon = icon("chart-simple"),
+        nav_panel(title = "Figura", icon = icon("chart-simple"),
           card_body(plotOutput(ns("grafico"), height = "auto"))),
         nav_panel(title = "Script", icon = icon("code"),
           card_body(
@@ -286,8 +286,8 @@ mod_descritiva_server <- function(id, data_rv, import_info) {
         analise_id = "estatistica_descritiva",
         tipo = "estatistica_descritiva",
         titulo = paste0(if (identical(p$medida, "frequencias")) "Frequências de " else "Descrição de ",
-                        exportacao_clara_lista(p$variaveis),
-                        if (length(p$grupos)) paste(" por", exportacao_clara_lista(p$grupos))),
+                        exportacao_clara_lista(exportacao_clara_rotulo_de(p, p$variaveis)),
+                        if (length(p$grupos)) paste(" por", exportacao_clara_lista(exportacao_clara_rotulo_de(p, p$grupos)))),
         parametros = p,
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "console"),
         resultado_resumo = list(
