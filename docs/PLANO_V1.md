@@ -24,6 +24,16 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 4. A Trilha abre e responde pelo menos tão rápido quanto a versão atual.
 5. O instalador dos alunos funciona num computador limpo.
 
+### As cinco frases, conferidas (sessão 26, 29/12/2026)
+
+| Frase | Situação |
+|---|---|
+| 1. Toda análise roda, dá o número certo e vai ao Projeto R | **Verdadeira.** Os 123 testes da suíte passam; a ClaRa, com 3.388 verificações |
+| 2. Um só QMD em ClaRa, que gera o Word | **Verdadeira.** `test_clara_projeto_render.R` gera o Word de cada análise; no R limpo, três análises e um projeto com as três |
+| 3. O menu só mostra o que funciona | **Verdadeira.** Os 82 menus abrem, e 40 telas foram executadas no R limpo |
+| 4. Tão rápida quanto antes | **Verdadeira na 0.3.59**, contra a 0.3.58. A 0.3.60 só mudou detalhes e não foi medida |
+| 5. O instalador funciona num computador limpo | **Verdadeira na 0.3.59**, num R limpo desta máquina. Repetir com a versão final, na sessão 27 |
+
 ## Onde estamos
 
 | Situação | Análises |
@@ -88,7 +98,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 
 | # | Sessão |
 |---|---|
-| 26 | Instalação num R limpo, medida de velocidade e correções finais |
+| 26 | ~~Instalação num R limpo, medida de velocidade e correções finais~~ (feita): ver "As cinco frases, conferidas" |
 | 27 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
 
 Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
@@ -112,7 +122,9 @@ arrumar a pasta-mãe inteira. O professor decide o que fica para as aulas, o que
 - juntar planilhas diferentes num projeto (34);
 - na tendência, testar se a resposta acompanha a covariável (35);
 - um molde novo para o projeto dos mapas;
-- a figura em 3D da superfície de resposta, se o script do professor não chegar antes da V1 (32).
+- a figura em 3D da superfície de resposta, se o script do professor não chegar antes da V1 (32);
+- `grafico_proporcoes()` com nove ou mais categorias na resposta: já funciona, mas os rótulos e a legenda ficam apertados;
+- o instalador avisa "Quarto CLI nao encontrado" mesmo a quem tem o RStudio, que já traz o Quarto: mudar a frase.
 
 **Na Trilha 1.1:** fatorial com doses e o F do desdobramento, PERMANOVA com dois fatores, blocos ou medidas repetidas, diversidade e análise de redundância, que o pessoal de Bragança
 usa muito. Também esperam: Dunnett, Scott-Knott, curvas
@@ -707,34 +719,55 @@ de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da ro
   `refinar-*-catalyser` e os testes que procuram o nome para proibi-lo.
 - 28/12/2026, **sessão 25 feita** (Trilha 0.3.59, ClaRa 0.45.0): o balanço geral. O que mudou e o que ficou está em "O que se
   decidiu no balanço"; o teste do professor, em `testes/TESTE_BALANCO.md`.
-- **Próxima: sessão 26.** Prompt:
+- 29/12/2026, **sessão 26 feita** (Trilha 0.3.60, ClaRa 0.45.1): instalação limpa, velocidade e testes de navegador. Em resumo:
+  - instalação num R 4.6.2 limpo, com a 0.3.59 do GitHub: 108 segundos, 149 pacotes, 380 MB, sem erro. Os dez pacotes que
+    saíram na 0.3.59 não fazem falta. O `here`, que os projetos usam, não vinha: agora vem;
+  - da planilha ao Word nesse R: ANOVA, regressão, qui-quadrado e um projeto com as três;
+  - velocidade, medianas de 6 pares, 0.3.58 e 0.3.59: servidor no ar 11,8 e 9,2 s; página pronta 2,0 e 2,0 s; primeiro
+    clique 11,4 e 9,1 s;
+  - corrigido na ClaRa: `grafico_proporcoes()` falhava com mais de oito categorias na resposta;
+  - corrigido na Trilha: as abas das telas montadas ao abrir não eram anunciadas como abas ao leitor de tela; as contagens do
+    resumo do planejamento saíam como "54.00"; o quadro "Depois da coleta" tinha letra pequena; em janela estreita, as
+    figuras de dois fatores e de sítios ficavam ilegíveis; nos sítios por categoria, os campos passavam da borda do painel;
+    e a caixa "níveis quantitativos" do fatorial podia se desmarcar sozinha; botões como "Ver prévia" tinham letra azul em fundo cinza;
+    no longitudinal, a mensagem agora diz quantas quantidades faltam informar;
+  - os testes de navegador rodam com um comando só, `tools/rodar_testes_navegador.mjs`. A maioria conferia telas de outubro:
+    foram acertados, quatro foram reescritos (impacto, monitoramento e dois do transversal), e onze, sobre desenhos que não
+    existem mais, estão guardados em `inst/app/tests/navegador_antigos/`.
+- **Respostas do professor em 28/12/2026:** a unidade da CPUE dos tubarões ele ainda vai conferir (não supor); o script da
+  figura em 3D ele passa quando terminar a busca, e pode render uma sessão a mais; as imagens sem uso de `inst/app/www`
+  ficam onde estão e saem aos poucos, em etapas pequenas; do livro da "sec. 6.5.2.1" ele não lembra agora.
+- **Próxima: sessão 27.** Se o script da figura em 3D chegar antes, abrir uma sessão só para ele. Prompt:
 
 ```text
-Sessão 26: Instalação limpa e velocidade
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 26: Instalação limpa e velocidade".
+Sessão 27: Marcar a V1
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 27: Marcar a V1".
 
-Leia TRILHA/docs/PLANO_V1.md, em especial "O que é a V1" e "O que se decidiu no balanço", e siga a rotina de uma sessão. Esta
-sessão prepara a entrega: nada de análise nova e nada de mudar nome de função.
+Leia TRILHA/docs/PLANO_V1.md, em especial "O que é a V1" e "As cinco frases, conferidas", e siga a rotina de uma sessão.
+Esta sessão marca e congela a V1: nada de análise nova, nada de mudar nome de função ou de tela.
 
-1. Pergunte primeiro o que ainda espera por mim: a unidade da CPUE dos tubarões, o script da figura em 3D, as imagens sem uso
-   de inst/app/www e o livro da "sec. 6.5.2.1". Faça o que eu responder; o resto fica anotado.
-2. Instale a Trilha num R limpo, numa pasta de pacotes vazia, pelo instalador dos alunos. Anote o tempo, o tamanho e cada
-   mensagem que o aluno vê. A 0.3.59 pede dez pacotes a menos: confira que nenhuma tela sente falta deles.
-3. Nesse R limpo, abra a Trilha e vá da planilha ao Word em três análises de famílias diferentes e num projeto com várias.
-4. Meça a velocidade contra a 0.3.58, em pares, com tools/medir_velocidade.mjs. A V1 não pode ser mais lenta.
-5. Rode os testes de navegador (.cjs), além da suíte, e corrija o que aparecer.
-6. Confira as cinco frases de "O que é a V1", uma por uma, e diga quais já são verdadeiras.
+1. Pergunte primeiro o que ainda espera por mim: a unidade da CPUE dos tubarões, o script da figura em 3D e o livro da
+   "sec. 6.5.2.1". Faça o que eu responder; o resto fica anotado para a 1.1.
+2. Rode a suíte da ClaRa, a da Trilha e os testes de navegador. Só siga com tudo passando.
+3. Combine comigo o número da ClaRa que a V1 exige. Marque a Trilha 1.0.0 e a ClaRa, com o NEWS das duas em frases que o
+   aluno entenda.
+4. Meça a velocidade da versão final contra a 0.3.58, em pares, com tools/medir_velocidade.mjs.
+5. Pergunte antes de enviar ao GitHub. Depois do envio, instale num R limpo e também por cima de uma versão antiga, pelo
+   instalador dos alunos, e vá da planilha ao Word numa análise.
+6. Com a instalação conferida, crie as marcas de versão nos dois repositórios.
 
 Tudo em português do Brasil, em frases curtas.
 
-Para fechar: testes passando, commits nos repositórios que mudarem, plano atualizado e o prompt da sessão 27 ("Sessão 27:
-Marcar a V1"). Pergunte antes de enviar ao GitHub.
+Para fechar: as cinco frases conferidas com a versão final, commits, plano atualizado e o prompt da próxima sessão, que
+começa o livro.
 ```
 
-- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (122
+- Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (123
   arquivos, em filas paralelas, uns 20 minutos; todos passam). No meio da sessão,
   `--so="clara|estados"` roda só os que interessam. Fica de fora o
   `test_relatorio_rds.R`, que pede a pasta de um projeto.
+- Navegador: `node tools/rodar_testes_navegador.mjs` roda todos os `.cjs` contra a Trilha aberta por ele, em 3 filas. Não rode
+  junto com a suíte: a máquina fica lenta, e o teste falha por tempo. `--so=regex` escolhe quais.
 - Velocidade: `node tools/medir_velocidade.mjs <antes> <depois>`, com as duas
   cópias no mesmo disco. Medianas de 6 medidas, antes e depois da sessão 1:
   servidor no ar 14,4 e 14,9 s; página pronta 2,2 e 2,1 s; primeiro clique, até
