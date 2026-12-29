@@ -145,7 +145,7 @@ testServer(mod_monitoramento_server, args = list(), {
   stopifnot(
     any(grepl("2 pontos · 12 campanhas · 24 linhas", html, fixed = TRUE)),
     any(grepl("24 combinações de ponto e campanha não são 24 locais", html, fixed = TRUE)),
-    any(grepl("menos de dois anos", html, fixed = TRUE)),
+    any(grepl("menos de três anos", html, fixed = TRUE)),
     any(grepl("tendência", html, fixed = TRUE))
   )
 })
@@ -196,7 +196,7 @@ stopifnot(!grepl("\\b1 (pontos|campanhas|registros|observações|dias)", paste(t
 # 10. A troca de datas e de frequência chega ao desenho; erro de preenchimento vira aviso claro.
 testServer(mod_monitoramento_server, args = list(), {
   session$setInputs(
-    inicio = as.Date("2027-01-01"), fim = as.Date("2028-12-01"), frequencia = "mensal",
+    inicio = as.Date("2027-01-01"), fim = as.Date("2029-12-01"), frequencia = "mensal",
     horario = "", hora_real = "nao", tem_esforco = "nao",
     local_1 = "Porto", local_2 = "Praia",
     medida_nome_1 = "captura", medida_unidade_1 = "kg", indice_1 = FALSE
@@ -206,7 +206,7 @@ testServer(mod_monitoramento_server, args = list(), {
   # Coleta no dia 15 e fim no dia 1: dezembro fica de fora, e a tela avisa.
   stopifnot(is.null(mon_mes_perdido(as.Date("2026-01-01"), as.Date("2027-12-31"), "mensal", 31)),
     grepl("12/2027", mon_mes_perdido(as.Date("2026-01-01"), as.Date("2027-12-01"), "mensal", 15)),
-    is.null(mon_ciclo_texto(list(datas = calendario_monitoramento(as.Date("2026-01-01"), as.Date("2027-12-31"), "mensal")))))
+    is.null(mon_ciclo_texto(list(datas = calendario_monitoramento(as.Date("2026-01-01"), as.Date("2028-12-31"), "mensal")))))
   session$setInputs(fim = as.Date("2027-12-01"), frequencia = "quinzenal")
   stopifnot(length(cfg()$datas) == 24L)
   recusa <- function(texto, ...) { session$setInputs(...); e <- tryCatch(cfg(), error = identity); stopifnot(inherits(e, "shiny.silent.error"), grepl(texto, conditionMessage(e), fixed = TRUE)) }

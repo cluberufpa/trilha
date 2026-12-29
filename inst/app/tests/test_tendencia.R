@@ -85,7 +85,7 @@ stopifnot(!grepl("caminhos|regressão comum", molde("relatorio.qmd")), grepl("re
 problemas <- list(
   list(transform(tubaroes, data = format(data)), "cpue", "data", "unidade", "nenhuma coluna de data"),
   list(tubaroes, "cpue", "", "unidade", "Escolha a resposta e a data"),
-  list(tubaroes[tubaroes$ano < 1996, ], "cpue", "data", "unidade", "menos de dois anos"),
+  list(tubaroes[tubaroes$ano < 1996, ], "cpue", "data", "unidade", "menos de três anos"),
   list(transform(tubaroes, cpue = ifelse(ano == 2000, 0, cpue)), "cpue", "data", "porcentagem", "logaritmo"),
   list(tubaroes[tubaroes$mes == 5, ], "cpue", "data", "unidade", "mesmo mês do ano"))
 for (caso in problemas) testServer(mod_tendencia_server, args = list(data_rv = reactiveVal(caso[[1]])), {

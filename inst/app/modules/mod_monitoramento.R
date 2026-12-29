@@ -15,10 +15,10 @@ mon_unidade_texto <- function(cfg) {
   if (n == 1L) return(sprintf("A unidade é um ponto só, %s. As %d campanhas são visitas ao mesmo ponto, e não %d locais: a conclusão vale para esse ponto.", cfg$locais, k, k))
   sprintf("As unidades são os %d pontos. As %d campanhas são novas visitas aos mesmos pontos: as %d combinações de ponto e campanha não são %d locais.", n, k, n * k, n * k)
 }
-# Com menos de dois anos, cada mês aparece uma vez só.
-# De janeiro de um ano a dezembro do seguinte, com visita no dia 1, são 699 dias.
-mon_ciclo_texto <- function(cfg) if (as.numeric(max(cfg$datas) - min(cfg$datas)) < 690)
-  "O calendário cobre menos de dois anos completos: há épocas do ano que aparecem uma vez só, e não dá para separar a tendência da estação."
+# A tendência no tempo pede três anos completos.
+# De janeiro do primeiro ano a dezembro do terceiro, com visita no dia 1, são 1064 dias.
+mon_ciclo_texto <- function(cfg) if (as.numeric(max(cfg$datas) - min(cfg$datas)) < 1055)
+  "O calendário cobre menos de três anos completos: é pouco para separar a tendência da época do ano, e a análise Tendência no tempo não roda."
 
 # O mês das pontas que ficou sem visita porque o dia da coleta cai fora do período.
 mon_mes_perdido <- function(inicio, fim, frequencia, dia = 1L) {

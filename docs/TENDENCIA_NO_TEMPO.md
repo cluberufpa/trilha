@@ -25,7 +25,7 @@ A pergunta é uma só: descontada a época do ano, a resposta aumenta ou diminui
 5. **A conta é por mês.** Várias medidas do mesmo mês viram uma média. Se interessa o total do mês, soma-se antes.
 6. **Mês faltando** fica sem dado; nada é preenchido. O modelo sabe quantos meses há entre uma coleta e a seguinte. A tela
    diz quantos faltam, e avisa acima de 20%.
-7. **Série curta.** Com menos de dois anos, ou menos de 8 graus de liberdade, a análise não roda e diz por quê. Com menos
+7. **Série curta.** Com menos de três anos (eram dois até 28/12/2026), ou menos de 8 graus de liberdade, a análise não roda e diz por quê. Com menos
    de cinco anos, roda e avisa que a conclusão é provisória.
 8. **Mais de um ponto.** A pergunta é sobre a média deles, descontado o nível de cada um, para um ponto que faltou não
    parecer queda. A mudança de cada ponto aparece ao lado, sem teste. Os pontos não contam como repetições: passam juntos

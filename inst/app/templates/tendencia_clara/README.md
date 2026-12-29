@@ -141,7 +141,7 @@ entre coletas vizinhas (mínimos quadrados generalizados, com `nlme::gls()`).
   Os pontos não contam como repetições: passam juntos pelos mesmos anos.
 - **Em porcentagem ou na unidade.** A porcentagem usa o logaritmo da resposta e serve
   ao que varia mais quando é maior. Ela não aceita zeros.
-- **Série curta.** São precisos dois anos. Com menos de cinco, trate a conclusão como
+- **Série curta.** São precisos três anos. Com menos de cinco, trate a conclusão como
   provisória: o teste ainda erra mais do que promete.
 
 **A reta resume; a figura conta.** Um degrau num ano só também aparece como tendência.

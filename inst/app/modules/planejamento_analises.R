@@ -64,7 +64,7 @@ planejamento_analises <- function(plano, variante = NULL) {
       list(a("Saber se a resposta aumenta ou diminui ao longo do tempo", "Tendência no tempo", paste0(
         "A planilha preenchida entra direto: na tela, a data é data_prevista",
         if (identical(variante, "paralelas")) " e os pontos são a coluna local. O resultado é a tendência da média dos pontos, com a de cada um ao lado",
-        ". São precisos pelo menos dois anos. Não use a Linear Simples no lugar: ela não desconta a época do ano e trata cada data como independente.")))),
+        ". São precisos pelo menos três anos. Não use a Linear Simples no lugar: ela não desconta a época do ano e trata cada data como independente.")))),
     impacto = switch(variante %||% "baci",
       ba = list(a("Um valor antes e um depois em cada unidade", c("Teste t de Student", "Wilcoxon (pareado)"), "No teste t, escolha a forma pareada.")),
       ci = list(a("Uma resposta por área", "Teste t de Student"),

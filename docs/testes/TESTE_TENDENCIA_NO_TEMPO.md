@@ -24,7 +24,7 @@ Carregue **captura_pescada_amarela**, com `peso_balanca`, `mes_ano`, `embarcacao
 
 ## 3. Do Monitoramento ao Word
 
-- [ ] Baixe uma planilha de **Monitoramento** com dois pontos e pelo menos dois anos, preencha a captura com números quaisquer
+- [ ] Baixe uma planilha de **Monitoramento** com dois pontos e pelo menos três anos, preencha a captura com números quaisquer
       e importe. A tela abre pronta, com `data_prevista` e `local`.
 - [ ] Execute, adicione ao Projeto R, exporte e clique em **Render** no RStudio. O Word abre, e não fala da regressão comum.
 

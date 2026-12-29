@@ -132,7 +132,7 @@ mod_tendencia_ui <- function(id) {
             tags$li(strong("A reta resume. "), "Um degrau num ano só também aparece como tendência: olhe a figura.")),
           hr(),
           strong("Quanto tempo é preciso?"),
-          p(class = "mb-2", "Pelo menos dois anos. Com menos de cinco, a análise roda e avisa que a conclusão é provisória."),
+          p(class = "mb-2", "Pelo menos três anos. Com menos de cinco, a análise roda e avisa que a conclusão é provisória."),
           strong("Quando não é o caso"),
           tags$ul(style = "padding-left:16px; margin:4px 0 0 0;",
             tags$li("Muitos animais ou tanques medidos em poucas ocasiões: ANOVA de medidas repetidas."),
