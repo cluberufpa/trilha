@@ -192,7 +192,7 @@ instalar_trilha <- function(iniciar = FALSE) {
     # (library(clara)) e traz os conjuntos de dados do curso. Enquanto não estiver no CRAN, vem do GitHub.
     ok_clara <- garante(
       "clara", github = "cluberufpa/ClaRa",
-      versao_minima = exigida_pela_trilha("clara", reserva = "0.45.1")
+      versao_minima = exigida_pela_trilha("clara", reserva = "0.46.0")
     )
     # A IDE é sempre atualizada: assim executar novamente este instalador
     # realmente traz o conteúdo mais recente da branch main.
