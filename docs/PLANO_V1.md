@@ -111,6 +111,9 @@ Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
 16 ainda falam da CatalyseR. Com a V1 congelada, cada capítulo casa com uma análise
 que já não muda de nome nem de tela.
 
+**O livro começou em 29/12/2026 (sessão 28).** A fila dele, com um capítulo por sessão, da 28 à 49, está em
+`eapa/PLANO_LIVRO.md`, e o prompt da próxima sessão também.
+
 ### Depois da V1
 
 **A arrumação das pastas** (pedido do professor, 28/12/2026). Com a Trilha e a ClaRa prontas e funcionando, limpar e
@@ -779,30 +782,8 @@ de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da ro
   - a unidade da CPUE em `cpue_tubarao`. Conferido: nenhuma tela, ficha ou texto afirma uma. O NEWS das duas diz que falta;
   - o script da figura em 3D da superfície de resposta;
   - o livro da "sec. 6.5.2.1", citada nas figuras do gradiente e do impacto.
-- **Próxima: sessão 28, o começo do livro.** Prompt:
-
-```text
-Sessão 28: O livro, plano e primeiro capítulo
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 28: O livro, plano e primeiro capítulo".
-
-Leia TRILHA/docs/PLANO_V1.md, em especial "O que é a V1" e "Depois da V1", e use a skill redacao-eapa para a voz do livro.
-O livro está na pasta eapa/. A V1 está congelada (Trilha 1.0.0, ClaRa 0.46.0): o livro segue os nomes dela, e não o contrário.
-
-1. Abra limpo. A pasta eapa/ tem mudanças antigas, sem commit, em vários capítulos. Diga-me o que são antes de mexer nelas.
-2. Compare os 16 capítulos com o menu da Trilha. Numa tabela curta: que análises cada capítulo cobre, o que ainda fala da
-   CatalyseR ou do EAPADados, e que análises do menu não têm capítulo.
-3. Proponha a ordem do trabalho, um capítulo por sessão, e espere o meu sim. A skill redacao-eapa ainda cita a CatalyseR:
-   diga o que mudar nela.
-4. Com o sim, escreva o plano em eapa/PLANO_LIVRO.md.
-5. Reescreva o capítulo 1, "Introdução", com a Trilha e a ClaRa. O código tem de rodar com a clara 0.46.0.
-6. Gere o capítulo em HTML e confira. Não gere o livro inteiro nem publique o site sem me perguntar.
-
-Achou erro na Trilha ou na ClaRa? Anote no plano, para a 1.0.1. Não conserte nesta sessão.
-
-Tudo em português do Brasil, em frases curtas.
-
-Para fechar: o capítulo pronto, commits, plano do livro atualizado e o prompt da sessão seguinte.
-```
+- 29/12/2026, **sessão 28 feita**: plano do livro aprovado, com 21 capítulos na ordem do leitor (5 novos), e capítulo 1 pronto.
+  Nada mudou na Trilha nem na ClaRa. **A próxima é a 29, o capítulo 2;** o prompt está em `eapa/PLANO_LIVRO.md`.
 
 - **Sessão 27A, quando o professor trouxer as respostas.** Prompt:
 
