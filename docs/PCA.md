@@ -18,7 +18,7 @@ são `pca`, e o molde é `templates/pca_clara/`.
    projeto. A regra do autovalor maior que 1 aparece só para comparar, porque costuma ficar com
    mais. Não há regra de porcentagem acumulada: o corte seria arbitrário. "Eu escolho" existe
    porque a componente pequena pode ser a que interessa, como nos caranguejos.
-4. **Uma função por figura, e nenhuma nova.** A principal é o mapa, `grafico_dispersao()`, com as
+4. **Uma função por figura.** A principal é o mapa, `grafico_semelhancas()`, com as
    observações e as setas das variáveis (`eixos = `, `setas = `). A variação explicada sai de
    `grafico_proporcoes()`. As cargas ficam em tabela, `exibir_resumo()`.
 5. **O grupo só dá cor** (`colorir_por = `): não entra na conta, e não há elipse, porcentagem

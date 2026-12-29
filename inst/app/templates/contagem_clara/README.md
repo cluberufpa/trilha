@@ -9,7 +9,7 @@ exportação); não precisa da Trilha instalada.
 ## Um convite a aprender programação
 
 Na ClaRa, cada função responde a uma pergunta da pesquisa, em português:
-`relacionar_variaveis()` ajusta o modelo, calcula a razão de taxas e confere a
+`modelar_contagem()` ajusta o modelo, calcula a razão de taxas e confere a
 variação e os zeros; `{{FUNCAO_FIGURA}}()` desenha a figura principal;
 `escrever_resultados()` escreve as frases do relatório. Por trás de cada função roda R comum, no estilo do
 tidyverse. Para vê-lo, acrescente `mostrar_codigo = TRUE` a qualquer chamada:
@@ -52,7 +52,7 @@ Cada arquivo tem um papel só:
 
 | No script e no relatório | O que guarda | Cópia salva pelo script |
 |---|---|---|
-| `resultado <- ... relacionar_variaveis(...)` | coeficientes, razão de taxas, as duas famílias, zeros e influência | `saida/tabelas/coeficientes.csv` e outras |
+| `resultado <- ... modelar_contagem(...)` | coeficientes, razão de taxas, as duas famílias, zeros e influência | `saida/tabelas/coeficientes.csv` e outras |
 | `resultado \|> {{FUNCAO_FIGURA}}(...)` | a figura principal | `saida/figuras/contagem.png` |
 | `textos <- resultado \|> escrever_resultados()` | as frases do relatório | no texto: `` `r textos$razao` `` |
 

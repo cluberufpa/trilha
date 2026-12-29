@@ -326,7 +326,7 @@ mod_agrupamentos_server <- function(id, data_rv, import_info, metodo = c("hierar
     })
     if (arvore) output$mapa <- renderPlot({
       r <- resultado_rv(); req(r)
-      clara::grafico_dispersao(r$resultado)
+      clara::grafico_semelhancas(r$resultado)
     })
 
     output$quantos_ui <- renderUI({

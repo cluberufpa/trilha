@@ -90,7 +90,7 @@ textos$teste
 textos$comparacoes
 
 # Com as retas comparadas, o que fazer depois? Com retas paralelas, a ANCOVA
-# (comparar_medias() com covariavel =); com uma reta só, a mesma
+# (comparar_medias_ajustadas()); com uma reta só, a mesma
 # relacionar_variaveis(), sem grupos =.
 textos$proximo_passo
 

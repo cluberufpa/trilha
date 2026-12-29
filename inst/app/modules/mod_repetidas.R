@@ -1,7 +1,7 @@
 # Módulo: medidas repetidas e Friedman, pela ClaRa.
 # O mesmo indivíduo (peixe, tanque, avaliador) medido em três ou mais condições
 # ou ocasiões. A pergunta é uma só; o tipo diz como comparar: pelas médias (a
-# ANOVA de medidas repetidas, comparar_medias()) ou pelos postos (o Friedman,
+# ANOVA de medidas repetidas, comparar_medidas_repetidas()) ou pelos postos (o Friedman,
 # comparar_medianas()), as duas com individuo =.
 # O módulo segue o contrato das telas que vão para o Projeto R:
 # Base Compartilhada/Base Derivada -> Executar -> Registrar -> Comunicação.
@@ -239,7 +239,7 @@ mod_repetidas_server <- function(id, data_rv, import_info, tipo) {
         div(class = "small text-muted mb-2",
             sprintf("Análise feita pela ClaRa %s: %s.", r$versao_clara,
                     if (friedman) "teste de Friedman (comparar_medianas())" else
-                      "ANOVA de medidas repetidas (comparar_medias())")),
+                      "ANOVA de medidas repetidas (comparar_medidas_repetidas())")),
         clara_tela_titulo("Narrativa automática"),
         div(class = if (fora > 0) "alert alert-warning py-2 small" else "small mb-2",
             if (fora > 0) icon("filter"), clara_frases_html(textos$amostra)),
@@ -339,7 +339,7 @@ mod_repetidas_server <- function(id, data_rv, import_info, tipo) {
     codigo <- reactive({
       r <- resultado_rv(); req(r)
       item <- list(tipo = tipo, parametros = r$parametros)
-      funcao <- if (friedman) "comparar_medianas()" else "comparar_medias()"
+      funcao <- if (friedman) "comparar_medianas()" else "comparar_medidas_repetidas()"
       paste(c(
         sprintf("# %s em ClaRa: as mesmas chamadas do R/analise.R do Projeto R.",
                 if (friedman) "O Friedman" else "As medidas repetidas"),

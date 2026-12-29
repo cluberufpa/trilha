@@ -72,7 +72,7 @@ exportacao_varias_sufixos <- function(itens) {
   internos <- ls(asNamespace("clara"), all.names = TRUE)
   choca <- function(sufixo) any(is.element(
     paste(c("resultado", "textos", "casas", "efeito", "base", "legenda_medias",
-            "grafico_principal", "grafico_dispersao", "grafico_medias"), sufixo, sep = "_"), internos))
+            "grafico_principal", "grafico_dispersao", "grafico_semelhancas", "grafico_medias"), sufixo, sep = "_"), internos))
   nivel <- vapply(candidatos, function(x) if (choca(x[1])) 2L else 1L, integer(1))
   escolher <- function() vapply(seq_along(candidatos), function(i) candidatos[[i]][nivel[i]], character(1))
   for (volta in 1:2) {

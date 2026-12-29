@@ -13,7 +13,7 @@ base |>
 
 ## As decisões
 
-1. **Função própria.** `relacionar_variaveis()` já tem 15 argumentos, e as suas perguntas têm um
+1. **Função própria.** `relacionar_variaveis()` já tinha 15 argumentos (hoje são 10), e as suas perguntas têm um
    preditor. Aqui a pergunta é outra: o que cada preditor acrescenta, com os outros no modelo? A
    superfície de resposta (sessão 19) pode entrar por esta mesma porta.
 2. **Preditores numéricos e de categorias,** dois ou mais, e pelo menos um numérico. A categoria

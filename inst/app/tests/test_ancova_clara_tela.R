@@ -1,5 +1,5 @@
 # Execute de inst/app. A tela da ANCOVA roda a ClaRa: a chamada que ela
-# avalia é a que o Projeto R escreve (comparar_medias() com covariavel), os
+# avalia é a que o Projeto R escreve (comparar_medias_ajustadas()), os
 # números batem com o car::Anova() Tipo II e com o emmeans, as abas se
 # montam sem erro e a ANCOVA sai pela rota ClaRa do projeto.
 source("app.R", encoding = "UTF-8")
@@ -71,4 +71,4 @@ manifesto <- list(secoes_globais = list(), execucoes = list(e = list(
 stopifnot(identical(exportacao_molde_projeto_entrada(manifesto)$pasta, "ancova_clara"),
           exportacao_validar_manifesto(manifesto)$ok)
 
-cat("OK: tela da ANCOVA com a ClaRa (comparar_medias com covariavel) e rota do projeto.\n")
+cat("OK: tela da ANCOVA com a ClaRa (comparar_medias_ajustadas) e rota do projeto.\n")

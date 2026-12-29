@@ -1,6 +1,6 @@
 # Módulo: contagens, pela ClaRa.
 # A contagem (parasitos num peixe, larvas num arrasto) muda com o preditor? Uma
-# tela só, que roda relacionar_variaveis(familia = ), da ClaRa, e mostra sempre
+# tela só, que roda modelar_contagem(familia = ), da ClaRa, e mostra sempre
 # as duas famílias: a regressão de Poisson e a binomial negativa.
 # O módulo segue o contrato das telas que vão para o Projeto R:
 # Base Compartilhada/Base Derivada -> Executar -> Registrar -> Comunicação.
@@ -255,7 +255,7 @@ mod_regressao_contagem_server <- function(id, dados_rv) {
       casas <- casas_razao(r)
       tagList(
         div(class = "small text-muted mb-2",
-            sprintf("Análise feita pela ClaRa %s: relacionar_variaveis(familia = \"%s\").", r$versao_clara,
+            sprintf("Análise feita pela ClaRa %s: modelar_contagem(familia = \"%s\").", r$versao_clara,
                     r$parametros$familia_usada)),
         clara_tela_titulo("Narrativa automática"),
         div(class = if (resultado$amostra$excluidas > 0) "alert alert-warning py-2 small" else "small mb-2",
@@ -388,7 +388,7 @@ mod_regressao_contagem_server <- function(id, dados_rv) {
         "textos <- resultado |>",
         "  escrever_resultados()",
         "",
-        "# ---- O R comum por trás de relacionar_variaveis() ----",
+        "# ---- O R comum por trás de modelar_contagem() ----",
         "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
         clara_tela_codigo(r$chamada, dados_rv())
       ), collapse = "\n")

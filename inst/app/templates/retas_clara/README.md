@@ -143,7 +143,7 @@ ainda podem diferir.
 no mesmo valor, os grupos têm médias diferentes? Para isso, ela **supõe** que
 as retas são paralelas. Esta análise testa a suposição e é, por isso, um bom
 primeiro passo: com retas paralelas, siga para a ANCOVA
-(`comparar_medias()` com `covariavel =`); com inclinações diferentes, a
+(`comparar_medias_ajustadas()`); com inclinações diferentes, a
 ANCOVA não cabe.
 
 Os resíduos são conferidos quanto à normalidade (Shapiro-Wilk), à variância

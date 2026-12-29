@@ -9,7 +9,7 @@ exportação); não precisa da Trilha instalada.
 ## Um convite a aprender programação
 
 Na ClaRa, cada função responde a uma pergunta da pesquisa, em português:
-`comparar_medias()` faz o resumo, a ANOVA, os pressupostos e os pares;
+`comparar_medidas_repetidas()` faz o resumo, a ANOVA, os pressupostos e os pares;
 `grafico_medias()` desenha a figura principal; `escrever_resultados()` escreve
 as frases do relatório. Por trás de cada função roda R comum, no estilo do
 tidyverse. Para vê-lo, acrescente `mostrar_codigo = TRUE` a qualquer chamada:
@@ -52,7 +52,7 @@ Cada arquivo tem um papel só:
 
 | No script e no relatório | O que guarda | Cópia salva pelo script |
 |---|---|---|
-| `resultado <- ... comparar_medias(...)` | resumo, ANOVA, pressupostos, pares e quem saiu | `saida/tabelas/resumo_grupos.csv`, `anova.csv`, `pares.csv`, `incompletos.csv` |
+| `resultado <- ... comparar_medidas_repetidas(...)` | resumo, ANOVA, pressupostos, pares e quem saiu | `saida/tabelas/resumo_grupos.csv`, `anova.csv`, `pares.csv`, `incompletos.csv` |
 | `resultado \|> grafico_medias(...)` | a figura principal | `saida/figuras/barras.png` |
 | `textos <- resultado \|> escrever_resultados()` | as frases do relatório | no texto: `` `r textos$teste` `` |
 

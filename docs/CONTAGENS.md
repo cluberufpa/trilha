@@ -1,14 +1,14 @@
 # Contagens: Poisson e binomial negativa
 
 **Situação em 26/12/2026 (Trilha 0.3.42, ClaRa 0.35.0):** da tela ao Projeto R em ClaRa,
-com `relacionar_variaveis(familia = )`. A tela é `modules/mod_regressao_contagem.R`, os
+com `modelar_contagem()`. A tela é `modules/mod_regressao_contagem.R`, os
 tipos são `regressao_poisson` e `regressao_binomial_negativa`, e o molde é
 `templates/contagem_clara/`.
 
 ## As decisões
 
-1. **Sem função nova.** A pergunta é a de `relacionar_variaveis()`: a resposta muda com o
-   preditor? O que muda é a resposta, que é uma contagem. O argumento `familia = "poisson"`
+1. **Função própria** desde a ClaRa 0.45.0 (sessão 25). Nasceu dentro de
+   `relacionar_variaveis()`, com cinco argumentos que só valiam para ela. O argumento `familia = "poisson"`
    ou `"binomial_negativa"` vai sempre escrito.
 2. **Poisson ou binomial negativa.** O teste da razão de verossimilhança entre as duas mede a
    variação além do Poisson. Na tela, o automático escolhe a binomial negativa se p < α e o

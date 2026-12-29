@@ -74,7 +74,7 @@ grafico_principal
 # 7.2 O mapa da PCA das mesmas variáveis, com as cores dos grupos. Grupos que
 # se misturam no mapa podem se separar em outra componente, ou não existir.
 grafico_mapa <- resultado |>
-  grafico_dispersao()
+  grafico_semelhancas()
 
 grafico_mapa
 

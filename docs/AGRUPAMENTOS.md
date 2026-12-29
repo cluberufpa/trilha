@@ -27,7 +27,7 @@
    *Limite conhecido:* dados muito assimétricos, sem grupos, ainda podem passar da nuvem.
 4. **As figuras.** O dendrograma é a principal e pediu uma função nova, `grafico_dendrograma()`, a
    sexta, aprovada pelo professor em 26/12/2026: nenhum gráfico da ClaRa desenhava uma árvore. O
-   mapa da PCA com as cores dos grupos sai de `grafico_dispersao()`, na tela e no roteiro. Para o
+   mapa da PCA com as cores dos grupos sai de `grafico_semelhancas()`, na tela e no roteiro. Para o
    Word vão o dendrograma e a tabela do perfil dos grupos.
 5. **O grupo conhecido** (espécie, população) entra em `grupo_conhecido = `, fora da conta: uma
    faixa sob a árvore, a tabela cruzada e o índice de Rand ajustado, sem valor de p.
@@ -82,7 +82,7 @@ o molde é `templates/kmeans_clara/`.
    cotovelo entra só como leitura, em duas colunas de "Quantos grupos" (a variação entre os grupos e
    o ganho): ele não decide, porque também aparece numa nuvem sem grupos. **Sem grupos claros**, a
    resposta é 1: o mapa sai sem cores, o texto diz por quê, e isso também vai para o projeto.
-4. **A figura principal** é o mapa da PCA, por `grafico_dispersao()`. Os centros cabem: são o número
+4. **A figura principal** é o mapa da PCA, por `grafico_semelhancas()`. Os centros cabem: são o número
    do grupo, no lugar do centro. A legenda diz quantas observações cada um tem.
 5. **K-means ou hierárquico?** O k-means serve a muitas observações e a grupos sem hierarquia; o
    hierárquico, a poucas, ou para ver grupos dentro de grupos. `resultado$caminhos` compara a divisão

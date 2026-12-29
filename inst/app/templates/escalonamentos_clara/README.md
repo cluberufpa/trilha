@@ -10,7 +10,7 @@ exportação); não precisa da Trilha instalada.
 
 Na ClaRa, cada função responde a uma pergunta da pesquisa, em português:
 `explorar_semelhancas()` mostra que observações se parecem, pela
-distância que você escolheu; `grafico_dispersao()` desenha a figura principal; `escrever_resultados()`
+distância que você escolheu; `grafico_semelhancas()` desenha a figura principal; `escrever_resultados()`
 escreve as frases do relatório. Por trás
 de cada função roda R comum, no estilo do tidyverse. Para vê-lo, acrescente
 `mostrar_codigo = TRUE` a qualquer chamada: a função imprime o código que
@@ -54,7 +54,7 @@ Cada arquivo tem um papel só:
 | No script e no relatório | O que guarda | Cópia salva pelo script |
 |---|---|---|
 | `resultado <- ... explorar_semelhancas(...)` | a posição de cada observação e a correlação das variáveis com os eixos | `saida/tabelas/posicoes.csv`, `cargas.csv`, `conferir.csv`, `caminhos.csv` |
-| `resultado \|> grafico_dispersao(...)` | a figura principal, o mapa das observações | `saida/figuras/mapa.png` |
+| `resultado \|> grafico_semelhancas(...)` | a figura principal, o mapa das observações | `saida/figuras/mapa.png` |
 | `textos <- resultado \|> escrever_resultados()` | as frases do relatório | no texto: `` `r textos$ajuste` `` |
 
 ## Preparar o computador, uma vez

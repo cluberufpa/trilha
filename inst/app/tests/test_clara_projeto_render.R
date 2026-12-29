@@ -986,7 +986,7 @@ casos <- list(
     peixes = caso_kmeans(peixes, names(peixes)[vapply(peixes, is.numeric, NA)], 3L, "peixes.xlsx",
       "Com um começo só", grupo = "especie", titulo_grafico = "Três peixes", rotulos = list(especie = "a espécie"),
       no_script = c('metodo           = "kmeans"', "grupo_conhecido  = especie", "resultado$comecos",
-                    "grafico_dispersao(", "setas         = 5")),
+                    "grafico_semelhancas(", "setas         = 5")),
     formas = caso_kmeans(formas, names(formas)[5:9], 4L, "formas.xlsx", "hierárquico de Ward",
       grupo = "forma_sexo", corte = "numero",
       rotulos = list(largura_lobo_frontal_mm = "Lobo frontal", largura_posterior_mm = "Largura posterior",
@@ -1313,7 +1313,7 @@ casos <- list(
       esperado = function() unname(friedman.test(nota ~ tratamento | id_avaliador, aroma)$statistic),
       import_info = list(source = "local", file_name = "sensorial.xlsx"), no_word = "Kendall")
   ),
-  # Medidas repetidas: comparar_medias() com o indivíduo. As percas sem
+  # Medidas repetidas: comparar_medidas_repetidas(). As percas sem
   # correção, com três peixes fora; os esgana-gatas, corrigidos.
   repetidas_clara = list(
     percas_sem_correcao = list(dados = percas, item = item_repetidas("anova_medidas_repetidas",
@@ -1350,7 +1350,7 @@ casos <- list(
       "salinidade_ppt", "id_tanque", c("Osmolaridade (mOsm)", "Salinidade", "Tanque"),
       "whitefish.xlsx", "de 2 a 3 por unidade")
   ),
-  # Contagens: relacionar_variaveis(familia = ), com o Poisson, a binomial
+  # Contagens: modelar_contagem(), com o Poisson, a binomial
   # negativa, o esforço, o ajuste, três categorias e um preditor numérico.
   contagem_clara = list(
     recifes = caso_contagem(recifes_riqueza, list(resposta = "riqueza_especies_zona", preditor = "estacao",
@@ -1427,7 +1427,7 @@ casos <- list(
       tela = experimento_clara_rodar, esperado = function() f_experimento(dql, p_dql),
       import_info = list(source = "local", file_name = "dql.xlsx"), no_word = "Colunas")
   ),
-  # ANCOVA: comparar_medias() com a covariável; no Word, a tabela de médias
+  # ANCOVA: comparar_medias_ajustadas(); no Word, a tabela de médias
   # traz a observada e a ajustada.
   ancova_clara = list(
     tilapias = list(dados = tilapias, item = item_ancova, tela = ancova_clara_rodar,

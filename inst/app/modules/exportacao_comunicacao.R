@@ -2777,7 +2777,7 @@ exportacao_curva_clara_marcadores_readme <- function(item, nome_projeto, import_
 # A rota ClaRa da tela da PCA (tipo pca): explorar_semelhancas() (ClaRa
 # 0.36.0), com a padronização e o número de componentes sempre escritos. No
 # automático, o número é o que a tela leu na análise paralela, guardado em
-# componentes_usadas. A figura principal é o mapa, grafico_dispersao(). Um
+# componentes_usadas. A figura principal é o mapa, grafico_semelhancas(). Um
 # registro antigo, sem componentes_usadas, segue pelo caminho antigo.
 exportacao_pca_clara_parametros <- function(item) {
   p <- item$parametros
@@ -2855,7 +2855,7 @@ exportacao_pca_clara_figura <- function(item, forma = c("script", "relatorio", "
   forma <- match.arg(forma)
   q <- exportacao_pca_clara_parametros(item)
   f <- exportacao_clara_figura_forma(forma)
-  exportacao_clara_figura("grafico_dispersao",
+  exportacao_clara_figura("grafico_semelhancas",
     c(list(eixos = sprintf("c(%d, %d)", q$eixos[1], q$eixos[2]),
            setas = as.character(q$setas)),
       if (nzchar(q$grupo)) list(
@@ -2951,7 +2951,7 @@ exportacao_pca_clara_marcadores_readme <- function(item, nome_projeto, import_in
 # escritos; no hierárquico, também a distância e a ligação. No automático, o
 # número é o que a silhueta sugeriu na tela, guardado em numero_grupos_usado; 1
 # não divide. A figura principal é o dendrograma, grafico_dendrograma(), ou o
-# mapa com os centros, grafico_dispersao(). Um registro antigo do hierárquico,
+# mapa com os centros, grafico_semelhancas(). Um registro antigo do hierárquico,
 # sem numero_grupos_usado, segue pelo caminho antigo.
 exportacao_hca_clara_parametros <- function(item) {
   p <- item$parametros
@@ -3028,7 +3028,7 @@ exportacao_hca_clara_figura <- function(item, forma = c("script", "relatorio", "
   forma <- match.arg(forma)
   q <- exportacao_hca_clara_parametros(item)
   f <- exportacao_clara_figura_forma(forma)
-  if (q$kmeans) return(exportacao_clara_figura("grafico_dispersao",
+  if (q$kmeans) return(exportacao_clara_figura("grafico_semelhancas",
     list(setas         = as.character(q$setas),
          titulo        = exportacao_clara_titulo_arg(q$titulo),
          explicacao    = f$explicacao,
@@ -3245,7 +3245,7 @@ exportacao_clara_lista_curta <- function(nomes, ate = 15L) {
 # A rota ClaRa da tela "PCoA e NMDS" (tipo escalonamento):
 # explorar_semelhancas(metodo = "pcoa" ou "nmds") (ClaRa 0.39.0), com a
 # distância e as dimensões sempre escritas. A figura principal é o mapa,
-# grafico_dispersao(). As decisões estão em docs/ESCALONAMENTOS.md.
+# grafico_semelhancas(). As decisões estão em docs/ESCALONAMENTOS.md.
 exportacao_escalonamento_clara_parametros <- function(item) {
   p <- item$parametros
   comum <- exportacao_pca_clara_parametros(item)
@@ -3283,7 +3283,7 @@ exportacao_escalonamento_clara_figura <- function(item, forma = c("script", "rel
   forma <- match.arg(forma)
   q <- exportacao_escalonamento_clara_parametros(item)
   f <- exportacao_clara_figura_forma(forma)
-  exportacao_clara_figura("grafico_dispersao",
+  exportacao_clara_figura("grafico_semelhancas",
     c(if (q$dimensoes > 2L) list(eixos = sprintf("c(%d, %d)", q$eixos[1], q$eixos[2])),
       list(setas = as.character(q$setas)),
       if (nzchar(q$grupo)) list(
@@ -3400,7 +3400,7 @@ exportacao_escalonamento_clara_marcadores_readme <- function(item, nome_projeto,
 # A rota ClaRa da tela da PERMANOVA (tipo permanova):
 # comparar_perfis() (ClaRa 0.40.0), com a distância, o número de
 # permutações e a semente sempre escritos. Com subamostras, unidade = . A
-# figura principal é o mapa, grafico_dispersao(). A pseudorreplicação aparece
+# figura principal é o mapa, grafico_semelhancas(). A pseudorreplicação aparece
 # na tela e no roteiro, nunca no Word. As decisões estão em docs/PERMANOVA.md.
 exportacao_permanova_clara_parametros <- function(item) {
   p <- item$parametros
@@ -3451,7 +3451,7 @@ exportacao_permanova_clara_figura <- function(item, forma = c("script", "relator
   forma <- match.arg(forma)
   q <- exportacao_permanova_clara_parametros(item)
   f <- exportacao_clara_figura_forma(forma)
-  exportacao_clara_figura("grafico_dispersao",
+  exportacao_clara_figura("grafico_semelhancas",
     list(setas         = as.character(q$setas),
          contorno      = "TRUE",
          titulo        = exportacao_clara_titulo_arg(q$titulo),
@@ -3972,8 +3972,7 @@ exportacao_logistica_clara_marcadores_readme <- function(item, nome_projeto, imp
 
 # ---- Contagens em ClaRa: Poisson e binomial negativa --------------------------
 # A rota ClaRa da tela das contagens (tipos regressao_poisson e
-# regressao_binomial_negativa): relacionar_variaveis() com familia (ClaRa
-# 0.35.0). A família vai sempre escrita: no automático, a tela escolhe pelo
+# regressao_binomial_negativa): modelar_contagem() (ClaRa 0.45.0). A família vai sempre escrita: no automático, a tela escolhe pelo
 # teste entre as duas e guarda a escolha em familia_usada. A figura principal é
 # grafico_medias(), com categorias, ou grafico_dispersao(), com preditor
 # numérico. Os registros da tela antiga traziam vários preditores; até dois,
@@ -4028,7 +4027,7 @@ exportacao_contagem_clara_chamada <- function(item, forma = c("tela", "script", 
   q <- exportacao_contagem_clara_parametros(item)
   texto <- function(x) encodeString(x, quote = '"')
   exportacao_clara_chamada(
-    "relacionar_variaveis",
+    "modelar_contagem",
     argumentos = c(
       list(resposta = exportacao_nome_clara(q$resposta),
            preditor = exportacao_nome_clara(q$preditor),
@@ -6020,7 +6019,7 @@ exportacao_wilcoxon_clara_marcadores_readme <- function(item, nome_projeto, impo
 # ---- Medidas repetidas e Friedman em ClaRa ------------------------------------
 # A rota ClaRa das duas análises em que o mesmo indivíduo é medido em três ou
 # mais condições: a ANOVA de medidas repetidas (tipo anova_medidas_repetidas,
-# comparar_medias()) e o Friedman (tipo friedman, comparar_medianas()), as duas
+# comparar_medidas_repetidas()) e o Friedman (tipo friedman, comparar_medianas()), as duas
 # com individuo =. A tela é a mesma (modules/mod_repetidas.R). Os nomes dos
 # parâmetros são os que os registros antigos já usavam: sujeito e momento na
 # ANOVA, bloco e condicao no Friedman.
@@ -6075,7 +6074,7 @@ exportacao_repetidas_clara_chamada <- function(item, forma = c("tela", "script",
     if (q$friedman) list(ajuste_p = texto(q$ajuste_p)) else
       list(esfericidade = if (q$esfericidade) "TRUE" else "FALSE"))
   exportacao_clara_chamada(
-    if (q$friedman) "comparar_medianas" else "comparar_medias",
+    if (q$friedman) "comparar_medianas" else "comparar_medidas_repetidas",
     argumentos = argumentos,
     notas = c(
       individuo       = if (q$friedman) "quem (ou qual bloco) foi medido em todas as condições" else
@@ -6930,8 +6929,8 @@ exportacao_parcelas_clara_marcadores_readme <- function(item, nome_projeto, impo
 
 
 # ---- ANCOVA em ClaRa -------------------------------------------------------
-# A rota ClaRa da tela da ANCOVA (tipo ancova): comparar_medias() com
-# covariavel = (ClaRa 0.19.0). A figura principal é
+# A rota ClaRa da tela da ANCOVA (tipo ancova): comparar_medias_ajustadas()
+# (ClaRa 0.45.0). A figura principal é
 # grafico_retas_paralelas(): a resposta contra a covariável, com a reta de
 # cada grupo e as médias ajustadas.
 exportacao_ancova_clara_parametros <- function(item) {
@@ -6961,12 +6960,12 @@ exportacao_ancova_clara_aceita <- function(manifesto) {
   identical(as.character(item$tipo %||% ""), "ancova")
 }
 
-# A chamada de comparar_medias() com a covariável, nas três formas
+# A chamada de comparar_medias_ajustadas(), nas três formas
 # (exportacao_clara_chamada()).
 exportacao_ancova_clara_chamada <- function(item, forma = c("tela", "script", "relatorio")) {
   q <- exportacao_ancova_clara_parametros(item)
   exportacao_clara_chamada(
-    "comparar_medias",
+    "comparar_medias_ajustadas",
     argumentos = list(
       resposta          = exportacao_nome_clara(q$resposta),
       grupos            = exportacao_nome_clara(q$fator),
@@ -7697,7 +7696,7 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_logistica_clara_marcadores_script,
     marcadores_qmd = exportacao_logistica_clara_marcadores_qmd,
     marcadores_readme = exportacao_logistica_clara_marcadores_readme),
-  # Contagens em ClaRa: relacionar_variaveis(familia = ).
+  # Contagens em ClaRa: modelar_contagem().
   multipla_clara = molde_clara("regressao_multipla", "multipla_clara",
     seleciona = exportacao_multipla_clara_aceita,
     marcadores_script = exportacao_multipla_clara_marcadores_script,
@@ -7751,7 +7750,7 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_wilcoxon_clara_marcadores_script,
     marcadores_qmd = exportacao_wilcoxon_clara_marcadores_qmd,
     marcadores_readme = exportacao_wilcoxon_clara_marcadores_readme),
-  # Medidas repetidas e Friedman em ClaRa: comparar_medias() e
+  # Medidas repetidas e Friedman em ClaRa: comparar_medidas_repetidas() e
   # comparar_medianas() com individuo.
   repetidas_clara = molde_clara("anova_medidas_repetidas", "repetidas_clara",
     seleciona = function(manifesto) exportacao_repetidas_clara_aceita(manifesto, "anova_medidas_repetidas"),
@@ -7787,7 +7786,7 @@ molde_projeto_registro <- list(
     marcadores_script = exportacao_medianas_clara_marcadores_script,
     marcadores_qmd = exportacao_medianas_clara_marcadores_qmd,
     marcadores_readme = exportacao_medianas_clara_marcadores_readme),
-  # ANCOVA em ClaRa: comparar_medias() com covariavel.
+  # ANCOVA em ClaRa: comparar_medias_ajustadas().
   ancova_clara = molde_clara("ancova", "ancova_clara",
     seleciona = exportacao_ancova_clara_aceita,
     marcadores_script = exportacao_ancova_clara_marcadores_script,

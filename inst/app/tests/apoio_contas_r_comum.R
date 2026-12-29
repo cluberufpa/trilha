@@ -408,7 +408,7 @@ trilha_regressao_contagem <- function(dados, p,
   if (!nzchar(resposta)) stop("Escolha a variável de contagem.", call. = FALSE)
   if (!length(preditor)) stop("Escolha o preditor.", call. = FALSE)
   trilha_colunas(dados, c(resposta, preditor, esforco, ajuste))
-  resultado <- do.call(clara::relacionar_variaveis, c(
+  resultado <- do.call(clara::modelar_contagem, c(
     list(as.data.frame(dados), resposta = as.name(resposta), preditor = as.name(preditor), familia = familia,
          rotulo_resposta = trilha_ou(escrito(p$rotulo_resposta), resposta),
          rotulo_preditor = trilha_ou(escrito(p$rotulo_preditor), preditor),
@@ -797,7 +797,7 @@ trilha_teste_t <- function(dados, p) {
 }
 
 trilha_anova_medidas_repetidas <- function(dados, p) {
-  resultado <- trilha_repetidas_clara(clara::comparar_medias, dados, p, p$momento, p$sujeito,
+  resultado <- trilha_repetidas_clara(clara::comparar_medidas_repetidas, dados, p, p$momento, p$sujeito,
                                       esfericidade = isTRUE(p$esfericidade_usada))
   textos <- clara::escrever_resultados(resultado)
   anova <- resultado$anova
@@ -1911,7 +1911,7 @@ trilha_pca <- function(dados, p) {
       Componente = as.character(variancia$componente), Autovalor = variancia$autovalor,
       `Variância (%)` = 100 * variancia$proporcao, `Acumulada (%)` = 100 * variancia$acumulada,
       check.names = FALSE),
-    grafico = do.call(clara::grafico_dispersao, c(
+    grafico = do.call(clara::grafico_semelhancas, c(
       list(resultado, eixos = eixos, setas = as.integer(trilha_ou(p$setas, 10L)), explicacao = FALSE),
       if (length(grupo)) list(colorir_por = as.name(grupo), rotulo_cores = unname(rotulo_cores)))),
     diagnosticos = diagnosticos,
@@ -1970,7 +1970,7 @@ trilha_agrupar <- function(dados, p, metodo) {
     narrativa = gsub("*", "", trimws(gsub(" +", " ", paste(
       textos$amostra, textos$quantos, textos$grupos, textos$perfil, textos$conhecido, textos$limites))), fixed = TRUE),
     tabela = tabela,
-    grafico = if (!arvore) clara::grafico_dispersao(resultado, setas = as.integer(trilha_ou(p$setas, 5L)), explicacao = FALSE) else do.call(clara::grafico_dendrograma, c(
+    grafico = if (!arvore) clara::grafico_semelhancas(resultado, setas = as.integer(trilha_ou(p$setas, 5L)), explicacao = FALSE) else do.call(clara::grafico_dendrograma, c(
       list(resultado, explicacao = FALSE), if (length(nomes)) list(nomes_por = as.name(nomes)))),
     diagnosticos = data.frame(Grupos = avaliacao$numero_grupos, Silhueta = avaliacao$silhueta,
                               `Menor grupo (n)` = avaliacao$menor_grupo, check.names = FALSE),
@@ -2006,7 +2006,7 @@ trilha_escalonamento <- function(dados, p) {
   list(
     narrativa = gsub("*", "", trimws(gsub(" +", " ", paste(textos$amostra, textos$ajuste, textos$cargas, textos$limites))), fixed = TRUE),
     tabela = tabela,
-    grafico = do.call(clara::grafico_dispersao, c(
+    grafico = do.call(clara::grafico_semelhancas, c(
       list(resultado, eixos = as.integer(trilha_ou(p$eixos, c(1L, 2L))), setas = as.integer(trilha_ou(p$setas, 8L)), explicacao = FALSE),
       if (length(grupo)) list(colorir_por = as.name(grupo), contorno = isTRUE(p$contorno),
                               rotulo_cores = if (length(rotulo_cores)) rotulo_cores else grupo))),
@@ -2044,7 +2044,7 @@ trilha_permanova <- function(dados, p) {
     tabela = testes,
     comparacoes = data.frame(Par = resultado$pares$comparacao, F = resultado$pares$f, `R²` = resultado$pares$r2,
                              `p corrigido` = resultado$pares$p_ajustado, check.names = FALSE),
-    grafico = clara::grafico_dispersao(resultado, setas = as.integer(trilha_ou(p$setas, 8L)), explicacao = FALSE),
+    grafico = clara::grafico_semelhancas(resultado, setas = as.integer(trilha_ou(p$setas, 8L)), explicacao = FALSE),
     diagnosticos = data.frame(Verificação = resultado$verificacoes$verificacao, Valor = resultado$verificacoes$valor,
                               Leitura = resultado$verificacoes$leitura, check.names = FALSE),
     console = utils::capture.output(print(resultado)), objeto = resultado$modelo

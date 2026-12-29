@@ -3,7 +3,7 @@
 # Base Compartilhada/Base Derivada -> Executar -> Registrar -> Comunicação.
 #
 # A tela roda a análise como o projeto vai rodar: monta o texto da chamada
-# de comparar_medias(..., covariavel = ) com a mesma função do exportador
+# de comparar_medias_ajustadas() com a mesma função do exportador
 # (exportacao_ancova_clara_chamada()) e o avalia com a base da tela. O
 # modelo é uma reta por grupo, todas com a mesma inclinação; os grupos são
 # comparados pelas médias ajustadas, na média geral da covariável.
@@ -169,7 +169,7 @@ mod_ancova_server <- function(id, data_rv, import_info) {
       paralelo <- pressupostos$p[pressupostos$pressuposto == "Paralelismo das retas"] >= 0.05
       tagList(
         div(class = "small text-muted mb-2",
-            sprintf("Análise feita pela ClaRa %s: ANCOVA, comparar_medias() com covariavel.",
+            sprintf("Análise feita pela ClaRa %s: ANCOVA, comparar_medias_ajustadas().",
                     r$versao_clara)),
         clara_tela_titulo("Narrativa automática"),
         div(class = "alert alert-secondary", style = "font-size: 0.9rem; line-height: 1.45;",
@@ -229,7 +229,7 @@ mod_ancova_server <- function(id, data_rv, import_info) {
     })
 
     # O código é o da ClaRa, as mesmas chamadas do Projeto R, seguidas do R
-    # comum que roda por trás de comparar_medias().
+    # comum que roda por trás de comparar_medias_ajustadas().
     codigo <- reactive({
       r <- resultado_rv(); req(r)
       item <- list(tipo = "ancova", parametros = r$parametros)
@@ -250,7 +250,7 @@ mod_ancova_server <- function(id, data_rv, import_info) {
         "textos <- resultado |>",
         "  escrever_resultados()",
         "",
-        "# ---- O R comum por trás de comparar_medias() ----",
+        "# ---- O R comum por trás de comparar_medias_ajustadas() ----",
         "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
         clara_tela_codigo(r$chamada, data_rv())
       ), collapse = "\n")

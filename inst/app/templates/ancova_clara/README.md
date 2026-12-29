@@ -9,7 +9,7 @@ exportação); não precisa da Trilha instalada.
 ## Um convite a aprender programação
 
 Na ClaRa, cada função responde a uma pergunta da pesquisa, em português:
-`comparar_medias()`, com a covariável, faz o resumo, a ANCOVA, os
+`comparar_medias_ajustadas()`, com a covariável, faz o resumo, a ANCOVA, os
 pressupostos (com o paralelismo das retas) e o Tukey das médias ajustadas;
 `grafico_retas_paralelas()` desenha a figura principal; `escrever_resultados()` escreve
 as frases do relatório. Por trás de cada função roda R comum, no estilo do
@@ -53,7 +53,7 @@ Cada arquivo tem um papel só:
 
 | No script e no relatório | O que guarda | Cópia salva pelo script |
 |---|---|---|
-| `resultado <- ... comparar_medias(...)` | resumo, ANCOVA, médias ajustadas, pressupostos e Tukey | `saida/tabelas/resumo_grupos.csv`, `ancova.csv`, `tukey.csv` |
+| `resultado <- ... comparar_medias_ajustadas(...)` | resumo, ANCOVA, médias ajustadas, pressupostos e Tukey | `saida/tabelas/resumo_grupos.csv`, `ancova.csv`, `tukey.csv` |
 | `resultado \|> grafico_retas_paralelas(...)` | a figura principal | `saida/figuras/retas.png` |
 | `textos <- resultado \|> escrever_resultados()` | as frases do relatório | no texto: `` `r textos$teste` `` |
 

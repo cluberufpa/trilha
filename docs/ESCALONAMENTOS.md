@@ -28,7 +28,7 @@ com `explorar_semelhancas(metodo = "pcoa")` e `metodo = "nmds"`, sem função no
    - *NMDS:* de 20 a 50 tentativas, com semente fixa. Stress até 0,05, muito bom; até 0,1, bom; até
      0,2, visão geral; acima, o mapa engana. A tela avisa quando a melhor solução não se repete e
      quando o stress sai perto de zero: aí o mapa pode ser degenerado, e a PCoA é mais segura.
-4. **A figura** é `grafico_dispersao()`, na mesma escala nos dois eixos. O grupo só dá cor, e
+4. **A figura** é `grafico_semelhancas()`, na mesma escala nos dois eixos. O grupo só dá cor, e
    `contorno = TRUE` cerca os seus pontos: é a volta deles (envoltória), e não uma elipse de confiança.
    As espécies entram como setas, as mais bem representadas primeiro. O diagrama de Shepard sai de
    `grafico_residuos()` e fica na tela e no roteiro.
