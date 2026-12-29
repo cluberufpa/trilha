@@ -111,7 +111,7 @@ Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
 16 ainda falam da CatalyseR. Com a V1 congelada, cada capítulo casa com uma análise
 que já não muda de nome nem de tela.
 
-**O livro começou em 29/12/2026 (sessão 28).** A fila dele, com um capítulo por sessão, de Livro 1 a Livro 22, está em
+**O livro começou em 29/12/2026 (sessão 28).** A fila dele, com um capítulo por sessão, está em
 `eapa/PLANO_LIVRO.md`, e o prompt da próxima sessão também.
 
 ### Depois da V1
@@ -783,7 +783,7 @@ de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da ro
   - o script da figura em 3D da superfície de resposta;
   - o livro da "sec. 6.5.2.1", citada nas figuras do gradiente e do impacto.
 - 29/12/2026, **sessão 28 feita**: plano do livro aprovado, com 21 capítulos na ordem do leitor (5 novos), e capítulo 1 pronto.
-  Nada mudou na Trilha nem na ClaRa. As sessões do livro têm numeração própria: esta vale como Livro 1. **A próxima é a Livro 2;** o prompt está em `eapa/PLANO_LIVRO.md`.
+  Nada mudou na Trilha nem na ClaRa. As sessões do livro levam o nome do capítulo. **A próxima é a "Cap. 02: Ambiente computacional";** o prompt está em `eapa/PLANO_LIVRO.md`.
 
 - **Sessão 27A, quando o professor trouxer as respostas.** Prompt:
 
