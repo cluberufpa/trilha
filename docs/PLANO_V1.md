@@ -760,7 +760,9 @@ de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da ro
   - a Ajuda explica as duas tabelas na mesma aba, com os três cuidados, e a ordem das categorias;
   - testes novos: `test_escolher_colunas.R`, `test_ordenar_categorias.R`, `test_preparo_colunas_ordem.cjs` (navegador) e o
     projeto `duas_tabelas`, com duas derivadas da mesma planilha, até o Word.
-- **Próxima: sessão 27.** Se o script da figura em 3D chegar antes, abrir uma sessão só para ele. Prompt:
+- **Decisão do professor, 29/12/2026:** a V1 se marca sem esperar a unidade da CPUE dos tubarões nem o script da figura em 3D. Ele
+  busca as duas respostas depois, e elas entram numa versão seguinte. Até lá, não supor a unidade.
+- **Próxima: sessão 27.** Prompt:
 
 ```text
 Sessão 27: Marcar a V1
@@ -769,8 +771,9 @@ Antes de tudo, renomeie esta sessão para exatamente "Sessão 27: Marcar a V1".
 Leia TRILHA/docs/PLANO_V1.md, em especial "O que é a V1" e "As cinco frases, conferidas", e siga a rotina de uma sessão.
 Esta sessão marca e congela a V1: nada de análise nova, nada de mudar nome de função ou de tela.
 
-1. Pergunte primeiro o que ainda espera por mim: a unidade da CPUE dos tubarões, o script da figura em 3D e o livro da
-   "sec. 6.5.2.1". Faça o que eu responder; o resto fica anotado para a 1.1.
+1. Não espere por mim em três pontos: a unidade da CPUE dos tubarões, o script da figura em 3D e o livro da "sec. 6.5.2.1".
+   Vou buscar as respostas depois da V1. Anote os três no plano, para uma versão seguinte. Confira só que nenhuma tela, ficha
+   ou texto afirma uma unidade da CPUE que ainda não confirmei.
 2. Rode a suíte da ClaRa, a da Trilha e os testes de navegador. Só siga com tudo passando.
 3. Combine comigo o número da ClaRa que a V1 exige. Marque a Trilha 1.0.0 e a ClaRa, com o NEWS das duas em frases que o
    aluno entenda.
