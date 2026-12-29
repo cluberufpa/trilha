@@ -124,6 +124,24 @@ testServer(server, {
   enviar(session, ruim, "ruim.xlsx")
   stopifnot(identical(estado()[1:9], antes[1:9]))
 
+  # Marcar "Conjuntos de exemplo" sem escolher um não pede nada.
+  session$setInputs(package_dataset = ""); session$setInputs(data_source = "package")
+  stopifnot(is.null(troca_pendente_rv()), identical(estado()[1:9], antes[1:9]))
+  session$setInputs(data_source = "local")
+
+  # A mesma planilha, corrigida: as colunas são as mesmas, e o preparo fica.
+  corrigida <- lx$df; corrigida[[1]][1] <- "999"
+  novo_arquivo <- planilha(coletas = corrigida)
+  enviar(session, novo_arquivo, "coletas-corrigida.xlsx"); responder()
+  stopifnot(mesmas_colunas(troca_pendente_rv()),
+    grepl("troca_manter", as.character(importacao_modal_troca(perdas, "x", manter = TRUE)), fixed = TRUE),
+    !grepl("troca_manter", as.character(importacao_modal_troca(perdas, "x")), fixed = TRUE))
+  revisao <- revisao_dados_analise_rv()
+  session$setInputs(troca_manter = 1)
+  stopifnot(identical(as.character(raw_data()[[1]][1]), "999"), identical(pipeline_rv(), antes[[3]]), identical(registro_bases_rv(), antes[[4]]),
+    identical(import_info()$file_name, "coletas-corrigida.xlsx"), revisao_dados_analise_rv() > revisao,
+    identical(as.character(dados_analise()[[1]][1]), "999"), is.null(troca_pendente_rv()))
+
   # Mudar a leitura do mesmo arquivo é outra base: também avisa.
   enviar(session, outro, "outra.xlsx"); responder()
   stopifnot(!is.null(troca_pendente_rv()))
@@ -139,5 +157,15 @@ stopifnot(is.null(importacao_aviso_mudanca()),
   identical(importacao_aviso_mudanca(list(list(nome_amigavel = "Corvina", etapas = etapa)), list(list(titulo = "ANOVA do peso"))),
     paste("A Base Compartilhada mudou. Recalcule em Preparar bases derivadas: Corvina.",
       "Depois, execute de novo e atualize: ANOVA do peso.")))
+# Com a planilha reorganizada, o código da reorganização roda nos dados novos.
+largo <- data.frame(tanque = c("a", "b"), t1 = c(1, 2), t2 = c(3, 4))
+novo_largo <- transform(largo, t2 = c(30, 4))
+codigo <- "dados_organizados <- dados |>\n  tidyr::pivot_longer(c(t1, t2), names_to = 'tempo', values_to = 'peso')\nprint(dados_organizados)"
+empilhar <- function(d) as.data.frame(tidyr::pivot_longer(d, c(t1, t2), names_to = "tempo", values_to = "peso"))
+origem <- list(fonte = "Empilhar", codigo = codigo)
+stopifnot(identical(importacao_refazer_organizacao(origem, empilhar(largo), largo, novo_largo), empilhar(novo_largo)),
+  is.null(importacao_refazer_organizacao(origem, empilhar(novo_largo), largo, novo_largo)),
+  is.null(importacao_refazer_organizacao(list(codigo = "x <- 1"), largo, largo, novo_largo)))
+
 unlink(pasta, recursive = TRUE)
 cat("OK - importação: planilha suja, mensagens e troca de conjunto\n")

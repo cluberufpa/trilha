@@ -29,9 +29,6 @@ stopifnot(
   all(c("snapper_hg", "crabs_morfometria") %in% em_outros),
   # Em "Outros pacotes", cada item aparece como nome (Pacote).
   all(grepl("\\((FSAdata|MASS)\\)$", names(em_outros))),
-  # O padrão de cada origem pertence à própria origem.
-  g("exemplos_padrao")("clara") %in% na_clara,
-  g("exemplos_padrao")("outros") %in% em_outros,
   g("exemplos_origem_inicial") == "clara",
   all(nzchar(g("clara_titulos")[na_clara]))
 )

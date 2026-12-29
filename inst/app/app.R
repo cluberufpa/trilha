@@ -230,16 +230,8 @@ clara_conjuntos <- function(origem) {
 }
 clara_titulos <- if (is.null(clara_catalogo)) character(0) else
   stats::setNames(clara_catalogo$titulo, clara_catalogo$nome)
-clara_dataset_default <- local({
-  ch <- clara_conjuntos("clara")
-  if ("pinguins" %in% ch) "pinguins" else unname(ch[1])
-})
-
-# Conjuntos oferecidos em cada origem, e o conjunto que abre por padrão.
+# Conjuntos oferecidos em cada origem.
 exemplos_escolhas <- function(origem) clara_conjuntos(origem)
-exemplos_padrao <- function(origem) {
-  if (identical(origem, "outros")) unname(clara_conjuntos("outros")[1]) else clara_dataset_default
-}
 exemplos_origem_inicial <- "clara"
 
 # Cartão simples para itens do menu Mapear e analisar que ainda estão em preparação.
@@ -757,8 +749,8 @@ ui <- page_navbar(
                               "Outros pacotes (FSAdata, MASS)" = "outros"),
                   selected = exemplos_origem_inicial),
                 selectizeInput("package_dataset", "Conjunto de dados:",
-                  choices = exemplos_escolhas(exemplos_origem_inicial),
-                  selected = exemplos_padrao(exemplos_origem_inicial),
+                  choices = c("Escolha um conjunto" = "", exemplos_escolhas(exemplos_origem_inicial)),
+                  selected = "",
                   options = list(
                     placeholder = "Digite ou escolha um conjunto de dados...",
                     openOnFocus = TRUE,
@@ -1409,10 +1401,11 @@ server <- function(input, output, session) {
     if (identical(input$data_source, "package")) {
       origem <- input$package_origem %||% exemplos_origem_inicial
       escolhas <- exemplos_escolhas(origem)
-      sel <- if (!is.null(input$package_dataset) && input$package_dataset %in% escolhas)
-        input$package_dataset else exemplos_padrao(origem)
+      # Nada se abre antes de o aluno escolher o conjunto.
+      em_uso <- fonte_rv()$chave
+      sel <- if (identical(em_uso$package_origem, origem)) em_uso$package_dataset else ""
       updateSelectizeInput(session, "package_dataset",
-        choices = escolhas, selected = sel,
+        choices = c("Escolha um conjunto" = "", escolhas), selected = sel,
         options = list(placeholder = "Digite ou escolha um conjunto de dados...",
                        openOnFocus = TRUE, maxOptions = 100, dropdownParent = "body",
                        onDropdownOpen = I("function($dropdown) { $dropdown.addClass('origem-lista-ampla'); }")),
@@ -1440,10 +1433,10 @@ server <- function(input, output, session) {
   # Os dados importados, com o tipo reconhecido em cada coluna. Escolher, renomear,
   # recodificar e filtrar são etapas de Preparar base compartilhada, não daqui.
   current_data <- reactive({
-    df <- raw_data()
-    req(df)
-    types <- col_types_rv()
-    req(length(types) > 0)
+    req(raw_data(), length(col_types_rv()) > 0)
+    dados_com_tipos(raw_data(), col_types_rv())
+  })
+  dados_com_tipos <- function(df, types) {
     for (col_name in intersect(names(df), names(types))) {
       df[[col_name]] <- tryCatch(switch(types[[col_name]],
         numeric = as.numeric(gsub(",", ".", as.character(df[[col_name]]))),
@@ -1459,7 +1452,7 @@ server <- function(input, output, session) {
       })
     }
     df
-  })
+  }
 
   # Indicador do status do dataset
   output$dataset_status_indicator <- renderUI({
@@ -1643,8 +1636,24 @@ server <- function(input, output, session) {
     novo["arquivo"] <- list(arquivo_rv())
     fonte_rv(novo)
     raw_data(df)
+    if (!identical(novo$chave$source, "package")) updateSelectizeInput(session, "package_dataset", selected = "")
     # A Comunicação recomeça os textos mesmo que a planilha nova seja igual à antiga.
     projeto_novo_rv(projeto_novo_rv() + 1L)
+  }
+
+  # A planilha corrigida, com as mesmas colunas: entram os dados, e o preparo, as
+  # bases, as análises e os textos ficam. A mudança dos dados já marca as bases
+  # derivadas e as análises como desatualizadas.
+  mesmas_colunas <- function(novo) !is.null(raw_data()) && setequal(names(novo$df), names(raw_data())) &&
+    (is.null(dataset_ativo_rv()) || !is.null(novo$organizada))
+  corrigir_conjunto <- function(novo) {
+    df <- novo$df
+    if (!is.null(novo$organizada)) dataset_ativo_rv(list(df = novo$organizada, fonte = dataset_ativo_rv()$fonte))
+    col_types_rv(lapply(df, detect_col_type))
+    novo$df <- NULL; novo$organizada <- NULL
+    novo["arquivo"] <- list(arquivo_rv())
+    fonte_rv(novo)
+    raw_data(df)
   }
 
   # O que se perde se outro conjunto entrar agora.
@@ -1677,10 +1686,13 @@ server <- function(input, output, session) {
       }
       removeNotification("erro_leitura")
       if (!length(perdas)) { trocar_conjunto(novo); return() }
+      if (!is.null(dataset_ativo_rv()) && !is.null(base_externa_rv()) && setequal(names(novo$df), names(raw_data())))
+        novo$organizada <- importacao_refazer_organizacao(base_externa_rv(), dataset_ativo_rv()$df, current_data(),
+          dados_com_tipos(novo$df, lapply(novo$df, detect_col_type)))
       troca_pendente_rv(novo)
       showModal(importacao_modal_troca(perdas,
         if (!is.null(chave$n) && identical(chave$n, fonte_rv()$chave$n)) paste(novo$rotulo, "com outra leitura") else novo$rotulo,
-        tem_analises = length(registro_execucoes_rv()) > 0))
+        tem_analises = length(registro_execucoes_rv()) > 0, manter = mesmas_colunas(novo)))
     })
   })
 
@@ -1691,6 +1703,8 @@ server <- function(input, output, session) {
     updateRadioButtons(session, "data_source", selected = if (identical(chave$source, "package")) "package" else "local")
     if (identical(chave$source, "package")) {
       updateRadioButtons(session, "package_origem", selected = chave$package_origem)
+    } else updateSelectizeInput(session, "package_dataset", selected = "")
+    if (identical(chave$source, "package")) {
       updateSelectizeInput(session, "package_dataset", choices = exemplos_escolhas(chave$package_origem),
         selected = chave$package_dataset)
     }
@@ -1718,6 +1732,11 @@ server <- function(input, output, session) {
   observeEvent(input$troca_projeto, {
     desfazer_troca()
     bslib::nav_select("main_navbar", "Montar o Projeto R", session = session)
+  })
+  observeEvent(input$troca_manter, {
+    novo <- troca_pendente_rv(); req(novo)
+    troca_pendente_rv(NULL); removeModal()
+    corrigir_conjunto(novo)
   })
   observeEvent(input$troca_confirmar, {
     novo <- troca_pendente_rv(); req(novo)

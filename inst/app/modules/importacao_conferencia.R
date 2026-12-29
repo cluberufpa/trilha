@@ -288,7 +288,37 @@ importacao_perdas <- function(reestruturacao = NULL, pipeline = list(), bases = 
     if (isTRUE(textos)) "os textos escritos em Comunicação de resultados")
 }
 
-importacao_modal_troca <- function(perdas, novo, tem_analises = FALSE) {
+# A planilha corrigida: outro conjunto com as mesmas colunas. A reorganização
+# (empilhar, alargar, separar) guarda o resultado e o código; o código roda de
+# novo nos dados novos. Só serve se, nos dados antigos, ele dá o que está em uso.
+# Devolve NULL quando não dá para refazer.
+importacao_refazer_organizacao <- function(origem, em_uso, antigo, novo) {
+  codigo <- exportacao_organizacao_anova(origem)
+  if (!length(codigo)) return(NULL)
+  rodar <- function(df) {
+    ambiente <- new.env(parent = asNamespace("stats"))
+    for (pacote in c("dplyr", "tidyr")) for (nome in getNamespaceExports(pacote))
+      assign(nome, getExportedValue(pacote, nome), envir = ambiente)
+    ambiente$dados <- df
+    eval(parse(text = codigo), envir = ambiente)
+    as.data.frame(ambiente$dados)
+  }
+  tryCatch(if (isTRUE(all.equal(rodar(antigo), as.data.frame(em_uso), check.attributes = FALSE))) rodar(novo),
+    error = function(e) NULL)
+}
+
+# `manter`: as colunas são as mesmas, e o preparo pode ser refeito nos dados novos.
+importacao_modal_troca <- function(perdas, novo, tem_analises = FALSE, manter = FALSE) {
+  if (manter) return(modalDialog(
+    title = "A planilha tem as mesmas colunas", easyClose = FALSE,
+    p("Você vai abrir ", strong(novo, .noWS = "after"), ". Se é a mesma planilha, corrigida, mantenha o que já fez:"),
+    tags$ul(lapply(perdas, tags$li)),
+    p("A Trilha refaz a Base Compartilhada com os dados novos. As bases derivadas e as análises ficam na lista, para você recalcular e executar de novo."),
+    p(class = "mb-0", "Se são outros dados, comece do zero: tudo da lista acima é apagado."),
+    footer = tagList(
+      actionButton("troca_manter", "Manter e refazer com os dados novos", class = "btn-primary"),
+      actionButton("troca_cancelar", "Cancelar", class = "btn-outline-primary"),
+      actionButton("troca_confirmar", "Começar do zero", class = "btn-outline-danger"))))
   modalDialog(
     title = "Trocar de conjunto de dados?", easyClose = FALSE,
     p("Você vai abrir ", strong(novo, .noWS = "after"), ". Ao trocar, a Trilha começa um trabalho novo e apaga:"),
