@@ -722,6 +722,7 @@ de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da ro
 - 29/12/2026, **sessão 26 feita** (Trilha 0.3.60, ClaRa 0.45.1): instalação limpa, velocidade e testes de navegador. Em resumo:
   - instalação num R 4.6.2 limpo, com a 0.3.59 do GitHub: 108 segundos, 149 pacotes, 380 MB, sem erro. Os dez pacotes que
     saíram na 0.3.59 não fazem falta. O `here`, que os projetos usam, não vinha: agora vem;
+  - a 0.3.60 publicada também foi instalada: do zero, em 1 min 44 s, e por cima da 0.3.59;
   - da planilha ao Word nesse R: ANOVA, regressão, qui-quadrado e um projeto com as três;
   - velocidade, medianas de 6 pares, 0.3.58 e 0.3.59: servidor no ar 11,8 e 9,2 s; página pronta 2,0 e 2,0 s; primeiro
     clique 11,4 e 9,1 s;
