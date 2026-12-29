@@ -38,6 +38,8 @@ A V1 está pronta quando estas cinco frases forem verdadeiras:
 
 **Congelado durante a V1:** nomes de funções, de argumentos e de telas. Conserto de erro sai como 1.0.1, 1.0.2; coisa nova, na 1.1.
 
+**Reformulação até o fim de março de 2027** (professor, 29/12/2026): nenhum aluno usa a Trilha agora, e a liberação para eles fica para essa época. Até lá, o congelamento não impede o que o professor decidir mudar. O livro está em pausa, no Cap. 03.
+
 ## Onde estamos
 
 | Situação | Análises |
