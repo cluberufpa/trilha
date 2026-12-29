@@ -1698,6 +1698,12 @@ for (nome_caso in names(casos_varios)) {
   stopifnot(!grepl("Error in|Erro em|\\?@(tbl|fig)", texto), !grepl("@(tbl|fig)-", texto),
     all(vapply(seq_len(numerados("tbl")), function(k) grepl(paste0("Tabela\u00a0", k, "."), texto, fixed = TRUE), logical(1))),
     all(vapply(seq_len(numerados("fig")), function(k) grepl(paste0("Figura\u00a0", k, "."), texto, fixed = TRUE), logical(1))))
+  # A ordem escolhida em Ordenar categorias: uma linha no roteiro, e as células
+  # das tabelas do Word nessa ordem.
+  celulas <- trimws(gsub("<[^>]+>", "", regmatches(xml, gregexpr("<w:tc>.*?</w:tc>", xml, perl = TRUE))[[1]]))
+  for (coluna in names(caso$ordens)) stopifnot(
+    sum(grepl(paste0(coluna, " = factor("), script, fixed = TRUE)) == 1L,
+    identical(unique(celulas[celulas %in% caso$ordens[[coluna]]]), caso$ordens[[coluna]]))
   verificados <- c(verificados, rotulo)
   cat(sprintf("[ok] %s: %d análises num projeto, com os números do projeto de uma só, e Word renderizado.\n",
               rotulo, length(objetos)))

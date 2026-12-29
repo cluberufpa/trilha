@@ -147,6 +147,7 @@ bases_recalcular_cache <- function(dados_analise, base, revisao_origem_atual,
   list(
     df = df_cache,
     erros = resultado$erros %||% list(),
+    avisos = resultado$avisos %||% list(),
     revisao_origem = as.integer(revisao_origem_atual),
     versao_receita = as.integer(base$versao),
     calculada_em = Sys.time(),

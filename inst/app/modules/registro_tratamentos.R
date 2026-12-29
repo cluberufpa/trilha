@@ -79,6 +79,15 @@ trat_sem_moda <- function(x) {
   is.numeric(x) && length(valores) > 1L && !anyDuplicated(valores)
 }
 
+# As categorias de uma coluna: na ordem do fator, se ela já é um; se não, em
+# ordem alfabética (ou numérica), a que o R usaria sozinho.
+trat_niveis <- function(x) levels(droplevels(as.factor(x)))
+
+# As colunas que têm categorias para ordenar.
+trat_cols_ordenaveis <- function(df, maximo = 50L) names(df)[vapply(df, function(x)
+  (is.character(x) || is.factor(x) || is.logical(x)) &&
+    length(trat_niveis(x)) >= 2L && length(trat_niveis(x)) <= maximo, logical(1))]
+
 trat_cols_num <- function(df) names(df)[vapply(df, is.numeric, logical(1))]
 
 trat_aplica_op <- function(x, op, limiar) {
@@ -135,7 +144,8 @@ trat_contingencia_codigo <- function(p) {
 
 # A edição de variáveis também é uma etapa: pode suceder cálculos e limpeza.
 trat_organizar_codigo <- function(p) {
-  linhas <- strsplit(organizar_variaveis_codigo(p$renomear, p$tipos, p$recodes, p$selecionar), "\n", fixed = TRUE)[[1]]
+  linhas <- strsplit(organizar_variaveis_codigo(p$renomear, p$tipos, p$recodes, p$selecionar, p$ordens,
+    p$recodes_fator %||% character()), "\n", fixed = TRUE)[[1]]
   linhas[trimws(linhas) == "print(dados_organizados)"] <- "dados <- dados_organizados"
   linhas
 }
@@ -145,6 +155,54 @@ trat_organizar_aplicar <- function(df, p) {
   ambiente$dados <- df
   eval(parse(text = trat_organizar_codigo(p)), envir = ambiente)
   as.data.frame(ambiente$dados)
+}
+
+# O que impede ordenar as categorias de uma coluna, ou NULL. Uma categoria fora
+# da lista viraria NA em silêncio: a etapa para e diz qual é.
+trat_ordem_impede <- function(x, niveis, nome) {
+  if (is.numeric(x) || inherits(x, c("Date", "POSIXt"))) return(sprintf(paste(
+    "A coluna '%s' é de números ou datas, que já têm a sua ordem.",
+    "Se os números são só nomes de grupos, use antes Definir tipos e escolha Texto."), nome))
+  if (length(niveis) < 2L || anyDuplicated(niveis)) return(sprintf(
+    "Para ordenar '%s', são precisas duas ou mais categorias diferentes.", nome))
+  fora <- setdiff(trat_niveis(x), niveis)
+  if (length(fora)) return(sprintf(paste(
+    "A ordem de '%s' não diz onde fica: %s. Outra etapa mudou as categorias.",
+    "Remova esta etapa e ordene de novo."), nome, paste(fora, collapse = ", ")))
+  NULL
+}
+
+trat_organizar_validar <- function(df, p) {
+  mapa <- p$renomear %||% character()
+  if (length(falta <- setdiff(names(mapa), names(df)))) return(trat_sem_coluna(falta))
+  nomes <- names(df)
+  nomes[match(names(mapa), nomes)] <- unname(mapa)
+  usadas <- unique(c(names(p$recodes), names(p$tipos), names(p$ordens), p$selecionar))
+  if (length(falta <- setdiff(usadas, nomes))) return(trat_sem_coluna(falta))
+  if (!is.null(p$selecionar) && !length(p$selecionar)) return("Marque ao menos uma coluna.")
+  tryCatch({
+    if (length(p$ordens)) {
+      antes <- trat_organizar_aplicar(df, p[setdiff(names(p), c("ordens", "selecionar"))])
+      for (coluna in names(p$ordens)) {
+        erro <- trat_ordem_impede(antes[[coluna]], p$ordens[[coluna]], coluna)
+        if (!is.null(erro)) return(erro)
+      }
+    }
+    trat_organizar_aplicar(df, p)
+    NULL
+  }, error = function(e) conditionMessage(e))
+}
+
+# As colunas em que uma etapa desfez a ordem das categorias: eram fator, numa
+# ordem que não é a alfabética, e viraram texto.
+trat_ordem_desfeita <- function(antes, depois, etapa) {
+  mapa <- if (identical(etapa$tipo, "organizar")) etapa$params$renomear %||% character() else character()
+  perdidas <- vapply(names(antes), function(nome) {
+    x <- antes[[nome]]
+    novo <- if (nome %in% names(mapa)) unname(mapa[[nome]]) else nome
+    is.factor(x) && is.character(depois[[novo]]) && !identical(levels(x), levels(factor(levels(x))))
+  }, logical(1))
+  names(antes)[perdidas]
 }
 
 tratamentos <- list(
@@ -160,13 +218,13 @@ tratamentos <- list(
         itens <- c(itens, sprintf("Recodificar %s (%s)", coluna,
           paste(paste(names(mapa), "→", unname(mapa)), collapse = ", ")))
       }
+      for (coluna in names(p$ordens)) itens <- c(itens,
+        sprintf("Ordenar %s (%s)", coluna, paste(p$ordens[[coluna]], collapse = ", ")))
       if (!is.null(p$selecionar)) itens <- c(itens,
-        paste0("Manter variáveis: ", paste(p$selecionar, collapse = ", ")))
+        paste0("Escolher colunas: ", paste(p$selecionar, collapse = ", ")))
       if (length(itens)) paste(itens, collapse = "; ") else "Organizar variáveis e categorias"
     },
-    validar = function(df, p) {
-      tryCatch({ trat_organizar_aplicar(df, p); NULL }, error = function(e) conditionMessage(e))
-    },
+    validar = trat_organizar_validar,
     aplicar = trat_organizar_aplicar,
     codigo = trat_organizar_codigo
   ),
@@ -647,6 +705,7 @@ tratamentos <- list(
 replay_pipeline <- function(base, pipeline, reg = tratamentos) {
   df <- base
   erros <- list()
+  avisos <- list()
   for (i in seq_along(pipeline)) {
     et <- pipeline[[i]]
     if (!isTRUE(et$ativa)) next
@@ -654,10 +713,15 @@ replay_pipeline <- function(base, pipeline, reg = tratamentos) {
     if (is.null(tt)) { erros[[as.character(i)]] <- "tipo de tratamento desconhecido"; next }
     msg <- tryCatch(tt$validar(df, et$params), error = function(e) conditionMessage(e))
     if (!is.null(msg)) { erros[[as.character(i)]] <- msg; next }
+    antes <- df
     df <- tryCatch(tt$aplicar(df, et$params),
                    error = function(e) { erros[[as.character(i)]] <<- conditionMessage(e); df })
+    perdidas <- trat_ordem_desfeita(antes, df, et)
+    if (length(perdidas)) avisos[[as.character(i)]] <- sprintf(
+      "Esta etapa desfez a ordem das categorias de %s: elas voltaram à ordem alfabética. Ordene depois desta etapa.",
+      paste(perdidas, collapse = ", "))
   }
-  list(df = df, erros = erros)
+  list(df = df, erros = erros, avisos = avisos)
 }
 
 gerar_script_preparo <- function(pipeline, info, reg = tratamentos, base_extra = NULL) {

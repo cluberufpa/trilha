@@ -77,7 +77,28 @@ base_porto <- varios_base(varios_suja_pronta, "base_0002", "Média por porto e e
   varios_etapa("agrupar_sumarizar", grupos = c("porto", "especie"), variaveis = c("peso_g", "comprimento_cm"),
                funcoes = c("n", "media"), ordenar = TRUE))
 
+# Duas tabelas na mesma aba, com uma coluna vazia no meio (sessão 26A): uma base
+# derivada para cada uma. O tamanho do peixe se ordena na Base Compartilhada; a
+# ração, na derivada.
+duas_info <- list(source = "local", file_name = "Duas-tabelas.xlsx", datapath = suja_arquivo("Duas-tabelas.xlsx"),
+                  excel_sheet = "dados", vazios = TRUE, linha_cabecalho = 1L)
+duas_ordens <- list(racao = c("Controle", "Média proteína", "Alta proteína"), tamanho = c("Pequeno", "Médio", "Grande"))
+duas_lida <- importacao_ler(duas_info)
+duas_trilha <- list(varios_etapa("organizar", ordens = duas_ordens["tamanho"]))
+duas_pronta <- replay_pipeline(duas_lida$df, duas_trilha)$df
+base_tanques <- varios_base(duas_pronta, "base_0001", "Ensaio nos tanques", "base_tanques",
+  varios_etapa("organizar", selecionar = c("tanque", "racao", "ganho_g")),
+  varios_etapa("tratar_na", coluna = "tanque", metodo = "remover", valor = NULL),
+  varios_etapa("organizar", ordens = duas_ordens["racao"]))
+base_feiras <- varios_base(duas_pronta, "base_0002", "Preço nas feiras", "base_feiras",
+  varios_etapa("organizar", selecionar = c("feira", "tamanho", "preco_kg")))
+
 casos_varios <- list(
+  duas_tabelas = list(dados = duas_lida$df, trilha = duas_trilha, preparada = duas_pronta, ordens = duas_ordens,
+    arquivo = "Duas-tabelas.xlsx", info = duas_lida$info, bases = list(base_tanques, base_feiras),
+    nomes = c("ganho", "preco"), itens = list(
+      varios_item(varios_anova("ganho_g", "racao", "Ganho de massa (g)", "Ração"), 1, "Ganho de massa por ração", base_tanques),
+      varios_item(varios_anova("preco_kg", "tamanho", "Preço (R$/kg)", "Tamanho"), 2, "Preço por tamanho do peixe", base_feiras))),
   suja = list(dados = varios_suja, trilha = suja_trilha(), preparada = varios_suja_pronta,
     arquivo = "Coleta-desarrumada.xlsx", info = importacao_ler(suja_info())$info, bases = list(base_sorteio, base_porto),
     nomes = c("condicao", "eviscerado", "correlacao"), itens = list(

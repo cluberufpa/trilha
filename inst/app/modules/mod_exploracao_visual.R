@@ -200,6 +200,7 @@ mod_exploracao_visual_server <- function(id, data_rv, tipo, ficha_rv = shiny::re
         shiny::req(input$x)
         tabela <- as.data.frame(table(dados[[input$x]], useNA = "no"), stringsAsFactors = FALSE)
         names(tabela) <- c("categoria", "n")
+        tabela$categoria <- factor(tabela$categoria, levels = tabela$categoria)
         shiny::validate(shiny::need(nrow(tabela) > 0, "Não há categorias preenchidas para desenhar a rosca."), shiny::need(nrow(tabela) <= 6, "A rosca é reservada a até seis categorias. Use barras para comparar muitas categorias."))
         tabela$percentual <- tabela$n / sum(tabela$n) * 100
         tabela$rotulo <- paste0(formatC(tabela$percentual, digits = 1, format = "f", decimal.mark = ","), "%")

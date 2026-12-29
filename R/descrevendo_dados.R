@@ -473,9 +473,10 @@ trilha_codigo_descricao <- function(parametros) {
       caminho <- sugestao_caminho(tipo_x)
       sugestao <- list(retrato = caminho[[1]], analise = caminho[[2]], destino = caminho[[3]])
       if (categorica(tipo_x)) {
-        # Ordinais preservam a ordem natural; nominais destacam primeiro as categorias mais frequentes.
+        # Ordinais e categorias já ordenadas na base mantêm a ordem; nas outras, a mais frequente vem primeiro.
         contagem <- table(coluna, useNA = "no")
-        if (!grepl("ordinal", tipo_x, fixed = TRUE)) contagem <- sort(contagem, decreasing = TRUE)
+        ordenada <- is.factor(coluna) && is.unsorted(levels(coluna))
+        if (!grepl("ordinal", tipo_x, fixed = TRUE) && !ordenada) contagem <- sort(contagem, decreasing = TRUE)
         if (!sum(contagem)) stop("Não há categorias observadas para explorar.")
         tabela <- data.frame(Categoria = names(contagem), "Frequência" = as.integer(contagem),
                              Percentual = 100 * as.numeric(contagem) / sum(contagem), check.names = FALSE)
@@ -490,7 +491,7 @@ trilha_codigo_descricao <- function(parametros) {
         } else {
           detalhes <- data.frame(
             Medida = c("Categorias observadas", "Categoria mais frequente", "Frequência da mais frequente", "Valores ausentes"),
-            Valor = c(length(contagem), names(contagem)[1], as.integer(contagem[1]), sum(is.na(coluna)))
+            Valor = c(length(contagem), names(contagem)[which.max(contagem)], max(contagem), sum(is.na(coluna)))
           )
         }
         dados_barras <- data.frame(categoria = rep(as.character(tabela$Categoria), tabela[["Frequência"]]))
@@ -775,7 +776,7 @@ exploracao_retratos <- function(dados, tipos = exploracao_tipos(dados), pagina =
       g <- desenhar_distribuicao(dados, nome, tipo = "histograma")
     } else if (grepl("Categ|discreta", tipo) && any(!is.na(x))) {
       contagem <- table(x, useNA = "no")
-      if (!identical(tipo, "Categórica ordinal")) contagem <- sort(contagem, decreasing = TRUE)
+      if (!identical(tipo, "Categórica ordinal") && !(is.factor(x) && is.unsorted(levels(x)))) contagem <- sort(contagem, decreasing = TRUE)
       tab <- data.frame(categoria = names(contagem)[seq_len(min(10L, length(contagem)))], n = as.numeric(contagem)[seq_len(min(10L, length(contagem)))])
       tab$categoria <- factor(tab$categoria, levels = rev(tab$categoria))
       g <- ggplot2::ggplot(tab, ggplot2::aes(x = .data$categoria, y = .data$n)) +

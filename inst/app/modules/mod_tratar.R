@@ -248,7 +248,7 @@ mod_tratar_server <- function(id, base_rv, replay_rv, pipeline_rv, import_info, 
       x <- df_res()[[input$dic_col]]
       updateRadioButtons(session, "dic_origem",
                          selected = if (is.numeric(x)) "numerica" else "categorica")
-      lv <- sort(unique(as.character(x[!is.na(x)])))
+      lv <- trat_niveis(x)
       updateSelectizeInput(session, "dic_niveis", choices = lv,
                            selected = character(0), server = TRUE)
       updateTextInput(session, "dic_nome", value = paste0(input$dic_col, "_bin"))
@@ -350,7 +350,7 @@ mod_tratar_server <- function(id, base_rv, replay_rv, pipeline_rv, import_info, 
     }, ignoreNULL = FALSE)
 
     output$trilha_display <- renderUI({
-      etapas <- pipeline_rv(); erros <- resultado()$erros
+      etapas <- pipeline_rv(); erros <- resultado()$erros; avisos <- resultado()$avisos
       tagList(
         div(class = "preparo-origem", strong(base_lbl())),
         if (!length(etapas)) p(class = "small text-muted mt-2", "Nenhuma etapa adicionada.") else
@@ -359,7 +359,8 @@ mod_tratar_server <- function(id, base_rv, replay_rv, pipeline_rv, import_info, 
             tags$li(class = if (isTRUE(et$ativa)) "ativa" else "inativa",
               tratamentos[[et$tipo]]$rotulo(et$params),
               span(class = "badge text-bg-light border ms-2", if (isTRUE(et$ativa)) "Ativa" else "Inativa"),
-              if (length(erros[[as.character(i)]])) div(class = "text-danger", erros[[as.character(i)]]))
+              if (length(erros[[as.character(i)]])) div(class = "text-danger", erros[[as.character(i)]]),
+              if (length(avisos[[as.character(i)]])) div(class = "text-danger", avisos[[as.character(i)]]))
           }))
       )
     })

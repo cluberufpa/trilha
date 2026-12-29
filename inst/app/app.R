@@ -348,6 +348,7 @@ ui <- page_navbar(
     tags$script(src = "layout-sidebar.js?v=12", defer = NA),
     tags$script(src = "paineis-sob-demanda.js?v=2", defer = NA),
     tags$script(src = "abas-sem-repetir.js?v=2", defer = NA),
+    tags$script(src = "ordem-categorias.js?v=1", defer = NA),
     # Ao cancelar a troca de conjunto, o campo do arquivo volta ao nome anterior.
     # Esvaziar o campo permite escolher de novo o mesmo arquivo depois.
     tags$script(HTML("$(document).on('shiny:connected', function() {
@@ -1873,8 +1874,10 @@ server <- function(input, output, session) {
         geom_histogram(bins = 20, fill = oc[["SEAFOAM"]], color = "white") +
         tema_ocean() + labs(title = paste("Datas de", nome), x = nome, y = "Frequência")
     } else {
-      # Categorias: as 15 mais frequentes, em barras horizontais.
-      freq <- sort(table(as.character(x[!is.na(x)])), decreasing = TRUE)
+      # Categorias: as 15 mais frequentes, em barras horizontais, ou a ordem escolhida no preparo.
+      ordenada <- is.factor(x) && is.unsorted(levels(x))
+      freq <- table(if (ordenada) droplevels(x) else as.character(x))
+      if (!ordenada) freq <- sort(freq, decreasing = TRUE)
       freq <- utils::head(freq, 15)
       tab <- data.frame(cat = factor(names(freq), levels = rev(names(freq))), n = as.integer(freq))
       ggplot(tab, aes(x = n, y = cat)) +

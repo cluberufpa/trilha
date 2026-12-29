@@ -163,3 +163,14 @@
   .derivadas-escolhas {padding-right:0;border-right:0;}
   .derivadas-fluxo [id$="-ajustes_finais"] .d-grid {grid-template-columns:1fr;}
 }
+
+/* Ordenar categorias: uma linha por categoria, com os botões à direita. */
+.ordem-categorias {padding-left:32px;margin:12px 0;max-height:430px;overflow-y:auto;}
+.ordem-categorias li {padding:4px 0;font-size:1rem;color:#0F3B5F;}
+.ordem-linha {display:flex;gap:10px;align-items:center;justify-content:space-between;background:#eaf2f3;border-left:3px solid #2E7D8F;border-radius:6px;padding:5px 10px;}
+.ordem-nome {min-width:0;overflow-wrap:anywhere;}
+.ordem-botoes {display:flex;gap:4px;flex:0 0 auto;}
+.ordem-botoes .btn {background:#fff;color:#0F3B5F;border-color:#2E7D8F;}
+.derivadas-colunas .shiny-options-group {max-height:320px;overflow-y:auto;}
+/* O nome comprido de um grupo de ações quebra antes da seta. */
+.derivadas-escolhas .selectize-control.single .selectize-input { padding-right: 1.9rem; }

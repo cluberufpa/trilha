@@ -21,7 +21,9 @@ organizar_nomes_simples <- function(nomes) {
 organizar_variaveis_codigo <- function(renomear = character(0),
                                        tipos = list(),
                                        recodes = list(),
-                                       selecionar = NULL) {
+                                       selecionar = NULL,
+                                       ordens = list(),
+                                       recodes_fator = character()) {
   esc <- function(s) encodeString(as.character(s), quote = '"')
   linhas <- c(
     "# Organização de variáveis — gerada pela Trilha",
@@ -52,6 +54,7 @@ organizar_variaveis_codigo <- function(renomear = character(0),
       "dados_organizados <- dados_organizados |>",
       "  dplyr::mutate("
     )
+    # Numa coluna que já é fator (recodes_fator), sem as.character(): a ordem fica.
     colunas <- names(recodes)
     for (ci in seq_along(colunas)) {
       coluna <- colunas[[ci]]
@@ -65,7 +68,8 @@ organizar_variaveis_codigo <- function(renomear = character(0),
       }, character(1))
       linhas <- c(
         linhas,
-        sprintf("    %s = dplyr::recode(as.character(%s),", arrumar_bt(coluna), arrumar_bt(coluna)),
+        sprintf(if (is.element(coluna, recodes_fator)) "    %s = dplyr::recode(%s," else
+          "    %s = dplyr::recode(as.character(%s),", arrumar_bt(coluna), arrumar_bt(coluna)),
         paste(pares, collapse = ",\n"),
         sprintf("    )%s", if (ci < length(colunas)) "," else "")
       )
@@ -94,6 +98,21 @@ organizar_variaveis_codigo <- function(renomear = character(0),
     )
   }
 
+  if (length(ordens)) {
+    colunas <- names(ordens)
+    pares <- vapply(seq_along(colunas), function(i) sprintf(
+      "    %s = factor(%s, levels = c(%s))%s", arrumar_bt(colunas[[i]]), arrumar_bt(colunas[[i]]),
+      paste(esc(ordens[[i]]), collapse = ", "), if (i < length(colunas)) "," else ""), character(1))
+    linhas <- c(
+      linhas, "",
+      "# Ordenar categorias",
+      "dados_organizados <- dados_organizados |>",
+      "  dplyr::mutate(",
+      pares,
+      "  )"
+    )
+  }
+
   if (!is.null(selecionar) && length(selecionar)) {
     linhas <- c(
       linhas, "",
@@ -110,6 +129,35 @@ organizar_variaveis_codigo <- function(renomear = character(0),
   paste(c(linhas, "", "print(dados_organizados)"), collapse = "\n")
 }
 
+# ---- A lista em que se põem as categorias em ordem -----------------------------
+# Cada linha tem três botões: para o começo, subir e descer. Os botões funcionam
+# no navegador (www/ordem-categorias.js), que manda a coluna e a ordem de uma vez.
+ordem_categorias_ui <- function(entrada, coluna, niveis) {
+  botao <- function(mover, icone, rotulo) tags$button(type = "button", class = "btn btn-sm btn-outline-primary",
+    `data-mover` = mover, `aria-label` = rotulo, title = rotulo, icon(icone))
+  tagList(
+    tags$ol(class = "ordem-categorias", `data-entrada` = entrada, `data-coluna` = coluna,
+      `aria-label` = paste("Ordem das categorias de", coluna),
+      lapply(niveis, function(nivel) tags$li(`data-nivel` = nivel,
+        div(class = "ordem-linha",
+          span(class = "ordem-nome", nivel),
+          span(class = "ordem-botoes",
+            botao("comeco", "angles-up", paste("Pôr", nivel, "no começo")),
+            botao("subir", "arrow-up", paste("Subir", nivel)),
+            botao("descer", "arrow-down", paste("Descer", nivel)))))))
+  )
+}
+
+# A ordem que o navegador mandou, se ela é desta coluna e destas categorias; se
+# não (nada foi mudado ainda, ou a coluna é outra), a ordem que a lista mostrou.
+ordem_categorias_ler <- function(valor, coluna, niveis) {
+  ordem <- as.character(unlist(valor$niveis))
+  if (identical(valor$coluna, coluna) && length(ordem) == length(niveis) && setequal(ordem, niveis)) ordem else niveis
+}
+
+ordem_categorias_nota <- paste("A primeira categoria aparece primeiro nas tabelas, nas figuras e nas legendas.",
+  "Nas comparações de dois grupos, a diferença é a primeira menos a segunda.")
+
 # Os botões de ajuste. A prévia e o código ficam nas abas da tela de preparo.
 mod_organizar_variaveis_ui <- function(id) {
   ns <- NS(id)
@@ -120,9 +168,10 @@ mod_organizar_variaveis_ui <- function(id) {
       actionButton(ns("abrir_renomear"), "Renomear variáveis", icon = icon("i-cursor"), class = "btn-outline-primary"),
       actionButton(ns("abrir_tipar"), "Definir tipos", icon = icon("sliders"), class = "btn-outline-primary"),
       actionButton(ns("abrir_recodificar"), "Recodificar categorias", icon = icon("tags"), class = "btn-outline-primary"),
-      actionButton(ns("abrir_selecionar"), "Selecionar variáveis", icon = icon("list-check"), class = "btn-outline-primary")
+      actionButton(ns("abrir_ordenar"), "Ordenar categorias", icon = icon("arrow-down-1-9"), class = "btn-outline-primary"),
+      actionButton(ns("abrir_selecionar"), "Escolher colunas", icon = icon("list-check"), class = "btn-outline-primary")
     ),
-    helpText("Selecionar também permite retirar colunas. Cada ajuste confirmado aparece na prévia; adicione a etapa quando terminar."),
+    helpText("Cada ajuste confirmado aparece na prévia; adicione a etapa quando terminar."),
     uiOutput(ns("resumo_acoes")),
     div(class = "d-grid gap-2 mt-3",
       actionButton(ns("usar_base"), "Adicionar etapa do preparo", icon = icon("plus"), class = "btn-primary preparo-adicionar", disabled = "disabled"),
@@ -142,6 +191,7 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
     tipos_rv <- reactiveVal(list())
     recodes_rv <- reactiveVal(list())
     selecionar_rv <- reactiveVal(NULL)
+    ordens_rv <- reactiveVal(list())
     colunas_renomear_rv <- reactiveVal(character(0))
     colunas_tipar_rv <- reactiveVal(character(0))
     niveis_recode_rv <- reactiveVal(character(0))
@@ -151,6 +201,15 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
       tipos_rv(list())
       recodes_rv(list())
       selecionar_rv(NULL)
+      ordens_rv(list())
+    }
+    # Quem muda as categorias de uma coluna desfaz a ordem pendente dela.
+    esquecer_ordem <- function(colunas) {
+      perdidas <- intersect(colunas, names(ordens_rv()))
+      if (!length(perdidas)) return(invisible())
+      ordens_rv(ordens_rv()[setdiff(names(ordens_rv()), perdidas)])
+      showNotification(sprintf("As categorias de %s mudaram. Ordene-as de novo.", paste(perdidas, collapse = ", ")),
+        type = "warning", duration = 8)
     }
 
     observeEvent(base_data(), {
@@ -187,12 +246,15 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
       for (coluna in names(recodes)) {
         if (!coluna %in% names(dados)) next
         mapa <- recodes[[coluna]]
-        originais <- as.character(dados[[coluna]])
+        # Como o dplyr::recode() do código: num fator, trocam-se os nomes dos
+        # níveis, e a ordem fica.
+        eh_fator <- is.factor(dados[[coluna]])
+        originais <- if (eh_fator) levels(dados[[coluna]]) else as.character(dados[[coluna]])
         valores <- originais
         for (original in names(mapa)) {
           valores[!is.na(originais) & originais == original] <- unname(mapa[[original]])
         }
-        dados[[coluna]] <- valores
+        if (eh_fator) levels(dados[[coluna]]) <- valores else dados[[coluna]] <- valores
       }
       dados
     })
@@ -208,8 +270,21 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
       dados
     })
 
-    resultado_final <- reactive({
+    recodes_fator <- reactive({
+      dados <- res_renomeado()
+      Filter(function(coluna) is.factor(dados[[coluna]]), names(recodes_rv()))
+    })
+
+    res_ordenado <- reactive({
       dados <- res_tipado()
+      ordens <- ordens_rv()
+      for (coluna in intersect(names(ordens), names(dados)))
+        dados[[coluna]] <- factor(dados[[coluna]], levels = ordens[[coluna]])
+      dados
+    })
+
+    resultado_final <- reactive({
+      dados <- res_ordenado()
       selecao <- selecionar_rv()
       if (!is.null(selecao)) {
         manter <- intersect(selecao, names(dados))
@@ -222,6 +297,7 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
       length(renomear_rv()) > 0 ||
         length(tipos_rv()) > 0 ||
         length(recodes_rv()) > 0 ||
+        length(ordens_rv()) > 0 ||
         !is.null(selecionar_rv())
     })
 
@@ -230,7 +306,9 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
         renomear = renomear_rv(),
         tipos = tipos_rv(),
         recodes = recodes_rv(),
-        selecionar = selecionar_rv()
+        selecionar = selecionar_rv(),
+        ordens = ordens_rv(),
+        recodes_fator = recodes_fator()
       )
     })
 
@@ -239,11 +317,11 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
       atual <- selecionar_rv()
       if (is.null(atual)) atual <- nomes
       showModal(modalDialog(
-        title = "Selecionar variáveis",
+        title = "Escolher colunas",
         size = "l",
         easyClose = TRUE,
         helpText(
-          "Desmarque somente as colunas que não devem permanecer na Base Compartilhada."
+          "Ficam na base só as colunas marcadas. A planilha original não muda."
         ),
         checkboxGroupInput(
           session$ns("selecionar_check"), NULL,
@@ -273,14 +351,14 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
     observeEvent(input$confirmar_selecionar, {
       selecao <- input$selecionar_check
       if (is.null(selecao) || !length(selecao)) {
-        showNotification("Selecione ao menos uma variável.", type = "error")
+        showNotification("Marque ao menos uma coluna.", type = "error")
         return()
       }
       nomes <- nomes_renomeados()
       selecao <- nomes[nomes %in% selecao]
       selecionar_rv(if (setequal(selecao, nomes)) NULL else selecao)
       removeModal()
-      showNotification("Seleção de variáveis atualizada.", type = "message")
+      showNotification("Colunas escolhidas. Clique em Adicionar etapa do preparo para salvar.", type = "message")
     })
 
     observeEvent(input$abrir_renomear, {
@@ -359,6 +437,7 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
       tipos_rv(list())
       recodes_rv(list())
       selecionar_rv(NULL)
+      esquecer_ordem(names(ordens_rv()))
       removeModal()
       showNotification(
         if (any(mudou)) sprintf("%d nome(s) ajustado(s) na prévia. Clique em Adicionar etapa do preparo para salvar a mudança.", sum(mudou))
@@ -438,6 +517,7 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
         novos[[colunas[[i]]]] <- escolhido
       }
       removeNotification(session$ns("erro_tipo"))
+      esquecer_ordem(union(names(novos), names(tipos_rv())))
       tipos_rv(novos)
       removeModal()
       showNotification(
@@ -492,8 +572,8 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
       req(input$recode_coluna)
       dados <- res_renomeado()
       req(input$recode_coluna %in% names(dados))
-      niveis <- sort(unique(as.character(dados[[input$recode_coluna]])))
-      niveis <- niveis[!is.na(niveis) & nzchar(niveis)]
+      niveis <- trat_niveis(dados[[input$recode_coluna]])
+      niveis <- niveis[nzchar(niveis)]
       niveis_recode_rv(niveis)
       mapa <- recodes_rv()[[input$recode_coluna]]
       div(
@@ -560,6 +640,7 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
       mapa <- mapa[nzchar(mapa) & unname(mapa) != names(mapa)]
       recodes <- recodes_rv()
       if (length(mapa)) recodes[[coluna]] <- mapa else recodes[[coluna]] <- NULL
+      if (!identical(recodes, recodes_rv())) esquecer_ordem(coluna)
       recodes_rv(recodes)
       removeModal()
       showNotification(
@@ -567,6 +648,51 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
         else "Nenhuma categoria foi alterada.",
         type = "message"
       )
+    })
+
+    observeEvent(input$abrir_ordenar, {
+      candidatas <- trat_cols_ordenaveis(res_tipado())
+      if (!length(candidatas)) {
+        showNotification("Nenhuma coluna tem categorias para ordenar. Números e datas já têm a sua ordem.",
+          type = "warning", duration = 8)
+        return()
+      }
+      atual <- isolate(input$ordem_coluna)
+      showModal(modalDialog(
+        title = "Ordenar categorias",
+        size = "l",
+        easyClose = TRUE,
+        helpText(ordem_categorias_nota),
+        selectInput(session$ns("ordem_coluna"), "Variável:", choices = candidatas,
+          selected = if (length(atual) && atual %in% candidatas) atual else candidatas[[1]]),
+        uiOutput(session$ns("ordem_lista")),
+        footer = tagList(
+          modalButton("Cancelar"),
+          actionButton(session$ns("confirmar_ordenar"), "Aplicar", class = "btn-primary")
+        )
+      ))
+    })
+
+    output$ordem_lista <- renderUI({
+      req(input$ordem_coluna)
+      dados <- res_ordenado()
+      req(input$ordem_coluna %in% names(dados))
+      ordem_categorias_ui(session$ns("ordem_niveis"), input$ordem_coluna, trat_niveis(dados[[input$ordem_coluna]]))
+    })
+
+    observeEvent(input$confirmar_ordenar, {
+      coluna <- input$ordem_coluna
+      req(coluna %in% names(res_ordenado()))
+      ordem <- ordem_categorias_ler(input$ordem_niveis, coluna, trat_niveis(res_ordenado()[[coluna]]))
+      ordens <- ordens_rv()
+      # A ordem que a coluna já tinha não é um ajuste.
+      ordens[[coluna]] <- if (identical(ordem, trat_niveis(res_tipado()[[coluna]]))) NULL else ordem
+      ordens_rv(ordens)
+      removeModal()
+      showNotification(
+        if (is.null(ordens[[coluna]])) "A ordem é a mesma de antes: nada mudou."
+        else sprintf("Ordem de %s: %s. Clique em Adicionar etapa do preparo para salvar.", coluna, paste(ordem, collapse = ", ")),
+        type = "message", duration = 6)
     })
 
     observeEvent(input$limpar, {
@@ -649,7 +775,9 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
         if (length(renomear_rv())) sprintf("%d nome(s)", length(renomear_rv())),
         if (length(recodes_rv())) sprintf("%d variável(is) recodificada(s)", length(recodes_rv())),
         if (length(tipos_rv())) sprintf("%d tipo(s)", length(tipos_rv())),
-        if (!is.null(selecionar_rv())) sprintf("%d variável(is) mantida(s)", length(selecionar_rv()))
+        vapply(names(ordens_rv()), function(coluna)
+          sprintf("ordem de %s: %s", coluna, paste(ordens_rv()[[coluna]], collapse = ", ")), character(1)),
+        if (!is.null(selecionar_rv())) sprintf("%d coluna(s) escolhida(s)", length(selecionar_rv()))
       )
       estado <- tags$script(HTML(sprintf(
         "(function(){function aplicar(){var el=document.getElementById('%s');if(el){el.disabled=%s;el.setAttribute('aria-disabled','%s');}}aplicar();window.setTimeout(aplicar,0);})();",
@@ -668,7 +796,8 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
         if (length(renomear_rv())) sprintf("%d nome(s)", length(renomear_rv())),
         if (length(recodes_rv())) sprintf("%d recodificação(ões)", length(recodes_rv())),
         if (length(tipos_rv())) sprintf("%d tipo(s)", length(tipos_rv())),
-        if (!is.null(selecionar_rv())) sprintf("%d variável(is) mantida(s)", length(selecionar_rv()))
+        if (length(ordens_rv())) sprintf("%d variável(is) ordenada(s)", length(ordens_rv())),
+        if (!is.null(selecionar_rv())) sprintf("%d coluna(s) escolhida(s)", length(selecionar_rv()))
       )
       if (!length(itens)) return(NULL)
       tags$ul(
@@ -703,7 +832,7 @@ mod_organizar_variaveis_server <- function(id, data_rv, on_usar = NULL, on_etapa
       if (is.function(on_etapa)) {
         aceito <- on_etapa(list(tipo = "organizar", ativa = TRUE, params = list(
           renomear = renomear_rv(), tipos = tipos_rv(), recodes = recodes_rv(),
-          selecionar = selecionar_rv()
+          selecionar = selecionar_rv(), ordens = ordens_rv(), recodes_fator = recodes_fator()
         )))
         if (identical(aceito, FALSE)) return(invisible(FALSE))
         limpar_estado()

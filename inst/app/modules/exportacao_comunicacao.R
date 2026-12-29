@@ -359,9 +359,9 @@ exportacao_encadear_preparo <- function(linhas, entrada = "dados_brutos", saida 
   }
   receita <- receitas[[saida]]
   if (is.null(receita)) return(linhas)
-  descricoes <- grep("^# (Etapa |Manter |Renomear |Definir |Colunas |Recodifica|Níveis |Faixa )", linhas, value = TRUE)
+  descricoes <- grep("^# (Etapa |Escolher |Ordenar |Renomear |Definir |Colunas |Recodifica|Níveis |Faixa )", linhas, value = TRUE)
   # Os títulos soltos e as listas longas de ajustes já estão nos comentários da cadeia.
-  descricoes <- descricoes[!descricoes %in% c("# Renomear variáveis", "# Recodificar categorias", "# Definir tipos das variáveis") &
+  descricoes <- descricoes[!descricoes %in% c("# Renomear variáveis", "# Recodificar categorias", "# Definir tipos das variáveis", "# Ordenar categorias") &
                              nchar(descricoes) <= 100L]
   if (any(grepl("^# Etapa ", descricoes))) descricoes <- grep("^# Etapa ", descricoes, value = TRUE)
   comentar <- function(x) {
@@ -375,6 +375,9 @@ exportacao_encadear_preparo <- function(linhas, entrada = "dados_brutos", saida 
       mutate = {
         fator <- length(args) == 1L && is.call(args[[1]]) &&
           as.character(args[[1]][[1]])[1] %in% c("as.factor", "factor")
+        # factor(x, levels = ) é a etapa Ordenar categorias.
+        ordem <- length(args) && all(vapply(args, function(a) is.call(a) &&
+          identical(a[[1]], as.name("factor")) && is.element("levels", names(a)), logical(1)))
         texto <- paste(vapply(args, function(a) paste(deparse(a, width.cutoff = 500L), collapse = " "), ""), collapse = " ")
         # Um comentário para cada tratamento da Trilha que se reconhece no código.
         conhecidos <- c(
@@ -390,6 +393,7 @@ exportacao_encadear_preparo <- function(linhas, entrada = "dados_brutos", saida 
           "as\\.numeric\\(gsub|as\\.integer\\(gsub|converter_datas\\(" = "Define o tipo de cada coluna: %s.")
         achado <- which(vapply(names(conhecidos), grepl, logical(1), x = texto))
         if (length(achado) && nzchar(colunas)) sprintf(conhecidos[[achado[1]]], colunas)
+        else if (ordem && nzchar(colunas)) paste0("Põe as categorias de ", colunas, " na ordem escolhida.")
         else if (fator && nzchar(colunas)) paste0("Define ", colunas, " como fator (categorias).")
         else if (nzchar(colunas)) paste0("Calcula ou transforma: ", colunas, ".")
         else "Aplica a transformação às colunas selecionadas."
@@ -7208,6 +7212,18 @@ exportacao_clara_sem_in <- function(linhas) {
   linhas
 }
 
+# As colunas que a receita ordena, com o nome que têm no fim dela.
+exportacao_colunas_ordenadas <- function(etapas) {
+  colunas <- character()
+  for (etapa in etapas) if (isTRUE(etapa$ativa) && identical(etapa$tipo, "organizar")) {
+    mapa <- etapa$params$renomear %||% character()
+    trocar <- is.element(colunas, names(mapa))
+    colunas[trocar] <- unname(mapa[colunas[trocar]])
+    colunas <- union(colunas, names(etapa$params$ordens))
+  }
+  colunas
+}
+
 # O passo que põe os grupos e as categorias como fator, na ordem da tela. Os
 # níveis que não cabem numa linha seguem na de baixo.
 exportacao_clara_passo_fatores <- function(base, colunas) {
@@ -7417,7 +7433,8 @@ exportacao_clara_receita_partes <- function(manifesto, import_info, pipeline, re
   } else {
     grupos <- base_tela[[fator]]
     # Como o as.factor() da tela e da ClaRa: 5, 10, 20, e não "10", "20", "5".
-    niveis <- if (is.factor(grupos)) levels(grupos) else levels(as.factor(grupos))
+    # Uma categoria que um filtro esvaziou não entra: a ClaRa também a tira.
+    niveis <- trat_niveis(grupos)
     grupos <- factor(as.character(grupos), levels = niveis)
     contagem <- as.vector(table(grupos))
     medias <- as.vector(tapply(base_tela[[resposta]], grupos, mean, na.rm = TRUE))
@@ -7429,10 +7446,12 @@ exportacao_clara_receita_partes <- function(manifesto, import_info, pipeline, re
                   "níveis do primeiro fator" else "tratamentos"),
       sprintf("  mutate(%s = factor(%s, levels = %s))", col_fator, col_fator, niveis_r)
     )
-    # Nas parcelas subdivididas, o segundo fator também leva a ordem da tela,
+    # Nas análises de dois fatores, o segundo também leva a ordem da tela,
     # quando ela não é a alfabética, que se perderia na planilha.
-    segundo <- if (identical(item$tipo, "parcelas_subdivididas")) base_tela[[as.character(item$parametros$fator_b)]]
-    if (is.factor(segundo) && !identical(levels(segundo), sort(levels(segundo)))) {
+    segundo <- if (is.element(item$tipo, c("parcelas_subdivididas", "anova_dois_fatores")) &&
+                   length(item$parametros$fator_b) && nzchar(item$parametros$fator_b))
+      base_tela[[as.character(item$parametros$fator_b)]]
+    if (is.factor(segundo) && !identical(trat_niveis(segundo), sort(trat_niveis(segundo)))) {
       col_b <- exportacao_nome_clara(as.character(item$parametros$fator_b))
       passo_fator <- c(
         "  # Os dois fatores, com os níveis na ordem em que a Trilha os mostrou.",
@@ -7448,6 +7467,20 @@ exportacao_clara_receita_partes <- function(manifesto, import_info, pipeline, re
     papeis <- papeis[nzchar(papeis)]
     papeis <- papeis[!vapply(base_tela[papeis], is.numeric, logical(1))]
     passo_fator <- if (length(papeis)) exportacao_clara_passo_fatores(base_tela, papeis) else character()
+  }
+  # A ordem que o aluno escolheu em Ordenar categorias já está na receita: a linha
+  # do factor() não se repete. Só fica quando a análise pede outra ordem, ou quando
+  # a contagem com zeros mostraria uma categoria que um filtro esvaziou.
+  ordenadas <- if (length(passo_fator)) exportacao_colunas_ordenadas(
+    c(pipeline, if (ramo) bases_obter(registro_bases, item$base_id)$etapas))
+  if (length(ordenadas)) {
+    pedidos <- exportacao_varias_fatores(passo_fator)
+    repetido <- vapply(names(pedidos), function(coluna) {
+      x <- base_tela[[coluna]]
+      is.element(coluna, ordenadas) && is.factor(x) && identical(trat_niveis(x), pedidos[[coluna]]) &&
+        (!(contingencia || uma_categorica) || nlevels(droplevels(x)) == nlevels(x))
+    }, logical(1))
+    if (any(repetido)) passo_fator <- exportacao_varias_passo(pedidos[!repetido])
   }
   # Com doses, "0: 3" se lê melhor do que "0 3".
   separador <- if (de_doses) ": " else " "

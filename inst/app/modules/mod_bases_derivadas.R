@@ -11,7 +11,7 @@ library(DT)
 mod_bases_derivadas_ui <- function(id) {
   ns <- NS(id)
   div(class = "derivadas-fluxo",
-    tags$link(rel = "stylesheet", href = "preparo.css?v=2"),
+    tags$link(rel = "stylesheet", href = "preparo.css?v=3"),
     h4("Preparar bases derivadas", class = "mb-1"),
     p(class = "small text-muted mb-2", "Uma base derivada parte da Base Compartilhada para uma análise específica. Seus ajustes não alteram a base de origem."),
     conditionalPanel(condition = sprintf("output['%s'] == 'sim'", ns("tem_bases")),
@@ -42,7 +42,8 @@ mod_bases_derivadas_ui <- function(id) {
           div(tags$fieldset(id = ns("controles_receita"), class = "derivadas-formulario", disabled = "disabled", style = "border:0;padding:0;min-width:0",
             div(class = "derivadas-escolhas",
             selectizeInput(ns("grupo_acoes"), "Grupo de ações:",
-              c("Limpeza" = "limpeza", "Recortes e resumos" = "recortes", "Cálculos e transformações" = "calculos"),
+              c("Limpeza" = "limpeza", "Recortes e resumos" = "recortes", "Cálculos e transformações" = "calculos",
+                "Variáveis e categorias" = "variaveis"),
               options = list(dropdownParent = "body")),
             selectizeInput(ns("ramo_tipo"), "Ação:", choices = c("Tratar dados faltantes" = "tratar_na"),
               options = list(dropdownParent = "body"))),
@@ -123,6 +124,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
         limpeza = c("Tratar dados faltantes" = "tratar_na", "Remover duplicatas" = "remover_duplicatas", "Padronizar texto" = "padronizar_texto",
                     "Marcar valor como ausente" = "marcar_ausente"),
         recortes = c("Filtrar linhas" = "filtrar", "Sortear subamostra" = "sortear_amostra", "Agrupar e sumarizar" = "agrupar_sumarizar", "Construir contingência" = "contingencia"),
+        variaveis = c("Escolher colunas" = "escolher_colunas", "Ordenar categorias" = "ordenar_categorias"),
         c("Calcular variável" = "calcular", "Reescalar unidades" = "reescalar", "Padronizar valores" = "padronizar", "Criar classes" = "binning", "Dicotomizar (0/1)" = "dicotomizar"))
       updateSelectInput(session, "ramo_tipo", choices = escolhas, selected = unname(escolhas[[1]]))
     })
@@ -296,8 +298,14 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
 
     niveis_coluna <- function(coluna, info) {
       if (is.null(coluna) || !coluna %in% names(info$df)) return(character(0))
-      sort(unique(as.character(info$df[[coluna]][!is.na(info$df[[coluna]])])))
+      trat_niveis(info$df[[coluna]])
     }
+
+    # As colunas marcadas em Escolher colunas valem enquanto a base tiver as mesmas
+    # colunas: uma coluna nova não pode nascer desmarcada sem o aluno ver.
+    colunas_mostradas <- NULL
+    observeEvent(input$ramo_esc_todas, updateCheckboxGroupInput(session, "ramo_esc_cols", selected = colunas_editor()$todas))
+    observeEvent(input$ramo_esc_nenhuma, updateCheckboxGroupInput(session, "ramo_esc_cols", selected = character()))
 
     output$editor_base <- renderUI({
       base <- base_selecionada()
@@ -424,6 +432,33 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
                     value = isolate(input$ramo_mar_valor) %||% ""),
           helpText("O valor vira vazio (NA) e deixa de entrar nas contas.")
         ),
+        escolher_colunas = {
+          mesmas <- identical(colunas_mostradas, c(base$id, todas))
+          colunas_mostradas <<- c(base$id, todas)
+          tagList(
+            div(class = "derivadas-colunas", checkboxGroupInput(ns("ramo_esc_cols"), "Colunas que ficam na base:",
+              choices = todas, selected = if (mesmas) isolate(input$ramo_esc_cols) else todas)),
+            div(class = "d-flex gap-2 flex-wrap mb-2",
+              actionButton(ns("ramo_esc_todas"), "Marcar todas", class = "btn-sm btn-outline-secondary"),
+              actionButton(ns("ramo_esc_nenhuma"), "Desmarcar todas", class = "btn-sm btn-outline-secondary")),
+            helpText("Só esta base perde as colunas desmarcadas. A Base Compartilhada e a planilha não mudam.")
+          )
+        },
+        ordenar_categorias = {
+          ordenaveis <- trat_cols_ordenaveis(info$df)
+          if (!length(ordenaveis)) p(class = "alert alert-info",
+            "Nenhuma coluna tem categorias para ordenar. Números e datas já têm a sua ordem.") else {
+            col <- input$ramo_ord_col
+            if (is.null(col) || !col %in% ordenaveis) col <- ordenaveis[[1]]
+            tagList(
+              selectInput(ns("ramo_ord_col"), "Variável:", choices = ordenaveis, selected = col),
+              tags$label(class = "control-label", "Categorias, na ordem que você quer:"),
+              ordem_categorias_ui(ns("ramo_ord_niveis"), col,
+                ordem_categorias_ler(isolate(input$ramo_ord_niveis), col, niveis_coluna(col, info))),
+              helpText(ordem_categorias_nota)
+            )
+          }
+        },
         calcular = tagList(
           textInput(ns("ramo_calc_nome"), "Nome da variável nova:", value = "nova_variavel"),
           textInput(ns("ramo_calc_expr"), "Fórmula:",
@@ -570,6 +605,9 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
       etapas <- base$etapas %||% list()
       if (!length(etapas))
         return(div(class = "alert alert-light border", "Receita vazia: esta base ainda é igual à Base Compartilhada."))
+      # Os avisos são do último cálculo: só valem para a receita que foi calculada.
+      entrada <- cache_selecionado()
+      avisos <- if (identical(bases_estado_cache(base, entrada, revisao_atual()), "Atualizada")) entrada$avisos
       tags$ol(
         class = "preparo-etapas preparo-etapas-finas mb-3",
         lapply(seq_along(etapas), function(i) {
@@ -579,7 +617,8 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
           tags$li(
             class = if (isTRUE(et$ativa)) NULL else "inativa",
             tags$code(et$tipo), " — ", rotulo,
-            if (!isTRUE(et$ativa)) tags$span(class = "badge bg-secondary ms-1", "inativa")
+            if (!isTRUE(et$ativa)) tags$span(class = "badge bg-secondary ms-1", "inativa"),
+            if (length(avisos[[as.character(i)]])) div(class = "text-danger", avisos[[as.character(i)]])
           )
         })
       )
@@ -607,8 +646,17 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
         etapa_preferida_rv(NULL)
     }, ignoreInit = TRUE)
 
+    # Escolher colunas e Ordenar categorias são a mesma etapa por dentro: organizar.
+    tipo_da_acao <- function(acao) if (acao %in% c("escolher_colunas", "ordenar_categorias")) "organizar" else acao
+
     coletar_params <- function(tipo) {
       switch(tipo,
+        escolher_colunas = list(selecionar = intersect(colunas_editor()$todas, input$ramo_esc_cols)),
+        ordenar_categorias = {
+          col <- input$ramo_ord_col %||% ""
+          list(ordens = stats::setNames(list(
+            ordem_categorias_ler(input$ramo_ord_niveis, col, niveis_coluna(col, colunas_editor()))), col))
+        },
         tratar_na = list(coluna = input$ramo_na_col, metodo = input$ramo_na_metodo,
                          valor = input$ramo_na_valor),
         dicotomizar = list(coluna = input$ramo_dic_col, origem = input$ramo_dic_origem,
@@ -682,6 +730,22 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
       base <- base_selecionada()
       if (is.null(base)) { showNotification("Selecione uma base.", type = "warning"); return() }
       tipo <- input$ramo_tipo
+      # Uma etapa que não muda nada só atrapalharia a leitura da receita.
+      if (identical(tipo, "escolher_colunas") && setequal(input$ramo_esc_cols, colunas_editor()$todas)) {
+        showNotification("Todas as colunas estão marcadas. Desmarque as que não ficam nesta base.", type = "warning", duration = 8)
+        return()
+      }
+      if (identical(tipo, "ordenar_categorias")) {
+        col <- input$ramo_ord_col %||% ""
+        if (!col %in% trat_cols_ordenaveis(colunas_editor()$df)) {
+          showNotification("Escolha uma variável com categorias.", type = "warning", duration = 8)
+          return()
+        }
+        if (identical(coletar_params(tipo)$ordens[[1]], niveis_coluna(col, colunas_editor()))) {
+          showNotification("A ordem é a mesma de antes. Use os botões ao lado das categorias para mudá-la.", type = "warning", duration = 8)
+          return()
+        }
+      }
       indices_redutores <- bases_indices_redutores(base)
       atualizar_redutor <- length(indices_redutores) == 1L &&
         identical(base$etapas[[indices_redutores[[1]]]]$tipo, tipo)
@@ -693,7 +757,7 @@ mod_bases_derivadas_server <- function(id, dados_analise_rv, registro_bases_rv,
           )
         } else {
           bases_adicionar_etapa(
-            registros(), base$id, tipo, coletar_params(tipo),
+            registros(), base$id, tipo_da_acao(tipo), coletar_params(tipo),
             dados_validacao_etapa(base)
           )
         },

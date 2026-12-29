@@ -47,7 +47,7 @@ ajuda_topicos <- function() list(
     <p>Cada delineamento diz que análise vem depois, com o nome da tela. A planilha de coleta preenchida volta pela importação sem precisar de ajustes.</p>
   )---"),
 
-  importar = ajuda_topico("3. Importar a planilha", "carregar ler csv excel xlsx clara exemplos conjunto dados planilha suja aba cabeçalho vírgula decimal", r"---(
+  importar = ajuda_topico("3. Importar a planilha", "carregar ler csv excel xlsx clara exemplos conjunto dados planilha suja aba cabeçalho vírgula decimal duas tabelas", r"---(
     <p>Em [[Preparar dados > Importar dados]], escolha a origem:</p>
     <ul>
       <li><b>Arquivo do seu computador:</b> Excel (.xlsx, .xls) ou CSV. No Excel, escolha a aba. No CSV, a Trilha sugere o separador e a vírgula decimal, e você pode mudar.</li>
@@ -55,10 +55,25 @@ ajuda_topicos <- function() list(
     </ul>
     <p>A planilha ideal tem os nomes das colunas na primeira linha, uma observação por linha e uma variável por coluna. Quando algo foge disso, a tela lista o que conferir, diz onde está e o que fazer. Ela não muda nenhum valor sozinha.</p>
     <p>Tipos de coluna, filtros, nomes e categorias se ajustam depois, em [[Preparar dados > Preparar base compartilhada]].</p>
+    <h4>Duas tabelas na mesma aba do Excel</h4>
+    <p>Dá para trabalhar com as duas num projeto só. Deixe uma coluna vazia entre elas, com os nomes das colunas das duas na mesma linha. A Trilha lê tudo como uma planilha larga. Depois:</p>
+    <ol>
+      <li>Em [[Preparar dados > Preparar bases derivadas]], crie uma base para cada tabela.</li>
+      <li>Em cada base, use <b>Variáveis e categorias</b> e <b>Escolher colunas</b>, e marque só as colunas daquela tabela.</li>
+      <li>A tabela mais curta fica com linhas vazias no fim. Na base dela, use <b>Tratar dados faltantes</b>, escolha uma coluna que está sempre preenchida e remova as linhas.</li>
+      <li>Finalize cada base e escolha a certa em cada análise.</li>
+    </ol>
+    <p>Três cuidados:</p>
+    <ul>
+      <li><b>Não cruze as tabelas.</b> A linha 5 de uma não tem nada a ver com a linha 5 da outra. Não calcule, compare nem correlacione colunas das duas.</li>
+      <li><b>Filtre só nas bases derivadas.</b> Um filtro na Base Compartilhada apaga a linha inteira, com os dados das duas tabelas. O mesmo vale para remover duplicatas e dados faltantes.</li>
+      <li><b>Use nomes de colunas diferentes.</b> Duas colunas chamadas <i>peso</i> confundem. Prefira <i>peso_tanque</i> e <i>peso_mercado</i>.</li>
+    </ul>
+    <p>Se puder, ponha cada tabela na sua aba. É mais seguro, mas a Trilha importa uma aba por vez.</p>
     <div class='alert alert-warning'><b>Trocar de planilha recomeça o trabalho.</b> O preparo e as análises guardadas pertencem à planilha atual. A tela avisa antes de apagar.</div>
   )---"),
 
-  preparar = ajuda_topico("4. Preparar os dados", "tratamento filtro tipo recodificar calcular faltantes duplicatas texto classes empilhar alargar separar trilha preparo etapas", r"---(
+  preparar = ajuda_topico("4. Preparar os dados", "tratamento filtro tipo recodificar calcular faltantes duplicatas texto classes empilhar alargar separar trilha preparo etapas ordenar ordem categorias níveis legenda escolher colunas", r"---(
     <p>Há muitas formas de tratar os dados, e todas viram etapas de uma receita. Você pode mudar a ordem, retirar uma etapa ou voltar atrás: a base é refeita na hora, e a planilha original não muda.</p>
     <ul>
       <li><b>Mudar o formato da planilha:</b> [[Preparar dados > Empilhar colunas]], [[Preparar dados > Alargar planilha]] e [[Preparar dados > Separar colunas]].</li>
@@ -66,6 +81,15 @@ ajuda_topicos <- function() list(
       <li><b>Tratar os valores:</b> dados faltantes, duplicatas, textos escritos de formas diferentes, filtros.</li>
       <li><b>Criar variáveis:</b> cálculos, mudança de escala, 0 e 1, padronização, classes de tamanho.</li>
       <li><b>Resumir:</b> agrupar e calcular um valor por unidade, como a média de cada tanque.</li>
+    </ul>
+    <h4>A ordem das categorias</h4>
+    <p>Sem outra indicação, o R põe as categorias em ordem alfabética: Alta, Baixa, Média. Em <b>Ordenar categorias</b>, você escolhe a variável e põe as categorias na ordem que quer: Baixa, Média, Alta. O botão existe na Base Compartilhada e nas derivadas.</p>
+    <ul>
+      <li>A ordem vale para as tabelas, as figuras, as legendas e o Word. No projeto, é uma linha, com <code>factor(levels = )</code>.</li>
+      <li>Ela não muda as médias, o F nem o <i>p</i> da comparação entre os grupos. Com dois grupos, porém, a diferença é a primeira categoria menos a segunda, e a hipótese “maior” quer dizer maior na primeira.</li>
+      <li>Ordene depois de corrigir os textos e de recodificar. Se uma etapa posterior desfizer a ordem, a receita avisa.</li>
+      <li>Filtrar depois não atrapalha: as categorias que ficam seguem na ordem.</li>
+      <li>Números e datas já têm a sua ordem e não aparecem na lista.</li>
     </ul>
     <p>As etapas ficam em [[Preparar dados > Preparar base compartilhada]], quando valem para todas as análises, e em [[Preparar dados > Preparar bases derivadas]], quando servem só a uma. A receita sai escrita em R no projeto.</p>
   )---"),

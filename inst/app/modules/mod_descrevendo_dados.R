@@ -201,7 +201,10 @@ mod_conhecer_variaveis_server <- function(id, dados_rv, registro_bases_rv,
     })
     output$controle_ordem <- renderUI({
       if (!grepl("nominal", tipo_frequencia(), fixed = TRUE)) return(NULL)
-      checkboxInput(session$ns("ordenar_nominal"), "Ordenar pela frequência", TRUE)
+      # Quem já pôs as categorias em ordem no preparo vê a sua ordem.
+      x <- dados()[[input$variavel_frequencia]]
+      checkboxInput(session$ns("ordenar_nominal"), "Ordenar pela frequência",
+        !(is.factor(x) && is.unsorted(levels(x))))
     })
     frequencia_bruta <- reactive({
       req(input$variavel_frequencia)
