@@ -352,9 +352,10 @@ ui <- page_navbar(
       `aria-label` = "Recolher barra lateral", icon("bars")
     ),
     tags$head(
-    tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=22"),
+    tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=23"),
     tags$script(src = "layout-sidebar.js?v=12", defer = NA),
     tags$script(src = "paineis-sob-demanda.js?v=2", defer = NA),
+    tags$script(src = "abas-sem-repetir.js?v=1", defer = NA),
     # Ao cancelar a troca de conjunto, o campo do arquivo volta ao nome anterior.
     # Esvaziar o campo permite escolher de novo o mesmo arquivo depois.
     tags$script(HTML("$(document).on('shiny:connected', function() {

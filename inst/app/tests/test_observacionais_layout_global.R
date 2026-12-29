@@ -10,7 +10,9 @@ for (tipo in names(catalogo_delineamentos_observacionais())) {
     length(xml2::xml_find_all(doc, "//script[starts-with(@src,'planejamento-observacional.js')]")) == 1L,
     length(xml2::xml_find_all(doc, "//link[starts-with(@href,'planejamento-observacional.css')]")) == 1L)
   ids <- xml2::xml_attr(xml2::xml_find_all(doc, "//*[@id]"), "id")
-  stopifnot(!anyDuplicated(ids))
+  # As abas (tab-1234-1) levam um número sorteado pelo Shiny; quando dois coincidem,
+  # www/abas-sem-repetir.js renumera na página.
+  stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]))
   cat("OK:", tipo, "componente compartilhado e IDs únicos.\n")
 }
 stopifnot(identical(obs_tabela_opcoes()$scrollX, FALSE), obs_tabela_opcoes()$pageLength == 10L)

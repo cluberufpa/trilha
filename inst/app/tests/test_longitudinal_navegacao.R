@@ -10,7 +10,9 @@ valores <- xml2::xml_attr(abas,'data-value')
 stopifnot(identical(valores[rotulos=='Grupos e Quantidades'],'Pergunta, grupos e respostas'),
   identical(valores[rotulos=='Plano de Coletas e Medições'],'Protocolo de coleta'))
 ids <- xml2::xml_attr(xml2::xml_find_all(doc,'//*[@id]'),'id')
-stopifnot(!anyDuplicated(ids))
+# As abas (tab-1234-1) levam um número sorteado pelo Shiny; quando dois coincidem,
+# www/abas-sem-repetir.js renumera na página.
+stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]))
 definicoes <- xml2::xml_attr(xml2::xml_find_all(doc, "//ul[@id='l-definicoes_longitudinal']/li/a"), 'data-value')
 metodologia <- xml2::xml_find_all(doc, "//ul[@id='l-metodologia_longitudinal']/li/a")
 stopifnot(identical(definicoes, c('Pergunta, grupos e respostas', 'Momentos e unidade', 'Protocolo de coleta')),

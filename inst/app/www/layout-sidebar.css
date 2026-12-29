@@ -255,3 +255,8 @@ body.bslib-page-navbar.trilha-sidebar-collapsed { padding-left: 0 !important; }
 .ajuda-caminho { color: #0F3B5F; }
 /* O botão de escolher arquivo: texto escuro sobre cinza-escuro não se lia. */
 .btn.btn-default.btn-file { background: #fff none !important; border-color: #9abec8; color: #0F3B5F !important; }
+
+/* O Shiny não dá caixa (display: contents) ao painel condicional nem à saída que
+   está nele. Sem caixa, a saída mede 0 × 0, passa por escondida e para de se
+   atualizar quando o aluno volta à tela. Com caixa própria, ela é vista. */
+.shiny-panel-conditional > .shiny-html-output { display: block; }
