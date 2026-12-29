@@ -58,11 +58,11 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 6 | ~~Curvas da pesca: potência e Von Bertalanffy~~ (feita) | verbo novo, `modelar_curva(curva = )` |
 | 7 | ~~As outras quatro curvas e a tela "Descobrindo o Modelo"~~ (feita) | `modelar_curva()`, uma entrada por curva |
 | 8 | ~~Retas por grupo~~ (feita) | `relacionar_variaveis(grupos = )` |
-| 9 | ~~Friedman e medidas repetidas~~ (feita) | `comparar_medianas(individuo = )` e `comparar_medias(individuo = )` |
+| 9 | ~~Friedman e medidas repetidas~~ (feita) | `comparar_medianas(individuo = )` e `comparar_medidas_repetidas()` |
 | 10 | ~~ANOVA com subamostras~~ (feita) | `comparar_medias(unidade = )` |
 | 11 | ~~Parcelas subdivididas~~ (feita) | `comparar_fatores(parcela = )` |
 | 12 | ~~Variâncias, uma e duas~~ (feita) | verbo novo, `comparar_variancias()` |
-| 13 | ~~Poisson e binomial negativa~~ (feita) | `relacionar_variaveis(familia = )` |
+| 13 | ~~Poisson e binomial negativa~~ (feita) | `modelar_contagem()` |
 | 14 | ~~PCA~~ (feita) | verbo novo, `explorar_semelhancas(metodo = )` |
 | 15 | ~~Agrupamentos~~ (feita) | `formar_grupos(metodo = "hierarquico")`, com a figura nova `grafico_dendrograma()` |
 | 16 | ~~k-means (análise nova)~~ (feita) | `formar_grupos(metodo = "kmeans")` |
@@ -82,7 +82,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 23B | ~~Trazer de volta o planejamento de Monitoramento (acompanhamento no tempo), guardado em `PROJETOS_FUTUROS/` (decisão de 28/12/2026)~~ (feita) |
 | 23C | ~~"Tendência no tempo", uma análise simples em Regressões Lineares e MLG, da tela ao Projeto R (decisão de 28/12/2026)~~ (feita): `modelar_tendencia()` |
 | 24 | ~~Limpeza do menu, da ajuda e dos textos que ainda dizem CatalyseR~~ (feita). As mudanças de nome e de lugar no menu estão propostas em "O balanço geral" |
-| 25 | Balanço geral: rever as funções da ClaRa e a integração com a Trilha, com o que se aprendeu em todas as sessões, e decidir com o professor como continuar (ver "O balanço geral") |
+| 25 | ~~Balanço geral, com o professor~~ (feita): ver "O que se decidiu no balanço" |
 
 ### Etapa 3: entrega
 
@@ -103,6 +103,16 @@ arrumar a pasta-mãe inteira. O professor decide o que fica para as aulas, o que
 - Primeiro uma lista do que há em cada pasta, com uma sugestão; nada se apaga antes de o professor aprovar.
 - Não se perde: `ATIVIDADES/material_de_aula/`, que faz parte das aulas.
 - A ver: as pastas `aulas-*`, `CATALYSER/`, `catalyser-main-publicacao/`, `tmp/` e os `clara_*.tar.gz` soltos.
+
+**Na Trilha 1.1, do balanço (sessão 25):**
+
+- o "ρ" do exemplo de `correlacionar()`, que quebra o `R CMD check`: resolver antes de enviar ao CRAN (9);
+- os retratos da exploração no Projeto R, com as funções da ClaRa (23);
+- dividir `exportacao_comunicacao.R` por família de análise, sem mudar o comportamento (24);
+- juntar planilhas diferentes num projeto (34);
+- na tendência, testar se a resposta acompanha a covariável (35);
+- um molde novo para o projeto dos mapas;
+- a figura em 3D da superfície de resposta, se o script do professor não chegar antes da V1 (32).
 
 **Na Trilha 1.1:** fatorial com doses e o F do desdobramento, PERMANOVA com dois fatores, blocos ou medidas repetidas, diversidade e análise de redundância, que o pessoal de Bragança
 usa muito. Também esperam: Dunnett, Scott-Knott, curvas
@@ -154,8 +164,10 @@ Antes de tudo, renomeie esta sessão para exatamente "Sessão N: Título".
    molde que a análise deixou de usar. Nada de reescrever o que funciona.
 5. **Velocidade.** Análise nova entra sob demanda, como as outras. Se a mudança
    tocar a abertura do app, medir antes e depois.
-6. **Anotar para o balanço.** O que a sessão viu e pode melhorar em outra parte vai para
-   "O balanço geral", em uma linha. Não se conserta na hora, a não ser que seja erro.
+6. **Anotar para a 1.1.** O que a sessão viu e pode melhorar em outra parte vai para "Na Trilha 1.1", em
+   uma linha. Não se conserta na hora, a não ser que seja erro.
+   **Um Word de cada vez:** não gerar projeto nem Word enquanto a suíte roda; dois ao mesmo tempo podem apagar a
+   pasta temporária um do outro.
 7. **Fechar limpo.** Testes passando, commit nos dois repositórios, uma linha
    nesta fila dizendo o que ficou pronto e qual é a próxima, e o prompt da próxima
    sessão, que começa com o nome dela.
@@ -181,8 +193,7 @@ fila diz onde continuar.
   - Sem exagero: função muito parecida com outra não entra, e o nome segue a gramática da ClaRa.
   - *Referência de tamanho:* umas 50 funções ao fim, com folga para distribuir bem as análises. É
     uma referência, e não uma meta.
-  Saldo em 28/12/2026: 43 funções exportadas (17 de análise, 14 gráficos e 12 de apoio).
-  O que deve ser rearrumado se anota em "O balanço geral" e se decide na sessão 25. No fim do
+  Saldo depois do balanço (28/12/2026): 47 funções exportadas (20 de análise, 15 gráficos e 12 de apoio). No fim do
   projeto, o professor revisa todas, uma por uma.
 - **O papel da ClaRa.** Ela guarda as funções que apoiam a Trilha e o livro, e
   também os conjuntos de dados em que essas funções se aplicam.
@@ -339,6 +350,46 @@ não podem mudar.
 
 34. Juntar planilhas diferentes num projeto. Hoje é uma planilha, com quantas bases se queira.
 35. Na tendência, testar se a resposta acompanha a covariável.
+
+### O que se decidiu no balanço (28/12/2026)
+
+O professor aprovou a lista inteira. Entre parênteses, o número do item.
+
+*Mudaram número ou conclusão:*
+
+| Item | Antes | Depois |
+|---|---|---|
+| Região do ponto ótimo na superfície (1), com erro muito pequeno | os limites continham o ótimo em 0% a 12% de 200 ensaios | em 95% ou mais; o ponto não muda |
+| Limites do η², ω² e R² (2), caso raro: F(5, 12) = 79,42 | limite de cima 0,962, menor que o η² de 0,971 | 0,985; nos outros casos, igual |
+| Tendência no tempo (3) | mínimo de dois anos: 14% de falso alarme | mínimo de três anos: 5% a 10%, e o aviso até cinco anos fica |
+
+*ClaRa 0.45.0:* a ANCOVA é `comparar_medias_ajustadas()`, as medidas repetidas são `comparar_medidas_repetidas()`, as
+contagens são `modelar_contagem()` e os mapas são `grafico_semelhancas()` (4 a 6). Grupo com hífen entra em todas as análises
+(7). O código de `mostrar_codigo = TRUE` roda com qualquer nome de objeto (8). `comparar_variancias()` pede `normalidade`
+sempre escrita.
+
+*Trilha 0.3.59:*
+
+- menu com os nomes, as maiúsculas, a ordem e o lugar novos (10 a 13); as telas parecidas ficam (14);
+- a planilha corrigida, com as mesmas colunas, pode manter o preparo, as bases, as análises e os textos (15);
+- "Conjuntos de exemplo" só abre dados depois de o aluno escolher um (16);
+- painel dentro de condição volta a se atualizar, com uma regra só em `layout-sidebar.css` (17);
+- o código dos mapas leva as cores, as formas e os tamanhos da tela (18);
+- o planejamento não cita mais `rstatix` nem `lme4` (20); vírgula decimal nas tabelas do teste t (21);
+- os títulos ao registrar usam os rótulos (22); dez pacotes a menos na instalação (26);
+- abas com número sorteado repetido são renumeradas na página, em `abas-sem-repetir.js` (28).
+
+*Ficam como estão:* teste t, blocos, DQL e subamostras em `comparar_medias()`; o McNemar em `comparar_proporcoes()`; as opções
+de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da rotina, e o 29 vai na arrumação das pastas.
+
+*Esperam o professor:*
+
+- a unidade da CPUE em `cpue_tubarao` (31): perguntar antes de marcar a V1;
+- o script da figura em 3D (32);
+- as imagens sem uso em `inst/app/www` (25): 52 arquivos, 29 MB dos 40 MB da pasta. A proposta é levá-las para `docs/`, sem
+  apagar nenhuma, e ele diz se alguma fica;
+- de que livro é a "sec. 6.5.2.1", citada nas figuras do gradiente e do impacto (19);
+- a revisão dos exercícios e dos roteiros de teste (33).
 
 ## Andamento
 
@@ -654,30 +705,30 @@ não podem mudar.
   O nome CatalyseR fica, de propósito, em: `instalar_catalyser.R` (o endereço antigo leva ao instalador novo), `run.R` (cita
   um arquivo de `APOIO/` que se chama assim), documentos históricos, `docs/identidade_visual/`, as skills
   `refinar-*-catalyser` e os testes que procuram o nome para proibi-lo.
-- **Próxima: sessão 25.** Prompt:
+- 28/12/2026, **sessão 25 feita** (Trilha 0.3.59, ClaRa 0.45.0): o balanço geral. O que mudou e o que ficou está em "O que se
+  decidiu no balanço"; o teste do professor, em `testes/TESTE_BALANCO.md`.
+- **Próxima: sessão 26.** Prompt:
 
 ```text
-Sessão 25: Balanço geral
-Antes de tudo, renomeie esta sessão para exatamente "Sessão 25: Balanço geral".
+Sessão 26: Instalação limpa e velocidade
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 26: Instalação limpa e velocidade".
 
-Leia TRILHA/docs/PLANO_V1.md, em especial "O balanço geral", e siga a rotina de uma sessão. Esta sessão é comigo: primeiro
-converse, depois mude. Nada de código antes de eu escolher.
+Leia TRILHA/docs/PLANO_V1.md, em especial "O que é a V1" e "O que se decidiu no balanço", e siga a rotina de uma sessão. Esta
+sessão prepara a entrega: nada de análise nova e nada de mudar nome de função.
 
-1. Traga reunido tudo o que está anotado para o balanço (os itens 1 a 35 do plano), numa lista curta por assunto: o ganho, o
-   risco, o tamanho e o que você faria. Comece pelo que muda número ou conclusão (A) e pelos nomes da ClaRa (B), porque
-   depois da V1 não se trocam mais.
-2. Responda às seis perguntas do balanço, olhando as funções da ClaRa e as telas de hoje, e não de memória.
-3. Menu (C): mostre como ficaria inteiro, antes e depois, para eu aprovar de uma vez.
-4. Pergunte o que só eu sei: a unidade da CPUE dos tubarões, a figura em 3D, as imagens sem uso.
-5. Separe com as minhas respostas: o que entra antes da V1, o que vai para a 1.1 e o que fica como está.
-6. Faça só o que eu aprovar, uma mudança por commit, com os testes. Os números das análises só mudam nos itens de A que eu
-   aprovar, e cada mudança dessas vai dita, com o antes e o depois.
+1. Pergunte primeiro o que ainda espera por mim: a unidade da CPUE dos tubarões, o script da figura em 3D, as imagens sem uso
+   de inst/app/www e o livro da "sec. 6.5.2.1". Faça o que eu responder; o resto fica anotado.
+2. Instale a Trilha num R limpo, numa pasta de pacotes vazia, pelo instalador dos alunos. Anote o tempo, o tamanho e cada
+   mensagem que o aluno vê. A 0.3.59 pede dez pacotes a menos: confira que nenhuma tela sente falta deles.
+3. Nesse R limpo, abra a Trilha e vá da planilha ao Word em três análises de famílias diferentes e num projeto com várias.
+4. Meça a velocidade contra a 0.3.58, em pares, com tools/medir_velocidade.mjs. A V1 não pode ser mais lenta.
+5. Rode os testes de navegador (.cjs), além da suíte, e corrija o que aparecer.
+6. Confira as cinco frases de "O que é a V1", uma por uma, e diga quais já são verdadeiras.
 
 Tudo em português do Brasil, em frases curtas.
 
-Para fechar: testes passando, commits nos repositórios que mudarem, plano atualizado, o que sobrou para a 1.1 anotado e o
-prompt da sessão 26 ("Sessão 26: Instalação limpa e velocidade"). Se for coisa demais para uma sessão, divida em 25A e 25B.
-Pergunte antes de enviar ao GitHub.
+Para fechar: testes passando, commits nos repositórios que mudarem, plano atualizado e o prompt da sessão 27 ("Sessão 27:
+Marcar a V1"). Pergunte antes de enviar ao GitHub.
 ```
 
 - Testes: `Rscript inst/app/tests/run_tests.R` agora roda todos os `test_*.R` (122
