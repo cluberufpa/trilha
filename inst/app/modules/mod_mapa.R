@@ -314,7 +314,7 @@ mod_mapa_server <- function(id, data_rv, import_info) {
           "",
           "p <- ggplot(juntos) +",
           "  geom_sf(aes(fill = valor), color = 'white', linewidth = 0.2) +",
-          "  scale_fill_viridis_c(option = 'D') +",
+          sprintf("  scale_fill_gradientn(colours = c(%s)) +", paste0("'", get_cols(), "'", collapse = ", ")),
           "  ggspatial::annotation_scale(location = 'br') +",
           "  ggspatial::annotation_north_arrow(location = 'tr', style = ggspatial::north_arrow_fancy_orienteering()) +",
           "  theme_void() +",

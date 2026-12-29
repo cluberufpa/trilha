@@ -287,6 +287,28 @@ mod_mapa_pontos_server <- function(id, data_rv, import_info, modo = "bolhas") {
 
         latc <- if (input$source == "exemplo") "latitude" else input$lat_col
         lonc <- if (input$source == "exemplo") "longitude" else input$lon_col
+        # As mesmas cores, formas e tamanhos do mapa da tela.
+        nome_r <- function(x) if (identical(make.names(x), x)) x else encodeString(x, quote = "`")
+        texto_r <- function(x) encodeString(x, quote = "\"")
+        escolhida <- function(x) !is.null(x) && x != "none" && x %in% names(d_exp)
+        tamanho <- if (escolhida(input$size_var)) input$size_var
+        cor <- if (escolhida(input$color_var)) input$color_var
+        estetica <- c(if (length(tamanho)) paste("size =", nome_r(tamanho)),
+          if (length(cor)) sprintf("color = factor(%1$s), shape = factor(%1$s)", nome_r(cor)))
+        fixo <- c(if (!length(cor)) "color = '#0F3B5F'", if (!length(tamanho)) "size = 3.2", "alpha = 0.9")
+        geom_pontos <- sprintf("  geom_sf(data = pts, %s) +", paste(c(
+          if (length(estetica)) sprintf("aes(%s)", paste(estetica, collapse = ", ")), fixo), collapse = ", "))
+        nome_tamanho <- if (modo == "bolhas" && !is.null(input$size_label) && nzchar(input$size_label))
+          input$size_label else if (length(tamanho)) humaniza_rotulo(tamanho)
+        niveis <- if (length(cor)) nlevels(as.factor(d_exp[[cor]])) else 0L
+        escalas <- c(
+          if (length(tamanho)) sprintf("  scale_size_area(max_size = 11, name = %s) +", texto_r(nome_tamanho)),
+          if (length(cor)) c(
+            if (identical(input$palette, "viridis")) sprintf("  scale_color_viridis_d(name = %s) +", texto_r(cor))
+            else sprintf("  scale_color_manual(values = c(%s), name = %s) +",
+              paste0("'", rep(ocean, length.out = niveis), "'", collapse = ", "), texto_r(cor)),
+            sprintf("  scale_shape_manual(values = c(%s), name = %s) +",
+              paste(rep(c(16, 17, 15, 18, 8, 7, 3, 4), length.out = niveis), collapse = ", "), texto_r(cor))))
         code <- c(
           "# --- MAPA DE PONTOS/ESTAÇÕES (Trilha) ---",
           "# install.packages(c('sf','geobr','ggplot2','ggspatial'))",
@@ -301,9 +323,8 @@ mod_mapa_pontos_server <- function(id, data_rv, import_info, modo = "bolhas") {
           "",
           "ggplot() +",
           "  geom_sf(data = base, fill = '#EAF0F2', color = 'white', linewidth = 0.2) +",
-          sprintf("  geom_sf(data = pts, aes(size = %s, color = %s), alpha = 0.85) +",
-                  if (!is.null(input$size_var) && input$size_var != 'none') input$size_var else "1",
-                  if (!is.null(input$color_var) && input$color_var != 'none') input$color_var else "'#0F3B5F'"),
+          geom_pontos,
+          escalas,
           "  coord_sf(xlim = c(bb['xmin'], bb['xmax']), ylim = c(bb['ymin'], bb['ymax'])) +",
           "  ggspatial::annotation_scale(location = 'br') +",
           "  theme_minimal() +",
