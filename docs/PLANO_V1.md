@@ -99,6 +99,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | # | Sessão |
 |---|---|
 | 26 | ~~Instalação num R limpo, medida de velocidade e correções finais~~ (feita): ver "As cinco frases, conferidas" |
+| 26A | Escolher colunas na base derivada e ordenar as categorias de um fator (decisão de 29/12/2026) |
 | 27 | Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar |
 
 Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
@@ -738,7 +739,39 @@ de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da ro
 - **Respostas do professor em 28/12/2026:** a unidade da CPUE dos tubarões ele ainda vai conferir (não supor); o script da
   figura em 3D ele passa quando terminar a busca, e pode render uma sessão a mais; as imagens sem uso de `inst/app/www`
   ficam onde estão e saem aos poucos, em etapas pequenas; do livro da "sec. 6.5.2.1" ele não lembra agora.
-- **Próxima: sessão 27.** Se o script da figura em 3D chegar antes, abrir uma sessão só para ele. Prompt:
+- **Decisões de 29/12/2026, antes de marcar a V1:**
+  - **um conjunto por vez.** Quem tem um segundo conjunto, pequeno, o põe na mesma aba do Excel, ao lado do primeiro, com uma
+    coluna vazia no meio, e cria uma base derivada para cada tabela. Testado com 36 e 14 linhas: saiu um projeto só, com as duas
+    análises e o Word. Ler dois arquivos ou duas abas fica para a 1.1;
+  - a planilha importada e a base compartilhada continuam no projeto. As bases vão para `saida/tabelas/`, e não para `dados/`;
+  - entra a ação "Escolher colunas" nas bases derivadas. O motor já existe (a etapa `organizar`, com `selecionar`), e o projeto já
+    a escreve com `select()`: falta a tela;
+  - entra a ação de ordenar as categorias. Hoje não há onde escolher: a ordem é a alfabética, ou a numérica. Num fator já
+    ordenado, seis figuras da ClaRa e o projeto da ANOVA respeitaram a ordem. Falta a etapa na tela, e conferir as outras análises.
+- **Próxima: sessão 26A.** Prompt:
+
+```text
+Sessão 26A: Escolher colunas e ordenar categorias
+Antes de tudo, renomeie esta sessão para exatamente "Sessão 26A: Escolher colunas e ordenar categorias".
+
+Leia TRILHA/docs/PLANO_V1.md, em especial "Decisões de 29/12/2026", e siga a rotina de uma sessão. São dois
+aperfeiçoamentos do preparo, os últimos antes da V1: nada de análise nova.
+
+1. "Escolher colunas" nas bases derivadas: a base fica só com as colunas marcadas. Use a etapa que já existe por dentro.
+2. "Ordenar categorias", na Base Compartilhada e nas derivadas: escolho a variável e ponho os níveis na ordem que eu quero.
+   No projeto, uma linha só, com factor(levels = ). A ordem tem de aparecer nas tabelas, nas figuras, nas legendas e no Word.
+   Confira em todas as análises com grupos, e o que acontece se uma etapa seguinte filtrar, recodificar ou mudar o tipo.
+3. Na Ajuda, explique como trabalhar com duas tabelas na mesma aba do Excel, com os três cuidados: não cruzar as tabelas,
+   filtrar só nas derivadas e usar nomes de colunas diferentes. Explique também a ordem das categorias.
+4. Teste novo para cada ação, e um projeto com duas derivadas da mesma planilha, do preparo ao Word.
+
+Tudo em português do Brasil, em frases curtas.
+
+Para fechar: a suíte da Trilha e os testes de navegador das telas de preparo passando, commits, plano atualizado e a sessão 27
+como próxima. Pergunte antes de enviar ao GitHub.
+```
+
+- **Depois: sessão 27.** Se o script da figura em 3D chegar antes, abrir uma sessão só para ele. Prompt:
 
 ```text
 Sessão 27: Marcar a V1
