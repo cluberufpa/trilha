@@ -20,6 +20,17 @@
     lista.setAttribute("data-tabsetid", novo);
   }
 
+  // O Bootstrap só declara como abas (role="tab", para o leitor de tela) as que
+  // já existem quando a página abre. Aqui, as das telas montadas depois também.
+  function declararAbas() {
+    if (!window.bootstrap || !window.bootstrap.Tab) return;
+    document.querySelectorAll("ul.nav[data-tabsetid]:not([role]):not(#main_navbar)").forEach(function (lista) {
+      var aba = lista.querySelector("a.active[data-bs-toggle='tab'], a.active[data-bs-toggle='pill']") ||
+        lista.querySelector("a[data-bs-toggle='tab'], a[data-bs-toggle='pill']");
+      if (aba) window.bootstrap.Tab.getOrCreateInstance(aba);
+    });
+  }
+
   function conferir() {
     marcado = false;
     var usados = {};
@@ -32,6 +43,7 @@
       if (usados[numero]) renumerar(lista, conteudo, String(proximo++));
       else usados[numero] = true;
     });
+    declararAbas();
   }
   window.trilhaAbasSemRepetir = conferir;
 

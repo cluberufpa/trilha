@@ -347,7 +347,7 @@ ui <- page_navbar(
     tags$link(rel = "stylesheet", href = "layout-sidebar.css?v=23"),
     tags$script(src = "layout-sidebar.js?v=12", defer = NA),
     tags$script(src = "paineis-sob-demanda.js?v=2", defer = NA),
-    tags$script(src = "abas-sem-repetir.js?v=1", defer = NA),
+    tags$script(src = "abas-sem-repetir.js?v=2", defer = NA),
     # Ao cancelar a troca de conjunto, o campo do arquivo volta ao nome anterior.
     # Esvaziar o campo permite escolher de novo o mesmo arquivo depois.
     tags$script(HTML("$(document).on('shiny:connected', function() {
@@ -369,6 +369,9 @@ ui <- page_navbar(
       .modal-footer .btn-default:not(.btn-primary):not(.btn-danger):not(.btn-success) { background: #fff; background-image: none; border-color: #9abec8; color: #0F3B5F; }
       .modal-footer .btn-default.btn-outline-danger { border-color: #c0392b !important; color: #b02a1c !important; }
       .modal-footer .btn-default:not(.btn-primary):not(.btn-danger):not(.btn-success):hover { background: #edf5f7; }
+      /* Botões de contorno nas telas: letra escura em fundo branco. */
+      .btn-default.btn-outline-primary { background: #fff none; border: 1px solid #2E7D8F; color: #0F3B5F; }
+      .btn-default.btn-outline-primary:hover, .btn-default.btn-outline-primary:focus { background: #edf5f7 none; color: #0F3B5F; }
       body {
         font-family: 'Inter', sans-serif !important;
         background-color: #f8f9fa;

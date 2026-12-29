@@ -230,6 +230,10 @@
       // A dupla cresce junta; não sobrepõe a borda nem recorta o conteúdo.
       grid.style.setProperty('--obs-layout-altura',Math.max(state.available,needed(state))+'px');
     }
+    // Grupos e quantidades: a página rola, e a dupla cresce com o conteúdo,
+    // para nenhum campo passar da borda do painel.
+    if(!fits(state) && grid.matches('.obs-grupos-quantidades'))
+      grid.style.setProperty('--obs-layout-altura',needed(state)+'px');
     // Na apresentação CI, o autor dispensou os avisos superiores da janela.
     if (grid.querySelector('select[id$="-tipo_impacto"]')?.value === 'ci') {
       notice.hidden=true; notice.textContent='';

@@ -259,7 +259,8 @@ longitudinal_montar_plano <- function(grupos, quantidades, sitios_texto = "", ca
   validar(length(grupos) >= 2 && !anyDuplicated(grupos), "Informe ao menos dois grupos distintos.")
   validar(length(subamostras) == 1 && is.finite(subamostras) && subamostras >= 0 && subamostras == floor(subamostras), "Subamostras: informe uma quantidade inteira, zero ou maior.")
   quantidades <- suppressWarnings(as.numeric(quantidades))
-  validar(length(quantidades) == length(grupos) && all(is.finite(quantidades) & quantidades >= 1 & quantidades == floor(quantidades)), "Informe uma quantidade inteira positiva por grupo.")
+  validar(length(quantidades) == length(grupos) && all(is.finite(quantidades) & quantidades >= 1 & quantidades == floor(quantidades)),
+    sprintf("São %d grupos: informe %d quantidades inteiras, separadas por vírgula, uma para cada grupo.", length(grupos), length(grupos)))
   sitios <- NULL
   if (variante == "sitios_identificados") {
     sitios <- longitudinal_linhas(sitios_texto, 3L, "Sítios")

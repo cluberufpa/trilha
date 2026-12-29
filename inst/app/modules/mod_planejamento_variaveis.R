@@ -223,7 +223,7 @@ mod_planejamento_variaveis_ficha_ui <- function(id) {
 mod_planejamento_variaveis_metodologia_ui <- function(id) {
   ns <- NS(id)
   div(class = "met-estudio exp-dic-metodologia-variaveis", `data-planejamento-layout` = "amplo",
-    tags$head(tags$link(rel = "stylesheet", href = "metodologia-experimental.css?v=3-fontes-20")),
+    tags$head(tags$link(rel = "stylesheet", href = "metodologia-experimental.css?v=20261229")),
     navset_tab(id = ns("metodologia_abas"),
       nav_panel("Texto do método", value = "relato",
         div(class = "met-texto-painel", uiOutput(ns("metodo_resumo")),
@@ -781,7 +781,7 @@ mod_planejamento_variaveis_server <- function(id, delineamento_rv = NULL,
     output$fatores_quantitativos <- renderUI({
       n <- numero_fatores_metodo()
       # Na superfície de resposta, os fatores já são números, com a unidade dada no planejamento.
-      if (!is.null(delineamento_rv()) && identical(isolate(delineamento_rv())$design_type, "superficie")) return(NULL)
+      if (identical(isolate(delineamento_rv())$design_type, "superficie")) return(NULL)
       if (!n) return(NULL)
       fatores <- isolate(fatores_metodo())
       # Os controles só são recriados quando muda o número de fatores.

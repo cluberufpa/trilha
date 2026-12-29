@@ -410,3 +410,8 @@
 .obs-estudio.obs-transversal .obs-tipo-orientacao { color:#526c7c; font-size:12px; line-height:1.25; margin:0 0 8px; }
 .obs-estudio.obs-transversal .obs-tipo-orientacao h6 { color:#0f3b5f; font-size:13px; line-height:1.2; font-weight:600; margin:0 0 3px; }
 .obs-estudio.obs-transversal.obs-layout-global .obs-layout-conteudo .obs-tipo-orientacao p { font-size:12px; line-height:1.25; margin:0; }
+
+/* Em janela estreita, as figuras usam a coluna inteira, para continuarem legíveis. */
+@media (max-width: 1200px) {
+  .obs-estudio.obs-transversal :is(.obs-dois-fatores-figura, .obs-sitios-tipo-figura) img { width: 100%; }
+}

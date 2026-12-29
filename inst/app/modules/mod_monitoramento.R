@@ -924,7 +924,7 @@ mod_monitoramento_ui <- function(id) {
   shiny::div(class = "mon-estudio obs-estudio obs-layout-global", `data-obs-delineamento` = "monitoramento",
     estilo,
     shiny::tags$link(rel = "stylesheet", href = "planejamento-observacional.css"),
-    shiny::tags$script(src = "planejamento-observacional.js", defer = NA),
+    shiny::tags$script(src = "planejamento-observacional.js?v=20261229", defer = NA),
     bslib::navset_card_tab(
       id = ns("abas"),
       bslib::nav_panel("Tipos", value = "Tipo", icon = shiny::icon("code-branch"),

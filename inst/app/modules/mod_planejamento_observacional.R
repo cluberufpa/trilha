@@ -2949,9 +2949,9 @@ mod_planejamento_observacional_ui <- function(id, tipo, variaveis_ui = NULL) {
     estilo,
     if (tipo_resolvido == "impacto") shiny::tags$link(rel = "stylesheet", href = "planejamento-impacto.css"),
     if (tipo_resolvido == "longitudinal") shiny::tags$link(rel = "stylesheet", href = "planejamento-longitudinal.css?v=20261024-definicoes-organizadas"),
-    if (tipo_resolvido == "transversal_comparativo") shiny::tags$link(rel = "stylesheet", href = "planejamento-transversal.css?v=20261025-fatorial-texto1008"),
+    if (tipo_resolvido == "transversal_comparativo") shiny::tags$link(rel = "stylesheet", href = "planejamento-transversal.css?v=20261229-figuras"),
     shiny::tags$link(rel = "stylesheet", href = "planejamento-observacional.css"),
-    shiny::tags$script(src = "planejamento-observacional.js?v=20261024-abas-locais", defer = NA),
+    shiny::tags$script(src = "planejamento-observacional.js?v=20261229", defer = NA),
     (if (tipo_resolvido == "impacto") function(...) obs_abas_ui(..., principal = TRUE) else bslib::navset_card_tab)(
       id = ns("etapas"),
 
@@ -7273,7 +7273,7 @@ mod_planejamento_observacional_server <- function(id, tipo, ficha_destino_rv = N
         Quantidade = c(length(unique(tab[[unidade]])),
           if ("momento" %in% names(tab)) length(unique(tab$momento)) else 1,
           nrow(tab), ou_vazio(input$n_vars_resposta, 2)))
-    }, striped = TRUE, bordered = TRUE, spacing = "s", rownames = FALSE)
+    }, striped = TRUE, bordered = TRUE, spacing = "s", rownames = FALSE, digits = 0)
     cuidados_transversal <- c(
       "Uma linha representa uma UA; a contagem não comprova independência.",
       "Defina a seleção, a composição e a medição no protocolo antes da coleta."

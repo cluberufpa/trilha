@@ -47,7 +47,7 @@ a Trilha estiver aberta no navegador, feche-a antes.
 source("https://raw.githubusercontent.com/cluberufpa/trilha/main/instalar_trilha.R")
 ```
 
-Espere. O instalador baixa os pacotes do R (são mais de 200), a ClaRa
+Espere. O instalador baixa os pacotes do R (são uns 150), a ClaRa
 (com os dados do curso) e a Trilha. Muitas linhas passam pela
 tela, algumas em vermelho: é normal. O que vale é o **Resumo**, no fim.
 

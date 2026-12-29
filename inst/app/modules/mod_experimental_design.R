@@ -187,7 +187,7 @@ mod_experimental_design_ui_legado <- function(id, variaveis_ui = NULL, tipo_fixo
   div(class = if (layout_integrado) paste("exp-estudio exp-padrao", if (identical(tipo_fixo, "DIC")) "exp-dic" else paste0("exp-", tolower(tipo_fixo))) else "exp-estudio",
     `data-experimental-tipo` = tipo_fixo,
     tags$head(tags$link(rel = "stylesheet", href = "planejamento-observacional.css?v=20261101-cabecalhos"),
-      tags$script(src = "planejamento-observacional.js")),
+      tags$script(src = "planejamento-observacional.js?v=20261229")),
     if (layout_integrado) resultados_ui else layout_columns(
       class = "exp-grade",
       col_widths = c(1, 1, 1),
@@ -264,7 +264,7 @@ mod_experimental_design_ui <- function(id, variaveis_ui = NULL, tipo_fixo = NULL
   ficha_ui <- shiny::div(class = "exp-ficha-grade", `data-planejamento-layout` = "amplo", shiny::div(class = "exp-ficha-tabela", shiny::uiOutput(ns("cabecalho_ficha_espacial")), tabela_ui), shiny::tags$aside(class = "exp-ficha-downloads", ficha_downloads_ui))
   # Mantém os nomes internos das abas e os bindings existentes.
   shiny::div(class = paste("exp-estudio exp-padrao exp-espacial", paste0("exp-", tolower(tipo_fixo))), `data-experimental-tipo` = tipo_fixo,
-    shiny::tags$head(shiny::tags$link(rel = "stylesheet", href = "planejamento-observacional.css?v=20261101-cabecalhos"), shiny::tags$link(rel = "stylesheet", href = "experimental-disposicao.css?v=20261228-sup4"), shiny::tags$script(src = "planejamento-observacional.js")),
+    shiny::tags$head(shiny::tags$link(rel = "stylesheet", href = "planejamento-observacional.css?v=20261101-cabecalhos"), shiny::tags$link(rel = "stylesheet", href = "experimental-disposicao.css?v=20261228-sup4"), shiny::tags$script(src = "planejamento-observacional.js?v=20261229")),
     shiny::div(class = "exp-resultados", bslib::navset_card_tab(
       bslib::nav_panel("Configurações do planejamento e croqui", value = "Croqui", icon = shiny::icon("table-cells"),
         bslib::card_body(shiny::div(class = "exp-dic-planejamento", configuracao_ui, shiny::div(class = "exp-dic-croqui", `data-planejamento-layout` = "amplo", shiny::uiOutput(ns("resumo_observacoes")), shiny::plotOutput(ns("plot_croqui"), height = "450px"))))),
