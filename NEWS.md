@@ -1,3 +1,10 @@
+# Trilha 1.1.0
+
+- **Superfície de resposta em 3D.** Na tela, abaixo dos contornos. Você digita o ângulo, e a figura muda na hora. Ela vai para
+  o roteiro do Projeto R; no Word, ficam os contornos.
+- O conjunto `cpue_tubarao` ganhou a unidade da CPUE, kg/(dia·km), e os créditos.
+- Ela usa a ClaRa 0.47.0.
+
 # Trilha 1.0.0
 
 Esta é a primeira versão completa da Trilha, a V1. Ela acompanha a pesquisa inteira: planejar, importar, preparar,

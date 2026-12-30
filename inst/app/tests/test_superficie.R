@@ -48,6 +48,7 @@ for (caso in casos) {
     stopifnot(
       identical(exec_ctrl$estado(), "atualizada"),
       identical(r$chamada, exportacao_superficie_clara_chamada(item, "tela")),
+      identical(estado$parametros[c("giro", "altura")], list(giro = -40, altura = 20)),
       identical(estado$tipo, "superficie"), isTRUE(execucoes_validar_estado(estado)),
       isTRUE(all.equal(r$resultado$coeficientes$estimativa, unname(coef(modelo)))),
       isTRUE(all.equal(estado$resultado_resumo$r2, summary(modelo)$r.squared)),
@@ -68,6 +69,15 @@ for (caso in casos) {
               isTRUE(all.equal(motor$tabela$Estimativa, unname(coef(modelo)))),
               identical(nrow(motor$descritivos), if (isTRUE(caso$falta)) 6L else 5L),
               inherits(motor$grafico, "ggplot"), !grepl("*", motor$narrativa, fixed = TRUE))
+    # O ângulo da figura em 3D muda a figura e o roteiro, e não pede nova execução.
+    invisible(output$grafico_3d)
+    session$setInputs(giro = 35, altura = 200); session$elapse(500)
+    figura <- superficie_clara_figura_3d(resultado_rv(), angulo())
+    stopifnot(identical(exec_ctrl$estado(), "atualizada"), inherits(figura, "clara_figura_3d"),
+              grepl("theta = 35, phi = 90", figura$receita, fixed = TRUE),
+              identical(estado_execucao()$parametros$giro, 35), grepl("giro += 35,", codigo()),
+              identical(superficie_angulo("", NULL), list(giro = -40, altura = 20)))
+    invisible(output$grafico_3d); invisible(parse(text = codigo()))
     # Mudar um preditor pede nova execução.
     session$setInputs(confianca = "0.9")
     stopifnot(identical(exec_ctrl$estado(), "pendente"))

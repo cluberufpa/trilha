@@ -137,7 +137,12 @@ próprio dela está em `modules/planejamento_superficie.R`; o resto é o módulo
 - `test_planejamento_superficie.R` simula uma resposta com ótimo em 25 °C e 35 % de proteína: a análise devolve um máximo
   nesse lugar, e a falta de ajuste só acusa quando uma combinação é tirada da superfície.
 
-## Para a revisão do professor: a superfície em 3D
+## A superfície em 3D (feita em 29/12/2026: ClaRa 0.47.0, Trilha 1.1.0)
+
+**O que ficou:** `grafico_superficie(giro = , altura = )`, na ClaRa, abaixo dos contornos na tela e no `analise.R`, fora do Word.
+O professor aceitava o `plot3D`, se o `persp()` não chegasse lá; chegou, e não entrou pacote novo. A função devolve uma figura
+que se desenha ao ser impressa, e `salvar_figuras()` a grava. O ângulo não faz parte da análise: mudá-lo não pede nova execução.
+Os pontos ficam sempre à vista, até os de trás da superfície. O que vem abaixo é a proposta que levou a isso.
 
 Adiada em 28/12/2026, por decisão do professor: ela se faz quando ele revisar a superfície de resposta e
 trouxer o seu script, que será adaptado a esta proposta. **Pedir o script a ele antes de começar.** Nada disto
@@ -181,8 +186,7 @@ o da `modelar_superficie()`: R² = 0,980 e máximo de 82,47 em x1 = 0,56 e x2 = 
 - usar o ponto calculado (0,56), e não o maior da grade (0,57);
 - pôr textos em português, vírgula decimal e as cores dos contornos.
 
-**A decidir com o professor:** `persp()`, sem pacote novo, ou `plot3D`, que o script usa e é um pacote a mais para os alunos.
-Proposta: `persp()`, na função `grafico_superficie()`, na aba da figura, abaixo dos contornos, e fora do Word.
+**Decidido em 29/12/2026:** `persp()`, sem pacote novo, porque a figura ficou equivalente à do `plot3D`.
 
 **Os dados não servem de exemplo principal:** 12 ensaios de um composto central, com fatores codificados e sem contexto de
 pesca. Falta saber a fonte e a licença. A procura de um conjunto com ótimo a relatar continua.

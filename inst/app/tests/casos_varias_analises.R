@@ -128,6 +128,13 @@ casos_varios <- list(
         "Lisozima alta em cada dose", base_lisozima),
       varios_item(varios_doses$item, 3, "SOD do camarão e doses de saponina"),
       varios_item(varios_pca$item, 4, "As quatro enzimas juntas"))),
+  # A superfície de resposta, com a figura em 3D no roteiro, ao lado de uma correlação.
+  artemia = list(dados = artemia_eclosao, arquivo = "artemia.xlsx", nomes = c("eclosao", "correlacao"),
+    itens = list(
+      varios_item(caso_superficie(artemia_eclosao, "eclosao_pct", c("fotoperiodo_h", "temperatura_c"),
+        "artemia.xlsx", "")$item, 1, "Eclosão por luz e temperatura"),
+      varios_item(item_correlacao("salinidade_ppt", "eclosao_pct", "pearson",
+        rotulo_1 = "Salinidade (ppt)", rotulo_2 = "Eclosão (%)"), 2, "Eclosão e salinidade"))),
   # A mesma análise duas vezes, com respostas diferentes.
   duas_anovas = list(dados = varios_pinguins, arquivo = "pinguins.xlsx", nomes = c("massa", "comprimento_bico"),
     itens = list(

@@ -25,6 +25,20 @@ superficie_clara_figura <- function(r) {
   clara_tela_figura(exportacao_superficie_clara_figura(item, "tela"), r$resultado)
 }
 
+superficie_clara_figura_3d <- function(r, angulo) {
+  item <- list(tipo = "superficie", parametros = c(r$parametros, angulo))
+  clara_tela_figura(exportacao_superficie_clara_figura_3d(item, "tela"), r$resultado)
+}
+
+# O ângulo digitado, dentro do que grafico_superficie() aceita; vazio, o padrão.
+superficie_angulo <- function(giro, altura) {
+  ler <- function(x, padrao, menor, maior) {
+    x <- suppressWarnings(as.numeric(x %||% NA))
+    if (length(x) != 1L || is.na(x)) padrao else min(max(x, menor), maior)
+  }
+  list(giro = ler(giro, -40, -180, 180), altura = ler(altura, 20, 0, 90))
+}
+
 # As colunas que podem ser preditoras: numéricas, com três valores ou mais.
 superficie_colunas <- function(df) {
   numericas <- pca_colunas(df, "variaveis")
@@ -79,7 +93,16 @@ mod_superficie_ui <- function(id) {
           card_body(plotOutput(ns("grafico"), height = "480px"),
                     div(class = "small text-muted",
                         "A superfície vista de cima, como um mapa de relevo. Os pontos são as combinações medidas; ",
-                        "em branco, onde não há dados. O losango só aparece quando há um máximo ou um mínimo a relatar."))),
+                        "em branco, onde não há dados. O losango só aparece quando há um máximo ou um mínimo a relatar."),
+                    hr(),
+                    clara_tela_titulo("A mesma superfície em 3D"),
+                    div(class = "d-flex gap-3 flex-wrap",
+                        numericInput(ns("giro"), "Giro (-180 a 180):", value = -40, min = -180, max = 180, step = 10, width = "150px"),
+                        numericInput(ns("altura"), "Altura do olhar (0 a 90):", value = 20, min = 0, max = 90, step = 5, width = "180px")),
+                    plotOutput(ns("grafico_3d"), height = "560px"),
+                    div(class = "small text-muted",
+                        "Mude os números para olhar de outro lado: a figura muda na hora, sem executar de novo, e o ângulo vai para o ",
+                        "roteiro do Projeto R. Para ler valores, e no Word, use a figura de cima."))),
         nav_panel(title = "Ponto ótimo", icon = icon("bullseye"), card_body(uiOutput(ns("ponto_ui")))),
         nav_panel(title = "Diagnósticos", icon = icon("stethoscope"), card_body(uiOutput(ns("diagnosticos_ui")))),
         nav_panel(title = "Script", icon = icon("code"),
@@ -209,6 +232,11 @@ mod_superficie_server <- function(id, data_rv) {
 
     output$grafico <- renderPlot({ r <- resultado_rv(); req(r); superficie_clara_figura(r) })
 
+    # O ângulo não faz parte da análise: mudá-lo não pede nova execução. A espera
+    # evita um desenho a cada tecla.
+    angulo <- debounce(reactive(superficie_angulo(input$giro, input$altura)), 400)
+    output$grafico_3d <- renderPlot({ r <- resultado_rv(); req(r); superficie_clara_figura_3d(r, angulo()) }, res = 96)
+
     # O ponto estacionário: as quatro perguntas, em ordem, e a conclusão.
     output$ponto_ui <- renderUI({
       r <- resultado_rv(); req(r)
@@ -269,7 +297,7 @@ mod_superficie_server <- function(id, data_rv) {
     # comum que roda por trás delas.
     codigo <- reactive({
       r <- resultado_rv(); req(r)
-      item <- list(tipo = "superficie", parametros = r$parametros)
+      item <- list(tipo = "superficie", parametros = c(r$parametros, angulo()))
       paste(c(
         "# A superfície de resposta em ClaRa: as mesmas chamadas do R/analise.R do Projeto R.",
         "# `base` é a base que a tela usou (no projeto, ela nasce da planilha).",
@@ -278,6 +306,7 @@ mod_superficie_server <- function(id, data_rv) {
         "resultado", "",
         "resultado |>", "  medir_efeito()", "",
         "resultado |>", exportacao_superficie_clara_figura(item, "script"), "",
+        "resultado |>", exportacao_superficie_clara_figura_3d(item, "script"), "",
         "textos <- resultado |>", "  escrever_resultados()", "",
         "# ---- O R comum por trás de modelar_superficie() ----",
         "# (o mesmo que a chamada imprime com mostrar_codigo = TRUE)",
@@ -295,7 +324,7 @@ mod_superficie_server <- function(id, data_rv) {
         tipo = "superficie",
         titulo = sprintf("Superfície de resposta: %s por %s", exportacao_clara_rotulo_de(r$parametros, r$parametros$resposta),
                          paste(exportacao_clara_rotulo_de(r$parametros, r$parametros$preditores), collapse = " e ")),
-        parametros = r$parametros,
+        parametros = c(r$parametros, angulo()),
         saidas_disponiveis = c("narrativa", "tabela", "grafico", "pressupostos", "diagnosticos"),
         resultado_resumo = list(
           estatistica = as.numeric(testes$f[2]), p_valor = as.numeric(testes$p[2]),

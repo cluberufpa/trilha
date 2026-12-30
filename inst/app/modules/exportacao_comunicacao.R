@@ -4418,7 +4418,8 @@ exportacao_multipla_clara_marcadores_readme <- function(item, nome_projeto, impo
 # ---- Superfície de resposta em ClaRa ---------------------------------------------
 # A rota ClaRa da tela "Superfície de resposta" (tipo superficie):
 # modelar_superficie() (ClaRa 0.42.0), com dois preditores numéricos, os
-# quadrados e a interação. A figura principal é grafico_contornos(). As decisões
+# quadrados e a interação. A figura principal é grafico_contornos(); a de 3D,
+# grafico_superficie(), fica na tela e no roteiro, fora do Word. As decisões
 # estão em docs/SUPERFICIE_DE_RESPOSTA.md.
 exportacao_superficie_clara_parametros <- function(item) {
   p <- item$parametros
@@ -4435,7 +4436,10 @@ exportacao_superficie_clara_parametros <- function(item) {
     falta_de_ajuste = isTRUE(p$falta_de_ajuste),
     autocorrelacao = isTRUE(p$autocorrelacao),
     confianca = p$nivel_confianca %||% .95,
-    titulo = trimws(as.character(p$titulo_grafico %||% ""))
+    titulo = trimws(as.character(p$titulo_grafico %||% "")),
+    # De onde se olha a figura em 3D, em graus.
+    giro = p$giro %||% -40,
+    altura = p$altura %||% 20
   )
 }
 
@@ -4481,6 +4485,27 @@ exportacao_superficie_clara_figura <- function(item, forma = c("script", "relato
       mostrar_ponto = "o máximo ou o mínimo, só quando se pode relatar",
       faixas        = "quantas faixas de cor, mais ou menos",
       cores         = '"ocean", "cinza" ou cores da menor à maior resposta'),
+    forma = forma)
+}
+
+# A figura em 3D: a mesma chamada na tela e no roteiro.
+exportacao_superficie_clara_figura_3d <- function(item, forma = c("script", "tela")) {
+  forma <- match.arg(forma)
+  q <- exportacao_superficie_clara_parametros(item)
+  f <- exportacao_clara_figura_forma(forma)
+  exportacao_clara_figura("grafico_superficie",
+    list(giro          = format(q$giro),
+         altura        = format(q$altura),
+         titulo        = exportacao_clara_titulo_arg(q$titulo),
+         explicacao    = f$explicacao,
+         mostrar_ponto = "TRUE",
+         faixas        = "8",
+         cores         = '"ocean"',
+         tamanho_texto = "12",
+         fonte         = f$fonte),
+    notas_script = c(
+      giro   = "de que lado se olha, de -180 a 180 graus",
+      altura = "de 0 (de lado) a 90 (de cima)"),
     forma = forma)
 }
 
@@ -4550,7 +4575,8 @@ exportacao_superficie_clara_marcadores_script <- function(item) {
       "# ordem da coleta.") else c(
       "# Se as linhas estão na ordem da coleta, acrescente avaliar_autocorrelacao = TRUE."),
     CHAMADA_MODELAR = exportacao_superficie_clara_chamada(item, "script"),
-    FIGURA_PRINCIPAL = exportacao_superficie_clara_figura(item, "script")
+    FIGURA_PRINCIPAL = exportacao_superficie_clara_figura(item, "script"),
+    FIGURA_3D = exportacao_superficie_clara_figura_3d(item, "script")
   )
 }
 

@@ -54,6 +54,7 @@ Cada arquivo tem um papel só:
 |---|---|---|
 | `resultado <- ... modelar_superficie(...)` | testes, ponto estacionário, coeficientes, caminhos e influência | `saida/tabelas/testes.csv` e outras |
 | `resultado \|> grafico_contornos(...)` | a figura principal | `saida/figuras/superficie.png` |
+| `resultado \|> grafico_superficie(...)`, só no script | a mesma superfície em 3D | `saida/figuras/superficie_3d.png` |
 | `textos <- resultado \|> escrever_resultados()` | as frases do relatório | no texto: `` `r textos$ponto` `` |
 
 ## Preparar o computador, uma vez

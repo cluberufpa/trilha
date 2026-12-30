@@ -72,19 +72,26 @@ resultado$cobertura           # a parte do quadro, de 0 a 1, em que há dados
 # 6. Gráficos --------------------------------------------------------------
 # 6.1 Figura principal, a que vai para o artigo: a superfície vista de cima. Os
 # pontos são as combinações medidas; em branco, onde não há dados.
-grafico_superficie <- resultado |>
+grafico_mapa <- resultado |>
 {{FIGURA_PRINCIPAL}}
 
-grafico_superficie
+grafico_mapa
 
-# 6.2 Resíduos: espalhados em torno do zero, sem curva e sem leque. Uma curva
+# 6.2 A mesma superfície em 3D, para ver a forma: um morro, uma sela, uma rampa? Mude
+# giro e altura para olhar de outro lado. Para ler valores, fique com a de cima.
+grafico_3d <- resultado |>
+{{FIGURA_3D}}
+
+grafico_3d
+
+# 6.3 Resíduos: espalhados em torno do zero, sem curva e sem leque. Uma curva
 # diz que sobrou uma forma que a superfície não acompanha.
 grafico_ajustados <- resultado |>
   grafico_residuos()
 
 grafico_ajustados
 
-# 6.3 Q-Q dos resíduos: pontos perto da reta, resíduos próximos da normal.
+# 6.4 Q-Q dos resíduos: pontos perto da reta, resíduos próximos da normal.
 grafico_quantis <- resultado |>
   grafico_qq()
 
@@ -121,12 +128,13 @@ salvar_tabelas(base                = base,     # a base preparada pela receita
                tamanho_efeito      = efeito,
                pasta               = here("saida", "tabelas"))
 
-salvar_figuras(superficie = grafico_superficie,
-               residuos   = grafico_ajustados,
-               qq         = grafico_quantis,
-               pasta      = here("saida", "figuras"),
-               largura    = 16,        # em centímetros
-               altura     = 11)
+salvar_figuras(superficie    = grafico_mapa,
+               superficie_3d = grafico_3d,
+               residuos      = grafico_ajustados,
+               qq            = grafico_quantis,
+               pasta         = here("saida", "figuras"),
+               largura       = 16,        # em centímetros
+               altura        = 11)
 
 # 9. Registrar o ambiente --------------------------------------------------
 # As versões da ClaRa, do R e dos pacotes usadas nesta execução.
