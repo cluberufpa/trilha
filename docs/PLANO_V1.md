@@ -107,7 +107,7 @@ Uma linha é uma sessão, e cada sessão termina com algo que funciona.
 | 26 | ~~Instalação num R limpo, medida de velocidade e correções finais~~ (feita): ver "As cinco frases, conferidas" |
 | 26A | ~~Escolher colunas na base derivada e ordenar as categorias de um fator~~ (feita): ver o andamento de 29/12/2026 |
 | 27 | ~~Marcar a V1 (Trilha 1.0.0 e a versão da ClaRa que ela exige) e congelar~~ (feita): Trilha 1.0.0, ClaRa 0.46.0 |
-| 27A | As respostas do professor: unidade da CPUE dos tubarões, figura em 3D e livro da "sec. 6.5.2.1" (quando ele as trouxer) |
+| 27A | ~~As respostas do professor: unidade da CPUE dos tubarões, script da figura em 3D e livro da "sec. 6.5.2.1"~~ (respondidas em 29/12/2026). Falta ele aprovar onde entra a figura em 3D |
 
 Depois da V1 vem o livro. Nenhum capítulo cita a Trilha ou a ClaRa hoje: 14 dos
 16 ainda falam da CatalyseR. Com a V1 congelada, cada capítulo casa com uma análise
@@ -787,7 +787,14 @@ de `grafico_medias()`; os dois mapas guardados (27). O item 30 virou regra da ro
 - 29/12/2026, **sessão 28 feita**: plano do livro aprovado, com 21 capítulos na ordem do leitor (5 novos), e capítulo 1 pronto.
   Nada mudou na Trilha nem na ClaRa. As sessões do livro levam o nome do capítulo. **A próxima é a "Cap. 02: Ambiente computacional";** o prompt está em `eapa/PLANO_LIVRO.md`.
 
-- **Sessão 27A, quando o professor trouxer as respostas.** Prompt:
+- 29/12/2026, **sessão 27A, as três respostas:**
+  - **CPUE dos tubarões: kg/(dia·km).** O professor trouxe a fórmula. Refeita a conta da planilha das viagens, as 424 linhas
+    batem. MB, MC e SB são **tipos de barco**, e cada linha é a média das viagens do mês. Ficha, catálogo e exemplo da ClaRa
+    corrigidos, sem mudar os números; sai na próxima versão dela. As 3.388 verificações passam;
+  - **figura em 3D:** o script chegou e roda. O que aproveitar e onde pôr está em `SUPERFICIE_DE_RESPOSTA.md`, à espera do sim;
+  - **"sec. 6.5.2.1":** Morrison et al. (2008), *Wildlife Study Design*. As figuras completas do impacto já o citam no rodapé.
+    Falta citar nas imagens que trazem a seção sem o rodapé, na próxima vez que elas forem mexidas.
+- **Prompt que abriu a sessão 27A:**
 
 ```text
 Sessão 27A: CPUE, figura em 3D e pendências

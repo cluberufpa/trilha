@@ -165,3 +165,24 @@ medidas andam juntas, sobra só uma tira estreita.
 - licença que permita redistribuir, como CC BY ou CC0.
 
 Do script dele, ver também o que aproveitar na interpretação, e se os dados servem de exemplo.
+
+### O script do professor (recebido em 29/12/2026)
+
+`RSM_df_2_8.R`, com `df.2.8.csv`, na pasta DOE_RSM do professor. Roda no R 4.6.2 e refaz as figuras dele. O ajuste é
+o da `modelar_superficie()`: R² = 0,980 e máximo de 82,47 em x1 = 0,56 e x2 = -0,01.
+
+**Aproveitar:** os contornos no chão da caixa, os pontos medidos, a barra de cores, a malha fina e a vista mais lateral.
+
+**Mudar ao adaptar:**
+
+- desenhar só onde há dados. O script preenche os cantos: em (-1,41; -1,41) a superfície cai a 16,4, e a menor medida é 43;
+- pôr a seta e o texto do máximo só quando `resultado$conclusao` permitir. Nestes dados a ClaRa diz `"impreciso"`: a região de
+  confiança do ponto sai da faixa medida;
+- usar o ponto calculado (0,56), e não o maior da grade (0,57);
+- pôr textos em português, vírgula decimal e as cores dos contornos.
+
+**A decidir com o professor:** `persp()`, sem pacote novo, ou `plot3D`, que o script usa e é um pacote a mais para os alunos.
+Proposta: `persp()`, na função `grafico_superficie()`, na aba da figura, abaixo dos contornos, e fora do Word.
+
+**Os dados não servem de exemplo principal:** 12 ensaios de um composto central, com fatores codificados e sem contexto de
+pesca. Falta saber a fonte e a licença. A procura de um conjunto com ótimo a relatar continua.

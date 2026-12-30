@@ -64,8 +64,8 @@ A tela que saiu na 0.3.28 voltou, com série única, séries paralelas e série 
 - Os visualizadores do Laboratório que ainda não existem: Lei dos Grandes Números, intervalo de confiança,
   distribuições, p-valor, erros e poder, por que olhar os dados, teste de fila, correlação e dispersão; e as abas
   Proporção, Qui-quadrado, Correlação, x contínuo, Fator + covariável e Dois fatores.
-- As figuras prontas do gradiente e do impacto citam seções de um livro ("sec. 6.5.2.1") sem dizer qual. Refazer as
-  imagens sem a citação ou com a referência completa.
+- As figuras prontas do gradiente e do impacto citam seções de um livro ("sec. 6.5.2.1") sem dizer qual. É Morrison et al.
+  (2008), *Wildlife Study Design*, já citado no rodapé das figuras completas do impacto. Pôr a referência nas que não a têm.
 - Um modelo para grupo × tempo e para o BACI com várias campanhas.
 
 ## O que repete outra tela
