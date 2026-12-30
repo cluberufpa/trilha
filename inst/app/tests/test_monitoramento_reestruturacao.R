@@ -3,7 +3,7 @@ library(shiny)
 source('modules/mod_monitoramento.R',encoding='UTF-8')
 u<-htmltools::renderTags(mod_monitoramento_ui('m'))$html
 ids<-xml2::xml_attr(xml2::xml_find_all(xml2::read_html(u),'//*[@id]'),'id')
-stopifnot(!anyDuplicated(ids))
+stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]))
 stopifnot(length(calendario_monitoramento(as.Date('2026-01-01'),as.Date('2026-03-31'),'quinzenal'))==6)
 d15<-calendario_monitoramento(as.Date('2026-01-01'),as.Date('2026-03-31'),'cada15')
 stopifnot(all(diff(d15)==15),!identical(d15,calendario_monitoramento(as.Date('2026-01-01'),as.Date('2026-03-31'),'quinzenal')))

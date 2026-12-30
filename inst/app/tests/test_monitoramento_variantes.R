@@ -4,7 +4,7 @@ library(shiny)
 source('modules/mod_monitoramento.R',encoding='UTF-8')
 u <- htmltools::renderTags(mod_monitoramento_ui('mon'))$html
 ids <- xml2::xml_attr(xml2::xml_find_all(xml2::read_html(u),'//*[@id]'),'id')
-stopifnot(!anyDuplicated(ids),length(variantes_monitoramento())==3)
+stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]),length(variantes_monitoramento())==3)
 testServer(mod_monitoramento_server,{
  session$setInputs(inicio=as.Date('2026-01-01'),fim=as.Date('2026-03-01'),frequencia='mensal',local_1='A',local_2='B',medida_nome_1='captura',medida_unidade_1='kg',observacoes=3)
  for(v in c('unica','paralelas','covariavel')){

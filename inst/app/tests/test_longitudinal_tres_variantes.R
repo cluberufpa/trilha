@@ -11,7 +11,7 @@ stopifnot(identical(names(variantes_longitudinal()), c('um_fator','sitios_identi
 ui <- mod_planejamento_observacional_ui('l','longitudinal')
 d <- xml2::read_html(htmltools::renderTags(ui)$html)
 ids <- xml2::xml_attr(xml2::xml_find_all(d,'//*[@id]'),'id')
-stopifnot(!anyDuplicated(ids))
+stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]))
 testServer(mod_planejamento_observacional_server, args=list(tipo='longitudinal',ficha_destino_rv=NULL), {
   session$setInputs(fator_nome='grupo',fator_niveis='A, B',long_quantidades='2, 3',
     momentos='0, 30, 60',n_medidas=2,n_vars_resposta=1,var_nome_1='peso',var_unidade_1='g',coluna_unidade='ua',

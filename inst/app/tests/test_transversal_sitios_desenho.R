@@ -53,7 +53,7 @@ especial<-plano[1,,drop=FALSE];especial$categoria<-"Categoria & <script> muito e
 for(v in c("hierarquia","quadro"))stopifnot(!grepl("<script>",transversal_sitios_svg(especial,v),fixed=TRUE))
 ui<-xml2::read_html(htmltools::renderTags(mod_planejamento_observacional_ui("teste",tipo="transversal_comparativo"))$html)
 ids<-xml2::xml_attr(xml2::xml_find_all(ui,"//*[@id]"),"id")
-stopifnot(!anyDuplicated(ids))
+stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]))
 testServer(mod_planejamento_observacional_server,args=list(tipo="transversal_comparativo"),{
   session$setInputs(tipo_transversal="sitios_categorias",fator_nome="habitat",fator_niveis="Natural, Artificial",
     unidade_item="transecto",uas_grupo_1=5,uas_grupo_2=6,sitios_categoria_1="S1:3, S2:2",sitios_categoria_2="S1:2, S2:4",

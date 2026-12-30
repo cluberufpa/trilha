@@ -7,7 +7,7 @@ source('modules/mod_planejamento_variaveis.R',encoding='UTF-8')
 source('modules/registro_variantes.R',encoding='UTF-8')
 source('modules/mod_planejamento_observacional.R',encoding='UTF-8')
 doc <- xml2::read_html(htmltools::renderTags(mod_planejamento_observacional_ui('l','longitudinal'))[['html']])
-ids <- xml2::xml_attr(xml2::xml_find_all(doc,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids),!'l-long_realizadas' %in% ids,!'l-long_datas_tabela' %in% ids, !'l-long_entradas_tabela' %in% ids, !'l-long_cadastro' %in% ids, 'l-long_identificacao_compacta' %in% ids)
+ids <- xml2::xml_attr(xml2::xml_find_all(doc,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]),!'l-long_realizadas' %in% ids,!'l-long_datas_tabela' %in% ids, !'l-long_entradas_tabela' %in% ids, !'l-long_cadastro' %in% ids, 'l-long_identificacao_compacta' %in% ids)
 coluna <- function(id) xml2::xml_find_first(doc,paste0("//*[@id='",id,"']/ancestor::*[contains(@class,'obs-coluna-bloco')][1]"))
 stopifnot(identical(xml2::xml_path(coluna('l-procedimentos_coleta')),xml2::xml_path(coluna('l-long_reencontro'))),!identical(xml2::xml_path(coluna('l-procedimentos_coleta')),xml2::xml_path(coluna('l-n_medidas'))))
 testServer(mod_planejamento_observacional_server,args=list(tipo='longitudinal',ficha_destino_rv=NULL),{

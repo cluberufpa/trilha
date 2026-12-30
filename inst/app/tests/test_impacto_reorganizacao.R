@@ -6,7 +6,7 @@ library(shiny)
 source('../../R/escalas_amostrais.R',encoding='UTF-8');source('../../R/impacto_areas.R',encoding='UTF-8')
 source('modules/ficha_planejamento.R',encoding='UTF-8');source('modules/mod_planejamento_variaveis.R',encoding='UTF-8');source('modules/registro_variantes.R',encoding='UTF-8');source('modules/mod_planejamento_observacional.R',encoding='UTF-8')
 u<-xml2::read_html(htmltools::renderTags(mod_planejamento_observacional_ui('i','impacto'))$html)
-ids<-xml2::xml_attr(xml2::xml_find_all(u,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids))
+ids<-xml2::xml_attr(xml2::xml_find_all(u,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]))
 tabs<-xml2::xml_text(xml2::xml_find_all(u,'//*[@id="i-definicoes_impacto"]/li/a'));stopifnot(identical(tabs,c('Pergunta e locais','Sítios e subamostras','Campanhas e medições')))
 testServer(mod_planejamento_observacional_server,args=list(tipo='impacto'),{
  session$setInputs(tipo_impacto='baci',impacto_datas_definidas=FALSE,n_vars_resposta=1,var_nome_1='abundancia',var_unidade_1='ind.',impacto_covariaveis='salinidade, profundidade')

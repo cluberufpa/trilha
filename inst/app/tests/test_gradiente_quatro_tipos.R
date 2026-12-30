@@ -10,7 +10,7 @@ source('modules/mod_planejamento_observacional.R',encoding='UTF-8')
 stopifnot(identical(names(variantes_gradiente()),c('continuo','faixas','categoria','dois_eixos')))
 ui <- mod_planejamento_observacional_ui('g','gradiente')
 d <- xml2::read_html(htmltools::renderTags(ui)$html)
-ids <- xml2::xml_attr(xml2::xml_find_all(d,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids))
+ids <- xml2::xml_attr(xml2::xml_find_all(d,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]))
 testServer(mod_planejamento_observacional_server,args=list(tipo='gradiente',ficha_destino_rv=NULL),{
  session$setInputs(tipo_gradiente='continuo',n_estacoes=8,estacao_inicio=50,estacao_fim=400,modo_estacoes='igual',n_vars_resposta=1,var_nome_1='biomassa')
  session$flushReact();stopifnot(nrow(tabela_coleta_dados())==8)

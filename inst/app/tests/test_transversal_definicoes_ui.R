@@ -37,7 +37,8 @@ stopifnot(
   identical(rotulos("teste-etapas"), c("Tipo", "Definições", "Desenho", "Tabelas de coleta", "Metodologia", "Resumo", "Conceitos de apoio")),
   identical(rotulos("teste-definicoes_transversal"), c("Grupos e Quantidades", "Plano de Coletas e Medições")),
   identical(rotulos("teste-metodologia_transversal"), c("Texto metodológico", "Modelo e cuidados")))
-stopifnot(!anyDuplicated(ids),
+# As abas (tab-1234-1) levam um número sorteado pelo Shiny; a página renumera os repetidos.
+stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]),
   "Grupos e Quantidades" %in% xml2::xml_text(xml2::xml_find_all(doc, "//a[@data-value='grupos_quantidades']")))
 tipos <- obs_tipos_unidade(TRUE)
 stopifnot(length(tipos) == 14L, !anyDuplicated(unname(tipos)),

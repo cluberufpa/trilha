@@ -17,7 +17,7 @@ for (txt in c("S1:0, S2:5","S1:2.5, S2:2.5","S1:2","S1:5,","S1:5:2","S1:"))
   stopifnot(inherits(tryCatch(obs_transversal_expandir_sitios(txt,5),error=function(e)e),"error"))
 doc <- xml2::read_html(htmltools::renderTags(mod_planejamento_observacional_ui("teste",tipo="transversal_comparativo"))$html)
 ids <- xml2::xml_attr(xml2::xml_find_all(doc,"//*[@id]"),"id")
-stopifnot(!anyDuplicated(ids))
+stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]))
 testServer(mod_planejamento_observacional_server,args=list(tipo="transversal_comparativo"),{
   session$setInputs(tipo_transversal="sitios_categorias",fator_nome="habitat",
     fator_niveis="Natural, Artificial",unidade_item="transecto",tipo_unidade="transecto",

@@ -15,7 +15,7 @@ testServer(mod_planejamento_observacional_server,args=list(tipo='longitudinal',f
  html <- output$long_sitios_categorias$html
  doc <- xml2::read_html(html)
  stopifnot(length(xml2::xml_find_all(doc,'//thead/tr/th'))==4L,length(xml2::xml_find_all(doc,'//tr[contains(@class,"long-sitio-edicao")]'))==4L)
- ids <- xml2::xml_attr(xml2::xml_find_all(doc,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids))
+ ids <- xml2::xml_attr(xml2::xml_find_all(doc,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]))
  session$setInputs(long_tab_nome_1_1='Estuário Alfa',long_tab_uas_1_1=4,long_tab_oc_1_1=2)
  session$flushReact()
  p <- long_plano();stopifnot(nrow(p$unidades)==13,nrow(p$coleta)==44,sum(p$coleta$sitio=='Estuário Alfa')==8)

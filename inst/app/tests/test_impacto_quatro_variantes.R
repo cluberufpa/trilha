@@ -9,7 +9,7 @@ source('modules/registro_variantes.R',encoding='UTF-8')
 source('modules/mod_planejamento_observacional.R',encoding='UTF-8')
 stopifnot(identical(names(variantes_impacto()),c('baci','baci_assimetrico','ba','ci')))
 u<-xml2::read_html(htmltools::renderTags(mod_planejamento_observacional_ui('i','impacto'))$html)
-ids<-xml2::xml_attr(xml2::xml_find_all(u,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids))
+ids<-xml2::xml_attr(xml2::xml_find_all(u,'//*[@id]'),'id');stopifnot(!anyDuplicated(ids[!grepl("^tab-[0-9]+-", ids)]))
 for(v in variantes_impacto()) for(f in c(v$arquivo,v$exemplo)) stopifnot(file.exists(file.path('www',f)),!is.null(xml2::read_xml(file.path('www',f))))
 testServer(mod_planejamento_observacional_server,args=list(tipo='impacto',ficha_destino_rv=NULL),{
  session$setInputs(tipo_impacto='baci', impacto_antes=2,impacto_depois=3,impacto_intervalo=2,n_vars_resposta=1,var_nome_1='captura',var_unidade_1='ind.',impacto_evento='Dragagem',impacto_agregacao='Preservar contagem por lance',impacto_revisita='Mesmos sítios')
